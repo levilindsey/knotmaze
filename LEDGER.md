@@ -327,16 +327,6 @@ Next free ID: K1636.
   - branch: mainline; k1626-s5 (.claude/worktrees/k1626-s5) keeps the probe tools; last commit: `29691186d`
   - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
   - next: Stage 5 landed (29691186d): J28's inner tip is a U. Levi looks at zz28_2x.png: enough, or more at J149's upper tip (unchanged; radius 1.6 rounds it but narrows 11 eyes by over 0.15, 1.45 narrows 6: his call, needs pictures first). Unchecked: ?4 bench median 1.040 (mean 1.025), thought to be its different settle; a frozen-state step check settles it
-- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
-  (1 px neck, ragged top edge; the gap step clears it;
-  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
-  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
-  trims (A_c x12 and five others, invisible at normal scale)
-  - owner: nobody since 2026-11-28 13:55: landed, waiting on Levi's look
-  - branch: mainline (stage branches k1604-s9..s13 kept); last commit: `40a67f60f`
-  - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
-  - next: Levi's verdict on the shallow-arm feathers (rows 9, 11, 12; pages rows_1.png, rows_2.png in the k1604-s11 worktree out/pages, sent 2026-11-28); then close, or a stage on the follow-up item
-  - brief: `docs/design/K1604_s13_brief.md`
 
 ## In progress
 
@@ -598,6 +588,16 @@ Next free ID: K1636.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
+- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
+  (1 px neck, ragged top edge; the gap step clears it;
+  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
+  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
+  trims (A_c x12 and five others, invisible at normal scale)
+  - owner: nobody since 2026-11-28 13:55: landed, waiting on Levi's look
+  - branch: mainline (stage branches k1604-s9..s13 kept); last commit: `40a67f60f`
+  - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
+  - next: Levi's verdict on the shallow-arm feathers (rows 9, 11, 12; pages rows_1.png, rows_2.png in the k1604-s11 worktree out/pages, sent 2026-11-28); then close, or a stage on the follow-up item
+  - brief: `docs/design/K1604_s13_brief.md`
 
 ## Next, in order
 
