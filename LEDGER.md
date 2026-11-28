@@ -593,11 +593,11 @@ Next free ID: K1636.
   .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
   yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
   trims (A_c x12 and five others, invisible at normal scale)
-  - owner: nobody since 2026-11-28 13:55: landed, waiting on Levi's look
-  - branch: mainline (stage branches k1604-s9..s13 kept); last commit: `40a67f60f`
+  - owner: claude agent a6a5d7e46962adcbd (opus, cap 2 h, started 2026-11-28 15:45), coordinator claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1604-s14, worktree .claude/worktrees/k1604-s14 (from master e2d0d7c8a); last commit: `40a67f60f`
   - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
-  - next: Levi's verdict on the shallow-arm feathers (rows 9, 11, 12; pages rows_1.png, rows_2.png in the k1604-s11 worktree out/pages, sent 2026-11-28); then close, or a stage on the follow-up item
-  - brief: `docs/design/K1604_s13_brief.md`
+  - next: stage 14: Levi's verdict (2026-11-28) was row 9 good, row 11's fade ends abruptly, row 12 a bit; the agent makes every end of a faded border resolve gradually; then view its pages, land, show Levi rows 11 and 12
+  - brief: `docs/design/K1604_s14_brief.md`
 
 ## Next, in order
 
