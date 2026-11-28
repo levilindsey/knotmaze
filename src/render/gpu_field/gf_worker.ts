@@ -60,6 +60,8 @@ interface Req {
   kr?: boolean;
   /** K1375: build the home variant's keys here (`gfh=1`); absent = off. */
   home?: boolean;
+  /** K1604 s12: the look's (margin, fade) the inherited windows' rows bake for (GfTables.inhR); absent = none. */
+  inh?: [number, number];
   // K1369 s4: a channel build's extra reply fields and their transfers.
   extra?: { msg: Record<string, unknown>; transfer: Transferable[] };
 }
@@ -78,11 +80,12 @@ interface ChanOpen {
   depth: number;
   kr?: boolean; // K1482 s23
   home?: boolean; // K1375
+  inh?: [number, number]; // K1604 s12
 }
 type ChanMsg =
   | ChanOpen
-  | { chan: "skel"; skel: LeanSkeleton; aa: number }
-  | { chan: "ack"; done: number; depth: number }
+  | { chan: "skel"; skel: LeanSkeleton; aa: number; inh?: [number, number] }
+  | { chan: "ack"; done: number; depth: number; inh?: [number, number] }
   | { chan: "close" };
 
 interface WorkerScope {
@@ -225,6 +228,7 @@ interface Chan {
   depth: number;
   kr?: boolean; // K1482 s23
   home: boolean; // K1375
+  inh?: [number, number]; // K1604 s12
   posted: number;
   done: number;
   fresh: boolean;
@@ -259,6 +263,7 @@ function openChan(m: ChanOpen): void {
   const c: Chan = {
     cid: m.cid, port: m.port, gen: m.gen, mirror, skel: m.skel, passCounts: m.passCounts,
     tw: m.threadWidth, aa: m.aa, pool: m.pool, depth: Math.max(1, m.depth), ...(m.kr ? { kr: true } : {}), home: m.home === true,
+    ...(m.inh ? { inh: m.inh } : {}),
     posted: 0, done: 0, fresh: false, snaps: 0, snapSeq: -1, snapAbs: 0,
   };
   ch = c;
@@ -347,6 +352,7 @@ function chanReq(): Req | null {
     pool: c.pool,
     ...(c.kr ? { kr: true } : {}),
     ...(c.home ? { home: true } : {}),
+    ...(c.inh ? { inh: c.inh } : {}),
     extra: { msg: { chan: c.cid, samples: out, snapSeq: c.snapSeq, snapAbs: c.snapAbs, gatherMs: now() - t0 }, transfer },
   };
 }
@@ -359,10 +365,12 @@ function onChan(d: ChanMsg): void {
     // A camera or look change: build again even if the knot is still.
     ch.skel = d.skel;
     ch.aa = d.aa;
+    if (d.inh) ch.inh = d.inh;
     ch.fresh = ch.snaps > 0;
   } else if (d.chan === "ack") {
     ch.done = d.done;
     ch.depth = Math.max(1, d.depth);
+    if (d.inh) ch.inh = d.inh;
   }
   pump();
 }
@@ -385,12 +393,13 @@ async function run(req: Req): Promise<void> {
   const { id, input, aa } = req;
   const kr = req.kr === true ? true : undefined; // K1482 s23: off = the build's default (GF_KRETRY)
   const home = req.home === true; // K1375
+  const inh = req.inh; // K1604 s12
   const t0 = now();
   try {
     const ready = sliceReady.filter(Boolean).length;
     const usePool = req.pool !== false && !poolBroken && ready >= 2;
     if (!usePool) {
-      const r = gfBuild(input, aa, kr, home);
+      const r = gfBuild(input, aa, kr, home, inh);
       reply(
         req,
         { id, T: r.T, K: r.K, exportMs: r.exportMs, tablesMs: r.tablesMs, keysMs: r.keysMs, workMs: now() - t0, pool: 0 },
@@ -417,14 +426,14 @@ async function run(req: Req): Promise<void> {
       const T0 = buildTables(scene, { aa, kRetry: kr });
       const tablesMs = now() - tt0;
       const tk0 = now();
-      const { T, K } = gfKeysFor(T0, home);
+      const { T, K } = gfKeysFor(T0, home, inh);
       reply(req, { id, T, K, exportMs, tablesMs, keysMs: now() - tk0, workMs: now() - t0, pool: 0 }, builtTransfer(T, K));
       return;
     }
     const n = Math.min(ready, POOL_MAX);
     const { T: T0 } = await pooledBuild(id, scene, aa, n, kr);
     const tk0 = now();
-    const { T, K } = gfKeysFor(T0, home);
+    const { T, K } = gfKeysFor(T0, home, inh);
     const keysMs = now() - tk0;
     const workMs = now() - t0;
     reply(req, { id, T, K, exportMs, tablesMs: Math.max(0, workMs - exportMs - keysMs), keysMs, workMs, pool: n }, builtTransfer(T, K));
@@ -432,7 +441,7 @@ async function run(req: Req): Promise<void> {
     if (poolBroken || err instanceof Error) {
       // Pool failed mid-build: the same build, whole, here.
       try {
-        const r = gfBuild(input, aa, kr, home);
+        const r = gfBuild(input, aa, kr, home, inh);
         reply(
           req,
           { id, T: r.T, K: r.K, exportMs: r.exportMs, tablesMs: r.tablesMs, keysMs: r.keysMs, workMs: now() - t0, pool: 0 },

@@ -34,6 +34,7 @@ import { GfExploreTable, gfExploring } from "./gf_explore";
 import { knotUniformValues } from "../paint_model";
 import { GfDynTable, GfFxTable, GfGapTable, GfLookGate, GfLookTable, GfPaintTable, dynKey, gfJointArcs, gfJointClear, gfMarkerUniforms, lookFade, lookGap, lookKey, paintKey, rimKey, rimUniforms, type GfDynSource, type GfGapSource, type GfMarkerUniforms, type GfPaintSource, type GfRimSource, GfRouteTable, routeDeclKey, type GfRouteSource } from "./gf_look";
 import { kArcU, kWrap } from "../paint_math";
+import { gfInheritGw } from "./gf_inherit";
 import { GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
 
@@ -163,6 +164,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     ptMs: [] as number[],
     // K1423: the gap window table's CPU bakes per snapshot (ms)
     gwMs: [] as number[],
+    /** K1604 s12: gap window bakes whose inherited rows came with the tables (worker) / were baked on main. */
+    inhRows: { tables: 0, main: 0 },
     // K1396 (24E): the explore table's CPU builds per declaration change (ms, knots)
     exMs: [] as number[], exKnots: [] as number[],
     // K1414 part 2 (24C): the dyn table's CPU bakes per snapshot (ms)
@@ -655,6 +658,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
 
   // K1423: this build's baked gap window (gf_look.ts GfGapTable), into a spare array; null on
   // the same gates as ptSnap. The crossings come from the particle system's current passes.
+  // K1604 s12: the look's (margin, fade) a build posts, so the worker bakes the inherited rows with the tables
+  // (GfTables.inhR); gfInheritGw takes them only when they still match the look at install
+  const inhArg = (): { inh?: [number, number] } => { const r = ctx.scene.renderer; return r ? { inh: [lookGap(r), lookFade(r)] } : {}; };
   const gwSnap = (): Float32Array | null => {
     const r = ctx.scene.renderer;
     if (!r || !gwTab || lkKey < 0 || !pass?.lookable || opts().look === false) return null;
@@ -676,8 +682,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       joints: xr.junctionArcCtrls, jointClear: gfJointClear(xr.style.threadWidth / 2, xr.FILLET_REACH_PER_HALF, xr.cuspRadius, lookGap(r)),
       jointArcs: gwJoints(), jointLats: gwJl, jointPartners: gwJp, jointWedges: gwJw,
     }, gwPool.pop());
+    // K1604 s11: the inherited windows (gf_inherit.ts), appended to the gap table and flagged on it
+    const I = T ? gfInheritGw(T, src, P, gwTab.nPos, { fillHalf: xr.style.threadWidth / 2, margin: lookGap(r), fade: lookFade(r) }) : null;
+    pass.setGwInherit(I ? I.gi : 0, I ? I.texels : 0);
+    if (I) { if (I.bake.rowsHere) stats.inhRows.main++; else stats.inhRows.tables++; }
     stats.gwMs.push(performance.now() - t0);
-    return P;
+    return I ? I.V : P;
   };
   // K1584 s3: the joint corners' tangent points per chain (gfJointArcs), once per tables build; s4: and their sides
   // (the joint flag and its membership reads, K1482 s15-s18, gave way to per-border rooms); s7: and each corner's
@@ -869,7 +879,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const { input, transfer }: { input: SceneExportInput; transfer: ArrayBuffer[] } = gatherSceneInputLean(ctx, "field");
     if (useWorker) {
       flightId++;
-      worker!.postMessage({ id: flightId, input, aa, pool: opts().pool !== false, ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}) }, transfer);
+      worker!.postMessage({ id: flightId, input, aa, pool: opts().pool !== false, ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}), ...inhArg() }, transfer);
       const main = performance.now() - t0;
       flights.set(flightId, { gen, t0, main, lk: lkSnap(), pt: ptSnap(), dyn: dynSnap(), rt: rtSnap() });
       stats.gatherMs.push(main);
@@ -878,7 +888,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       return true;
     }
     const tg = performance.now() - t0;
-    const r = gfBuild(input, aa, gfKRetry(), gfHome());
+    const r = gfBuild(input, aa, gfKRetry(), gfHome(), inhArg().inh);
     stats.gatherMs.push(tg);
     stats.exportMs.push(r.exportMs);
     stats.tablesMs.push(r.tablesMs);
@@ -938,7 +948,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         skel: gatherLeanSkeleton(ctx, "field"),
         passCounts: (r as unknown as { passCounts: number[] }).passCounts.slice(),
         threadWidth: r.style.threadWidth, aa: 0.5 / scale, pool: opts().pool !== false, depth: depth(),
-        ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}),
+        ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}), ...inhArg(),
       }, [h.port]);
     } catch (e) {
       chanRefused = r;
@@ -965,12 +975,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       const k = skelKey(r, scale);
       if (k !== chanKey) {
         chanKey = k;
-        worker!.postMessage({ chan: "skel", skel: gatherLeanSkeleton(ctx, "field"), aa: 0.5 / scale });
+        worker!.postMessage({ chan: "skel", skel: gatherLeanSkeleton(ctx, "field"), aa: 0.5 / scale, ...inhArg() });
       }
       const d = depth();
       if (d !== chanDepth) {
         chanDepth = d;
-        worker!.postMessage({ chan: "ack", done: chanDone, depth: d });
+        worker!.postMessage({ chan: "ack", done: chanDone, depth: d, ...inhArg() });
       }
     }
   };
@@ -1029,7 +1039,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           fabricFollow();
           chanDone++;
           stats.chanBuilds++;
-          worker?.postMessage({ chan: "ack", done: chanDone, depth: depth() });
+          worker?.postMessage({ chan: "ack", done: chanDone, depth: depth(), ...inhArg() });
         }
         install(p.T, p.main, p.lk, p.pt, p.dyn, p.rt, p.K);
         const now = performance.now();

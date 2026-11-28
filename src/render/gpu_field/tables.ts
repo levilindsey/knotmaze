@@ -161,6 +161,13 @@ export interface GfTables {
    * chain) is a full member of the arm's group whatever its depth; 0 = none (the depth decides, homeRamp). The arm
    * record's second texel .w (gf_pack.ts). Retry builds only (eval.ts member(), gf_glsl.ts homeJoint). */
   aJoint?: Float64Array;
+  /** K1604 s11: the inherited windows' bake inputs (gf_inherit.ts): the scene's crossings in scene order, four per
+   * crossing (over chain, over s, under chain, under s; the scene's raw s, -1 chains when unknown), and its junctions'
+   * arms, four per arm (1 = an END, 0 = through; chain; s; dir), junction ji's at [inhJ0[ji], inhJ0[ji + 1]). */
+  inhX?: Float64Array; inhJ0?: Int32Array; inhA?: Float64Array;
+  /** K1604 s12: the inherited bake's geometric half (gf_inherit.ts gfInheritRows), built with the tables (gf_build.ts
+   * gfKeysFor) for the look's margin and fade in inhG; gfInheritGw takes it only when inhG matches its own. */
+  inhR?: Float64Array; inhG?: Float64Array;
   /** Build time per part, ms. */
   ms: { vtx: number; pins: number; arms: number; corners: number; bins: number; kp: number; total: number };
 }
@@ -437,7 +444,24 @@ export interface GfPrefix {
   /** Pool slices carry only their junction range: junctions/jGroup/arms are
    * range-local and jBase is the range's first global junction index. */
   jBase?: number;
+  /** K1604 s11: GfTables.inhX / inhJ0 / inhA (the whole scene's, also on pool slices). */
+  inhX?: Float64Array; inhJ0?: Int32Array; inhA?: Float64Array;
   ms: { vtx: number; pins: number; arms: number };
+}
+/** K1604 s11: the crossings and junction arms the inherited windows' bake reads (GfTables.inhX / inhJ0 / inhA). */
+export function gfInheritInputs(scene: Pick<FieldScene, "chains" | "crossings" | "junctions">): { inhX: Float64Array; inhJ0: Int32Array; inhA: Float64Array } {
+  const idxOf = new Map<number, number>(); scene.chains.forEach((c, i) => idxOf.set(c.id, i));
+  const inhX = new Float64Array(4 * scene.crossings.length);
+  scene.crossings.forEach((x, i) => {
+    const [ov, un] = x.over === "a" ? [x.a, x.b] : [x.b, x.a];
+    inhX[4 * i] = idxOf.get(ov.chain) ?? -1; inhX[4 * i + 1] = ov.s; inhX[4 * i + 2] = idxOf.get(un.chain) ?? -1; inhX[4 * i + 3] = un.s;
+  });
+  const inhJ0 = new Int32Array(scene.junctions.length + 1);
+  let n = 0; scene.junctions.forEach((J, ji) => { inhJ0[ji] = n; n += J.arms.length; }); inhJ0[scene.junctions.length] = n;
+  const inhA = new Float64Array(4 * n);
+  let q = 0;
+  for (const J of scene.junctions) for (const a of J.arms) { inhA[4 * q] = a.kind === "end" ? 1 : 0; inhA[4 * q + 1] = idxOf.get(a.chain) ?? -1; inhA[4 * q + 2] = a.s; inhA[4 * q + 3] = a.dir; q++; }
+  return { inhX, inhJ0, inhA };
 }
 export interface GfChunkMeta { nCh: number; chV0: Int32Array; chN: Int32Array; chC: Int32Array; chBox: Float64Array; gx0: number; gy0: number; G: number; gW: number; gH: number }
 
@@ -727,7 +751,7 @@ export function buildGfPrefix(scene: FieldScene, opts: GfOpts, rawMerged?: GfRaw
     nC, cV0, cNV, cClosed, cLen, cS0, cPin0, cPinN, cArm0, cArmN,
     nV, vx, vy, vs, pinS, pinZ, pinPC, pinPS, nA, aSR, aDir, aL, aLcut, aG,
     arms: armsT, junctions: scene.junctions, jGroup, pinTheta, chainIds, rootsOff, rootsS, rootsJ,
-    homeOn: opts.home ?? GF_HOME, kRetry: opts.kRetry ?? GF_KRETRY,
+    homeOn: opts.home ?? GF_HOME, kRetry: opts.kRetry ?? GF_KRETRY, ...gfInheritInputs(scene),
     ms: { vtx: t1 - t0, pins: t2 - t1, arms: t3 - t2 },
   };
 }
@@ -1360,6 +1384,7 @@ export function assembleGfTables(P: GfPrefix, K: GfCorner[], chunk: { meta: GfCh
     nCh, chV0, chN, chC, chBox, gx0, gy0, G, gW, gH, cellCh0, cellChN, cellChList, cellK0, cellKN, cellKList, cellKPList,
     // K1482 s23: with the retry off (the default) the tables are master's, field for field
     ...(P.kRetry ? { kExt, ...armJoints(arms34(P.arms, pinPC, pinPS, cClosed, cV0, cNV, vs, cArm0, cArmN), P.arms, aHome, cClosed, cLen, cArm0, cArmN, cPin0, cPinN, pinS, pinZ, pinPC, pinPS, h), nKAlt: nA2, cellK0Alt: vA.cellK0, cellKNAlt: vA.cellKN, cellKListAlt: vA.cellKList, cellKPListAlt: vAP } : {}),
+    ...(P.inhX ? { inhX: P.inhX, inhJ0: P.inhJ0, inhA: P.inhA } : {}),
     ms: { vtx: ms.vtx, pins: ms.pins + walkMs, arms: ms.arms, corners: ms.corners, bins: t5 - t4, kp: t6 - t5, total: t6 - t0 },
   };
 }

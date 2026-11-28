@@ -309,7 +309,7 @@ strokes toward today's, and do not use today's border strokes as a bar.
   (K1376).
 - mediump changes nothing on the Pixel.
 - ANGLE (D3D on the desktop): execution continues past `discard`
-  (write `discard; return;`), and a `&& !flag` loop condition was
+  (write `discard; return;`; but in a function that returns a value the D3D11 translation drops that return, D3DCompile fails with X3507, the link still reports OK and the first draw stalls for ~30 s: set a flag and discard in main, K1604 s13), and a `&& !flag` loop condition was
   mistranslated (use `break`). So was a float `i < nk && cD > 0.0`
   (stage 14, 2-29 px off on 6 of 12 scenes): keep the loop bound alone
   and test the rest in a `break`.

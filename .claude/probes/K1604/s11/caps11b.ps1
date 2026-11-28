@@ -1,0 +1,5 @@
+# K1604 s11: caps11.ps1 on A_5, A_a, A_d (stage 10's six new fails, A_d's three-over points), profiles already warm.
+$a = Start-Process pwsh -PassThru -NoNewWindow -RedirectStandardOutput 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1604-s11\.claude\probes\K1604\s11\out\run_masterB.log' -ArgumentList @('-NoProfile','-File','C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1604-s11\.claude\probes\K1604\s11\run.ps1','-Ref','385f53ebe','-Port','5695','-Tag','master','-PinFrom','m0','-HashFrom','m0','-WarmMazes','A_3','-ProfPrefix','profM','-Streams','A_5;A_a;A_d','-NoWarm')
+$b = Start-Process pwsh -PassThru -NoNewWindow -RedirectStandardOutput 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1604-s11\.claude\probes\K1604\s11\out\run_portB.log' -ArgumentList @('-NoProfile','-File','C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1604-s11\.claude\probes\K1604\s11\run.ps1','-Ref','2c75c2ae8','-Port','5696','-Tag','port','-PinFrom','m0','-HashFrom','m0','-WarmMazes','A_3','-ProfPrefix','profP','-Streams','A_5;A_a;A_d','-NoWarm')
+$a,$b | Wait-Process
+"CAPS DONE $(Get-Date -Format HH:mm:ss)"

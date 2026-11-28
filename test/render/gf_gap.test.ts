@@ -22,8 +22,9 @@ describe("K1423 lkGap shader: the cut is windowed by the baked winM", () => {
     const f = lookForm(gfFs(false, true));
     expect(f).toContain("int cS = sl.x >= 0.0 ? int(sl.x + 0.5) : -1;");
     // K1561 (27Q): the coverage (gA) takes the named over chain inside a window too, not every higher piece
-    expect(f).toContain("if (cS < 0) gA = max(gA, cj);");
-    expect(f).toContain("if (cS < 0) g = max(g, cj);");
+    // K1604 s11: except on an arc flagged for inherited windows (iF), where the depth-only path is off
+    expect(f).toContain("if (cS < 0 && !iF) gA = max(gA, cj);");
+    expect(f).toContain("if (cS < 0 && !iF) g = max(g, cj);");
     // K1584 s4: the slot's border codes (left in z's fraction, right in x's at half scale), the pixel's own border's
     expect(f).toContain("int pk = int(fract(sl.z) * 1024.0 + 0.5); int pkR = int(fract(sl.x) * 4096.0 + 0.5);");
     // K1584 s7 corner rule: the right code's GAP_FAR_OFF bit turns the outline's far term off, its coverage kept
