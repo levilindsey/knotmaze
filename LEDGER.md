@@ -593,11 +593,11 @@ Next free ID: K1633.
   .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
   yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
   trims (A_c x12 and five others, invisible at normal scale)
-  - owner: claude agent (opus, stage 12: tier compile + bake cost) under claude session 09c7a672, started 2026-11-28 10:29
-  - branch: k1604-s12, worktree .claude/worktrees/k1604-s12 (stage 11 port on k1604-s11 a93d4d8d2, not landed); last commit: none yet (stage 11: a93d4d8d2)
-  - evidence: .claude/probes/K1604/s11/ on k1604-s11 (gwms11.mjs, k11src.mjs, capture + difference tools; pages out/pages/rows_1.png, rows_2.png untracked)
-  - next: agent reports within 2 h; if ready: land the port from k1604-s12 (checkout files, npm test, build, push, watch CI), then Levi's look at the port's worse-than-master spots (list in the s11 handoff)
-  - brief: `docs/design/K1604_s12_brief.md`
+  - owner: claude agent (opus, stage 13: tier first-draw stall) under claude session 09c7a672, started 2026-11-28 12:08
+  - branch: k1604-s13, worktree .claude/worktrees/k1604-s13 (port + bake split + tier edits on k1604-s12 c16023259, not landed); last commit: none yet (stage 12: c16023259)
+  - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
+  - next: agent reports within 2 h; if ready, land from k1604-s13 (checkout files, npm test, build, push, watch CI). Open with Levi (asked 2026-11-28, pages sent): are the shallow-arm feathers (rows 9, 11, 12) acceptable; two look faults of the chosen fade need a stage after landing: border fades then returns solid (A_4 x106, A_3 x298), grey hairline where a wedge was (A_6 x42). Unfiled s10/s11 residuals: checker blind to feathers; 10 mazes lack no-gap captures; kinds the bake does not reach (self crossings, junction on the over only)
+  - brief: `docs/design/K1604_s13_brief.md`
 
 ## Next, in order
 
