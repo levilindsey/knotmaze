@@ -593,11 +593,11 @@ Next free ID: K1633.
   .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
   yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
   trims (A_c x12 and five others, invisible at normal scale)
-  - owner: claude agent (opus, stage 11: port to lkGap) under claude session 09c7a672, started 2026-11-28 09:04
-  - branch: k1604-s11, worktree .claude/worktrees/k1604-s11 (stage 10 on k1604-s10 4e11b1b30); last commit: none yet (stage 10: 4e11b1b30)
-  - evidence: .claude/probes/K1604/s10/ on k1604-s10 (bake, mirror; pages out/pages/ untracked)
-  - next: agent reports within 2 h; view its master | port pages; if the port matches the mirror and tests pass, land it (checkout files, npm test, build, push, watch CI) and show Levi
-  - brief: `docs/design/K1604_s11_brief.md`
+  - owner: claude agent (opus, stage 12: tier compile + bake cost) under claude session 09c7a672, started 2026-11-28 10:29
+  - branch: k1604-s12, worktree .claude/worktrees/k1604-s12 (stage 11 port on k1604-s11 a93d4d8d2, not landed); last commit: none yet (stage 11: a93d4d8d2)
+  - evidence: .claude/probes/K1604/s11/ on k1604-s11 (gwms11.mjs, k11src.mjs, capture + difference tools; pages out/pages/rows_1.png, rows_2.png untracked)
+  - next: agent reports within 2 h; if ready: land the port from k1604-s12 (checkout files, npm test, build, push, watch CI), then Levi's look at the port's worse-than-master spots (list in the s11 handoff)
+  - brief: `docs/design/K1604_s12_brief.md`
 
 ## Next, in order
 
