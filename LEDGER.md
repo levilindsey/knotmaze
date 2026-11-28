@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1633.
+Next free ID: K1636.
 
 ## Waiting on Levi
 
@@ -327,6 +327,16 @@ Next free ID: K1633.
   - branch: mainline; k1626-s5 (.claude/worktrees/k1626-s5) keeps the probe tools; last commit: `29691186d`
   - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
   - next: Stage 5 landed (29691186d): J28's inner tip is a U. Levi looks at zz28_2x.png: enough, or more at J149's upper tip (unchanged; radius 1.6 rounds it but narrows 11 eyes by over 0.15, 1.45 narrows 6: his call, needs pictures first). Unchecked: ?4 bench median 1.040 (mean 1.025), thought to be its different settle; a frozen-state step check settles it
+- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
+  (1 px neck, ragged top edge; the gap step clears it;
+  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
+  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
+  trims (A_c x12 and five others, invisible at normal scale)
+  - owner: nobody since 2026-11-28 13:55: landed, waiting on Levi's look
+  - branch: mainline (stage branches k1604-s9..s13 kept); last commit: `40a67f60f`
+  - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
+  - next: Levi's verdict on the shallow-arm feathers (rows 9, 11, 12; pages rows_1.png, rows_2.png in the k1604-s11 worktree out/pages, sent 2026-11-28); then close, or a stage on the follow-up item
+  - brief: `docs/design/K1604_s13_brief.md`
 
 ## In progress
 
@@ -588,16 +598,6 @@ Next free ID: K1633.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
-- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
-  (1 px neck, ragged top edge; the gap step clears it;
-  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
-  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
-  trims (A_c x12 and five others, invisible at normal scale)
-  - owner: claude agent (opus, stage 13: tier first-draw stall) under claude session 09c7a672, started 2026-11-28 12:08
-  - branch: k1604-s13, worktree .claude/worktrees/k1604-s13 (port + bake split + tier edits on k1604-s12 c16023259, not landed); last commit: none yet (stage 12: c16023259)
-  - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
-  - next: agent reports within 2 h; if ready, land from k1604-s13 (checkout files, npm test, build, push, watch CI). Open with Levi (asked 2026-11-28, pages sent): are the shallow-arm feathers (rows 9, 11, 12) acceptable; two look faults of the chosen fade need a stage after landing: border fades then returns solid (A_4 x106, A_3 x298), grey hairline where a wedge was (A_6 x42). Unfiled s10/s11 residuals: checker blind to feathers; 10 mazes lack no-gap captures; kinds the bake does not reach (self crossings, junction on the over only)
-  - brief: `docs/design/K1604_s13_brief.md`
 
 ## Next, in order
 
@@ -965,6 +965,11 @@ Every other item below waits on the trigger it names.
   the top of row 7 is wrong enough to work on, after K1604 stage 8 (row 12 not judged yet). Not started; next:
   a one-page brief, stage 1 = the cause at row 7's hook, observed
   (k1604-s7 .claude/probes/K1604/s7/out/pg_rows_*.png)
+- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
+  out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
+  A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
+  from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
+  checker does not see grey feathers; 10 mazes lack no-gap captures
 
 ## Residuals (known, not fixed)
 
@@ -2317,6 +2322,12 @@ Every other item below waits on the trigger it names.
   stay under 2 w (J64 1.84, ?4 J5xX19 1.47, ?7 J115xX178 at 44% of its bound); ?8 sharp turns 3 -> 7; stage
   1's lengthening is off at widths >= 0.7; no build sleeps at tw 0.75 within 40 s on his link
   (docs/design/K1626_s3_brief.md handoff)
+- **K1633** · K1604's inherited windows cost rp=gf frame interval +15% on A_4 desktop (54.1/51.6 -> 62.8/58.7
+  ms p50; frame +6%; GPU label gf:8/6:pk 0.17 -> 1.06 ms), landed 40a67f60f. Not attributed (inferred: the
+  per-pixel inherited read on flagged arcs). Tools .claude/probes/K1604/s13/
+- **K1634** · rp=gf: a look program's first draw occasionally takes 0.5-1.2 s with no GL error (1 of 2
+  one-browser runs after K1604's fix; s11 and a no-discard variant too; master 2-3 ms in the same sequence).
+  Cause unknown; probe .claude/probes/K1604/s13/cdraw13.mjs times first draws on a fresh profile
 
 ## Approved, to schedule (2026-10-11)
 
