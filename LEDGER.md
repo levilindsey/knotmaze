@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1637.
+Next free ID: K1639.
 
 ## Waiting on Levi
 
@@ -330,17 +330,6 @@ Next free ID: K1637.
 
 ## In progress
 
-- **K1636** · Generator makes splice bridges about one thread width long whose junctions sit under a width
-  from a crossing, so three passes draw as one fat blob (Levi 2026-11-29 on A_3 (1042,1527): 'It's too fat';
-  diagnosis: bridge chain 23 is 37 px for a 34 px thread, junctions 54 px apart, self-crossing 31 px from one;
-  picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Fix in
-  src/core/ (maze_plan.ts, maze_apply.ts): refuse or lengthen such splices; pins and dailies move (allowed
-  pre-launch). Levi: do both this and K1626
-  - owner: claude agent (opus) under claude session 09c7a672: K1626 stage 7 part A makes it land-ready
-  - branch: k1636-s1, worktree .claude/worktrees/k1636-s1; last commit: `385b12460`
-  - evidence: .claude/probes/K1636/ on k1636-s1 (census.mts, subst.mts, wide.mts, cap.ps1, sheet1636.py); pages untracked in that worktree's out/: page_k1636_s1.png (sent to Levi), a3_zoom.png
-  - next: K1626 stage 7 part A re-picks the joint_crossing eye on k1636-s1's tree; land that commit when reported green. Leftovers to file at landing: A_6 splice (4.5,6.5)|(3.5,5.5) radius 0.395 vs 0.40; sharp tips at the new A_3 and A_7 spots (asked Levi 2026-11-29); per-maze optimal length moves up to -26%/+35% (totals +0.4%), told Levi
-  - brief: `docs/design/K1636_s1_brief.md`
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
@@ -613,11 +602,11 @@ Next free ID: K1637.
   job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
   keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
   src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
-  - owner: claude agent (opus) under claude session 09c7a672, stage 7 started 2026-11-29
-  - branch: k1626-s7, worktree .claude/worktrees/k1626-s7 (from k1636-s1; stage 6 is k1626-s6, b0876f342, law a2855c042); last commit: `b0876f342`
+  - owner: claude agent (sonnet) under claude session 09c7a672, stage 8 (measurement) started 2026-11-29
+  - branch: k1626-s7, worktree .claude/worktrees/k1626-s7 (A = b48556cc5, landed as a547b40e0; A+law = 92411ef13, not landed); last commit: `5f52a00e9`
   - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
-  - next: Stage 6 not landed: pass-cover law cut crowded places 38-47% (A_3 98->61, A_4 150->80, A_6 124->72) but the 25 fps gesture test is red (?7&gs=6 never sleeps, a crossing tears beside a 3-particle splice), 4 places worse (A_6 J46, A_3 J18, J12, J29), A-maze sharp turns 94->101; the clear-distance half did not move (arms sit at their build distance). Stage 7 tests K1636 + the law together. On its report: view the page, land part A (K1636) if green, the law only if its bar holds. Still open from stage 5: Levi's look at zz28_2x.png, J149's tip. perf6 harness favours the first-loaded build by 4%: use its A/A control
-  - brief: `docs/design/K1626_s7_brief.md`
+  - next: The law (no pass cover through a fused joint) is held: census gains hold on top of K1636 (crowded A_3 93->64, A_4 157->83, A_6 116->64) and the suite is green, but Node gestures not sleeping 28 of 81 against 26, and the law removes K41's sleep fix (physics-kinks.md KINK EYES). Stage 8 measures sleep in the browser on both builds. No cost: land 92411ef13 by squash (snapshot conflict resolves to 92411ef13's) with the K41 lore line corrected. A cost: keep the cover only where the lattice forces a joint 2.0 ctrl from its crossing, or drop. Worse place to show Levi if it lands: A_6 J12. Still open from stage 5: Levi's look at zz28_2x.png, J149's tip
+  - brief: `docs/design/K1626_s8_brief.md`
 
 ## Next, in order
 
@@ -2345,6 +2334,15 @@ Every other item below waits on the trigger it names.
 - **K1634** · rp=gf: a look program's first draw occasionally takes 0.5-1.2 s with no GL error (1 of 2
   one-browser runs after K1604's fix; s11 and a no-discard variant too; master 2-3 ms in the same sequence).
   Cause unknown; probe .claude/probes/K1604/s13/cdraw13.mjs times first draws on a fresh profile
+- **K1637** · After K1636 (a547b40e0): one squeezed splice left on A_6, (4.5,6.5)|(3.5,5.5), radius 0.395
+  against 0.40, not a loop mouth, cause untested; sharp outline tips at the new A_3 and A_7 spots
+  (page_k1636_s1.png in the k1636-s1 worktree, asked Levi 2026-11-29); idea from K1626 s7: a generator rule
+  for 2-segment bridges between two different joints whose twist eye is pinched against a joint (where ?7&gs=6
+  tears)
+- **K1638** · Scripted drag gestures that never sleep, in Node: 29 of 81 on the pre-K1636 master, 26 after
+  K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
+  traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
+  its true intersection. Also untested: the A mazes never sleep in Node on any build (harness or mazes?)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2717,6 +2715,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1636** · Generator makes splice bridges about one thread width long whose junctions sit under a width from a crossing, so three passes draw as one fat blob (Levi 2026-11-29 on A_3 (1042,1527): 'It's too fat'; diagnosis: bridge chain 23 is 37 px for a 34 px thread, junctions 54 px apart, self-crossing 31 px from one; picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Done in a547b40e0 (2026-11-29).
 - **K1622** · Kinks cluster on junction arms 1 to 1.5 world from a chain's end (36.5 sharp turns per 1000 samples against 3.5 elsewhere, K1619): test whether the junction cover causes it (change the cover grading on the frozen state, re-measure with .claude/probes/kink/analyze.py); if so spread the arm's turn over particles 2 to 4 in particle_system.ts; sleep tests and goldens move (docs/design/kink_diag.md). Dropped: Levi 2026-11-26: his spot looks the same with it and the second place looks worse (more kinked); on the landed joint eyes it also closes J28 by 0.60 widths. Branch k1622-s1 (494d62c50) not landed (2026-11-26).
 - **K1627** · rp=gf: a notch (a wedge of paper, a pointed tab left) cut into a junction's rounded corner where a thread passes under beside it (Levi, 2026-11-25, phone picture: right side, a third down, of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`; 'a generally recurring issue we must solve', 'pretty important'). Done in efc686e04 (2026-11-26).
 - **K1621** · Kinks (K1619): turn K90's bend limit (splineBend, spline_generator.ts) back on at about 1.25 h for both renderers? Dropped: Levi 2026-11-25 on the bend-limit picture: 'It does not' look right. Bends stay; the physics route is K1622 (2026-11-25).
