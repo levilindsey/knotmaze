@@ -599,6 +599,26 @@ Next free ID: K1640.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
+- **K1632** · rp=gf converging borders beside a junction: where an under thread's border runs alongside
+  another border into the junction the two merge into a hook or wedge (K1604 rows 7 top and 12; no gap
+  switch-off changes them, so it is joinery, not the gap). Levi, 2026-11-27, on pg_rows_1.png: the hook at
+  the top of row 7 is wrong enough to work on, after K1604 stage 8 (row 12 not judged yet). Not started; next:
+  a one-page brief, stage 1 = the cause at row 7's hook, observed
+  (k1604-s7 .claude/probes/K1604/s7/out/pg_rows_*.png)
+  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-29)
+  - branch: k1632-s1, worktree .claude/worktrees/k1632-s1; last commit: none yet
+  - evidence: `.claude/probes/K1632/`
+  - next: the agent's report: view its pages, land by squash merge, send Levi its page
+  - brief: `docs/design/K1632_s1_brief.md`
+- **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks
+  into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). A class fault Levi named: census of
+  junctions with a stub, then a Claude fix stage; after K1584 (same files). K1588's junction rule removes many
+  (K1593): take the census on the build that holds it
+  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-29)
+  - branch: k1585-s1, worktree .claude/worktrees/k1585-s1; last commit: none yet
+  - evidence: `.claude/probes/K1585/`
+  - next: the agent's report: view its pages, land by squash merge, send Levi its page
+  - brief: `docs/design/K1585_s1_brief.md`
 
 ## Next, in order
 
@@ -624,10 +644,6 @@ Running agents are listed under In progress, each with its own next step.
   K1584 (same files)
 - **K1586** · rp=gf: A_3 b1 near the top-left, an eye loop a little larger than the balls has a gap in its
   border on one side that should not be there (Levi, Nov 23). Located by Levi Nov 24: beside crossing x100 (it is also ball 13 of the gap page; K1601's diagnosis covers it). After K1584 (same files)
-- **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks
-  into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). A class fault Levi named: census of
-  junctions with a stub, then a Claude fix stage; after K1584 (same files). K1588's junction rule removes many
-  (K1593): take the census on the build that holds it
 - **K1315** · Junction under-tail ends in rp=outline: a bug, not a choice. Levi, 2026-11-12, on k1315_now.png: "Not a
   single tile in the image shows an acceptable scenario" (form B's round dots and the outline's square stubs both
   fail). Bar: no ink past the over thread's outline, no dot, no stub. K1314 group 1, 18 census finds (e.g. muse_default_tw j150, g41_user_tw64 j63/j64, x134); sheet
@@ -960,12 +976,6 @@ Every other item below waits on the trigger it names.
   check: an under-tail-end class in .claude/probes/K1436/k1436_screen_scan.ts or the mirror probe
   K1433/eval_u.ts (gf_default_gate.md:139). K1315, K1045, K1049 and K1250 still name rp=outline, deleted in
   K1618: read them as gf
-- **K1632** · rp=gf converging borders beside a junction: where an under thread's border runs alongside
-  another border into the junction the two merge into a hook or wedge (K1604 rows 7 top and 12; no gap
-  switch-off changes them, so it is joinery, not the gap). Levi, 2026-11-27, on pg_rows_1.png: the hook at
-  the top of row 7 is wrong enough to work on, after K1604 stage 8 (row 12 not judged yet). Not started; next:
-  a one-page brief, stage 1 = the cause at row 7's hook, observed
-  (k1604-s7 .claude/probes/K1604/s7/out/pg_rows_*.png)
 - **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
   out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
   A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
