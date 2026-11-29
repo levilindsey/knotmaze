@@ -206,10 +206,12 @@ describe("cartouche scenes (K115 stage 4a)", () => {
 
   it("pins a rect gs 18 cartouche scene (frozen counts + hash)", () => {
     const s = buildSceneGraph(cartoucheScene("knot", 11, "rect", 18));
-    expect(s.graph.nodes.size).toBe(919);
-    expect(s.graph.edges.size).toBe(1257);
-    expect(s.graph.strands.length).toBe(80);
-    expect(hashText(serialize(s.graph))).toBe("217408a4");
+    // Re-frozen by K1636 stage 1 (loop-mouth splices move or drop; was 919).
+    expect(s.graph.nodes.size).toBe(910);
+    // (and 1257 edges, 80 strands, hash 217408a4).
+    expect(s.graph.edges.size).toBe(1240);
+    expect(s.graph.strands.length).toBe(76);
+    expect(hashText(serialize(s.graph))).toBe("93328119");
     expect(s.walk?.start).toBe("mentr_b");
     expect(s.walk?.exit).toBe("mexit_b");
     // One hue slot per appended word strand, all the first one's index.
@@ -381,20 +383,23 @@ describe("cartouche emblem scenes (K115 stage 5b)", () => {
     const plan = planEmblemHole("trefoil", 18, "rect");
     expect(plan).toEqual({ hole: { cx: 5, cy: 5, w: 7, h: 7 }, diameter: 10 });
     const s = buildSceneGraph(emblemScene("trefoil", 11, "rect", 18));
-    expect(s.graph.nodes.size).toBe(935);
-    expect(s.graph.edges.size).toBe(1308);
-    expect(s.graph.strands.length).toBe(81);
-    expect(hashText(serialize(s.graph))).toBe("4b8fab24");
+    // Re-frozen by K1636 stage 1 (loop-mouth splices move or drop; was 935).
+    expect(s.graph.nodes.size).toBe(934);
+    // (and 1308 edges, 81 strands, hash 4b8fab24; the island's strand index
+    // moved from 80 to 77 with the maze's strand count).
+    expect(s.graph.edges.size).toBe(1305);
+    expect(s.graph.strands.length).toBe(78);
+    expect(hashText(serialize(s.graph))).toBe("bb5fddc4");
     // One hue slot for the island, at the first emblem strand's index.
     expect(s.hueGroup).toHaveLength(s.graph.strands.length);
-    expect(s.hueGroup![80]).toBe(80);
+    expect(s.hueGroup![77]).toBe(77);
     // The island is centered in its hole with the pad ring to spare.
     const hx0 = 2 * plan!.hole.cx;
     const hy0 = 2 * plan!.hole.cy;
     const hx1 = 2 * (plan!.hole.cx + plan!.hole.w);
     const hy1 = 2 * (plan!.hole.cy + plan!.hole.h);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const strand of s.graph.strands.slice(80)) {
+    for (const strand of s.graph.strands.slice(77)) {
       expect(strand.isClosed).toBe(true);
       expect(strand.pinned).toBe(false); // trefoil is live
       for (const id of strand.nodes) {

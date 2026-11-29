@@ -2,6 +2,10 @@
 // for the import paths): the reference K87's faster pickFarthest is checked
 // against, plan for plan (test/core/maze_plan_identity.test.ts). Do not edit -
 // it pins the mazes every link and daily was built with.
+// Re-frozen 2026-11-29 by K1636 stage 1, the one deliberate edit: the
+// loop-mouth rule (edgeApexes, closesLoopMouth, substituteLoopMouths and
+// their two call sites, marked K1636) is applied here as in today's module,
+// so the pin still checks the incremental pickFarthest against this rescan.
 
 // P4 maze mode generation, Stage 5: the combinatorial maze PLAN.
 //
@@ -291,10 +295,104 @@ function bridgeClear(a: EdgeInfo, b: EdgeInfo, hash: Hash): boolean {
   return true;
 }
 
+// K1636: as in src/core/maze_plan.ts.
+function edgeApexes(graph: TangleGraph, e: EdgeInfo): [string | null, string | null] {
+  const strand = graph.strands[e.strand];
+  const nn = strand.isClosed ? strand.nodes.length - 1 : strand.nodes.length;
+  const walk = (start: number, dir: number): string | null => {
+    let k = start;
+    for (let g = 0; g < nn; g++) {
+      if (!strand.isClosed && (k < 0 || k >= nn)) return null;
+      const id = strand.nodes[((k % nn) + nn) % nn];
+      if (graph.nodes.get(id)!.type !== NODE_TYPE.TURN) return id;
+      k += dir;
+    }
+    return null;
+  };
+  return [walk(e.index, -1), walk(e.index + 1, 1)];
+}
+
+// K1636: as in src/core/maze_plan.ts.
+function closesLoopMouth(graph: TangleGraph, a: EdgeInfo, b: EdgeInfo): boolean {
+  if (a.strand !== b.strand) return false;
+  const pa = edgeApexes(graph, a);
+  const pb = edgeApexes(graph, b);
+  for (const x of pa) {
+    if (x === null || (x !== pb[0] && x !== pb[1])) continue;
+    if (graph.nodes.get(x)!.type === NODE_TYPE.CROSSING) return true;
+  }
+  return false;
+}
+
+// K1636: as in src/core/maze_plan.ts (Math.hypot: this module predates K108).
+function substituteLoopMouths(
+  picked: Candidate[],
+  mouthKeys: Set<string>,
+  pool: Candidate[],
+  base: number,
+  placed: number[],
+  usedEdges: Set<string>,
+  floor: number
+): Candidate[] {
+  if (!picked.some((c) => mouthKeys.has(c.key))) return picked;
+  const kept: (Candidate | null)[] = picked.slice();
+  for (let k = 0; k < kept.length; k++) {
+    const c = kept[k]!;
+    if (!mouthKeys.has(c.key)) continue;
+    usedEdges.delete(c.edgeA);
+    usedEdges.delete(c.edgeB);
+    const mx = (c.a[0] + c.b[0]) * 0.5;
+    const my = (c.a[1] + c.b[1]) * 0.5;
+    let best: Candidate | null = null;
+    let bestD = Infinity;
+    for (const s of pool) {
+      if (usedEdges.has(s.edgeA) || usedEdges.has(s.edgeB)) continue;
+      const d = Math.hypot((s.a[0] + s.b[0]) * 0.5 - mx, (s.a[1] + s.b[1]) * 0.5 - my);
+      if (!(d < bestD)) continue;
+      const pts = [s.a[0], s.a[1], s.b[0], s.b[1]];
+      let ok = true;
+      for (let m = 0; m < placed.length && ok; m += 2) {
+        if (m >= base) {
+          const j = (m - base) >> 2;
+          if (j === k || kept[j] === null) continue;
+        }
+        for (let p = 0; p < 4; p += 2) {
+          if (Math.hypot(pts[p] - placed[m], pts[p + 1] - placed[m + 1]) < floor) {
+            ok = false;
+            break;
+          }
+        }
+      }
+      if (!ok) continue;
+      bestD = d;
+      best = s;
+    }
+    kept[k] = best;
+    if (best) {
+      usedEdges.add(best.edgeA);
+      usedEdges.add(best.edgeB);
+      const o = base + 4 * k;
+      placed[o] = best.a[0];
+      placed[o + 1] = best.a[1];
+      placed[o + 2] = best.b[0];
+      placed[o + 3] = best.b[1];
+    }
+  }
+  const out: Candidate[] = [];
+  placed.length = base;
+  for (const c of kept) {
+    if (!c) continue;
+    out.push(c);
+    placed.push(c.a[0], c.a[1], c.b[0], c.b[1]);
+  }
+  return out;
+}
+
 function findSpliceCandidates(
   graph: TangleGraph,
   infos: EdgeInfo[],
-  hash: Hash
+  hash: Hash,
+  loopMouths: Candidate[]
 ): Candidate[] {
   const counts = graph.strands.map((s) => s.edgeIds.length);
   const out: Candidate[] = [];
@@ -328,7 +426,7 @@ function findSpliceCandidates(
             if (Math.min(d, n - d) < SAME_STRAND_MIN_EDGE_SEP) continue;
           }
           if (!bridgeClear(a, b, hash)) continue;
-          out.push({
+          (closesLoopMouth(graph, a, b) ? loopMouths : out).push({
             key: `${a.id}|${b.id}`,
             edgeA: a.id,
             strandA: a.strand,
@@ -342,6 +440,7 @@ function findSpliceCandidates(
     }
   }
   out.sort((p, q) => (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
+  loopMouths.sort((p, q) => (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
   return out;
 }
 
@@ -714,7 +813,8 @@ export function buildMazePlan(
 ): MazePlan {
   const infos = buildEdgeInfos(graph);
   const hash = buildHash(infos);
-  const candidates = findSpliceCandidates(graph, infos, hash);
+  const loopMouths: Candidate[] = [];
+  const candidates = findSpliceCandidates(graph, infos, hash, loopMouths);
   const crossings = findCrossings(graph);
 
   // The maze is the LARGEST connected component of the combined adjacency;
@@ -885,14 +985,17 @@ export function buildMazePlan(
 
   // ---- Choice junctions + dead-end stubs. ----
   const mazeSet = new Set(mazeStrands);
-  const eligible = candidates.filter(
-    (c) =>
-      mazeSet.has(c.strandA) &&
-      mazeSet.has(c.strandB) &&
-      clearOf(c.a) &&
-      clearOf(c.b)
-  );
-  const target = Math.round(params.branchDensity * eligible.length);
+  const eligibleOf = (c: Candidate): boolean =>
+    mazeSet.has(c.strandA) &&
+    mazeSet.has(c.strandB) &&
+    clearOf(c.a) &&
+    clearOf(c.b);
+  const eligible = candidates.filter(eligibleOf);
+  // K1636: as in src/core/maze_plan.ts.
+  const mouthKeys = new Set(loopMouths.map((c) => c.key));
+  const choicePool = eligible.concat(loopMouths.filter(eligibleOf));
+  choicePool.sort((p, q) => (p.key < q.key ? -1 : p.key > q.key ? 1 : 0));
+  const target = Math.round(params.branchDensity * choicePool.length);
   const nFour = Math.min(Math.round(params.fourWayFraction * target), target);
   const nSplice = target - nFour;
 
@@ -903,14 +1006,24 @@ export function buildMazePlan(
     usedEdges.add(c.edgeB);
   };
 
-  const choiceSplices = pickFarthest(
-    eligible,
+  const choiceBase = placed.length;
+  const choicePicked = pickFarthest(
+    choicePool,
     (c) => [c.a[0], c.a[1], c.b[0], c.b[1]],
     spliceAvail,
     spliceTake,
     nSplice,
     params.junctionSpacing,
     placed
+  );
+  const choiceSplices = substituteLoopMouths(
+    choicePicked,
+    mouthKeys,
+    eligible,
+    choiceBase,
+    placed,
+    usedEdges,
+    params.junctionSpacing
   ).map(stripKey);
 
   // Inter-strand crossings only: merging a SELF-crossing fuses a thread to

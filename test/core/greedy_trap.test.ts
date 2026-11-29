@@ -394,7 +394,9 @@ describe("exact heading vs the float prototype (parity, dailies 1-8)", () => {
       const floated = floatHeadingWalk(graph, wg);
       if (exact.walked !== floated.walked || exact.finalPath.join() !== floated.finalPath.join()) differ.push(day);
     }
-    expect(differ).toEqual([1, 4]);
+    // K1636 stage 1 (2026-11-29) re-froze it: its loop-mouth splices move
+    // or drop, so the near-tie days moved from [1, 4].
+    expect(differ).toEqual([1, 3]);
   });
 });
 
@@ -402,7 +404,8 @@ describe("the search seam in generation (scene_graph, H1-in-loop)", () => {
   it("with greedyTrap off the scene walk is the pinned shipped maze", () => {
     const p = dailyParams(1);
     const { graph } = buildSceneGraph({ ...p, greedyTrap: "off", title: "", glyphs2: "" });
-    expect(walkFingerprint(buildWalkGraph(graph)!)).toBe("w1.189.283.ba405cd2");
+    // Re-frozen by K1636 stage 1 (was w1.189.283.ba405cd2).
+    expect(walkFingerprint(buildWalkGraph(graph)!)).toBe("w1.185.277.2535e76e");
   });
 
   it("with greedyTrap on, daily 3 is cut, solvable and within the growth cap", () => {

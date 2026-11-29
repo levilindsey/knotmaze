@@ -104,11 +104,14 @@ describe("the daily design", () => {
   // Re-frozen by K74 stage 2 (2026-10-14, H1 at share 1: the fused arm cuts
   // move branch points, not their count; before: 86.677/189/283,
   // 68.423/183/270, 103.734/182/271).
+  // Re-frozen by K1636 stage 1 (2026-11-29, loop-mouth splices move to a
+  // substitute or drop: fewer branch points; before: 122.610/189/283,
+  // 66.483/185/273, 122.679/183/273).
   it("builds the same mazes it always has (golden)", () => {
     const golden = [
-      { n: 1, optimal: 122.61022842252392, vertices: 189, edges: 283 },
-      { n: 2, optimal: 66.48331693271706, vertices: 185, edges: 273 },
-      { n: 3, optimal: 122.67868475924162, vertices: 183, edges: 273 },
+      { n: 1, optimal: 122.61022842252392, vertices: 185, edges: 277 },
+      { n: 2, optimal: 69.19699642352313, vertices: 171, edges: 253 },
+      { n: 3, optimal: 129.24216243125665, vertices: 179, edges: 266 },
     ];
     // All three in one comparison, so a failure prints every new value.
     const got = golden.map((g) => {

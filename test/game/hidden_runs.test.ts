@@ -224,9 +224,10 @@ describe("hidden runs: the controller", () => {
   });
 
   it("shows no 0 / 0 counter when no hidden run was placed (K763)", () => {
-    // Seed 1 under alternate places no hidden run (the color rule bars
-    // every candidate), so the HUD row stays away entirely.
-    const c = make(1, { hiddenRuns: 2, colorRule: "alternate" });
+    // Seed 4 under alternate places no hidden run (the color rule bars
+    // every candidate), so the HUD row stays away entirely. (Seed 1 did
+    // until K1636 stage 1 moved its loop-mouth splices.)
+    const c = make(4, { hiddenRuns: 2, colorRule: "alternate" });
     expect(c.ruleLook!.hidden).toBeNull();
     expect(ruleFields(c).hidden).toBeNull();
   });

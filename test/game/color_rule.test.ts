@@ -138,9 +138,11 @@ describe("color rule: placement", () => {
       expect(differs).toBe(p.bites);
       // A biting layout is found within a few draws; a maze whose best icy
       // route crosses one colored run at most cannot bite and spends all 32.
+      // K1636 stage 1 (loop-mouth splices move or drop): seed 4 now takes
+      // 7 draws (it took 1); every other seed still takes 3 at most.
       if (p.bites) {
         biting++;
-        expect(p.draws).toBeLessThanOrEqual(4);
+        expect(p.draws).toBeLessThanOrEqual(8);
       }
       // The planted route over the ice taps is legal on most draws.
       const rng = ruleRng(seed, "plant-test");

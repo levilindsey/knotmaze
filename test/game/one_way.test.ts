@@ -145,7 +145,9 @@ describe("one-way runs: the orientation", () => {
     for (const seed of SEEDS) {
       const { walk } = ruleMaze(seed);
       const core = oneWayCore(walk, ruleSearch(walk, plainRule(walk)).routeRuns);
-      expect(core.runs.length).toBeGreaterThan(10);
+      // A real core: seed 21's is the smallest, 9 runs since K1636 stage 1
+      // moved its loop-mouth splices (17 before; the others 19 to 33).
+      expect(core.runs.length).toBeGreaterThan(8);
       // Strongly connected over the core's vertices.
       const coreV = new Set<string>();
       for (const r of core.runs) (coreV.add(walk.edges[r].va), coreV.add(walk.edges[r].vb));

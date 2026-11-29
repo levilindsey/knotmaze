@@ -585,14 +585,15 @@ describe("K174: the minotaur's controls", () => {
   // defaults (junction stops, the next leg picked on arrival, the hunt pace
   // 0.9 of yours): no longer K80's chase, even at zero stops, since a rest
   // cut short by spotting or a catch throws away the leg it picked on
-  // arrival, three draws K80 never made.
+  // arrival, three draws K80 never made. K1636 stage 1 re-froze them: its
+  // loop-mouth splices move or drop, so mazes 3, 17 and 42 changed.
   const K80_DIGESTS = [
-    "14400/6/5/2ce89fe1",
-    "14400/8/8/58e5eae2",
-    "14400/6/6/765d50cf",
-    "14400/5/5/221be723",
-    "14400/8/7/bdcdf70e",
-    "14400/6/6/c8734925",
+    "8619/3/2/daba0619",
+    "14400/3/3/63118f6c",
+    "14400/8/8/2ca5eb82",
+    "7225/2/2/d57e3ea4",
+    "2633/2/2/f79b5d7",
+    "14400/9/9/3de08716",
   ];
 
   it("the chase at roamPull 0 is pinned tick for tick", () => {
@@ -933,22 +934,23 @@ describe("K324 stage 3: the guard and the stalker", () => {
   const STALKER: Partial<ChaseParams> = { model: "stalker", stalkerAccuracy: 0.7 };
   const MAZES = [3, 17, 42];
   // Same as K80_DIGESTS, for each model at the knobs above (roamPull 0.5).
+  // Re-frozen by K1636 stage 1 with K80_DIGESTS (the mazes moved).
   const MODEL_DIGESTS = {
     guard: [
-      "14400/13/8/d6f721de",
-      "14400/12/8/3f210c54",
-      "14400/11/6/d833900c",
-      "14400/10/4/4a0effa8",
-      "14400/12/9/d7b4e467",
-      "10418/9/7/1cd5cd84",
+      "14400/13/9/aaf44d8",
+      "7316/5/3/ecf17964",
+      "14400/11/8/45748c6e",
+      "14400/11/8/73425711",
+      "14400/11/9/70b874dd",
+      "14400/9/8/9ba44fb2",
     ],
     stalker: [
-      "14400/8/8/bcee63b9",
-      "14400/8/6/1e23b134",
-      "6163/4/2/c52e75b4",
-      "14400/8/8/2b1bf50",
-      "7837/6/4/e4ca5f7d",
-      "14400/12/9/23ce8542",
+      "14400/10/7/71a2f70d",
+      "14400/6/5/469ed413",
+      "14400/8/6/87765f0e",
+      "14400/8/7/8c6efecc",
+      "14400/12/7/11ca88ce",
+      "11071/7/5/e9b02481",
     ],
   };
 

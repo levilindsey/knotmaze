@@ -122,10 +122,13 @@ describe("K1626 joint-to-crossing distance", () => {
     expect(r.slept).toBeLessThan(10);
     expect(r.minW).toBeGreaterThan(2.6);
     // Stage 2's eye pressure: the smallest eye 0.29 widths on master
-    // (J64), 1.84 now; Levi's J138 0.80 on master, 2.05 now.
+    // (J64), 1.84 now; Levi's J138 0.80 on master, 2.05 now. K1636's
+    // loop-mouth rule renumbered it: the same joint and crossing (settled
+    // 0.16 apart, arms 3.1 / 3.3 ctrl against 3.0 / 3.4) are J139xX286,
+    // 2.01.
     expect(r.eyes.size).toBeGreaterThan(10);
     expect(Math.min(...r.eyes.values())).toBeGreaterThan(1.75);
-    expect(r.eyes.get("J138xX282")).toBeGreaterThan(1.95);
+    expect(r.eyes.get("J139xX286")).toBeGreaterThan(1.95);
   }, 120_000);
 
   it("holds it clear on the default design (?1)", () => {

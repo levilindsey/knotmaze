@@ -55,7 +55,8 @@ describe("K558 emblems keep assignOverUnder byte for byte", () => {
   it("pins an emblem island scene's crossings, maze and island", () => {
     const s = buildSceneGraph(emblemScene("trefoil", 11, 18));
     expect(crossingBits(s.graph).length).toBeGreaterThan(0);
-    expect(fnv(crossingBits(s.graph))).toBe("d0d22192");
+    // Re-frozen by K1636 stage 1 (loop-mouth splices; was d0d22192).
+    expect(fnv(crossingBits(s.graph))).toBe("bc9bf7ee");
   });
 
   it("pins the maze crossings of titled and cartouche scenes (text excluded)", () => {
@@ -72,8 +73,9 @@ describe("K558 emblems keep assignOverUnder byte for byte", () => {
       shape: "rect",
       gridSize: 18,
     } as SceneParams);
-    expect(fnv(crossingBits(maze(titled.graph)))).toBe("35326d33");
-    expect(fnv(crossingBits(maze(cart.graph)))).toBe("679fff0f");
+    // Re-frozen by K1636 stage 1 (loop-mouth splices; was 35326d33, 679fff0f).
+    expect(fnv(crossingBits(maze(titled.graph)))).toBe("aac9cdf7");
+    expect(fnv(crossingBits(maze(cart.graph)))).toBe("cae9d6e4");
   });
 });
 
@@ -201,7 +203,7 @@ describe("K558 text crossings follow pen order (the later stroke over)", () => {
     // The emblems never read the switch: an island scene with it on keeps
     // its frozen pin.
     const s = buildSceneGraph({ ...emblemScene("trefoil", 11, 18), penReverse: true } as SceneParams);
-    expect(fnv(crossingBits(s.graph))).toBe("d0d22192");
+    expect(fnv(crossingBits(s.graph))).toBe("bc9bf7ee");
   });
 
   it("keeps checkAlternation true, with no warning, on titled dailies 1-30, cartouches and words", () => {

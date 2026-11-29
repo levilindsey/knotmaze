@@ -171,26 +171,28 @@ function turnGameLength(walk: WalkGraph, p: TurnMinoParams, maze: number, walkSe
 // its animation (lastTravel no longer resets on a catch). K421's stalker
 // accuracy 0.45 -> 0.3 moved the four stalker rows of mazes 3 and 17; the
 // two of maze 42 held (the stalker hunts the whole game there, as the guard
-// does), as did every hunter and guard row.
+// does), as did every hunter and guard row. K1636 stage 1 (2026-11-29)
+// re-froze all 18: its loop-mouth splices move or drop, so mazes 3, 17 and
+// 42 changed.
 const LENGTH_GAMES: string[] = [
-    "hunter:3:1 51/0/0/6/W/b2ae2d62",
-    "hunter:3:2 51/2/2/7/W/136f28a4",
-    "guard:3:1 157/5/4/107/W/f6026fd4",
-    "guard:3:2 60/3/3/34/W/b1c8eea0",
-    "stalker:3:1 95/2/5/91/W/302bd8de",
-    "stalker:3:2 60/3/3/53/W/b45d84f4",
-    "hunter:17:1 54/0/4/10/W/d19ae76d",
-    "hunter:17:2 27/0/0/0/W/aff90a90",
-    "guard:17:1 59/1/2/45/W/28357b6c",
-    "guard:17:2 27/0/0/17/W/9d2dc0d",
-    "stalker:17:1 65/1/0/61/W/40548a64",
-    "stalker:17:2 27/0/2/25/W/a57b821",
-    "hunter:42:1 12/0/2/7/W/e5f60263",
-    "hunter:42:2 9/0/0/4/W/89f4188d",
-    "guard:42:1 12/0/2/9/W/3e8b4767",
-    "guard:42:2 9/0/0/7/W/fdbb86b1",
-    "stalker:42:1 12/0/2/10/W/3e8b4767",
-    "stalker:42:2 9/0/0/7/W/fdbb86b1",
+    "hunter:3:1 38/0/0/16/W/727d1d5",
+    "hunter:3:2 88/4/4/35/W/77173c71",
+    "guard:3:1 77/2/4/49/W/49eea033",
+    "guard:3:2 72/4/3/35/W/a5e60618",
+    "stalker:3:1 51/1/1/48/W/515e9a8c",
+    "stalker:3:2 72/4/3/63/W/7883e884",
+    "hunter:17:1 78/1/2/27/W/fe669f77",
+    "hunter:17:2 29/0/0/2/W/5e3e2ce3",
+    "guard:17:1 58/1/6/38/W/7ae26612",
+    "guard:17:2 29/0/0/19/W/93c40605",
+    "stalker:17:1 184/6/2/175/W/ee35468b",
+    "stalker:17:2 29/0/0/27/W/ed7d539b",
+    "hunter:42:1 52/3/9/31/W/56b9e460",
+    "hunter:42:2 9/0/0/4/W/a2e329f2",
+    "guard:42:1 52/3/9/46/W/7eb10bdc",
+    "guard:42:2 9/0/0/7/W/d89d2f1a",
+    "stalker:42:1 52/3/9/47/W/ad9a93f8",
+    "stalker:42:2 9/0/0/7/W/d89d2f1a",
 ];
 
 describe("contact (the continuous rule)", () => {
@@ -631,26 +633,27 @@ describe("TurnMinotaur", () => {
   // stand, its mode and path). It moves when a rule or a default the
   // models read moves; re-freeze it and name what moved in the commit
   // (item 8's K294 values moved every guard and stalker row; K421's stalker
-  // accuracy 0.45 -> 0.3 moved the six stalker rows, hunter and guard held).
+  // accuracy 0.45 -> 0.3 moved the six stalker rows, hunter and guard held;
+  // K1636 stage 1's loop-mouth splices moved mazes 3, 17 and 42, so all 18).
   const TURN_GAMES = [
-    "hunter:3:1 51/0/5/38/W/ca93db16",
-    "hunter:3:2 60/3/9/40/W/84a9d9b4",
-    "guard:3:1 184/11/26/134/W/b23c6b93",
-    "guard:3:2 57/3/10/42/W/27581535",
-    "stalker:3:1 74/5/4/65/W/f4cd8769",
-    "stalker:3:2 13/0/0/12/W/e0854163",
-    "hunter:17:1 28/1/1/17/W/def279f5",
-    "hunter:17:2 27/1/2/14/W/942b271f",
-    "guard:17:1 54/2/1/35/W/ebb27a3",
-    "guard:17:2 27/0/5/18/W/27ae3de3",
-    "stalker:17:1 28/1/0/23/W/3e6f4e8",
-    "stalker:17:2 27/1/2/23/W/b674c00c",
-    "hunter:42:1 29/3/2/18/W/a6272f21",
-    "hunter:42:2 51/4/4/16/W/58e2ff77",
-    "guard:42:1 55/2/6/50/W/354502f",
-    "guard:42:2 58/6/9/43/W/5147971",
-    "stalker:42:1 55/3/2/48/W/14182a38",
-    "stalker:42:2 53/6/11/44/W/5233847e",
+    "hunter:3:1 71/3/6/13/W/e6ea8912",
+    "hunter:3:2 13/0/4/9/W/7751d188",
+    "guard:3:1 33/1/1/25/W/8216dae0",
+    "guard:3:2 57/3/10/42/W/ca91a1b8",
+    "stalker:3:1 38/0/0/36/W/af64420d",
+    "stalker:3:2 13/0/0/12/W/d0bf058",
+    "hunter:17:1 80/4/5/27/W/cf01108d",
+    "hunter:17:2 44/2/0/4/W/b36f55a4",
+    "guard:17:1 55/2/1/40/W/6cd5dd3f",
+    "guard:17:2 61/3/4/34/W/3f043921",
+    "stalker:17:1 58/1/7/55/W/dd44556c",
+    "stalker:17:2 92/5/10/81/W/3cf60563",
+    "hunter:42:1 75/4/4/43/W/e22fde61",
+    "hunter:42:2 27/2/5/17/W/fc88b7c7",
+    "guard:42:1 43/2/12/38/W/7a431c70",
+    "guard:42:2 46/2/2/40/W/5003a856",
+    "stalker:42:1 43/2/12/40/W/e3135048",
+    "stalker:42:2 46/2/2/40/W/ae07235c",
   ];
 
   it("plays the pinned games at the defaults", () => {

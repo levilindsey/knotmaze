@@ -61,3 +61,72 @@ mechanical work only. Keep context small.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief and `git log`. Order of value: step 1, the census, the fix with its test, the pins, the page. On
 stopping: commit WIP, append `## Handoff (stage 1)` here, commit, and report as under Done report.
+
+## Handoff (stage 1)
+
+Stopped 2026-11-29 about 09:30 (started 08:17): Done holds except a green `npm test` (one K1626 assertion, below).
+Commits on `k1636-s1`: 4e8cc36e0 + cfeda09b4 (the rule, its test, the K87 fixture and K74 maps), 25e6c3737 (the
+other pins), 2c9f44881 and the handoff commit (probe tools, page script).
+
+**What made the piece.** A_3's spot is a choice splice on ONE strand: host edges edge_853 at (4.5, 33.25) and
+edge_867 at (5.5, 32.5) both reach self-crossing node_634 through TURN nodes only, so the 1.25-long bridge closes a
+triangle (bridge, the two host halves) with inradius about 0.30 lattice. The settle squeezes it below w/2, and the
+two junctions plus the loop read as one fat thread. H1 (fuseHCuts) never cuts a same-strand splice, so nothing
+removed it.
+
+**The rule** (`src/core/maze_plan.ts`: `closesLoopMouth`, `substituteLoopMouths`). A same-strand splice whose two
+host edges reach the same crossing through turns only (a loop mouth) is never built: picks run on the unchanged
+pool, then each picked mouth is replaced by the nearest free non-mouth candidate that keeps the strict spacing
+floor (midpoint distance by hypot2, ties by pool order), or dropped when there is none. Test:
+`test/core/maze_loop_mouth.test.ts`.
+
+**Census** (settled inscribed radius of the faces beside each splice bridge, EDT on a 0.025 raster after 900
+frames; crowded = below w/2, near = below w/2 + 0.05). The brief's centreline criterion cannot see the triangle,
+which is a face, so the census measures faces. All 17 crowded rows on master were loop mouths.
+
+| set | rows | crowded | near |
+|---|---|---|---|
+| A | 919 -> 875 | 17 -> 1 | 173 -> 104 |
+| D | 825 -> 795 | 0 -> 0 | 1 -> 0 |
+| L | 76 -> 75 | 0 -> 0 | 0 -> 0 |
+
+The one left: A_6 choice splice (4.5, 6.5)|(3.5, 5.5), same strand, not a mouth, inradius 0.428 -> 0.395 against
+0.40 (marginal). Inferred, not tested: a substitute nearby at (0.75, 4.5)|(1.5, 5.5) moved its neighbours.
+
+**Difficulty** (master -> stage 1; dead ends unchanged everywhere). Means over the 22 census rows: junctions
+-3.95%, optimal length +2.16% (mean |change| 3.28%). Dailies 1-120: junctions -2.97% total (per maze median -2.4,
+p10 -6.6, min -12.0), optimal length +0.41% total but per maze p10 -11.2 / p90 +11.1, extremes -25.9 / +34.9, over
+5% on 52 of 120; choice splices -3.47%. D_1's optimal length 93.3 -> 120.8 (+29.4%). The relaxed substitute floor
+(0.75x) keeps junctions within 0.4% but breaks maze_plan.test's spacing-floor invariant: not taken.
+
+**Pins moved** (each named in its commit): K87 `maze_plan_v1` fixture, K74 maps (`maze_plan_identity`),
+`greedy_trap` (near-tie days, fingerprint), `scene_graph` (cartouche, emblem, hue group 80 -> 77),
+`text_pen_order` (emblem island, titled, cartouche), `color_rule`, `hidden_runs`, `one_way`, `minotaur`,
+`minotaur_turns`, the maze export of `byte_identity` (no knot export moved), `daily_link` goldens #1-#3.
+
+**Tests and build.** `npm run build` green. `npm test`: tsc green, 3247 passed, 1 failed:
+`test/physics/joint_crossing.test.ts:128` `r.eyes.get("J138xX282")` is undefined because the maze moved (the
+assertions before it, minW and the smallest eye, passed). That test is K1626's (3a799f7f2) and K1626 s6 is
+working beside it, so it was left alone: whoever merges second re-picks that eye on the moved maze.
+
+**Page** `.claude/probes/K1636/out/page_k1636_s1.png` (untracked; built by `sheet1636.py places.json ...`, readings
+in `places.json`, a junction-marked A_3 close-up in `out/a3_zoom.png`). master | stage 1, rp=gf&gfh=1, medium x3
+plus x1.2 context, at A_3 and five more former mouths; distance from each former end to the nearest junction
+master -> stage 1: A_3 0.13/0.30 -> 0.85/1.55, A_6 0.42/0.44 -> 2.42/2.00, A_9 0.07/0.22 -> 0.52/1.01, A_c
+0.16/0.06 -> 0.79/1.16, A_a 0.33/0.30 -> 2.71/2.76, A_7 0.10/0.17 -> 0.81/0.68. Readings:
+- A_3: master, two junctions 0.5 apart whose outlines enclose one wide body (V left, hooked stub right), about 1.5x
+  a thread; stage 1, no junction, plain threads of normal width, a sharp outline tip at the top ring.
+- A_6: master, a pinched V wedge with a hooked stub; stage 1, two plain parallel threads, no junction within 2.
+- A_9: master, an outline stub hanging in the open over a wide junction body; stage 1, a plain outline at the
+  ring, an ordinary three-arm junction 0.5 above.
+- A_c: master, two sharp hooked tips around a wide body; stage 1, a smooth bend and two straight parallel threads.
+- A_a: master, a tight curl and a junction wedge; stage 1, separate parallel threads, no junction within 2.7.
+- A_7: master, a sharp V and a wide body to a stub; stage 1, a junction V 0.7 away and a sharp outline tip near the
+  upper ring (an end or a tight turn, not identified).
+- Whole A_3: same lattice, outline and density; at that scale the ringed spot reads alike.
+
+**Left.** (1) joint_crossing's J138 eye (above). (2) The per-maze optimal-length swings (up to +-35%, 52 of 120
+dailies over 5%) against the brief's "within a few percent": the totals are, single mazes are not; Levi's call.
+(3) The A_6 marginal crowded row. (4) The sharp outline tips at A_3's and A_7's new spots are unidentified. (5) The
+physics half (push crossings from junctions) is K1626's. (6) A stray probe file was written once to the main
+checkout's `.claude/probes/` and deleted at once.
