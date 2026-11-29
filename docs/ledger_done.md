@@ -4151,3 +4151,51 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1579 (Done 2026-11-20)
 
 - **K1579** · The leftover gate was finished on tip 3a1bd40a4: gf 0/45, today 0/20, late 5/5+5/5, guards pass, deploy green; K1550 closed. Done in 5564d2665 (2026-11-20).
+
+## K1555 (Done 2026-11-21)
+
+- **K1555** · rp=gf, t4s on link A (2172,615 on the 3200x1800 frame): its square inside corner, round. Dropped: stage 42 (2026-11-21 00:07 to 00:23) stopped at Levi's own cost line: the corner is c66's own tight bend (turn 56 at 2174,632), one of 87 to 123 a maze, with no corner record, so no rule rounds t4s alone. The corner stays as it is unless Levi takes the round look for every tight bend (K1559, stage 43's pictures). Handoff: docs/design/K1482_s42_t4s_corner.md (2026-11-21).
+
+## K1559 (Done 2026-11-21)
+
+- **K1559** · rp=gf, a thread's tight inside bend drawn round: t81s's step corner on link A (907,1137; Levi 2026-11-20: 'we want the step', ideally its corner rounder; 'Do it', K1577) and t4s's inside corner (2174,632; K1555: 'nice to round out', not critical if too costly). Dropped: the second and last try (stage 43, 2026-11-21 00:32 to 01:15, mirror only) showed no visibly rounder step within the bar. Outer edge alone: 1.3 px deep at a 17 px radius, reads as before; from 25 px the step gets lower. Both edges: the corner rounds, but dots and a notch show where chain 81's start lies under chain 45 (about 910,1138). The coordinator viewed both on the stage's sheets. t81s's step corner stays as it is; no third try unless Levi names one. t4s's part is K1580. Handoff: docs/design/K1482_s43_bend_pictures.md (master 4a3311383). Page: https://claude.ai/artifact/Fo13KFD87NVDUKpuNc35cw#bends (2026-11-21).
+
+## K1578 (Done 2026-11-21)
+
+- **K1578** · rp=gf look candidates, the all-maze look: `.claude/probes/K1578/allmaze.ps1` (any two commits, every test maze twice in one session, a sheet per changed place, places.txt) built by Muse run 27V with a null and a known-break control (tools `13e6b8475`), and run on the ball candidate on all 21 mazes (K1572); leftovers are K1581. Done in 8e7219f3b (2026-11-21).
+
+## K1575 (Done 2026-11-21)
+
+- **K1575** · `npm test` with `GF_KRETRY=1` set fails `test/render/gf_home.test.ts` (packs aHome into the arm record's free .y only with the switch on), on master too (stages 37 and 38 saw it on d1c25f5fe); green with the variable unset. Done in 9205e1952 (2026-11-21).
+
+## K1558 (Done 2026-11-21)
+
+- **K1558** · Corner census again on today's build: K1551's counted the build before the hook revert (its preview was of 6f645f3ce; link A's frame equals the run-on build at all eight reverted places), 146 of its 264 wedge flags sit on the first step over the threshold (t84e's level, which Levi called fine), no usable kind sees j15, and its R 18 sheets cannot be judged. Done in 5d6dfe240 (2026-11-21).
+
+## K1473 (Done 2026-11-21)
+
+- **K1473** · rp=gf: check pulses and the turn telegraph on screen. Done in bc615b6ae (2026-11-21).
+
+## K1581 (Done 2026-11-21)
+
+- **K1581** · rp=gf, the all-maze tool's leftovers (from K1578, run ball40): (1) check the mirror's list (`.claude/probes/K1482/s40/census40.ts`) against the tool's 64 captured places, so that the mirror can stand as a first pass; (2) A_b came out a VIEW-DIFF maze: both candidate loads fit at scale 21.74032186, both base loads at 21.74026042 (each pair 0 px apart), and 46 places of 1 to 7 px on stroke edges plus a marker's ring edges (22 px) are listed there; a change to eval.ts and gf_glsl.ts should not move the fit camera, the cause is not verified (27V's handoff gives an inference): find it or pin the view in `cap_maze.ps1`; (3) the listing step is not one number (2 levels on A_4 t22s by the coordinator's count, a 1-level pixel listed on A_c j69, a step-3 listing on VIEW-DIFF mazes by the handoff): state it in `analyze_maze.py`'s header. Done in 90c8502c5 (2026-11-21).
+
+## K1375 (Done 2026-11-21)
+
+- **K1375** · rp=gf: move `buildKeys` (gf_keys.ts, 0.6 ms p50 on the Pixel main at upload, 0.2 desktop) out of gf_pass.ts upload into the gf build worker (gf_build.ts / gf_worker.ts), its arrays transferred with the tables (K1362 s6 handoff, next 4). Done in a3a4831ef (2026-11-21).
+
+## K1426 (Done 2026-11-21)
+
+- **K1426** · rp=gf vertex cap (K1407 c3, d547dab6) costs GPU: net p50 +14-15% over 13365909 on def and fat drag (11.0 -> 12.6 ms; work p50 level); c5 after c4: cut it to within 10% (the cap is the only shader change; inferred, not profiled) (docs/design/K1407_c3_bar.md Handoff c3). Done in 5e79cb1c2 (2026-11-21).
+
+## K1384 (Done 2026-11-21)
+
+- **K1384** · rp=gf's shader compiles synchronously: a cold desktop profile freezes the loader about 6.7 s (K1369 s1). Done in 3285f10e4 (2026-11-21).
+
+## K1566 (Done 2026-11-21)
+
+- **K1566** · rp=gf fill look, the nub fix's width, WITH LEVI (decision page, anchor nub-width; replies gaps more / gaps keep / gaps narrow; pick: more). Done in dcd8e81e6 (2026-11-21).
+
+## K1560 (Done 2026-11-21)
+
+- **K1560** · rp=gf, t81s on link A: below the over thread the under thread shows only its step-side border, so it reads narrower and off its heading (Levi 2026-11-20; look rule 1). Dropped: Levi 2026-11-21: fine to keep today's look, not the stronger try (e569ccb47 stays unlanded); two tries ran, no third (2026-11-21).
