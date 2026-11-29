@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1636.
+Next free ID: K1637.
 
 ## Waiting on Levi
 
@@ -317,16 +317,6 @@ Next free ID: K1636.
   cause not found. Levi has not named this kind of place: show him the pictures and ask whether they matter
   (k1627-s3 worktree .claude/probes/K1627/out/look_isl_1.png, _2.png, untracked; places in
   .claude/probes/K1627/sheet_places_s3_isl.json)
-- **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
-  2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
-  of the junction passes over another thread straight out of the junction; 'Physics isn't doing a good enough
-  job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
-  keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
-  src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
-  - owner: nobody since 2026-11-26 14:45: stage 5 landed, waiting on Levi's look
-  - branch: mainline; k1626-s5 (.claude/worktrees/k1626-s5) keeps the probe tools; last commit: `29691186d`
-  - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
-  - next: Stage 5 landed (29691186d): J28's inner tip is a U. Levi looks at zz28_2x.png: enough, or more at J149's upper tip (unchanged; radius 1.6 rounds it but narrows 11 eyes by over 0.15, 1.45 narrows 6: his call, needs pictures first). Unchecked: ?4 bench median 1.040 (mean 1.025), thought to be its different settle; a frozen-state step check settles it
 - **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
   (1 px neck, ragged top edge; the gap step clears it;
   .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
@@ -340,6 +330,17 @@ Next free ID: K1636.
 
 ## In progress
 
+- **K1636** · Generator makes splice bridges about one thread width long whose junctions sit under a width
+  from a crossing, so three passes draw as one fat blob (Levi 2026-11-29 on A_3 (1042,1527): 'It's too fat';
+  diagnosis: bridge chain 23 is 37 px for a 34 px thread, junctions 54 px apart, self-crossing 31 px from one;
+  picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Fix in
+  src/core/ (maze_plan.ts, maze_apply.ts): refuse or lengthen such splices; pins and dailies move (allowed
+  pre-launch). Levi: do both this and K1626
+  - owner: claude agent (opus) under claude session 09c7a672, started 2026-11-29
+  - branch: k1636-s1, worktree .claude/worktrees/k1636-s1
+  - evidence: .claude/probes/K1636/ on the branch
+  - next: stage 1 runs: confirm the plan step, census, rule, fix. On its report: view the page, land if Done holds
+  - brief: `docs/design/K1636_s1_brief.md`
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
@@ -606,6 +607,17 @@ Next free ID: K1636.
   - evidence: .claude/probes/K1633/ (tools, patch); .claude/probes/K1604/s13/ runners
   - next: Muse: baselines, attribution, fix, done test (interval within +5% of 40a67f60f^, 0 px). On its end: check its numbers against its output files, then K1634
   - brief: `docs/design/K1633_muse_brief.md`
+- **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
+  2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
+  of the junction passes over another thread straight out of the junction; 'Physics isn't doing a good enough
+  job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
+  keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
+  src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
+  - owner: claude agent (opus) under claude session 09c7a672, started 2026-11-29
+  - branch: k1626-s6, worktree .claude/worktrees/k1626-s6; last commit: `29691186d`
+  - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
+  - next: stage 6 runs: crossings clear of junctions (Levi 2026-11-29 'Do both'). On its report: view the page, land if Done holds. Still open from stage 5: Levi's look at zz28_2x.png, J149's tip
+  - brief: `docs/design/K1626_s6_brief.md`
 
 ## Next, in order
 
