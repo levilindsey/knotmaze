@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1640.
+Next free ID: K1641.
 
 ## Waiting on Levi
 
@@ -610,15 +610,6 @@ Next free ID: K1640.
   - evidence: `.claude/probes/K1632/`
   - next: the agent's report: view its pages, land by squash merge, send Levi its page
   - brief: `docs/design/K1632_s1_brief.md`
-- **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks
-  into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). A class fault Levi named: census of
-  junctions with a stub, then a Claude fix stage; after K1584 (same files). K1588's junction rule removes many
-  (K1593): take the census on the build that holds it
-  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-29)
-  - branch: k1585-s1, worktree .claude/worktrees/k1585-s1; last commit: none yet
-  - evidence: `.claude/probes/K1585/`
-  - next: the agent's report: view its pages, land by squash merge, send Levi its page
-  - brief: `docs/design/K1585_s1_brief.md`
 
 ## Next, in order
 
@@ -2350,6 +2341,9 @@ Every other item below waits on the trigger it names.
 - **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page, before and
   after 6e0487a9b (K1626 s8, s8_sleep.mjs; load settle runs at 3-11 fps, 4-20 sim s reached, so they may sleep
   later); standing riders sit at different places per build. Untested: a 300 s wall cap, or Node to sim 40
+- **K1640** · rp=gf: a 1 px spike about 4 px long past a tight corner at A_4 j120 (capture pixel 1838,661;
+  K1585 s1 census, .claude/probes/K1585/). Tight corners keep today's ball, so it needs Levi's look before
+  anyone touches it
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2722,6 +2716,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). Dropped: the class is already gone on master fd553cee2 (census, k1585-s1 6c4cc546e: 6 flags over 0.15 w on A_3/A_4/A_6, 1 real, against 22 before K1588's rule); no fix needed (2026-11-29).
 - **K1633** · 28B cut the per-build bake: fixA + exact last-build memos (rows in the worker, finish/pack on main, drag hold) and miss-path cuts in gf_inherit + GfGapTable.values. Rest Done passes: gwMs 19.6 vs pre 19.3, builds 879-880 vs 895 (x2 alternated SEC30); drag 18.5/252 vs master 19.7/251; rest pixels 0/0 A_3 A_4 A_6 both looks. First draws (K1634, draw13, n=1 each): master 0.0/22.6/51.1 ms, fixed 0.0/2.5/87.6 ms - one early slow draw each, no added stall. Mid-drag closed 2026-11-29 by deterministic capture (dragcap28c: parity-aligned freeze to c4e98293, fixed particle 137, StepUntil drags): master-vs-master floor and fixed both 0 px / max 0 at drag1/2/3 and settle, state hashes identical. Done in 8d06b4155 (2026-11-29).
 - **K1636** · Generator makes splice bridges about one thread width long whose junctions sit under a width from a crossing, so three passes draw as one fat blob (Levi 2026-11-29 on A_3 (1042,1527): 'It's too fat'; diagnosis: bridge chain 23 is 37 px for a 34 px thread, junctions 54 px apart, self-crossing 31 px from one; picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Done in a547b40e0 (2026-11-29).
 - **K1622** · Kinks cluster on junction arms 1 to 1.5 world from a chain's end (36.5 sharp turns per 1000 samples against 3.5 elsewhere, K1619): test whether the junction cover causes it (change the cover grading on the frozen state, re-measure with .claude/probes/kink/analyze.py); if so spread the arm's turn over particles 2 to 4 in particle_system.ts; sleep tests and goldens move (docs/design/kink_diag.md). Dropped: Levi 2026-11-26: his spot looks the same with it and the second place looks worse (more kinked); on the landed joint eyes it also closes J28 by 0.60 widths. Branch k1622-s1 (494d62c50) not landed (2026-11-26).

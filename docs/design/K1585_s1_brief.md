@@ -57,3 +57,25 @@ sonnet, mechanical work only. Keep context small.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief and `git log`. Order of value: the census, the cause, the fix, the pages, the cost. On stopping:
 commit WIP, append `## Handoff (stage 1)` here, commit, and report as under Done report.
+
+## Handoff (stage 1)
+
+Stopped at step 1 by the brief's own rule (2026-11-29, 13:56 to 14:45): **the class is already gone on
+today's master.** No `src/` change.
+
+- Measure (`.claude/probes/K1585/census.py`): per 3-way junction, the body is the junction's own arm tubes
+  (distance < h to the arm chains near the roots) plus each table corner's fillet fill (triangle from the two
+  tangent points to where their tangents meet, minus the ball). Overrun ink is ink deeper than W + 2aa
+  inside that body, within 1.2 world of the junction, outside foreign pieces. Each connected piece is a stub,
+  its length the path along its ink from the border band it leaves, in thread widths.
+- Master fd553cee2 (`&rp=gf&gfh=1`, pinned real captures, 0 px master against master): A_3 159 junctions,
+  2 stubs over 0.15 w (longest 0.178 w); A_4 166 / 3 / 0.217 w; A_6 164 / 1 / 0.192 w; L 159 / none (L's
+  threads draw filled with no outline in this capture, so it has no border to overrun). Six flagged in all; by
+  eye one is a border running on (A_4 j120, a 1 px spike about 4 px past a tight '^' corner), two are sharp V
+  points a pixel past where two borders meet (A_3 j6, j46), three are not overruns (A_4 j41 a gap fade, A_4 j10
+  and A_6 j36 tips on a continuous border).
+- Positive control, fe139583d (before K1588's junction rule, the build behind Levi's 11-23 note), same
+  measure: A_3 161 / 11 / 0.543 w, A_4 168 / 11 / 0.330 w; the top ten are the named class by eye.
+- Pages: `.claude/probes/K1585/out/dbg/K1585_s1_levi.png` (untracked; rebuild with `compose.py` from
+  `tips.py` sheets), `tips_m1_close.png`, `tips_m1_wide.png`, `tips_p0_wide.png`, `sheet_a4_r.png`.
+- Left: the one tight-corner spike (A_4 j120); tight corners keep today's ball, so it was not touched.
