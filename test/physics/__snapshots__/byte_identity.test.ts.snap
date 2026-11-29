@@ -44,16 +44,16 @@ exports[`maze byte identity (golden guard) > matches the recorded maze fingerpri
   "default": {
     "checkpoints": [
       {
-        "hash": -210704535,
-        "sum": 8862.511057,
+        "hash": 718178378,
+        "sum": 8862.548225,
       },
       {
-        "hash": -627844068,
-        "sum": 8862.401994,
+        "hash": -1611561754,
+        "sum": 8862.451126,
       },
       {
-        "hash": 1404932289,
-        "sum": 8862.445908,
+        "hash": 722415201,
+        "sum": 8862.483917,
       },
     ],
     "count": 561,
@@ -61,16 +61,16 @@ exports[`maze byte identity (golden guard) > matches the recorded maze fingerpri
   "fat": {
     "checkpoints": [
       {
-        "hash": 1645708202,
-        "sum": 8701.296405,
+        "hash": -711614555,
+        "sum": 8739.168216,
       },
       {
-        "hash": 817630217,
-        "sum": 8746.356866,
+        "hash": 1445028386,
+        "sum": 8711.927482,
       },
       {
-        "hash": -1650296184,
-        "sum": 8773.179759,
+        "hash": -114670520,
+        "sum": 8763.149627,
       },
     ],
     "count": 557,

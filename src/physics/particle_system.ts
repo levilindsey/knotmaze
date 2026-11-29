@@ -930,8 +930,7 @@ export class ParticleSystem {
       this.structural.push(spring);
       this.fusionConstraints.push(spring);
     }
-    // Particle -> fused group, for crossing coverage that continues
-    // through the joint onto its other arms (updatePassCover).
+    // Particle -> fused group (-1 = not a fused member).
     if (this.fusedGroupOf.length === 0) {
       this.fusedGroupOf = new Int32Array(this.particleCount).fill(-1);
     }
@@ -3437,49 +3436,21 @@ export class ParticleSystem {
         }
       }
     };
-    // COVERAGE THROUGH A FUSED JOINT (K41): a joint is ONE material point
-    // shared by all its arms, so a crossing's coverage that reaches it on
-    // one arm continues onto the others with the remaining arc budget.
-    // The coverage is the zone where separation is geometrically
-    // impossible, and that holds for every arm at the joint alike: a
-    // joint sitting ~0.6 world from a crossing's binding can never stand
-    // a full width off the crossing's other thread, whichever arm
-    // carries the pair. Without this, a bridge arm leaving such a joint
-    // alongside the over thread was held to the full floor - an
-    // impossible demand that parked at the hard line as a standing rider
-    // and kept the fabric awake forever (the tw .64 rect URL at seed
-    // 3zz2a1: a lattice-forced joint 2.0 ctrl from its crossing). Pair-
-    // scoped like all PassCover (the other side must sit on the same
-    // crossing's other pass); one joint deep; walks stop at open seams.
-    const throughJoint = (pp: number, arc0: number, value: number): void => {
-      const g = this.fusedGroupOf[pp];
-      if (g < 0) return;
-      for (const q of this.fusedJunctions[g]) {
-        if (q === pp) continue;
-        const qChainIdx = this.particleChain[q];
-        const qChain = this.chains[qChainIdx];
-        const qLen = qChain.length;
-        const qBrk = this.chainBreakAfter[qChainIdx]; // -1 closed.
-        const qSlot = this.topology.ctrlOf[q];
-        mark(q, arc0, value);
-        let arc = arc0;
-        for (let k = qSlot; k < qSlot + 12; k++) {
-          if (((k % qLen) + qLen) % qLen === qBrk) break;
-          arc += segLen(qChain, k);
-          if (arc >= reach) break;
-          mark(qChain[(k + 1) % qLen], arc, value);
-        }
-        arc = arc0;
-        for (let k = qSlot - 1; k > qSlot - 13; k--) {
-          const ks = ((k % qLen) + qLen) % qLen;
-          if (ks === qBrk) break;
-          arc += segLen(qChain, k);
-          if (arc >= reach) break;
-          mark(qChain[ks], arc, value);
-        }
-      }
-    };
-    const fused = this.fusedGroupOf.length > 0;
+    // NO COVER THROUGH A FUSED JOINT (K1626 s6; K41 had one). The cover
+    // stays on the crossing's own two threads. K41 carried it through a
+    // joint onto the joint's OTHER arms with the remaining arc, so a
+    // bridge leaving a joint 2 ctrl from a crossing had no 2D floor
+    // against the crossing's other thread for 2.0 world of arc, and the
+    // depth tents let it rest half a width from that thread (A_3 J59 at
+    // 0.51 widths, Levi 2026-11-29: "too fat"; 41 of A_3's 100 crowded
+    // places were such joint corners). Without it those arms hold the full
+    // floor: crowded places fell 98/150/124 -> 61/80/72 on A_3/A_4/A_6,
+    // the closest went 0.37 -> 0.77 widths, and L and D_1..D_a sleep as
+    // before. The K41 case it existed for (seed 3zz2a1 at tw .64, a joint
+    // lattice-forced 2.0 ctrl from its crossing) still sleeps
+    // (sleep.regression). Where the lattice leaves no room (A_3 J59) the
+    // arm parks 0.035 short of the hard line: a shallow rider, on mazes
+    // whose other riders already keep them awake on master.
     const addWindow = (chainIdx: number, ctrl: number, value: number): void => {
       const chain = this.chains[chainIdx];
       const len = chain.length;
@@ -3489,7 +3460,6 @@ export class ParticleSystem {
       const put = (k: number, arc: number): void => {
         const pp = chain[((k % len) + len) % len];
         mark(pp, arc, value);
-        if (fused) throughJoint(pp, arc, value);
       };
       // Walk outward from the binding in both directions, accumulating
       // real arc length; stop where the erase gap ends.

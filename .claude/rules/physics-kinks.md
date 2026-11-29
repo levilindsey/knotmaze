@@ -103,10 +103,15 @@ only with the files it is about; `physics.md` lists the area's other files.
   the joint's bridge arm rode the crossing's over thread at the hard line:
   a standing rider (pre-existing: df373b5 stuck there on 1 of 8 jittered
   starts). The ratchet INTERSECTION now covers every pass with a jn
-  record and a twist twin, and PassCover continues THROUGH a fused joint
+  record and a twist twin, and PassCover continued THROUGH a fused joint
   onto its other arms with the remaining arc - the joint is one material
   point, and a joint lattice-forced 2.0 ctrl from its crossing (tw .64,
-  seed 3zz2a1) can never clear the over thread. AFTER: both links asleep
+  seed 3zz2a1) can never clear the over thread. (K1626 s6, 2026-11-29,
+  REMOVED the through-joint cover: it left a bridge beside a crossing
+  with no width floor against the crossing's other thread, Levi's "too
+  fat" at 0.51 w. The cover stays on the crossing's own two threads;
+  the ratchet intersection alone keeps both K41 links asleep, in the
+  page too: K1626_s8_brief.md.) AFTER: both links asleep
   at sim ~7 (wall ~9 s), frame cost at rest 111/119 -> 5/8 ms, settle
   cost unchanged. Census (min/median widths): user 0.96/1.26, default
   1.10/1.22, tw .64 0.91/1.23, tw .42 1.11/1.29 (its D is repulseDist;
