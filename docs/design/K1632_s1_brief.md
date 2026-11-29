@@ -58,3 +58,29 @@ sonnet, mechanical work only. Keep context small.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief and `git log`. Order of value: the cause, the finder, the fix, the pages, the cost. On stopping:
 commit WIP, append `## Handoff (stage 1)` here, commit, and report as under Done report.
+
+## Handoff (stage 1)
+
+Done holds (2026-11-29, 15:12). Branch `k1632-s1`, worktree `.claude/worktrees/k1632-s1`; the fix is 03bbfd731
+(`pinClipDistances` in `src/render/gpu_field/tables.ts`, constant `GF_PIN_END_EPS`), the re-pin cb6eb247e
+(`test/render/gf_home_glsl.test.ts`, j_cross's pack digest). Nothing else in `src/` changed.
+
+- Cause: a capped arm's home tail (`max(L, min(ahead, 4h))`, K1438) ends exactly at the crossing pin ahead, and
+  `pinClipDistances`' `<=` inside test counted that pin as inside the interval, so both its key windows were clipped
+  to `win` though its far-side overlap reaches further. The depth hat ran out mid-overlap, both keys read 0, the dome
+  alone ordered the threads and neither border drew: a border cap beside the neighbour's border, the hook.
+- Rule: a pin at an interval's far end (within 1e-9 of arc) is inside it only on the side facing the interval; its
+  far side is measured like any outside pin. It sits inside master's test, so no window can shrink.
+- Finder (`.claude/probes/K1632/finder.mts`), sites master -> stage: A_3 148 -> 0, A_4 170 -> 0, A_6 163 -> 0,
+  L 0 -> 0; windows grown 156 / 176 / 169 / 0, shrunk 0.
+- Pixels (`cap.ps1`, `diffplace.py`, one session): floor master vs master 0 px on all four; master vs stage A_3 291,
+  A_4 22, A_6 137, L 0 px, away from found places 0 everywhere. Most found sites change no pixel (the dome already
+  orders the threads there). Ink removed only at A_4 q48 (1075,1437): one column of a stroke edge 20 -> 112 grey over
+  ~8 px, not visible at x3, not explained by the CPU mirror (which shows no change there).
+- Perf (A_4, M S M S, perf lock): gwMs p50 21.6/21.8 vs 22.0/21.8 (+0.9%), builds per 30 s 807/797 vs 797/806.
+- Tests: `npm test` 255 files / 3249 tests passed, `npm run build` green.
+- Pages (`.claude/probes/K1632/out/`, untracked): page_levi.png (4 rows), page_r7.png, page_A_3a.png, page_A_3b.png,
+  page_A46.png. Readings in notes.md.
+- Left: rows 12 and 17 of the K1604 s7 page are unjudged (same kind; not checked against this rule); A_4 q48's
+  GPU-only softening is unexplained; the local probe branch `k1632-s1-oldfix` (4c2088c96, the old build + the rule)
+  is evidence only, never to land.

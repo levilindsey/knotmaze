@@ -204,6 +204,8 @@ export const GF_REACH_SEP = 2;
 /** K1451: the reach walk's step and cap, in h. */
 export const GF_REACH_STEP = 0.1;
 export const GF_REACH_CAP = 10;
+/** K1632: an arm interval's far end within this arc of a pin is the pin's own crossing (home = the arc ahead). */
+export const GF_PIN_END_EPS = 1e-9;
 
 /**
  * K1451: the reach of a crossing's overlap from one pass. Walks chain c from s0 in direction dir (+-1) in steps of
@@ -1250,7 +1252,13 @@ function pinClipDistances(P: Pick<GfPrefix, "nC" | "cClosed" | "cLen" | "cPin0" 
       for (let i = a0; i < a0 + an; i++) {
         const ext = Math.max(aL[i], aHome[i]); if (!(ext > 0)) continue;
         const e2 = aSR[i] + aDir[i] * ext; let lo = Math.min(aSR[i], e2); let hi = Math.max(aSR[i], e2);
-        if (closed ? md(s - lo) <= hi - lo : s >= lo && s <= hi) { ddR = 0; ddL = 0; break; }
+        if (closed ? md(s - lo) <= hi - lo : s >= lo && s <= hi) {
+          // K1632: a pin AT the interval's far end (a capped arm's home tail ends at its crossing ahead, K1438) is
+          // inside it only on the side facing it; its far side is measured on (both at 0 hid the hat past it, row 7).
+          const tE = (closed ? md((s - aSR[i]) * aDir[i]) : (s - aSR[i]) * aDir[i]) - ext;
+          if (tE >= -GF_PIN_END_EPS && tE <= GF_PIN_END_EPS) { if (aDir[i] > 0) ddL = 0; else ddR = 0; continue; }
+          ddR = 0; ddL = 0; break;
+        }
         if (over) { if (!(aL[i] > 0)) continue; const e3 = aSR[i] + aDir[i] * aL[i]; lo = Math.min(aSR[i], e3); hi = Math.max(aSR[i], e3); }
         if (closed) { ddR = Math.min(ddR, md(lo - s)); ddL = Math.min(ddL, md(s - hi)); }
         else if (lo > s) ddR = Math.min(ddR, lo - s); else ddL = Math.min(ddL, s - hi);
