@@ -336,10 +336,10 @@ Next free ID: K1637.
   picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Fix in
   src/core/ (maze_plan.ts, maze_apply.ts): refuse or lengthen such splices; pins and dailies move (allowed
   pre-launch). Levi: do both this and K1626
-  - owner: claude agent (opus) under claude session 09c7a672, started 2026-11-29
-  - branch: k1636-s1, worktree .claude/worktrees/k1636-s1
-  - evidence: .claude/probes/K1636/ on the branch
-  - next: stage 1 runs: confirm the plan step, census, rule, fix. On its report: view the page, land if Done holds
+  - owner: nobody since 2026-11-29: stage 1 done, waits for K1626 stage 6 to finish before landing
+  - branch: k1636-s1, worktree .claude/worktrees/k1636-s1; last commit: `385b12460`
+  - evidence: .claude/probes/K1636/ on k1636-s1 (census.mts, subst.mts, wide.mts, cap.ps1, sheet1636.py); pages untracked in that worktree's out/: page_k1636_s1.png (sent to Levi), a3_zoom.png
+  - next: Land k1636-s1 after K1626 s6: bring src/core, test, probe tools, brief; re-pick the eye in test/physics/joint_crossing.test.ts:128 (J138xX282 no longer exists in the moved maze) against whichever physics is on master; npm test, build, push. Leftovers to file at landing: A_6 splice (4.5,6.5)|(3.5,5.5) radius 0.395 vs 0.40; sharp outline tips at the new A_3 and A_7 spots; per-maze optimal length moves up to -26%/+35% (totals +0.4%), accepted by the coordinator as a different maze, told Levi
   - brief: `docs/design/K1636_s1_brief.md`
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
