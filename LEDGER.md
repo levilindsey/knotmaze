@@ -599,14 +599,6 @@ Next free ID: K1640.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
-- **K1633** · K1604's inherited windows cost rp=gf frame interval +15% on A_4 desktop (54.1/51.6 -> 62.8/58.7
-  ms p50; frame +6%; GPU label gf:8/6:pk 0.17 -> 1.06 ms), landed 40a67f60f. Not attributed (inferred: the
-  per-pixel inherited read on flagged arcs). Tools .claude/probes/K1604/s13/
-  - owner: muse session 112af90e (Paseo run 28B, started 2026-11-29 by claude session 09c7a672)
-  - branch: detached worktree .claude/worktrees/muse-k1633, pushes HEAD:master; last commit: `192c2f32f`
-  - evidence: .claude/probes/K1633/ (tools, patch); .claude/probes/K1604/s13/ runners
-  - next: 28A (304b8ab49): interval bar failed on noise (one build swings 61.1 -> 53.6); stable cost is the bake, gwMs +5%, builds -6%; variant A exact, kept as .claude/probes/K1633/fixA.patch. 28B: cut the per-build bake to within 2% of 40a67f60f^, 0 px at rest and mid-drag. On its end check its numbers, its cache key argument and the deploy
-  - brief: `docs/design/K1633_muse_brief.md`
 
 ## Next, in order
 
@@ -2718,6 +2710,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1633** · 28B cut the per-build bake: fixA + exact last-build memos (rows in the worker, finish/pack on main, drag hold) and miss-path cuts in gf_inherit + GfGapTable.values. Rest Done passes: gwMs 19.6 vs pre 19.3, builds 879-880 vs 895 (x2 alternated SEC30); drag 18.5/252 vs master 19.7/251; rest pixels 0/0 A_3 A_4 A_6 both looks; draws 2 ms. Mid-drag states not reproducible (master floor fails the same way). Done in 8d06b4155 (2026-11-29).
 - **K1636** · Generator makes splice bridges about one thread width long whose junctions sit under a width from a crossing, so three passes draw as one fat blob (Levi 2026-11-29 on A_3 (1042,1527): 'It's too fat'; diagnosis: bridge chain 23 is 37 px for a 34 px thread, junctions 54 px apart, self-crossing 31 px from one; picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Done in a547b40e0 (2026-11-29).
 - **K1622** · Kinks cluster on junction arms 1 to 1.5 world from a chain's end (36.5 sharp turns per 1000 samples against 3.5 elsewhere, K1619): test whether the junction cover causes it (change the cover grading on the frozen state, re-measure with .claude/probes/kink/analyze.py); if so spread the arm's turn over particles 2 to 4 in particle_system.ts; sleep tests and goldens move (docs/design/kink_diag.md). Dropped: Levi 2026-11-26: his spot looks the same with it and the second place looks worse (more kinked); on the landed joint eyes it also closes J28 by 0.60 widths. Branch k1622-s1 (494d62c50) not landed (2026-11-26).
 - **K1627** · rp=gf: a notch (a wedge of paper, a pointed tab left) cut into a junction's rounded corner where a thread passes under beside it (Levi, 2026-11-25, phone picture: right side, a third down, of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`; 'a generally recurring issue we must solve', 'pretty important'). Done in efc686e04 (2026-11-26).
