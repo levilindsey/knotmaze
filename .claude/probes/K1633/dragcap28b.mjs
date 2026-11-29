@@ -67,6 +67,7 @@ try {
   for (let s = 1; s <= 45; s++) {
     const u = s / 45;
     await page.mouse.move(pt.x + 170 * u, pt.y + 110 * Math.sin(u * Math.PI * 0.85) + 36 * u);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.evaluate((t) => window.__knotStepUntil(t), 20 + s / 30);
     if (s === 15) hashes.drag1 = await shot("drag1");
     if (s === 30) hashes.drag2 = await shot("drag2");
