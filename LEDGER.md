@@ -327,6 +327,16 @@ Next free ID: K1636.
   - branch: mainline; k1626-s5 (.claude/worktrees/k1626-s5) keeps the probe tools; last commit: `29691186d`
   - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
   - next: Stage 5 landed (29691186d): J28's inner tip is a U. Levi looks at zz28_2x.png: enough, or more at J149's upper tip (unchanged; radius 1.6 rounds it but narrows 11 eyes by over 0.15, 1.45 narrows 6: his call, needs pictures first). Unchecked: ?4 bench median 1.040 (mean 1.025), thought to be its different settle; a frozen-state step check settles it
+- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
+  (1 px neck, ragged top edge; the gap step clears it;
+  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
+  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
+  trims (A_c x12 and five others, invisible at normal scale)
+  - owner: nobody since 2026-11-28 17:35: stages 14 and 15 did not land the gradual fade (two-stage stop), waiting on Levi
+  - branch: mainline at 40a67f60f; k1604-s14 (version 1 = d8312b3a9, tip 211fb5f44) and k1604-s15 (004bca76f, analysis only) kept; last commit: `40a67f60f`
+  - evidence: .claude/probes/K1604/s14/ and s15/ on their branches (tools tracked); pictures untracked: k1604-s15 worktree out/s15_good_vs_joins.png (sent to Levi 2026-11-28), out/tab15.md; k1604-s14 worktree out/pages/page14_*
+  - next: Levi picks: (a) keep today's fade with its abrupt ends, (b) gradual fade with a touching-ink guard, accepting grey streaks left at about 7 joins (a4j2022, a6_1274 and five small groups), or (c) he says what makes a join look wrong so a stage can test it. For (b): brief a stage to build the guard and measure on real captures. Also ask about row 12's square pale end (shared with rows 5, 6)
+  - brief: `docs/design/K1604_s15_brief.md`
 
 ## In progress
 
@@ -588,16 +598,6 @@ Next free ID: K1636.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
-- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
-  (1 px neck, ragged top edge; the gap step clears it;
-  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
-  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
-  trims (A_c x12 and five others, invisible at normal scale)
-  - owner: claude agent a06ed3505ce179265 (opus, cap 2 h, started 2026-11-28 17:10), coordinator claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1604-s15, worktree .claude/worktrees/k1604-s15 (base: version 1 d8312b3a9 of k1604-s14; s14 tip 211fb5f44 kept); last commit: `40a67f60f`
-  - evidence: .claude/probes/K1604/s14/ on k1604-s14 (tools tracked; pages page14_rows_*, page14_other_* untracked in that worktree's out/pages); s11 pages in the k1604-s11 worktree out/pages
-  - next: stage 15: stage 14's version 1 makes the fades gradual (rows 11, 13, 17, four K1635 places) but removes border at about 11 other places; the agent finds a general guard; then view its pages, land, show Levi rows 11 and 12. If no guard: back to Levi with version 1's pages (second stage on this look). Row 12's square pale end (shared with rows 5, 6) is untouched: ask Levi after
-  - brief: `docs/design/K1604_s15_brief.md`
 
 ## Next, in order
 
