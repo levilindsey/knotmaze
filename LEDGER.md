@@ -336,10 +336,10 @@ Next free ID: K1637.
   picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Fix in
   src/core/ (maze_plan.ts, maze_apply.ts): refuse or lengthen such splices; pins and dailies move (allowed
   pre-launch). Levi: do both this and K1626
-  - owner: nobody since 2026-11-29: stage 1 done, waits for K1626 stage 6 to finish before landing
+  - owner: claude agent (opus) under claude session 09c7a672: K1626 stage 7 part A makes it land-ready
   - branch: k1636-s1, worktree .claude/worktrees/k1636-s1; last commit: `385b12460`
   - evidence: .claude/probes/K1636/ on k1636-s1 (census.mts, subst.mts, wide.mts, cap.ps1, sheet1636.py); pages untracked in that worktree's out/: page_k1636_s1.png (sent to Levi), a3_zoom.png
-  - next: Land k1636-s1 after K1626 s6: bring src/core, test, probe tools, brief; re-pick the eye in test/physics/joint_crossing.test.ts:128 (J138xX282 no longer exists in the moved maze) against whichever physics is on master; npm test, build, push. Leftovers to file at landing: A_6 splice (4.5,6.5)|(3.5,5.5) radius 0.395 vs 0.40; sharp outline tips at the new A_3 and A_7 spots; per-maze optimal length moves up to -26%/+35% (totals +0.4%), accepted by the coordinator as a different maze, told Levi
+  - next: K1626 stage 7 part A re-picks the joint_crossing eye on k1636-s1's tree; land that commit when reported green. Leftovers to file at landing: A_6 splice (4.5,6.5)|(3.5,5.5) radius 0.395 vs 0.40; sharp tips at the new A_3 and A_7 spots (asked Levi 2026-11-29); per-maze optimal length moves up to -26%/+35% (totals +0.4%), told Levi
   - brief: `docs/design/K1636_s1_brief.md`
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
@@ -613,11 +613,11 @@ Next free ID: K1637.
   job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
   keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
   src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
-  - owner: claude agent (opus) under claude session 09c7a672, started 2026-11-29
-  - branch: k1626-s6, worktree .claude/worktrees/k1626-s6; last commit: `29691186d`
+  - owner: claude agent (opus) under claude session 09c7a672, stage 7 started 2026-11-29
+  - branch: k1626-s7, worktree .claude/worktrees/k1626-s7 (from k1636-s1; stage 6 is k1626-s6, b0876f342, law a2855c042); last commit: `b0876f342`
   - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
-  - next: stage 6 runs: crossings clear of junctions (Levi 2026-11-29 'Do both'). On its report: view the page, land if Done holds. Still open from stage 5: Levi's look at zz28_2x.png, J149's tip
-  - brief: `docs/design/K1626_s6_brief.md`
+  - next: Stage 6 not landed: pass-cover law cut crowded places 38-47% (A_3 98->61, A_4 150->80, A_6 124->72) but the 25 fps gesture test is red (?7&gs=6 never sleeps, a crossing tears beside a 3-particle splice), 4 places worse (A_6 J46, A_3 J18, J12, J29), A-maze sharp turns 94->101; the clear-distance half did not move (arms sit at their build distance). Stage 7 tests K1636 + the law together. On its report: view the page, land part A (K1636) if green, the law only if its bar holds. Still open from stage 5: Levi's look at zz28_2x.png, J149's tip. perf6 harness favours the first-loaded build by 4%: use its A/A control
+  - brief: `docs/design/K1626_s7_brief.md`
 
 ## Next, in order
 
