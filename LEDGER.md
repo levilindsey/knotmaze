@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1639.
+Next free ID: K1640.
 
 ## Waiting on Levi
 
@@ -327,6 +327,17 @@ Next free ID: K1639.
   - evidence: .claude/probes/K1604/s16/ (tools tracked); pages untracked in the k1604-s16 worktree out/: touch16b_1.png (sent to Levi), nomc16b_1.png, other16b_1-5.png, flipbv1_1.png
   - next: Levi's look at touch16b_1.png: the hook at A_3 (1042,1527) loses its small dark tip curl (26 px) and the V's lower stub at A_3 (870,704) starts its fade a little early (10 px); no general guard separates them from the joins he approved. Also ask: row 12's square pale end (shared with rows 5, 6). Then close
   - brief: `docs/design/K1604_s16_brief.md`
+- **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
+  2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
+  of the junction passes over another thread straight out of the junction; 'Physics isn't doing a good enough
+  job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
+  keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
+  src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
+  - owner: nobody since 2026-11-29: stages 6-8 landed as 6e0487a9b, the rest waits on Levi
+  - branch: mainline (kept: k1626-s7 worktree with tools and pages); last commit: `6e0487a9b`
+  - evidence: .claude/probes/K1626/ (tracked tools); pages untracked in the k1626-s7 worktree: out/s7/sheet7_A_3.png, sheet7_A_6.png (master | K1636 | K1636+law)
+  - next: Levi's look at: A_6 J12 (the one place the law visibly worsens, sheet7_A_6.png row 3), stage 5's eye tips (zz28_2x.png), J149's tip. Not done: a clear distance between a crossing and a junction (arms sit at their lattice build distance: generator work, see K1637)
+  - brief: `docs/design/K1626_s8_brief.md`
 
 ## In progress
 
@@ -596,17 +607,6 @@ Next free ID: K1639.
   - evidence: .claude/probes/K1633/ (tools, patch); .claude/probes/K1604/s13/ runners
   - next: 28A (304b8ab49): interval bar failed on noise (one build swings 61.1 -> 53.6); stable cost is the bake, gwMs +5%, builds -6%; variant A exact, kept as .claude/probes/K1633/fixA.patch. 28B: cut the per-build bake to within 2% of 40a67f60f^, 0 px at rest and mid-drag. On its end check its numbers, its cache key argument and the deploy
   - brief: `docs/design/K1633_muse_brief.md`
-- **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
-  2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
-  of the junction passes over another thread straight out of the junction; 'Physics isn't doing a good enough
-  job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
-  keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
-  src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
-  - owner: claude agent (sonnet) under claude session 09c7a672, stage 8 (measurement) started 2026-11-29
-  - branch: k1626-s7, worktree .claude/worktrees/k1626-s7 (A = b48556cc5, landed as a547b40e0; A+law = 92411ef13, not landed); last commit: `5f52a00e9`
-  - evidence: .claude/probes/K1626/ on k1626-s5 (s5_tip.ts, s5_tiptab.py, seq5.ps1, perf5.ts); pictures out/sheet5.png, out/sheet5_zoom/zz28_2x.png (untracked)
-  - next: The law (no pass cover through a fused joint) is held: census gains hold on top of K1636 (crowded A_3 93->64, A_4 157->83, A_6 116->64) and the suite is green, but Node gestures not sleeping 28 of 81 against 26, and the law removes K41's sleep fix (physics-kinks.md KINK EYES). Stage 8 measures sleep in the browser on both builds. No cost: land 92411ef13 by squash (snapshot conflict resolves to 92411ef13's) with the K41 lore line corrected. A cost: keep the cover only where the lattice forces a joint 2.0 ctrl from its crossing, or drop. Worse place to show Levi if it lands: A_6 J12. Still open from stage 5: Levi's look at zz28_2x.png, J149's tip
-  - brief: `docs/design/K1626_s8_brief.md`
 
 ## Next, in order
 
@@ -2343,6 +2343,9 @@ Every other item below waits on the trigger it names.
   K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
   traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
   its true intersection. Also untested: the A mazes never sleep in Node on any build (harness or mazes?)
+- **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page, before and
+  after 6e0487a9b (K1626 s8, s8_sleep.mjs; load settle runs at 3-11 fps, 4-20 sim s reached, so they may sleep
+  later); standing riders sit at different places per build. Untested: a 300 s wall cap, or Node to sim 40
 
 ## Approved, to schedule (2026-10-11)
 
