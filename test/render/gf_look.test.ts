@@ -100,9 +100,11 @@ describe("K1389 look form", () => {
       // K1604 s12: one lkGap call site (a second trip of the loop recomputes it with the ball's scale)
       // K1604 s13: the tier never discards inside lkGap (a value-returning function): ANGLE's D3D11 translation drops
       // the return after a discard, D3DCompile rejects the function (X3507) and the draw recompiles for ~30 s on the GPU
-      // main thread; the tier sets lkDk there and discards in main's body (LKDK) instead
+      // main thread; the tier sets lkDk there and discards in main's body (LKDK) instead.
+      // K1633: the tier handles a flagged arc itself (lkInhAt in every program), so lkDk is never set for one;
+      // the guard stands: no discard inside lkGap, in any program
       expect(f).not.toContain("if (iF) { discard;");
-      expect(f).toContain("if (iF) { lkDk = true; return vec2(0.0); }");
+      expect(f).toContain("if (iF) lkInhAt(cU, qU, p, tu);");
       expect(f).toContain("#define LKDK if (lkDk) discard;");
       expect(f).toContain("vec2 g = lkGap(kU, p, fq, PC(jU)); LKDK");
       expect(f).toContain("vec2 lkg2 = vec2(0.0); if (lkKb < BIG) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkKb, p, lq, lab); if (lkgI > 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK } float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y;");

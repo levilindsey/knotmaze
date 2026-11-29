@@ -34,7 +34,7 @@ import { GfExploreTable, gfExploring } from "./gf_explore";
 import { knotUniformValues } from "../paint_model";
 import { GfDynTable, GfFxTable, GfGapTable, GfLookGate, GfLookTable, GfPaintTable, dynKey, gfJointArcs, gfJointClear, gfMarkerUniforms, lookFade, lookGap, lookKey, paintKey, rimKey, rimUniforms, type GfDynSource, type GfGapSource, type GfMarkerUniforms, type GfPaintSource, type GfRimSource, GfRouteTable, routeDeclKey, type GfRouteSource } from "./gf_look";
 import { kArcU, kWrap } from "../paint_math";
-import { gfInheritGw } from "./gf_inherit";
+import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
 import { GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
 
@@ -77,6 +77,9 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let target: GfTarget | null = null;
   let comp: GfComposite | null = null;
   let T: GfTables | null = null;
+  // K1633 28B: the inherited bake's last-build memos (gf_inherit.ts): the rows' (in-thread builds) and main's finish/pack
+  const inhRowCache = gfInheritRowCache();
+  const inhGwCache = gfInheritGwCache();
   let off = false;
   // K1468: when gf's first composite drew (performance.now()), -1 before it
   let firstCompAt = -1;
@@ -683,7 +686,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       jointArcs: gwJoints(), jointLats: gwJl, jointPartners: gwJp, jointWedges: gwJw,
     }, gwPool.pop());
     // K1604 s11: the inherited windows (gf_inherit.ts), appended to the gap table and flagged on it
-    const I = T ? gfInheritGw(T, src, P, gwTab.nPos, { fillHalf: xr.style.threadWidth / 2, margin: lookGap(r), fade: lookFade(r) }) : null;
+    const I = T ? gfInheritGw(T, src, P, gwTab.nPos, { fillHalf: xr.style.threadWidth / 2, margin: lookGap(r), fade: lookFade(r) }, inhGwCache, inhRowCache) : null;
     pass.setGwInherit(I ? I.gi : 0, I ? I.texels : 0);
     if (I) { if (I.bake.rowsHere) stats.inhRows.main++; else stats.inhRows.tables++; }
     stats.gwMs.push(performance.now() - t0);
@@ -888,7 +891,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       return true;
     }
     const tg = performance.now() - t0;
-    const r = gfBuild(input, aa, gfKRetry(), gfHome(), inhArg().inh);
+    const r = gfBuild(input, aa, gfKRetry(), gfHome(), inhArg().inh, inhRowCache);
     stats.gatherMs.push(tg);
     stats.exportMs.push(r.exportMs);
     stats.tablesMs.push(r.tablesMs);

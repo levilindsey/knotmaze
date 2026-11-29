@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FieldScene } from "../../src/render/field/scene";
 import { buildTables, type GfTables } from "../../src/render/gpu_field/tables";
-import { gfGapHeads, gfInheritBake, gfInheritFinish, gfInheritGw, gfInheritPack, gfInheritRows, inhKeyDepth, INH_FLAG, type GfInheritSource } from "../../src/render/gpu_field/gf_inherit";
+import { gfGapHeads, gfInheritBake, gfInheritFinish, gfInheritGw, gfInheritGwCache, gfInheritPack, gfInheritRowCache, gfInheritRows, inhKeyDepth, INH_FLAG, type GfInheritSource } from "../../src/render/gpu_field/gf_inherit";
 import { GfEval } from "../../src/render/gpu_field/eval";
 import { GF_TW } from "../../src/render/gpu_field/gf_pack";
 import { lookForm } from "../../src/render/gpu_field/gf_look";
@@ -181,6 +181,34 @@ describe("K1604 s12 the split bake: rows with the tables, the finish on main", (
   });
 });
 
+describe("K1633 28B the bake caches: the same floats, hit or miss", () => {
+  it("reuses an arm only on bit-identical inputs (rows, finish, pack)", () => {
+    for (const n of ["j_cross.json", "j_hook_cross.json", "k42.json"]) {
+      const T = buildTables(load(n), { aa: AA });
+      const S = source(T);
+      const o = { fillHalf: S.fillHalf, margin: S.margin, fade: S.fade };
+      const kcv = Array.from({ length: T.nC }, (_, c) => ({ nCtrl: 1, closed: T.cClosed[c] > 0.5, arcPer: 0.6 }));
+      const chainSamples = Array.from({ length: T.nC }, (_, c) => ({ count: S.gCount[c] }));
+      const gwC = (oo: typeof o, gc?: ReturnType<typeof gfInheritGwCache>, rc?: ReturnType<typeof gfInheritRowCache>) =>
+        gfInheritGw(T, { kcv, chainSamples }, S.V.slice(), S.V.length / 4, oo, gc, rc);
+      const flat = (r: ReturnType<typeof gfInheritGw>) => Array.from(r.V.subarray(0, 4 * r.texels));
+      const ref = gwC(o);
+      const rc = gfInheritRowCache(), gc = gfInheritGwCache();
+      // cold, then warm: the memo's floats are the bake's, value for value
+      expect(flat(gwC(o, gc, rc)), n).toEqual(flat(ref));
+      expect(flat(gwC(o, gc, rc)), n).toEqual(flat(ref));
+      if (ref.bake.arms > 0) { expect(gc.hits, n).toBeGreaterThan(0); expect(rc.hits, n).toBeGreaterThan(0); }
+      // one moved vertex: every affected arm misses, and the cached bake still equals the uncached one
+      T.vx[T.cV0[0]] += 0.01; T.vy[T.cV0[0]] -= 0.004;
+      expect(Array.from(gfInheritRows(T, o.margin, o.fade, rc)), n).toEqual(Array.from(gfInheritRows(T, o.margin, o.fade)));
+      expect(flat(gwC(o, gc, rc)), n).toEqual(flat(gwC(o)));
+      // a moved look (fade) misses too, with the same table
+      const o2 = { ...o, fade: o.fade * 1.25 };
+      expect(flat(gwC(o2, gc, rc)), n).toEqual(flat(gwC(o2)));
+    }
+  });
+});
+
 // K1604 s16 (Levi, 2026-11-28, on stage 14's version 1: the gradual fade is better at every place, but at six places it
 // cut border where master cut nothing): the taper runs only on a window whose arm master's hard gate cuts somewhere
 describe("K1604 s16 the taper flag", () => {
@@ -221,17 +249,19 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
     const one = f.replace(/\s+/g, " ");
     expect(one).toContain("uniform int uGi;");
     expect(one).toContain("lkGF = max(A.w, B.w) >= 512.0;");
-    // K1604 s12: a tier routes a flagged arc's pixel to the full program before the inherited match; s13: by a flag
-    // that main's body discards on (LKDK), not a discard inside lkGap (ANGLE D3D11: X3507, a ~30 s draw-time recompile)
-    expect(one).toContain("bool iF = lkGF; iN = 0; #ifdef TIER if (iF) { lkDk = true; return vec2(0.0); } #else if (iF) lkInhAt(cU, qU, p, tu); #endif");
+    // K1604 s12/s13: a tier routed a flagged arc's pixel to the full program (by LKDK, not a discard inside
+    // lkGap: ANGLE D3D11 X3507, a ~30 s draw-time recompile). K1633: the tier handles a flagged arc itself,
+    // so lkInhAt runs in every program and no program discards for a flagged arc
+    expect(one).toContain("bool iF = lkGF; iN = 0; if (iF) lkInhAt(cU, qU, p, tu);");
     expect(one).toContain("if (uGi <= 0) return;");
     // lkGwSlot takes the flag off before decoding the left code
     expect(one).toContain("if (A.w >= 512.0) A.w -= 1024.0; if (B.w >= 512.0) B.w -= 1024.0;");
     // the depth-only path and the fringe fallback that stage 10 applied everywhere apply only on flagged arcs
     expect(one).toContain("if (cS < 0 && !iF) g = max(g, cj);");
   });
-  // K1604 s14: row 11's hard edge was the far term's depth gate; past it the cut now tapers (lkInhRz), full program only
-  it("tapers the inherited far term below its depth gate, in the full program only, with no discard", () => {
+  // K1604 s14: row 11's hard edge was the far term's depth gate; past it the cut now tapers (lkInhRz).
+  // K1633: in every program (the tier handles a flagged arc itself), still with no discard
+  it("tapers the inherited far term below its depth gate, in every program, with no discard", () => {
     const one = f.replace(/\s+/g, " ");
     expect(one).not.toContain("if (!(zN > key + uZt)) continue;");
     // K1604 s16: only on a window whose entry carries the taper flag (B.w); elsewhere the gate alone
@@ -240,11 +270,11 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
     expect(one).toContain("float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;");
     const a = one.indexOf("float lkInhRz("), b = one.indexOf("vec2 lkGap(");
     expect(a).toBeGreaterThan(0);
-    expect(one.slice(a - 13, a)).toBe("#ifndef TIER ");
+    expect(one.slice(Math.max(0, a - 13), a)).not.toBe("#ifndef TIER ");
     const body = one.slice(a, b);
     expect(body).not.toContain("discard");
     expect(body).toContain("if (e > 0.0) return 1.0;");
     expect(body).toContain("mz = mz0;");
-    expect(body.trimEnd().endsWith("#endif")).toBe(true);
+    expect(body.trimEnd().endsWith("#endif")).toBe(false);
   });
 });

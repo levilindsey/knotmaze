@@ -38,6 +38,7 @@ import { MirrorSystem } from "../../physics/mirror_system";
 import { readSnapshot } from "../../physics/snapshot";
 import type { TangleGraph } from "../../core/types";
 import { builtTransfer, CTRL_ARC, gfBuild, gfKeysFor } from "./gf_build";
+import { gfInheritRowCache } from "./gf_inherit";
 import {
   assembleGfTables,
   buildGfPrefix,
@@ -95,6 +96,9 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope;
 
 const now = (): number => performance.now();
+
+// K1633 28B: the inherited rows' last-build memo (gf_inherit.ts gfInheritRows), kept across this worker's builds
+const inhRowCache = gfInheritRowCache();
 
 // --- Slice pool -------------------------------------------------------------
 const hc = typeof navigator !== "undefined" ? navigator.hardwareConcurrency ?? 4 : 4;
@@ -399,7 +403,7 @@ async function run(req: Req): Promise<void> {
     const ready = sliceReady.filter(Boolean).length;
     const usePool = req.pool !== false && !poolBroken && ready >= 2;
     if (!usePool) {
-      const r = gfBuild(input, aa, kr, home, inh);
+      const r = gfBuild(input, aa, kr, home, inh, inhRowCache);
       reply(
         req,
         { id, T: r.T, K: r.K, exportMs: r.exportMs, tablesMs: r.tablesMs, keysMs: r.keysMs, workMs: now() - t0, pool: 0 },
@@ -426,14 +430,14 @@ async function run(req: Req): Promise<void> {
       const T0 = buildTables(scene, { aa, kRetry: kr });
       const tablesMs = now() - tt0;
       const tk0 = now();
-      const { T, K } = gfKeysFor(T0, home, inh);
+      const { T, K } = gfKeysFor(T0, home, inh, inhRowCache);
       reply(req, { id, T, K, exportMs, tablesMs, keysMs: now() - tk0, workMs: now() - t0, pool: 0 }, builtTransfer(T, K));
       return;
     }
     const n = Math.min(ready, POOL_MAX);
     const { T: T0 } = await pooledBuild(id, scene, aa, n, kr);
     const tk0 = now();
-    const { T, K } = gfKeysFor(T0, home, inh);
+    const { T, K } = gfKeysFor(T0, home, inh, inhRowCache);
     const keysMs = now() - tk0;
     const workMs = now() - t0;
     reply(req, { id, T, K, exportMs, tablesMs: Math.max(0, workMs - exportMs - keysMs), keysMs, workMs, pool: n }, builtTransfer(T, K));
@@ -441,7 +445,7 @@ async function run(req: Req): Promise<void> {
     if (poolBroken || err instanceof Error) {
       // Pool failed mid-build: the same build, whole, here.
       try {
-        const r = gfBuild(input, aa, kr, home, inh);
+        const r = gfBuild(input, aa, kr, home, inh, inhRowCache);
         reply(
           req,
           { id, T: r.T, K: r.K, exportMs: r.exportMs, tablesMs: r.tablesMs, keysMs: r.keysMs, workMs: now() - t0, pool: 0 },

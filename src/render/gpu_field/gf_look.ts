@@ -858,8 +858,14 @@ export class GfGapTable {
       const c = r.kcv[ch]; const sm = r.chainSamples[ch]!;
       return { positions: sm.positions, count: sm.count, closed: c.closed, total: G[c.geom * 4], arcPer: G[c.geom * 4 + 1] };
     };
+    const samMemo = new Map<number, GapSamples | null>();
+    const samOf = (ch: number): GapSamples | null => {
+      let m = samMemo.get(ch);
+      if (m === undefined) { m = sam(ch); samMemo.set(ch, m); }
+      return m;
+    };
     const cents = r.crossings.map((x) => {
-      const so = sam(x.overChain), su = sam(x.underChain);
+      const so = samOf(x.overChain), su = samOf(x.underChain);
       if (!so || !su) return null;
       return { x, so, su, oC: kArcOfCtrl(D, r.kcv[x.overChain], x.overCtrl), uC: kArcOfCtrl(D, r.kcv[x.underChain], x.underCtrl) };
     });
@@ -894,16 +900,15 @@ export class GfGapTable {
       let gapN = Infinity, gapP = Infinity, twinN = false, twinP = false;
       for (const o of cents) {
         if (!o) continue;
-        const passes = [
-          { ch: o.x.overChain, arc: o.oC, ownOver: o === e, other: o.x.underChain },
-          { ch: o.x.underChain, arc: o.uC, ownOver: false, other: o.x.overChain },
-        ];
-        for (const p of passes) {
-          if (p.ch !== x.underChain || (o === e && !p.ownOver)) continue;
-          let fwd = p.arc - uC;
+        // o's two passes, over then under (the old passes array, inlined: same skips, same arithmetic)
+        for (let pi = 0; pi < 2; pi++) {
+          const pch = pi === 0 ? o.x.overChain : o.x.underChain;
+          const ownOver = pi === 0 && o === e;
+          if (pch !== x.underChain || (o === e && !ownOver)) continue;
+          let fwd = (pi === 0 ? o.oC : o.uC) - uC;
           if (su.closed) fwd = ((fwd % su.total) + su.total) % su.total;
           const bwd = su.closed ? su.total - fwd : -fwd;
-          const twin = p.ownOver || p.other === x.overChain;
+          const twin = ownOver || (pi === 0 ? o.x.underChain : o.x.overChain) === x.overChain;
           if (fwd > 1e-9 && fwd < gapP) { gapP = fwd; twinP = twin; }
           if (bwd > 1e-9 && bwd < gapN) { gapN = bwd; twinN = twin; }
         }
@@ -2838,8 +2843,7 @@ void lkInhAt(int c, vec2 q, vec2 p, vec2 tu) {
 // K1604 s14: the inherited far term's depth gate, tapered past its edge (GAP_INH_TAPER_*). e = O's depth at its near
 // point sN less (key + zt). Above (e > 0): 1, as before. Below by EZ or more: 0, as before. Between: the arc to the
 // nearest point of O within LZ either way that rises above the key (a linear crossing between NS steps), as
-// 1 - ss(0, LZ, that arc), times 1 - ss(EZ / 2, EZ, -e). Restores mz (depth() writes it). Full program only.
-#ifndef TIER
+// 1 - ss(0, LZ, that arc), times 1 - ss(EZ / 2, EZ, -e). Restores mz (depth() writes it). K1633: every program (the tier handles a flagged arc itself; it no longer routes it to the full program).
 float lkInhRz(int o, float sN, float e, float key) {
   if (e > 0.0) return 1.0;
   if (-e >= ${lkF(GAP_INH_TAPER_DEPTH)}) return 0.0;
@@ -2856,7 +2860,6 @@ float lkInhRz(int o, float sN, float e, float key) {
   mz = mz0;
   return (1.0 - ss(0.0, ${lkF(GAP_INH_TAPER_ARC)}, best)) * (1.0 - ss(${lkF(0.5 * GAP_INH_TAPER_DEPTH)}, ${lkF(GAP_INH_TAPER_DEPTH)}, -e));
 }
-#endif
 vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   float g = 0.0; float gA = 0.0;
   vec2 tu = lkTanS(cU, qU);
@@ -2866,11 +2869,7 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   // inherited windows name more over passes, and no piece cuts outside a window (stage 10's noWide)
   bool iF = lkGF;
   iN = 0;
-#ifdef TIER
-  if (iF) { lkDk = true; return vec2(0.0); }
-#else
   if (iF) lkInhAt(cU, qU, p, tu);
-#endif
   float pxw = 2.0 * uAA;
   vec3 sl = uGwLive > 0.5 && wm > -pxw ? lkGwSlot(cU, qU) : vec3(-1.0, 0.0, 0.0);
   // K1584 s4: the slot's border codes (GfGapTable: the left border's in z's fraction, the right border's in x's at quarter
@@ -2947,7 +2946,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
     if (cS < 0 && !iF) g = max(g, cj);
     else if (PC(j) == cS) { g = max(g, jf ? lkCut(pd[j], sinT, exg, wm, pxw, sc) : cj); g0 = max(g0, cj); gA = max(gA, cj); }
     // K1604 s11: a named inherited over cuts by its own window, fading at the crossing's angle (E's cut edge is U's)
-#ifndef TIER
     else if (iN > 0) {
       for (int i = 0; i < iN; i++) {
         if (iO[i] != PC(j)) continue;
@@ -2956,7 +2954,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
         break;
       }
     }
-#endif
     // K1417: no casing term (the composite clears the gap to the background in every look).
   }
   // K1458: the over thread past the candidate list's reach. A piece enters the list only within
@@ -2979,7 +2976,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
       }
     }
   }
-#ifndef TIER
   // K1604 s11: each named inherited over's far term, as the slot's own, where that over lies above the pixel
   // K1604 s14: and tapering where it lies a little below (lkInhRz; above, rz is 1 and the cut is stage 11's)
   // K1604 s16: the taper only on a window the gate cuts somewhere (iTp); elsewhere the gate alone, as before s14
@@ -2997,7 +2993,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
     float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;
     g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);
   }
-#endif
   return vec2(g, gA);
 }
 // K1500: today's marker-disc cut (gap_mask.ts gapKeepAt, the n <= 1 branch) at the label's foot: radial

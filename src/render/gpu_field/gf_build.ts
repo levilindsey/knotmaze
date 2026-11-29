@@ -7,7 +7,7 @@
 import { buildFieldSceneLean, type SceneExportInput } from "../field/scene_export";
 import { buildKeys, keysTransfer, type GfKeys } from "./gf_keys";
 import { buildTables, withHome, type GfTables } from "./tables";
-import { gfInheritRows } from "./gf_inherit";
+import { gfInheritRows, type GfInheritRowCache } from "./gf_inherit";
 
 /** The ctrl-arc the tables' depth window scales by (gf_app.ts's since s2). */
 export const CTRL_ARC = 0.47;
@@ -43,9 +43,9 @@ export function gfLookDraws(lookOpt: boolean | undefined, revealing: boolean): b
 
 /** K1375: the worker's key finish for built tables: the home variant applied, then its keys. K1604 s12: with inh (the
  * look's margin and fade), the inherited bake's geometric half too (GfTables.inhR / inhG), off main's per-build path. */
-export function gfKeysFor(T0: GfTables, home?: boolean, inh?: readonly [number, number]): { T: GfTables; K: GfKeys } {
+export function gfKeysFor(T0: GfTables, home?: boolean, inh?: readonly [number, number], rowCache?: GfInheritRowCache): { T: GfTables; K: GfKeys } {
   const T = home ? withHome(T0, true) : T0;
-  if (inh && T.inhX) { T.inhR = gfInheritRows(T, inh[0], inh[1]); T.inhG = Float64Array.of(inh[0], inh[1]); }
+  if (inh && T.inhX) { T.inhR = gfInheritRows(T, inh[0], inh[1], rowCache); T.inhG = Float64Array.of(inh[0], inh[1]); }
   return { T, K: buildKeys(T) };
 }
 
@@ -60,12 +60,12 @@ export interface GfBuilt {
 const now = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /** K1482 s23: kRetry, the corner retry (the page passes it with `gfh=1` unless `gfk=0`; undefined = tables.ts GF_KRETRY). */
-export function gfBuild(input: SceneExportInput, aa: number, kRetry?: boolean, home?: boolean, inh?: readonly [number, number]): GfBuilt {
+export function gfBuild(input: SceneExportInput, aa: number, kRetry?: boolean, home?: boolean, inh?: readonly [number, number], rowCache?: GfInheritRowCache): GfBuilt {
   const t0 = now();
   const scene = buildFieldSceneLean(input);
   scene.look.ctrlArc ??= CTRL_ARC;
   const t1 = now();
-  const { T, K } = gfKeysFor(buildTables(scene, { aa, kRetry }), home, inh);
+  const { T, K } = gfKeysFor(buildTables(scene, { aa, kRetry }), home, inh, rowCache);
   const t2 = now();
   const t3 = now();
   return { T, K, exportMs: t1 - t0, tablesMs: t2 - t1, keysMs: t3 - t2 };
