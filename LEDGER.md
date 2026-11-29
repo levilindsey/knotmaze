@@ -593,11 +593,11 @@ Next free ID: K1636.
   .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
   yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
   trims (A_c x12 and five others, invisible at normal scale)
-  - owner: claude agent a6a5d7e46962adcbd (opus, cap 2 h, started 2026-11-28 15:45), coordinator claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1604-s14, worktree .claude/worktrees/k1604-s14 (from master e2d0d7c8a); last commit: `40a67f60f`
-  - evidence: .claude/probes/K1604/s12/ on k1604-s12 (draw12.mjs, diag12.mjs, ctime.mjs, run12*.ps1, cmp12.py); s11 pages in k1604-s11 worktree out/pages (rows_1-2, diff_1-3, newfail_1-2; untracked)
-  - next: stage 14: Levi's verdict (2026-11-28) was row 9 good, row 11's fade ends abruptly, row 12 a bit; the agent makes every end of a faded border resolve gradually; then view its pages, land, show Levi rows 11 and 12
-  - brief: `docs/design/K1604_s14_brief.md`
+  - owner: claude agent a06ed3505ce179265 (opus, cap 2 h, started 2026-11-28 17:10), coordinator claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1604-s15, worktree .claude/worktrees/k1604-s15 (base: version 1 d8312b3a9 of k1604-s14; s14 tip 211fb5f44 kept); last commit: `40a67f60f`
+  - evidence: .claude/probes/K1604/s14/ on k1604-s14 (tools tracked; pages page14_rows_*, page14_other_* untracked in that worktree's out/pages); s11 pages in the k1604-s11 worktree out/pages
+  - next: stage 15: stage 14's version 1 makes the fades gradual (rows 11, 13, 17, four K1635 places) but removes border at about 11 other places; the agent finds a general guard; then view its pages, land, show Levi rows 11 and 12. If no guard: back to Levi with version 1's pages (second stage on this look). Row 12's square pale end (shared with rows 5, 6) is untouched: ask Levi after
+  - brief: `docs/design/K1604_s15_brief.md`
 
 ## Next, in order
 
