@@ -598,6 +598,14 @@ Next free ID: K1636.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
+- **K1633** · K1604's inherited windows cost rp=gf frame interval +15% on A_4 desktop (54.1/51.6 -> 62.8/58.7
+  ms p50; frame +6%; GPU label gf:8/6:pk 0.17 -> 1.06 ms), landed 40a67f60f. Not attributed (inferred: the
+  per-pixel inherited read on flagged arcs). Tools .claude/probes/K1604/s13/
+  - owner: muse session 298840ca (Paseo run 28A, started 2026-11-29 by claude session 09c7a672)
+  - branch: detached worktree .claude/worktrees/muse-k1633, pushes HEAD:master; last commit: `40c721b9b`
+  - evidence: .claude/probes/K1633/ (tools, patch); .claude/probes/K1604/s13/ runners
+  - next: Muse: baselines, attribution, fix, done test (interval within +5% of 40a67f60f^, 0 px). On its end: check its numbers against its output files, then K1634
+  - brief: `docs/design/K1633_muse_brief.md`
 
 ## Next, in order
 
@@ -2322,9 +2330,6 @@ Every other item below waits on the trigger it names.
   stay under 2 w (J64 1.84, ?4 J5xX19 1.47, ?7 J115xX178 at 44% of its bound); ?8 sharp turns 3 -> 7; stage
   1's lengthening is off at widths >= 0.7; no build sleeps at tw 0.75 within 40 s on his link
   (docs/design/K1626_s3_brief.md handoff)
-- **K1633** · K1604's inherited windows cost rp=gf frame interval +15% on A_4 desktop (54.1/51.6 -> 62.8/58.7
-  ms p50; frame +6%; GPU label gf:8/6:pk 0.17 -> 1.06 ms), landed 40a67f60f. Not attributed (inferred: the
-  per-pixel inherited read on flagged arcs). Tools .claude/probes/K1604/s13/
 - **K1634** · rp=gf: a look program's first draw occasionally takes 0.5-1.2 s with no GL error (1 of 2
   one-browser runs after K1604's fix; s11 and a no-discard variant too; master 2-3 ms in the same sequence).
   Cause unknown; probe .claude/probes/K1604/s13/cdraw13.mjs times first draws on a fresh profile
