@@ -162,6 +162,33 @@ strokes toward today's, and do not use today's border strokes as a bar.
   plus a sibling piece on another surface within arc 2 (cos > 0.7), a foot homed in a group but in none, or a foot out of
   p's group; a D search (tangents at arc +-0.3) only when the plain one finds no fold. A bare angle gate cannot tell t84e
   from the clean points at 1689,224, 1571,252, 1895,1358 and 1543,1602 (C1, C2, CH 0.55, R, Z all notched one).
+- INHERITED WINDOWS AND THEIR DEPTH GATE (K1604 s11, 40a67f60f; s14): an end chain E leaving a junction beside a
+  crossing of its through thread U (O over U) inherits that crossing's window (`gf_inherit.ts` bakes, flagged arcs
+  only), so O cuts E's outline with the soft fade at the crossing's angle; row 9 (A_3 x73) is the look Levi approved.
+  The inherited far term in `lkGap` cut only where O lay above the pixel (z > key + zt), a hard gate: at row 11
+  (A_3 x166) O's depth tent crossed it mid-fade and drew a straight edge (zN -0.0035 no cut, the next row 0.049 and a
+  0.65 cut). Three tapers, none landable (s14, captures on A_3/A_4/A_6, pages under the probes' `out/pages/`):
+  (1) below the gate (d8312b3a9: by the arc along O to its nearest rise above the key, 0.4 in four steps each way,
+  and the depth below it, 0.2): rows 11, 12, 13, 17 and the K1635 places turn gradual and row 9 holds, but it ADDS
+  cut where master had none and breaks about 11 unnamed places (a V corner, a hook, a loop's border, Y joins);
+  (2) above the gate only, by the arc to O's nearest fall back to the key, ended at 0.2 above (ae7a99482), and
+  (3) the same by arc alone (0f2a01877; within 15 levels of (2)): only ever less cut, closes a few steps and a slit
+  (A_6 (883,1024)), but at rows 11 and 12 and most fade starts it leaves a dark block and then a step: removing
+  cut past the gate moves the edge instead of softening it. Rejected in the mirror: a two-sided gate (moved row 9);
+  a taper by depth slope (new edges where the tent's foot is flat); the below-gate arc search without the depth
+  bound (blotches where O lies deep under). Row 12's J end (a square grey end, E's border cut to about 0.36
+  against U's border cut whole) is the same as rows 5 and 6 and is not the gate.
+  Tools: `.claude/probes/K1604/s14/` (`gapmir14.mts` mode s14 with `K14_SIDE=arc`, its `--diag` maps).
+- THE TAPER FLAG (K1604 s16; Levi approved taper (1)'s look at the good places and the joins): taper (1) runs only on
+  a window master's hard gate already cuts. `gfInheritRows` bakes per kept arm a flag `mc` (header slot 11, gap
+  table slot B.w, `iTp` in `lkGap`): 1 when one of three border samples (h-W, h-W/2, h-aa off the arm's side) has
+  cut > `INH_MC_CUT` 0.05 with O more than `INH_MC_E` 0.15 above the key there (`inhKeyDepth`, = `GfEval.depth`);
+  at 0 `rz` is master's gate exactly. Without the margin (E 0) it returns every "no master cut nearby" place to
+  master (a4loop, a6_899, a6_1500, a6_883b, a4_1103, a6_2288; 3-11 px of the approved fade stay on the stub across
+  the crossing, whose arm master cuts) and keeps every good place and join (best margin 0.23-0.91), but the touching
+  places are mc 1 like the joins. E 0.15 also returns a4_1950 (0.03) and a3V's point (0.07) to master, plus 7
+  unnamed places where taper (1) greyed a border beside a near pass; a3hook (0.77, 0.90) and a3V's lower stub (0.87)
+  read like joins and stay taper (1). Mirror: `.claude/probes/K1604/s16/` (`mc16.py`, `mcsrc16.mts`, env MCE).
 
 ## The pass on the Pixel (stage 4, `K1362_s4_shader.md`)
 

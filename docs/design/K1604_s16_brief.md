@@ -60,3 +60,32 @@ Stop when every Done holds or after 2 h of wall clock, whichever first. A compac
 this brief and `git log`. Order of value: the no-master-cut guard in real pixels, the identity checks, the
 viewed pages, the touching places, the numbers. On stopping: commit WIP, append `## Handoff (stage 16)`
 here, commit, and report as under Done, plus a `Ledger items` list and the handle fields.
+
+## Handoff (stage 16)
+
+Stopped 2026-11-28 ~20:25, all of Done held. Branch `k1604-s16` (worktree `.claude/worktrees/k1604-s16`), from
+origin/master 548ee3e4e (post-K1493 history: a plain merge is safe). Verdict: ready to land, yes.
+
+- The guard (variant b, 2cf450d78): `gfInheritRows` bakes a per-arm flag `mc` (gap table B.w, `iTp` in `lkGap`);
+  version 1's below-gate taper runs only where `mc` is 1, else `rz` is master's hard gate exactly. `mc` is 1 when
+  one of three border samples (h-W, h-W/2, h-aa) has cut > `INH_MC_CUT` 0.05 with O more than `INH_MC_E` 0.15
+  above the key there; the good places and joins have margins 0.23-0.91, the shallow contacts 0.03-0.07.
+  Variant a (E 0, df764f84d) returned the six nomc places but none of the touching ones.
+- Step 3 (A_3/A_4/A_6, captures pinned to s11's hashes, master-master control 0 px): 0 px against master off the
+  flagged arcs; rows 2, 5, 6, 9 0 px; good places and joins equal version 1 at 0 px over 6 (r11: 2 px, its far
+  arm keeps master's outline where version 1 notched it); a4_1103, a6_2288 0 px against master, a4loop 3,
+  a6_1500 5, a6_883b 10, a6_899 11 px over 6: the stub across the crossing keeps the approved fade (its own arm
+  master cuts), the outline Levi named is master's (`out/nomc16b_1.png`).
+- Step 2: a4_1950 back to master (0 px), a3V's point back (10 px left, its lower stub's fade start); a3hook stays
+  version 1 (26 px, the hook's tip curl greys): its margins (0.77, 0.90) read like the joins, so no general guard
+  separates it. Levi's page: `out/touch16b_1.png`.
+- Also back to master: 7 unnamed places where version 1 greyed a border beside a near pass
+  (`out/flipbv1_1.png`, version 1 | stage 16; `flipb_1`, `flipb2_1` show 0 change against master).
+- Step 4: `out/other16b_1..5.png`, 27 places > 20 px, each with its reading: master's hard step or square cut on
+  a stub end becomes the gradual fade; no lost outline, no wrong thread.
+- Step 5 (A_4, perf lock): gwMs p50 20.6/20.7 master, 21.1/21.2 stage 16 (+2.4%); builds per 30 s 860/861 against
+  827/819 (-4.3%); the tier's first draw warm: frame 0 0.1 ms, frame 1 28 ms, none > 50 ms of 400 (master 0.0,
+  2.4). npm test 254 files / 3246 tests green, build green (`out/npmtest16b.log`, `out/npmbuild16b.log`).
+- Lore: `.claude/rules/render-gpu-field.md`, THE TAPER FLAG.
+- Remains: Levi's look at a3hook (and a3V's stub) on touch16b_1; landing. Outputs are untracked, in this
+  worktree only: keep it until the pages are copied.

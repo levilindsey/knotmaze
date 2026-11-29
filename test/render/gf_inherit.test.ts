@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FieldScene } from "../../src/render/field/scene";
 import { buildTables, type GfTables } from "../../src/render/gpu_field/tables";
-import { gfGapHeads, gfInheritBake, gfInheritFinish, gfInheritGw, gfInheritPack, gfInheritRows, INH_FLAG, type GfInheritSource } from "../../src/render/gpu_field/gf_inherit";
+import { gfGapHeads, gfInheritBake, gfInheritFinish, gfInheritGw, gfInheritPack, gfInheritRows, inhKeyDepth, INH_FLAG, type GfInheritSource } from "../../src/render/gpu_field/gf_inherit";
+import { GfEval } from "../../src/render/gpu_field/eval";
 import { GF_TW } from "../../src/render/gpu_field/gf_pack";
 import { lookForm } from "../../src/render/gpu_field/gf_look";
 import { gfFs } from "../../src/render/gpu_field/gf_glsl";
@@ -111,12 +112,13 @@ describe("K1604 s11 inherited windows: the pack leaves every other texel alone",
       if (c !== 1) { expect(h[0]).toBe(-1); continue; }
       const ks = [...B.byChain.get(1)!.keys()];
       expect(h.slice(1, 3)).toEqual([Math.min(...ks), Math.max(...ks)]);
-      // eight texels a vertex: right slots 0, 1, then left slots 0, 1; a slot = (o, wm, nk, scan), (sc, sinX, 0)
+      // eight texels a vertex: right slots 0, 1, then left slots 0, 1; a slot = (o, wm, nk, scan), (sc, sinX, mc)
       const k = ks[0], at = h[0] + 8 * (k - h[1]); const e = B.byChain.get(1)!.get(k)![0];
       const s0 = 4 * (at + (e.right ? 0 : 4));
       expect(P.V[s0]).toBe(2);
       expect(P.V[s0 + 1]).toBeCloseTo(e.wm, 6);
       expect(P.V[s0 + 6]).toBeCloseTo(e.sx, 6);
+      expect(P.V[s0 + 7]).toBe(e.mc);
       expect(P.V[s0 + 8]).toBe(-1); // the second slot on that border is empty
       expect(P.V[4 * (at + (e.right ? 4 : 0))]).toBe(-1); // and the other border's first
     }
@@ -179,6 +181,40 @@ describe("K1604 s12 the split bake: rows with the tables, the finish on main", (
   });
 });
 
+// K1604 s16 (Levi, 2026-11-28, on stage 14's version 1: the gradual fade is better at every place, but at six places it
+// cut border where master cut nothing): the taper runs only on a window whose arm master's hard gate cuts somewhere
+describe("K1604 s16 the taper flag", () => {
+  const armMc = (T: GfTables): number[] => {
+    const R = gfInheritRows(T, 0.54 * T.h, 1.08 * T.h); const out: number[] = [];
+    for (let i = 0; i < R.length; i += 12 + 3 * R[i + 10]) out.push(R[i + 11]);
+    return out;
+  };
+  it("reads the key depth exactly as the evaluator does", () => {
+    for (const n of ["j_cross.json", "j_hook_cross.json", "j_pair_cross.json", "k42.json"]) {
+      const T = buildTables(load(n), { aa: AA }); const ev = new GfEval(T) as unknown as { depth(c: number, s: number): number };
+      for (let c = 0; c < T.nC; c++) for (let k = 0; k <= 200; k++) {
+        const s = T.cS0[c] - 1 + ((T.cLen[c] + 2) * k) / 200;
+        expect(inhKeyDepth(T, c, s), `${n} ${c} ${s}`).toBe(ev.depth(c, s));
+      }
+    }
+  });
+  it("flags a window where the over lies above the end chain's key, and not where both lie level", () => {
+    for (const n of ["j_cross.json", "j_hook_cross.json"]) {
+      const T = buildTables(load(n), { aa: AA });
+      expect(armMc(T), n).toEqual([1]);
+      // the end chain and the over at one depth (the six "no master cut nearby" places): the gate never passes
+      const R = gfInheritRows(T, 0.54 * T.h, 1.08 * T.h); const E = R[0], O = R[1];
+      const pinZ = T.pinZ.slice();
+      for (const c of [E, O]) for (let i = T.cPin0[c]; i < T.cPin0[c] + T.cPinN[c]; i++) pinZ[i] = 0;
+      expect(armMc({ ...T, pinZ }), n).toEqual([0]);
+    }
+  });
+  it("carries the arm's flag onto each entry it keeps (the pack test reads it back from the slot's B.w)", () => {
+    const { B } = bakeOf("j_cross.json");
+    for (const M of B.byChain.values()) for (const L0 of M.values()) for (const e of L0) expect(e.mc).toBe(1);
+  });
+});
+
 describe("K1604 s11 inherited windows: the shader reads them only on flagged arcs", () => {
   const f = lookForm(gfFs(false, true));
   it("gates every inherited read on the flag and the uniform", () => {
@@ -193,5 +229,22 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
     expect(one).toContain("if (A.w >= 512.0) A.w -= 1024.0; if (B.w >= 512.0) B.w -= 1024.0;");
     // the depth-only path and the fringe fallback that stage 10 applied everywhere apply only on flagged arcs
     expect(one).toContain("if (cS < 0 && !iF) g = max(g, cj);");
+  });
+  // K1604 s14: row 11's hard edge was the far term's depth gate; past it the cut now tapers (lkInhRz), full program only
+  it("tapers the inherited far term below its depth gate, in the full program only, with no discard", () => {
+    const one = f.replace(/\s+/g, " ");
+    expect(one).not.toContain("if (!(zN > key + uZt)) continue;");
+    // K1604 s16: only on a window whose entry carries the taper flag (B.w); elsewhere the gate alone
+    expect(one).toContain("iTp[iN] = B.w; iN++;");
+    expect(one).toContain("float rz = zN > key + uZt ? 1.0 : (iTp[i] > 0.5 ? lkInhRz(o, sN, min(zN - key - uZt, 0.0), key) : 0.0); if (!(rz > 0.0)) continue;");
+    expect(one).toContain("float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;");
+    const a = one.indexOf("float lkInhRz("), b = one.indexOf("vec2 lkGap(");
+    expect(a).toBeGreaterThan(0);
+    expect(one.slice(a - 13, a)).toBe("#ifndef TIER ");
+    const body = one.slice(a, b);
+    expect(body).not.toContain("discard");
+    expect(body).toContain("if (e > 0.0) return 1.0;");
+    expect(body).toContain("mz = mz0;");
+    expect(body.trimEnd().endsWith("#endif")).toBe(true);
   });
 });

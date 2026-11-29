@@ -15,7 +15,8 @@
 // STORAGE, appended to the gap table's array (GfGapTable.values, uGw on unit 12) past its padded rows:
 // - the chain header block at texel uGi: chain c's (base texel, kLo, kHi, 0), base -1 when c has no entry;
 // - from base, per vertex k in [kLo, kHi], 8 texels: the right border's two slots then the left's, each slot two
-//   texels A = (over chain, wm, over sample, scan) or x = -1 when empty, and B = (margin code, fade code, sinX, 0).
+//   texels A = (over chain, wm, over sample, scan) or x = -1 when empty, and B = (margin code, fade code, sinX, mc),
+//   mc the arm's taper flag (K1604 s16, gfInheritRows: 1 = master's hard depth gate cuts this window somewhere).
 // Two slots per border per vertex: a third distinct over on one border (three-over points) keeps the two highest
 //   windows; GfInheritBake.dropped counts the dropped entries with wm > -2aa (none on A_3, A_4, A_6).
 // THE FLAG: gap texel gi(k) of every vertex k with an entry carries w + 1024 (scan + left code / 1024 < 512, so
@@ -35,7 +36,8 @@ export const INH_FLAG = 1024;
  * lowest piece within h + INH_FR there. */
 export const INH_FR = 0.12;
 
-export interface GfInheritEntry { o: number; right: boolean; wm: number; nk: number; scan: number; sc: [number, number]; sx: number; x: number }
+/** mc: s16's taper flag (gfInheritRows), the arm's; 1 lets lkInhRz taper the far term below its depth gate. */
+export interface GfInheritEntry { o: number; right: boolean; wm: number; nk: number; scan: number; sc: [number, number]; sx: number; x: number; mc: number }
 export interface GfInheritBake {
   /** chain -> vertex index k (the T vertex index within the chain, q.x) -> entries in push order (deduped per (o, side)). */
   byChain: Map<number, Map<number, GfInheritEntry[]>>;
@@ -63,6 +65,39 @@ const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(
 const fract = (x: number): number => x - Math.floor(x);
 const pmod = (a: number, n: number): number => a - n * Math.floor(a / n);
 const len = (x: number, y: number): number => Math.hypot(x, y);
+const ss = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/** K1604 s16: the KEY depth at arc s on chain c (eval.ts depth(), the shader's depth()): the neighbouring pins' hats,
+ * each over min(its own window on the facing side, the pin gap). The bake's tipSink is left out (it only lowers a
+ * group member's key, and the stage's mirror, which separated the places, left it out too). */
+export function inhKeyDepth(T: Pick<GfTables, "cPinN" | "cPin0" | "cClosed" | "cLen" | "cS0" | "pinS" | "pinZ" | "pinWL" | "pinWR">, c: number, s: number): number {
+  const n = T.cPinN[c]; if (n === 0) return 0;
+  const b = T.cPin0[c]; let u = s; const L = T.cLen[c];
+  if (T.cClosed[c]) { u = (s - T.cS0[c]) % L; if (u < 0) u += L; u += T.cS0[c]; }
+  let lo = -1, hi = n;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.pinS[b + m] <= u) lo = m; else hi = m; }
+  let zL = 0, dL = 0, zR = 0, dR = 0, wL = 0, wR = 0;
+  if (T.cClosed[c]) {
+    const iL = lo < 0 ? n - 1 : lo; const sL = lo < 0 ? T.pinS[b + iL] - L : T.pinS[b + iL];
+    const iR = lo + 1 >= n ? 0 : lo + 1; const sR = lo + 1 >= n ? T.pinS[b + iR] + L : T.pinS[b + iR];
+    const g = sR - sL; wL = Math.min(T.pinWR[b + iL], g); wR = Math.min(T.pinWL[b + iR], g);
+    zL = T.pinZ[b + iL]; dL = u - sL; zR = T.pinZ[b + iR]; dR = sR - u;
+  } else if (lo < 0) { zR = T.pinZ[b]; dR = T.pinS[b] - u; dL = Infinity; wR = T.pinWL[b]; }
+  else if (lo + 1 >= n) { zL = T.pinZ[b + n - 1]; dL = u - T.pinS[b + n - 1]; dR = Infinity; wL = T.pinWR[b + n - 1]; }
+  else {
+    const g = T.pinS[b + lo + 1] - T.pinS[b + lo]; wL = Math.min(T.pinWR[b + lo], g); wR = Math.min(T.pinWL[b + lo + 1], g);
+    zL = T.pinZ[b + lo]; dL = u - T.pinS[b + lo]; zR = T.pinZ[b + lo + 1]; dR = T.pinS[b + lo + 1] - u;
+  }
+  const hat = (z: number, d: number, ww: number): number => (ww <= 1e-12 ? (d <= 0 ? z : 0) : d >= ww ? 0 : z * (1 - d / ww));
+  return hat(zL, dL, wL) + hat(zR, dR, wR);
+}
+
+/** K1604 s16: the cut a border sample must reach for THE TAPER FLAG (gfInheritRows) to count it. */
+export const INH_MC_CUT = 0.05;
+/** K1604 s16 (variant b): how far above the gate (in key depth) O must lie where that cut passes for the flag to count
+ * it. 0 = master's gate itself; the touching places a4_1950 (0.034) and a3V's x57 (0.071) sit under 0.15, the good
+ * places and joins at 0.229 and up (the mirror's mcBest). */
+export const INH_MC_E = 0.15;
 
 /** The bake (gapmir10.mts lines 173-268), on T's vertices as the packed table holds them (float32): its geometric
  * half (gfInheritRows) and main's finish (gfInheritFinish), in one call. */
@@ -77,13 +112,25 @@ export function gfInheritBake(T: GfTables, S: GfInheritSource): GfInheritBake {
  * worker runs it on the tables it builds (gf_build.ts gfKeysFor: GfTables.inhR, with the margin and fade in inhG) and
  * main only finishes it per gap bake (gfInheritFinish: U's border code, the scan, the dedupe, the counts). One record
  * per inheriting arm, in the bake's order (crossing, junction, arm): [E, O, U, sJ, sg, leftOfU, maxT, right, sinX, xi,
- * n], then the n rows the entry filter keeps, each (E's vertex k, wm, O's gap sample). The arithmetic and its order are
+ * n, mc], then the n rows the entry filter keeps, each (E's vertex k, wm, O's gap sample). mc is s16's TAPER FLAG:
+ * 1 when master's hard depth gate (O above the key by zt) cuts E's border somewhere in this window, so lkInhRz's taper
+ * below the gate may run; 0 (no master cut nearby) keeps the window's far term to the gate. The arithmetic and its order are
  * stage 11's; s12 indexes the junctions by under chain and narrows nearO's scan to the segments its arc test can pass,
  * both exact (the same candidates in the same order; gf_inherit.test.ts pins the packed table against s11's). */
 export function gfInheritRows(T: GfTables, margin: number, fade: number): Float64Array {
   if (!T.inhX || !T.inhJ0 || !T.inhA) return new Float64Array(0);
   const uH = T.h, uAA = T.aa, uLkG = margin, uLkF = fade;
   const REACH = 2 * uH + uLkG + uLkF + 2 * uAA;
+  // K1604 s16: the taper flag's border samples (E's border's inner edge, middle and outer edge) and lkCut at a full
+  // border code (sc 1, 1; no ball; exg 1) at the mirror's pixel width 2aa: the flag read the same with U's own code
+  const uW = T.W, zK = T.zt / uH, pxw = 2 * uAA;
+  const MC_D = [uH - uW, uH - 0.5 * uW, uH - uAA];
+  const cutAt = (d: number, sinT: number, wm: number): number => {
+    const fw = Math.max(uLkF * Math.max(sinT, 0.2), 2 * uAA), e = d - uH - uLkG;
+    const kk = clamp((e + 0.5 * pxw) / Math.max(fw, pxw), 0, 1);
+    const fs = clamp(wm / Math.max(0.5 * uLkF, pxw), 0, 1); const sm = fs * fs * (3 - 2 * fs);
+    return (1 - kk * kk * (3 - 2 * kk)) * ss(uH - uAA, uH + uAA, d) * clamp(wm / pxw + 0.5, 0, 1) * (1 + (sm - 1) * clamp(e / pxw, 0, 1));
+  };
   const nVt = (c: number): number => T.cNV[c];
   const v0 = (c: number): number => T.cV0[c];
   const isClosed = (c: number): boolean => T.cClosed[c] > 0.5;
@@ -126,17 +173,17 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number): Float6
   };
   const mid = (o: number, k: number): number => 0.5 * (vArc(o, k) + vArc(o, k + 1));
   const firstMid = (o: number, x: number): number => { let lo = 0, hi = nVt(o) - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (mid(o, m) < x) lo = m + 1; else hi = m; } return lo; };
-  const nearO = (o: number, px: number, py: number, s0: number, lo: number): { d: number; k: number } => {
-    const n = nVt(o), per = perOf(o); let bd = 1e30, bk = -1;
+  const nearO = (o: number, px: number, py: number, s0: number, lo: number): { d: number; k: number; arc: number } => {
+    const n = nVt(o), per = perOf(o); let bd = 1e30, bk = -1, ba = 0;
     const seg = (k: number): void => {
       const a0 = vArc(o, k), a1 = vArc(o, k + 1);
       let da = 0.5 * (a0 + a1) - s0; if (per > 0) da -= per * Math.round(da / per); if (Math.abs(da) > lo + Math.abs(a1 - a0)) return;
       const Ax = VX(v0(o) + k), Ay = VY(v0(o) + k); const dx = VX(v0(o) + k + 1) - Ax, dy = VY(v0(o) + k + 1) - Ay, l2 = dx * dx + dy * dy;
       const t = l2 > 0 ? clamp(((px - Ax) * dx + (py - Ay) * dy) / l2, 0, 1) : 0;
-      const d = len(px - Ax - dx * t, py - Ay - dy * t); if (d < bd) { bd = d; bk = t < 0.5 ? k : k + 1; }
+      const d = len(px - Ax - dx * t, py - Ay - dy * t); if (d < bd) { bd = d; bk = t < 0.5 ? k : k + 1; ba = a0 + (a1 - a0) * t; }
     };
     const R = lo + maxSeg(o) + 1e-6 * (1 + Math.abs(s0) + per);
-    if (n < 64 || !Number.isFinite(R) || (per > 0 && 2 * R >= per)) { for (let k = 0; k < n - 1; k++) seg(k); return { d: bd, k: bk }; }
+    if (n < 64 || !Number.isFinite(R) || (per > 0 && 2 * R >= per)) { for (let k = 0; k < n - 1; k++) seg(k); return { d: bd, k: bk, arc: ba }; }
     // the candidate k ranges [a, b), one per period shift m, merged in ascending k
     const ranges: [number, number][] = [];
     const m0 = per > 0 ? Math.floor((mid(o, 0) - s0 - R) / per) : 0, m1 = per > 0 ? Math.ceil((mid(o, n - 2) - s0 + R) / per) : 0;
@@ -148,7 +195,7 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number): Float6
     ranges.sort((p, q) => p[0] - q[0]);
     let next = 0;
     for (const [a, b] of ranges) { for (let k = Math.max(a, next); k < b; k++) seg(k); next = Math.max(next, b); }
-    return { d: bd, k: bk };
+    return { d: bd, k: bk, arc: ba };
   };
   const X = T.inhX, J0 = T.inhJ0, AR = T.inhA;
   const nX = X.length / 4, nJ = J0.length - 1;
@@ -192,8 +239,22 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number): Float6
         }
         if (!started) continue;
         const tEnd = Math.min(tLast + 0.5 * uLkF + 2 * uAA, INH_TB);
+        // K1604 s16, THE TAPER FLAG: does master's hard gate cut E's border on this arm's side anywhere the window is
+        // open (wm > 0)? At each kept row's vertex, three points across E's border, O's nearest point and the gate's
+        // margin O's key depth - (E's - d zK) - zt, wherever the cut there passes INH_MC_CUT
+        let mc = 0;
+        for (const r of rows) {
+          if (mc || r.t > tEnd + 0.3 || r.nk < 0) continue;
+          const wm = clamp(tEnd - r.t, -0.3, 1); if (wm <= 0) continue;
+          const tk = lkTanS(E, [r.k, 0]); const nx = right ? tk[1] : -tk[1], ny = right ? -tk[0] : tk[0];
+          const vb = v0(E) + r.k; const zE = inhKeyDepth(T, E, vArc(E, r.k));
+          for (const d of MC_D) {
+            const N = nearO(O, VX(vb) + nx * d, VY(vb) + ny * d, oS, LO); if (N.k < 0) continue;
+            if (cutAt(N.d, sinX, wm) > INH_MC_CUT && inhKeyDepth(T, O, N.arc) - (zE - d * zK) - T.zt > INH_MC_E) { mc = 1; break; }
+          }
+        }
         const h0 = R.length;
-        R.push(E, O, U, sJ, sg, leftOfU ? 1 : 0, Math.abs(ds) + 0.5, right ? 1 : 0, sinX, xi, 0);
+        R.push(E, O, U, sJ, sg, leftOfU ? 1 : 0, Math.abs(ds) + 0.5, right ? 1 : 0, sinX, xi, 0, mc);
         for (const r of rows) {
           if (r.t > tEnd + 0.3 || r.nk < 0) continue;
           R.push(r.k, clamp(tEnd - r.t, -0.3, 1), gapIdx(O, r.nk)); R[h0 + 10]++;
@@ -235,8 +296,8 @@ export function gfInheritFinish(T: GfTables, S: GfInheritSource, R: Float64Array
   const xs = new Set<number>();
   for (let i = 0; i < R.length;) {
     const E = R[i], O = R[i + 1], U = R[i + 2], sJ = R[i + 3], sg = R[i + 4], leftOfU = R[i + 5] > 0, maxT = R[i + 6];
-    const right = R[i + 7] > 0, sinX = R[i + 8], xi = R[i + 9], n = R[i + 10];
-    i += 11;
+    const right = R[i + 7] > 0, sinX = R[i + 8], xi = R[i + 9], n = R[i + 10], mc = R[i + 11] > 0.5 ? 1 : 0;
+    i += 12;
     const uc = uCode(U, sJ, sg, O, leftOfU, maxT);
     const pk = uc ?? 1023; const sc = decSc(pk === 0 ? 1023 : pk);
     const scan = Math.ceil(Math.max(0.6, 3 * fh) / (S.arcPer(O) ?? 0.077));
@@ -246,7 +307,7 @@ export function gfInheritFinish(T: GfTables, S: GfInheritSource, R: Float64Array
       let L0 = M.get(k); if (!L0) { L0 = []; M.set(k, L0); }
       out.entries++;
       // the mirror's inhAt takes the first entry per (over, side): keep only that one
-      if (!L0.some((q) => q.o === O && q.right === right)) L0.push({ o: O, right, wm, nk, scan, sc, sx: sinX, x: xi });
+      if (!L0.some((q) => q.o === O && q.right === right)) L0.push({ o: O, right, wm, nk, scan, sc, sx: sinX, x: xi, mc });
     }
     out.arms++; xs.add(xi);
   }
@@ -298,7 +359,7 @@ export function gfInheritPack(T: GfTables, S: GfInheritSource, B: GfInheritBake,
         side.forEach((q, s) => {
           const i = 4 * (at + (right ? 0 : 4) + 2 * s);
           V[i] = q.o; V[i + 1] = q.wm; V[i + 2] = q.nk; V[i + 3] = q.scan;
-          V[i + 4] = q.sc[0]; V[i + 5] = q.sc[1]; V[i + 6] = q.sx; V[i + 7] = 0;
+          V[i + 4] = q.sc[0]; V[i + 5] = q.sc[1]; V[i + 6] = q.sx; V[i + 7] = q.mc;
         });
       }
       const g = clamp(k - ext, 0, last);

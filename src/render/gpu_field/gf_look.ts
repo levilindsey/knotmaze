@@ -487,6 +487,17 @@ export const GAP_OPEN_END = 3.0;
  */
 export const GAP_FAR_OFF = 1024;
 /**
+ * K1604 s14 (Levi, 2026-11-28, on stage 11's feathers: row 11 "the fade ends abruptly, it'd be nice if it tapered or
+ * ended more gradually"): an inherited over's far term (lkGap) cuts where that over lies above the pixel, a hard depth
+ * gate (z > key + zt) that drew a straight edge across the fade where O's depth tent crosses it. Past the gate it now
+ * tapers: the cut is scaled by how near (arc along O, out to GAP_INH_TAPER_ARC) O comes back above the pixel's key
+ * (lkInhRz's search, GAP_INH_TAPER_STEPS steps each way), and by how little it lies below it (out to
+ * GAP_INH_TAPER_DEPTH; deeper, no cut, as before). Above the gate nothing changes (row 9's look).
+ */
+export const GAP_INH_TAPER_ARC = 0.4;
+export const GAP_INH_TAPER_DEPTH = 0.2;
+export const GAP_INH_TAPER_STEPS = 4;
+/**
  * K1584 s8: how far (world, both as a distance and as arc along the under) the over's tangent point of a pair corner
  * may lie from the under's to count as the same corner's, and be projected onto the under (its fillet start there).
  */
@@ -2792,11 +2803,12 @@ vec2 lkBall(vec2 p, int c, float arc) {
 // K1604 s11: the inherited windows at segment q of chain c on p's border (gf_inherit.ts; stage 10's inhAt): per named
 // over, its window lerped between the segment's two vertices (a vertex without that over reads -64) and the nearer
 // vertex's entry (over sample, scan, codes, the crossing's sinX). At most four overs: two slots per vertex and border.
-int iN = 0; int iO[4]; float iW[4]; float iNk[4]; float iScn[4]; vec2 iSc[4]; float iSx[4];
+// K1604 s16: iTp = the entry's taper flag (B.w; gf_inherit.ts gfInheritRows' mc)
+int iN = 0; int iO[4]; float iW[4]; float iNk[4]; float iScn[4]; vec2 iSc[4]; float iSx[4]; float iTp[4];
 void lkInhPut(int e, float wm) {
   if (iN >= 4) return;
   vec4 A = GW4(e); vec4 B = GW4(e + 1);
-  iO[iN] = int(A.x + 0.5); iW[iN] = wm; iNk[iN] = A.z; iScn[iN] = A.w; iSc[iN] = B.xy; iSx[iN] = B.z; iN++;
+  iO[iN] = int(A.x + 0.5); iW[iN] = wm; iNk[iN] = A.z; iScn[iN] = A.w; iSc[iN] = B.xy; iSx[iN] = B.z; iTp[iN] = B.w; iN++;
 }
 void lkInhAt(int c, vec2 q, vec2 p, vec2 tu) {
   iN = 0;
@@ -2823,6 +2835,28 @@ void lkInhAt(int c, vec2 q, vec2 p, vec2 tu) {
     lkInhPut(eB + 2 * s, mix(-64.0, b.y, u));
   }
 }
+// K1604 s14: the inherited far term's depth gate, tapered past its edge (GAP_INH_TAPER_*). e = O's depth at its near
+// point sN less (key + zt). Above (e > 0): 1, as before. Below by EZ or more: 0, as before. Between: the arc to the
+// nearest point of O within LZ either way that rises above the key (a linear crossing between NS steps), as
+// 1 - ss(0, LZ, that arc), times 1 - ss(EZ / 2, EZ, -e). Restores mz (depth() writes it). Full program only.
+#ifndef TIER
+float lkInhRz(int o, float sN, float e, float key) {
+  if (e > 0.0) return 1.0;
+  if (-e >= ${lkF(GAP_INH_TAPER_DEPTH)}) return 0.0;
+  float mz0 = mz; float st = ${lkF(GAP_INH_TAPER_ARC / GAP_INH_TAPER_STEPS)}; float best = ${lkF(GAP_INH_TAPER_ARC)};
+  for (int d = 0; d < 2; d++) {
+    float dir = d == 0 ? -1.0 : 1.0; float pe = e;
+    for (int k = 1; k <= ${GAP_INH_TAPER_STEPS}; k++) {
+      float s = sN + dir * float(k) * st;
+      float ek = depth(o, s, keyBin(o, s)) - key - uZt;
+      if (ek > 0.0) { best = min(best, (float(k - 1) + pe / (pe - ek)) * st); break; }
+      pe = ek;
+    }
+  }
+  mz = mz0;
+  return (1.0 - ss(0.0, ${lkF(GAP_INH_TAPER_ARC)}, best)) * (1.0 - ss(${lkF(0.5 * GAP_INH_TAPER_DEPTH)}, ${lkF(GAP_INH_TAPER_DEPTH)}, -e));
+}
+#endif
 vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   float g = 0.0; float gA = 0.0;
   vec2 tu = lkTanS(cU, qU);
@@ -2947,6 +2981,8 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   }
 #ifndef TIER
   // K1604 s11: each named inherited over's far term, as the slot's own, where that over lies above the pixel
+  // K1604 s14: and tapering where it lies a little below (lkInhRz; above, rz is 1 and the cut is stage 11's)
+  // K1604 s16: the taper only on a window the gate cuts somewhere (iTp); elsewhere the gate alone, as before s14
   for (int i = 0; i < iN; i++) {
     if (g >= 0.999) break;
     int o = iO[i];
@@ -2955,9 +2991,10 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
     if (N.y < 0.0) continue;
     float sN = lkArc(o, N.yz); float zN = depth(o, sN, keyBin(o, sN));
     if (o == oC && !(zN - N.x * uZt / uH > oKey + uZt)) continue;
-    if (!(zN > key + uZt)) continue;
+    float rz = zN > key + uZt ? 1.0 : (iTp[i] > 0.5 ? lkInhRz(o, sN, min(zN - key - uZt, 0.0), key) : 0.0);
+    if (!(rz > 0.0)) continue;
     float exg = uExLive > 0.5 ? exAt(o, sN).x : 1.0;
-    float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]);
+    float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;
     g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);
   }
 #endif
