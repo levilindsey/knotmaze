@@ -145,3 +145,26 @@ re-run this Done test with a longer perf window (SEC 30) so the interval p50 is 
 drift. A second candidate if pacing does not move: take the inherited code out of both hot programs
 into a third, flagged-only program drawn last over the flagged cells (the routing lore's middle-program
 cost is the risk to measure first).
+
+## Run 28B (Claude, 2026-11-29): cut the per-build bake; this section overrides the sections above for 28B
+
+Run 28A showed the interval p50 swings more between rounds on one build (61.1 -> 53.6 ms) than any effect
+it measured, so the interval is no longer a bar. What 28A did measure, stable in every pair: the bake costs
+`gwMs` p50 19.4 -> 20.4 ms (+5%) and builds per 30 s 897 -> 833-842 (-6%) on A_4 against `40a67f60f^`.
+
+1. Apply `.claude/probes/K1633/fixA.patch` first (variant A: exact, never slower); it lands with this run if
+   the bar below holds.
+2. Profile one rest-state build round trip against `40a67f60f^`: the worker's `gfInheritRows`, main's
+   `gfInheritFinish` / `gfInheritPack`, the install. Then cut it: skip the rows for arms whose inputs did not
+   move since the last build (say exactly what the cache key is and why a moved thread can never read stale
+   rows), reuse buffers, shrink the per-arm work. You own the technique.
+3. **Done (all, else land nothing in `src/` and write `## Handoff (28B)` with the profile table and a patch):**
+   `gwMs` p50 and builds per 30 s on A_4 within 2% of `40a67f60f^`, in two alternated rounds of SEC 30;
+   a drag check: the same two measures during a scripted 10 s drag (threads moving every frame, so no cache
+   hit hides the cost) no worse than today's master; pixels 0 px over 0 against today's master on A_3, A_4,
+   A_6 at rest AND on three frozen mid-drag states (floor first); first draws under 100 ms warm; `npm test` and
+   `npm run build` green.
+4. Everything in "How to work" above holds, with owner `muse-28B`, commit suffix `(Muse run 28B, K1633)`,
+   the same worktree (start with `git fetch` and `git checkout --detach origin/master`), a 3 h cap. Another
+   agent is changing `src/physics/` and one has `src/core/` waiting to land: hands off both. Report the
+   interval too, but do not read it as pass or fail.
