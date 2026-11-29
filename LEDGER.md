@@ -602,10 +602,10 @@ Next free ID: K1637.
 - **K1633** · K1604's inherited windows cost rp=gf frame interval +15% on A_4 desktop (54.1/51.6 -> 62.8/58.7
   ms p50; frame +6%; GPU label gf:8/6:pk 0.17 -> 1.06 ms), landed 40a67f60f. Not attributed (inferred: the
   per-pixel inherited read on flagged arcs). Tools .claude/probes/K1604/s13/
-  - owner: muse session 298840ca (Paseo run 28A, started 2026-11-29 by claude session 09c7a672)
-  - branch: detached worktree .claude/worktrees/muse-k1633, pushes HEAD:master; last commit: `40c721b9b`
+  - owner: muse session 112af90e (Paseo run 28B, started 2026-11-29 by claude session 09c7a672)
+  - branch: detached worktree .claude/worktrees/muse-k1633, pushes HEAD:master; last commit: `192c2f32f`
   - evidence: .claude/probes/K1633/ (tools, patch); .claude/probes/K1604/s13/ runners
-  - next: Muse: baselines, attribution, fix, done test (interval within +5% of 40a67f60f^, 0 px). On its end: check its numbers against its output files, then K1634
+  - next: 28A (304b8ab49): interval bar failed on noise (one build swings 61.1 -> 53.6); stable cost is the bake, gwMs +5%, builds -6%; variant A exact, kept as .claude/probes/K1633/fixA.patch. 28B: cut the per-build bake to within 2% of 40a67f60f^, 0 px at rest and mid-drag. On its end check its numbers, its cache key argument and the deploy
   - brief: `docs/design/K1633_muse_brief.md`
 - **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
   2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
