@@ -1,0 +1,127 @@
+diff --git a/src/render/gpu_field/gf_look.ts b/src/render/gpu_field/gf_look.ts
+index b081435d3..77b47f6ed 100644
+--- a/src/render/gpu_field/gf_look.ts
++++ b/src/render/gpu_field/gf_look.ts
+@@ -2838,8 +2838,7 @@ void lkInhAt(int c, vec2 q, vec2 p, vec2 tu) {
+ // K1604 s14: the inherited far term's depth gate, tapered past its edge (GAP_INH_TAPER_*). e = O's depth at its near
+ // point sN less (key + zt). Above (e > 0): 1, as before. Below by EZ or more: 0, as before. Between: the arc to the
+ // nearest point of O within LZ either way that rises above the key (a linear crossing between NS steps), as
+-// 1 - ss(0, LZ, that arc), times 1 - ss(EZ / 2, EZ, -e). Restores mz (depth() writes it). Full program only.
+-#ifndef TIER
++// 1 - ss(0, LZ, that arc), times 1 - ss(EZ / 2, EZ, -e). Restores mz (depth() writes it). K1633: every program (the tier handles a flagged arc itself; it no longer routes it to the full program).
+ float lkInhRz(int o, float sN, float e, float key) {
+   if (e > 0.0) return 1.0;
+   if (-e >= ${lkF(GAP_INH_TAPER_DEPTH)}) return 0.0;
+@@ -2856,7 +2855,6 @@ float lkInhRz(int o, float sN, float e, float key) {
+   mz = mz0;
+   return (1.0 - ss(0.0, ${lkF(GAP_INH_TAPER_ARC)}, best)) * (1.0 - ss(${lkF(0.5 * GAP_INH_TAPER_DEPTH)}, ${lkF(GAP_INH_TAPER_DEPTH)}, -e));
+ }
+-#endif
+ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
+   float g = 0.0; float gA = 0.0;
+   vec2 tu = lkTanS(cU, qU);
+@@ -2866,11 +2864,7 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
+   // inherited windows name more over passes, and no piece cuts outside a window (stage 10's noWide)
+   bool iF = lkGF;
+   iN = 0;
+-#ifdef TIER
+-  if (iF) { lkDk = true; return vec2(0.0); }
+-#else
+   if (iF) lkInhAt(cU, qU, p, tu);
+-#endif
+   float pxw = 2.0 * uAA;
+   vec3 sl = uGwLive > 0.5 && wm > -pxw ? lkGwSlot(cU, qU) : vec3(-1.0, 0.0, 0.0);
+   // K1584 s4: the slot's border codes (GfGapTable: the left border's in z's fraction, the right border's in x's at quarter
+@@ -2947,7 +2941,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
+     if (cS < 0 && !iF) g = max(g, cj);
+     else if (PC(j) == cS) { g = max(g, jf ? lkCut(pd[j], sinT, exg, wm, pxw, sc) : cj); g0 = max(g0, cj); gA = max(gA, cj); }
+     // K1604 s11: a named inherited over cuts by its own window, fading at the crossing's angle (E's cut edge is U's)
+-#ifndef TIER
+     else if (iN > 0) {
+       for (int i = 0; i < iN; i++) {
+         if (iO[i] != PC(j)) continue;
+@@ -2956,7 +2949,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
+         break;
+       }
+     }
+-#endif
+     // K1417: no casing term (the composite clears the gap to the background in every look).
+   }
+   // K1458: the over thread past the candidate list's reach. A piece enters the list only within
+@@ -2979,7 +2971,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
+       }
+     }
+   }
+-#ifndef TIER
+   // K1604 s11: each named inherited over's far term, as the slot's own, where that over lies above the pixel
+   // K1604 s14: and tapering where it lies a little below (lkInhRz; above, rz is 1 and the cut is stage 11's)
+   // K1604 s16: the taper only on a window the gate cuts somewhere (iTp); elsewhere the gate alone, as before s14
+@@ -2997,7 +2988,6 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
+     float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;
+     g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);
+   }
+-#endif
+   return vec2(g, gA);
+ }
+ // K1500: today's marker-disc cut (gap_mask.ts gapKeepAt, the n <= 1 branch) at the label's foot: radial
+diff --git a/test/render/gf_inherit.test.ts b/test/render/gf_inherit.test.ts
+index bb7ac8d8c..bfb8e8ead 100644
+--- a/test/render/gf_inherit.test.ts
++++ b/test/render/gf_inherit.test.ts
+@@ -221,17 +221,19 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
+     const one = f.replace(/\s+/g, " ");
+     expect(one).toContain("uniform int uGi;");
+     expect(one).toContain("lkGF = max(A.w, B.w) >= 512.0;");
+-    // K1604 s12: a tier routes a flagged arc's pixel to the full program before the inherited match; s13: by a flag
+-    // that main's body discards on (LKDK), not a discard inside lkGap (ANGLE D3D11: X3507, a ~30 s draw-time recompile)
+-    expect(one).toContain("bool iF = lkGF; iN = 0; #ifdef TIER if (iF) { lkDk = true; return vec2(0.0); } #else if (iF) lkInhAt(cU, qU, p, tu); #endif");
++    // K1604 s12/s13: a tier routed a flagged arc's pixel to the full program (by LKDK, not a discard inside
++    // lkGap: ANGLE D3D11 X3507, a ~30 s draw-time recompile). K1633: the tier handles a flagged arc itself,
++    // so lkInhAt runs in every program and no program discards for a flagged arc
++    expect(one).toContain("bool iF = lkGF; iN = 0; if (iF) lkInhAt(cU, qU, p, tu);");
+     expect(one).toContain("if (uGi <= 0) return;");
+     // lkGwSlot takes the flag off before decoding the left code
+     expect(one).toContain("if (A.w >= 512.0) A.w -= 1024.0; if (B.w >= 512.0) B.w -= 1024.0;");
+     // the depth-only path and the fringe fallback that stage 10 applied everywhere apply only on flagged arcs
+     expect(one).toContain("if (cS < 0 && !iF) g = max(g, cj);");
+   });
+-  // K1604 s14: row 11's hard edge was the far term's depth gate; past it the cut now tapers (lkInhRz), full program only
+-  it("tapers the inherited far term below its depth gate, in the full program only, with no discard", () => {
++  // K1604 s14: row 11's hard edge was the far term's depth gate; past it the cut now tapers (lkInhRz).
++  // K1633: in every program (the tier handles a flagged arc itself), still with no discard
++  it("tapers the inherited far term below its depth gate, in every program, with no discard", () => {
+     const one = f.replace(/\s+/g, " ");
+     expect(one).not.toContain("if (!(zN > key + uZt)) continue;");
+     // K1604 s16: only on a window whose entry carries the taper flag (B.w); elsewhere the gate alone
+@@ -240,11 +242,11 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
+     expect(one).toContain("float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;");
+     const a = one.indexOf("float lkInhRz("), b = one.indexOf("vec2 lkGap(");
+     expect(a).toBeGreaterThan(0);
+-    expect(one.slice(a - 13, a)).toBe("#ifndef TIER ");
++    expect(one.slice(Math.max(0, a - 13), a)).not.toBe("#ifndef TIER ");
+     const body = one.slice(a, b);
+     expect(body).not.toContain("discard");
+     expect(body).toContain("if (e > 0.0) return 1.0;");
+     expect(body).toContain("mz = mz0;");
+-    expect(body.trimEnd().endsWith("#endif")).toBe(true);
++    expect(body.trimEnd().endsWith("#endif")).toBe(false);
+   });
+ });
+diff --git a/test/render/gf_look.test.ts b/test/render/gf_look.test.ts
+index f2604d012..40453e9ab 100644
+--- a/test/render/gf_look.test.ts
++++ b/test/render/gf_look.test.ts
+@@ -100,9 +100,11 @@ describe("K1389 look form", () => {
+       // K1604 s12: one lkGap call site (a second trip of the loop recomputes it with the ball's scale)
+       // K1604 s13: the tier never discards inside lkGap (a value-returning function): ANGLE's D3D11 translation drops
+       // the return after a discard, D3DCompile rejects the function (X3507) and the draw recompiles for ~30 s on the GPU
+-      // main thread; the tier sets lkDk there and discards in main's body (LKDK) instead
++      // main thread; the tier sets lkDk there and discards in main's body (LKDK) instead.
++      // K1633: the tier handles a flagged arc itself (lkInhAt in every program), so lkDk is never set for one;
++      // the guard stands: no discard inside lkGap, in any program
+       expect(f).not.toContain("if (iF) { discard;");
+-      expect(f).toContain("if (iF) { lkDk = true; return vec2(0.0); }");
++      expect(f).toContain("if (iF) lkInhAt(cU, qU, p, tu);");
+       expect(f).toContain("#define LKDK if (lkDk) discard;");
+       expect(f).toContain("vec2 g = lkGap(kU, p, fq, PC(jU)); LKDK");
+       expect(f).toContain("vec2 lkg2 = vec2(0.0); if (lkKb < BIG) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkKb, p, lq, lab); if (lkgI > 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK } float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y;");

@@ -1,0 +1,13 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const p = "src/render/gpu_field/gf_look.ts";
+let s = readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+const rep = (a, b) => { if (!s.includes(a)) throw new Error("not found: " + a.slice(0, 60)); s = s.replace(a, b); };
+rep("  if (iF) { lkDk = true; return vec2(0.0); }\n#else\n  if (iF) lkInhAt(cU, qU, p, tu);\n#endif", "  if (iF) lkInhAt(cU, qU, p, tu);");
+rep("#ifndef TIER\nfloat lkInhRz(", "float lkInhRz(");
+rep(" -e));\n}\n#endif\nvec2 lkGap(", " -e));\n}\nvec2 lkGap(");
+rep("#ifndef TIER\n    else if (iN > 0) {", "    else if (iN > 0) {");
+rep("        break;\n      }\n    }\n#endif\n    // K1417:", "        break;\n      }\n    }\n    // K1417:");
+rep("#ifndef TIER\n  // K1604 s11: each named inherited over's far term", "  // K1604 s11: each named inherited over's far term");
+rep("    g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);\n  }\n#endif\n  return vec2(g, gA);", "    g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);\n  }\n  return vec2(g, gA);");
+writeFileSync(p, s.replace(/\n/g, "\r\n"));
+console.log("variant A applied");
