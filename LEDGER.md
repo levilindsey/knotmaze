@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1658.
+Next free ID: K1659.
 
 ## Waiting on Levi
 
@@ -614,11 +614,11 @@ Next free ID: K1658.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude session 09c7a672, opus agent on k1643-s4 for stage 5 (started 2026-11-30 06:30)
-  - branch: k1643-s4, worktree .claude/worktrees/k1643-s4; last commit: 387f5d046 (stage 4, not landed: channel exact, installs +30-73%, but main busier, substeps -2-3%, overlays' under windows stale)
-  - evidence: .claude/probes/K1643/, .claude/probes/K1643s4/ (branch)
-  - next: stage 5: fix the stale under windows, find the 5-7 ms install cost; land only when its bars hold, closing K1390
-  - brief: docs/design/K1643_s5_brief.md; stage 4 handoff in docs/design/K1643_s4_brief.md on the branch
+  - owner: nobody since 2026-11-30 07:55: stage 5 ended not ready (A's drag: main busy +12.4 points against a bar of 5)
+  - branch: k1643-s4 in .claude/worktrees/k1643-s4 (not landed; squash only); last commit: 15e2c696e (fix 81bc1df2b: chanGaps() in gf_app.ts, channel builds without the slice pool)
+  - evidence: .claude/probes/K1643s4/ (notes.md Stage 5; uw_stale.mjs, trail_px.mjs, gfdiag.mjs, t5.txt)
+  - next: stage 6: build the gap windows (GfGapTable.values, 19.5 of 22.7 ms an install on A) in the worker beside the channel's samples; then re-run stage 5's bars (L passes already: installs +42%, busy +1.6 to +4.4)
+  - brief: docs/design/K1643_s5_brief.md (Handoff)
 - **K1656** · rp=gf soft fade (K1604): the abrupt step along a border from its faded part to the adjacent
   unfaded part (Levi 2026-11-30, on K1635's page: 'the part I'm still more worried about'; seen at A_5
   (1186,505), (1938,1080) x8; K1635's 'fades out then returns solid' places A_4 x106, A_3 x298, A_4 x61, A_3
@@ -1021,6 +1021,12 @@ Every other item below waits on the trigger it names.
   (919,385) speck. Picture: recount-1130 worktree .claude/probes/recount_1130/out/pg_item3_smudge_1.png.
   Starts after K1656 (same file, gf_look.ts); first step is the cause at each place and whether one rule
   covers all five
+- **K1658** · K1643 s5 leftovers (branch k1643-s4): move chanGaps() into ribbon_renderer.ts as update()'s
+  second half (it copies the fxLive gate and casts private fields); a pixel check that catches stale under
+  windows (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links
+  ran xp=off); channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
+  switches to gf on a fresh profile, on master too (gfdiag.mjs: compile worker still compiling after 100 s):
+  find out why
 
 ## Residuals (known, not fixed)
 
