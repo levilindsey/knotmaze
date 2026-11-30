@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1653.
+Next free ID: K1654.
 
 ## Waiting on Levi
 
@@ -629,14 +629,6 @@ Next free ID: K1653.
   - evidence: `.claude/probes/K1643/`
   - next: check run 30B's digest test and gwMs numbers; then stage 4 (snapshot channel as rp=gf's path, Claude, K1390 first). Open after stage 2: a broad phase must keep the pair order (a finer grid gave 0.469x on A but moved bits)
   - brief: docs/design/K1643_perf_plan.md; stage 3: docs/design/K1643_s3_muse_brief.md
-- **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off,
-  about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever
-  11). Stage 1: keep it lean, 0 px (docs/design/K1648_s1_brief.md)
-  - owner: claude session 09c7a672, opus agent k1648-s1 (started 2026-11-30 03:10)
-  - branch: k1648-s1, worktree .claude/worktrees/k1648-s1; last commit: none yet
-  - evidence: .claude/probes/K1648/, .claude/probes/K1643/
-  - next: on its report: check the 0 px tables, squash-land with tests, build, CI
-  - brief: `docs/design/K1648_s1_brief.md`
 
 ## Next, in order
 
@@ -1010,6 +1002,10 @@ Every other item below waits on the trigger it names.
   re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
   10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
   of move frames (docs/design/K1643_perf_plan.md)
+- **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
+  full update of every chain to test one; narrow it to the tested chain's slots
+  (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
+  docs/design/K1648_s1_brief.md). Bar: 0 px and the same site answers
 
 ## Residuals (known, not fixed)
 
@@ -2770,6 +2766,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off, about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever 11). Done in b1d989e88 (2026-11-30).
 - **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's near black (18, 20, 26); the pale pink blur matches today's render. Done in fa145296c (2026-11-30).
 - **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page: in Node to sim 60 none slept on master - all sat under QUIET_EPS from ~sim 3, held awake by 1-7 standing anti-riding violation rows beside fused joints. Done in 7535b5236 (2026-11-30): parked riders stop counting in ridersPending; all five sleep at sim 6.8-7.2 in Node. Page re-check at Levi's next look.
 - **K1638 (parked-rider group)** · 19 of the 81-grid's 28 never-sleeping gestures on master were quiet but rider-blocked; Done in 7535b5236 (2026-11-30). The torn-crossing remainder stays in Residuals.
