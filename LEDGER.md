@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1656.
+Next free ID: K1657.
 
 ## Waiting on Levi
 
@@ -348,16 +348,6 @@ Next free ID: K1656.
 - **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
   at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
   Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
-- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
-  out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
-  A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
-  from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
-  checker does not see grey feathers; 10 mazes lack no-gap captures
-  - owner: nobody since 2026-11-30 04:00: both fix stages failed (two-stage stop)
-  - branch: none to land (k1635-s2 f49af00f9 the failed rule; k1635-s3 tools only, now on master); last commit: this commit
-  - evidence: .claude/probes/K1635/ (dbg.py + p_d*.json read the shader's real values; wdg.py misplaces the border band, do not judge with it); page untracked: k1635-s1 worktree .claude/probes/K1635/out/s3_master_page.png
-  - next: Levi judges the four A_5 hairlines on the page: cut away (shorter, harder wedge end), keep, or soften wider; no further fix stage unless he names one
-  - brief: docs/design/K1635_s3_brief.md (Handoff (stage 3))
 
 ## In progress
 
@@ -629,6 +619,15 @@ Next free ID: K1656.
   - evidence: .claude/probes/K1643/, .claude/probes/K1643s4/ (branch)
   - next: stage 5: fix the stale under windows, find the 5-7 ms install cost; land only when its bars hold, closing K1390
   - brief: docs/design/K1643_s5_brief.md; stage 4 handoff in docs/design/K1643_s4_brief.md on the branch
+- **K1656** · rp=gf soft fade (K1604): the abrupt step along a border from its faded part to the adjacent
+  unfaded part (Levi 2026-11-30, on K1635's page: 'the part I'm still more worried about'; seen at A_5
+  (1186,505), (1938,1080) x8; K1635's 'fades out then returns solid' places A_4 x106, A_3 x298, A_4 x61, A_3
+  x348 may be the same). The hairline itself stays
+  - owner: claude agent K1656 s1 under claude session 09c7a672
+  - branch: k1656-s1 in .claude/worktrees/k1635-s1; last commit: this commit (brief)
+  - evidence: .claude/probes/K1635/ (dbg.py, p_d*.json), .claude/probes/K1656/
+  - next: agent finds the switching factor at A_5 (1186,505) and (1938,1080), fixes, makes a page
+  - brief: `docs/design/K1656_s1_brief.md`
 
 ## Next, in order
 
@@ -2780,6 +2779,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61, A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Dropped: Levi 2026-11-30: the hairline 'doesn't look great, but I think it's mostly doing the right thing': kept. His remaining worry, the abrupt step from the faded part of a border to the unfaded part beside it, is the new item filed with this commit (2026-11-30).
 - **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off, about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever 11). Done in b1d989e88 (2026-11-30).
 - **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's near black (18, 20, 26); the pale pink blur matches today's render. Done in fa145296c (2026-11-30).
 - **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page: in Node to sim 60 none slept on master - all sat under QUIET_EPS from ~sim 3, held awake by 1-7 standing anti-riding violation rows beside fused joints. Done in 7535b5236 (2026-11-30): parked riders stop counting in ridersPending; all five sleep at sim 6.8-7.2 in Node. Page re-check at Levi's next look.
