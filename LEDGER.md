@@ -348,6 +348,16 @@ Next free ID: K1653.
 - **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
   at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
   Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
+- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
+  out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
+  A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
+  from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
+  checker does not see grey feathers; 10 mazes lack no-gap captures
+  - owner: nobody since 2026-11-30 04:00: both fix stages failed (two-stage stop)
+  - branch: none to land (k1635-s2 f49af00f9 the failed rule; k1635-s3 tools only, now on master); last commit: this commit
+  - evidence: .claude/probes/K1635/ (dbg.py + p_d*.json read the shader's real values; wdg.py misplaces the border band, do not judge with it); page untracked: k1635-s1 worktree .claude/probes/K1635/out/s3_master_page.png
+  - next: Levi judges the four A_5 hairlines on the page: cut away (shorter, harder wedge end), keep, or soften wider; no further fix stage unless he names one
+  - brief: docs/design/K1635_s3_brief.md (Handoff (stage 3))
 
 ## In progress
 
@@ -609,16 +619,6 @@ Next free ID: K1653.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
-- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
-  out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
-  A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
-  from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
-  checker does not see grey feathers; 10 mazes lack no-gap captures
-  - owner: claude session 09c7a672, opus agent k1635-s3 (started 2026-11-30 03:25)
-  - branch: k1635-s3 in worktree .claude/worktrees/k1635-s1 (stage 2's unlanded rule: branch k1635-s2, f49af00f9); last commit: none yet on k1635-s3
-  - evidence: .claude/probes/K1635/ (wdg.py mirror, places.py, s2cap.ps1); pages untracked in that worktree's out/v/ (s2_page1..7.png)
-  - next: on its report view the page; land only if Done holds, else the hairline places go to Levi with a picture (last fix stage)
-  - brief: `docs/design/K1635_s3_brief.md`
 - **K1643** · Perf pass (Levi 2026-11-30: 'if you finish with budget left, proceed to identifying and trying
   to improve perf. Do take the time for a proper analysis and plan of approach'): after the night's
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
