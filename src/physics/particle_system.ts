@@ -514,6 +514,18 @@ const COUPLING_YIELD_LAG = 0.25;
 // oscillation floor. (Per-substep displacement conflates drift with
 // oscillation; if freezing still reads wrong, the next refinement is
 // net-displacement-over-a-window, which separates the two.)
+// K1638 parked riders (see the parkedRows fields): a frame whose
+// largest displacement is under this counts as standing (sleep_gate's
+// QUIET_EPS, restated here - the gate's window then runs on top), a
+// row matches its previous frame's position within this world
+// distance, its depth may grow by at most this much between frames,
+// and the rows must stand this many sim-s before ridersPending stops
+// counting them.
+const PARK_MOVE_EPS = 1.5e-2;
+const PARK_MATCH = 0.3;
+const PARK_DEPTH_GROWTH = 0.02;
+const PARK_WINDOW = 2.5;
+const PARK_GRACE = 0.25; // Sim-s of mismatching frames a flicker may span.
 const CONTACT_STICK_EPS = 1e-2; // Per-substep displacement, engage.
 const CONTACT_UNSTICK_EPS = 2.5e-2; // Per-substep displacement, release.
 // GRADUATED contact friction, the dissipation channel between fully
@@ -2115,6 +2127,33 @@ export class ParticleSystem {
   // attractor. The list's remaining jobs: block the global stick and
   // the sleep gate, so the knot never freezes ON a rendered merge.)
   private violationList = { data: new Float32Array(32 * 3), n: 0 };
+  // K1638: PARKED riders. The jobs above assume the work gate RESOLVES
+  // a standing violation. Measured on master (Node, sim 60, no gesture):
+  // all five A test mazes (tw 0.8) sit under QUIET_EPS from ~sim 3 on
+  // (maxMove 5e-4..8e-3) yet never sleep, held awake by 1-7 violation
+  // rows whose positions and depths are IDENTICAL for 20+ sim-s (A_6:
+  // depths 0.043/0.035 at (30.8,15.6)/(23.0,20.6)); 19 of the 81-grid's
+  // 28 never-sleeping gestures are the same shape (quiet, riders > 0).
+  // The pair is geometry-pinned (a crossing pass beside a fused joint,
+  // a post-drag fold): the final sweep pushes it apart every substep
+  // and the surrounding constraints re-close it by the same amount, so
+  // the row can never drain. Like the parked joint eye (K1626 s3), a
+  // standing push that cannot resolve stops holding the knot awake:
+  // once the SAME rows (within PARK_MATCH world, depth not growing by
+  // more than PARK_DEPTH_GROWTH) have stood while frame motion
+  // stayed under PARK_MOVE_EPS for PARK_WINDOW sim-s, ridersPending
+  // reads 0. The gate then still needs its own QUIET_WINDOW of quiet,
+  // so a parked rider freezes only after ~5 s standing. A loud frame
+  // un-parks at once; a new/disappearing row or a growing depth gets
+  // PARK_GRACE of flicker first. Positions are never touched - knot
+  // and maze trajectories are
+  // bit-identical; only the sleep gate's input changes.
+  private parkedRows = new Float32Array(32 * 3);
+  private parkedN = 0;
+  private parkedTime = 0;
+  private unmatchedTime = 0;
+  private lastParkTime = Number.NaN;
+  private ridersParked = false;
 
   get simTime(): number {
     return this.time;
@@ -2145,6 +2184,11 @@ export class ParticleSystem {
     this.contactSpeedEma.fill(1);
     this.grabGate.fill(1);
     this.violationList.n = 0;
+    this.parkedN = 0;
+    this.parkedTime = 0;
+    this.unmatchedTime = 0;
+    this.lastParkTime = Number.NaN;
+    this.ridersParked = false;
     this.prevContacts.fill(0);
     this.zPos.fill(0);
     for (const [pass, ctrl] of this.initialCtrl) {
@@ -2169,10 +2213,11 @@ export class ParticleSystem {
   }
 
   // Standing hard violations of the anti-riding floor at substep end.
+  // (K1638: parked rows - see parkedRows - read as 0 here.)
   // Nonzero means an unrenderable overlap is still being worked on -
   // the sleep gate must not freeze the knot on it.
   get ridersPending(): number {
-    return this.violationList.n;
+    return this.ridersParked ? 0 : this.violationList.n;
   }
 
   // Nearest particle within radius (lattice units), or -1. Pure query.
@@ -2376,6 +2421,7 @@ export class ParticleSystem {
     substeps = Math.min(substeps, MAX_SUBSTEPS_PER_FRAME);
     this.accumulator = Math.max(0, this.accumulator - substeps * SUBSTEP);
 
+    this.updateParkedRiders();
     if (substeps > 0) this.frameMaxMoveSq = 0;
     return substeps;
   }
@@ -3325,6 +3371,10 @@ export class ParticleSystem {
       this.probe("fusion-snap");
     }
 
+    // (K1638's parked-rider tracker runs at frame boundaries, in
+    // beginFrame: a violation row can flicker with a multi-substep
+    // period - measured 2 of 3 substeps on ?31&gs=6 R3.5 F40 - which
+    // a per-substep count check reads as a new row every substep.)
     // Anchored loose ends (maze open-chain terminals) are authoritative:
     // pin them exactly at their off-screen anchor, injecting no velocity, so
     // no upstream force can drag them off. Empty in knot mode -> no-op.
@@ -3336,6 +3386,68 @@ export class ParticleSystem {
       this.positions[p * 2 + 1] = y;
       this.prev[p * 2] = x;
       this.prev[p * 2 + 1] = y;
+    }
+  }
+
+  // K1638: track standing violation rows across frames (see the
+  // parkedRows fields), at beginFrame, reading the previous frame's
+  // rows and its largest displacement. A row stands when a previous
+  // row sits within PARK_MATCH and its depth has not grown by more
+  // than PARK_DEPTH_GROWTH. Standing rows accumulate parkedTime only
+  // while the frame's largest displacement is under PARK_MOVE_EPS;
+  // a mismatching frame gets PARK_GRACE of flicker before the clock
+  // resets; loud motion, or no rows at all, resets at once.
+  private updateParkedRiders(): void {
+    const vl = this.violationList;
+    const dt = this.time - this.lastParkTime;
+    this.lastParkTime = this.time;
+    if (!(dt > 0)) {
+      this.parkedN = vl.n;
+      this.parkedRows.set(vl.data);
+      return;
+    }
+    if (vl.n === 0 || this.frameMaxMoveSq >= PARK_MOVE_EPS * PARK_MOVE_EPS) {
+      this.parkedTime = 0;
+      this.unmatchedTime = 0;
+      this.ridersParked = false;
+      this.parkedN = vl.n;
+      this.parkedRows.set(vl.data);
+      return;
+    }
+    let standing = vl.n === this.parkedN;
+    for (let k = 0; standing && k < vl.n; k++) {
+      const x = vl.data[k * 3];
+      const y = vl.data[k * 3 + 1];
+      const depth = vl.data[k * 3 + 2];
+      let matched = false;
+      for (let q = 0; q < this.parkedN; q++) {
+        const dx = x - this.parkedRows[q * 3];
+        const dy = y - this.parkedRows[q * 3 + 1];
+        if (
+          dx * dx + dy * dy <= PARK_MATCH * PARK_MATCH &&
+          depth <= this.parkedRows[q * 3 + 2] + PARK_DEPTH_GROWTH
+        ) {
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) standing = false;
+    }
+    if (standing) {
+      this.unmatchedTime = 0;
+      this.parkedTime += dt;
+      if (this.parkedTime >= PARK_WINDOW) this.ridersParked = true;
+      this.parkedN = vl.n;
+      this.parkedRows.set(vl.data);
+    } else {
+      this.unmatchedTime += dt;
+      if (this.unmatchedTime >= PARK_GRACE) {
+        this.parkedTime = 0;
+        this.ridersParked = false;
+        this.unmatchedTime = 0;
+        this.parkedN = vl.n;
+        this.parkedRows.set(vl.data);
+      }
     }
   }
 

@@ -135,6 +135,19 @@ describe("fresh-settle sleep (K41 links)", () => {
   });
 });
 
+describe("parked riders (K1638)", () => {
+  // The five A test mazes sat under QUIET_EPS from ~sim 3 yet never
+  // slept on master (Node to sim 60): 1-7 anti-riding violation rows
+  // stood at identical positions/depths for 20+ sim-s, geometry-pinned
+  // beside fused joints, and ridersPending held the gate awake. A row
+  // that stands parked for PARK_WINDOW stops counting (particle_system
+  // parkedRows), so the maze sleeps once the gate's own window runs.
+  it("the A_6 test maze sleeps", { timeout: 180000 }, async () => {
+    const sim = await simToSleep("?6.FGH1HtvQeDjm6e4BII", 20);
+    expect(sim).toBeLessThan(20);
+  });
+});
+
 describe("the titled daily (K115 stage 3a)", () => {
   // Kill criterion: a titled maze sleeps, and the pinned seam does not
   // pump its tail strand awake.
