@@ -1,0 +1,5 @@
+# K1643 s1 batch 5: is kA's slower drag (41 fps, 33 substeps/s, gap window 34 ms against 54, 44, 20 on min) the build (K1638 merged, m38) or the hour's load? min vs m38 on A, A B A B, load, rest, drag (batch 3's phases).
+xM1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+xK1 | 5813 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+xM2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+xK2 | 5813 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag

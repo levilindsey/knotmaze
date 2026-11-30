@@ -1,0 +1,24 @@
+diff --git a/src/render/gpu_field/gf_app.ts b/src/render/gpu_field/gf_app.ts
+index d66afe9b6..aaf3ac3e9 100644
+--- a/src/render/gpu_field/gf_app.ts
++++ b/src/render/gpu_field/gf_app.ts
+@@ -80,6 +80,7 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
+   // K1633 28B: the inherited bake's last-build memos (gf_inherit.ts): the rows' (in-thread builds) and main's finish/pack
+   const inhRowCache = gfInheritRowCache();
+   const inhGwCache = gfInheritGwCache();
++  (globalThis as unknown as Record<string, unknown>).__k43inh = { row: inhRowCache, gw: inhGwCache };
+   let off = false;
+   // K1468: when gf's first composite drew (performance.now()), -1 before it
+   let firstCompAt = -1;
+diff --git a/src/render/gpu_field/gf_worker.ts b/src/render/gpu_field/gf_worker.ts
+index c3a6d8b52..b7a848d1f 100644
+--- a/src/render/gpu_field/gf_worker.ts
++++ b/src/render/gpu_field/gf_worker.ts
+@@ -99,6 +99,7 @@ const now = (): number => performance.now();
+ 
+ // K1633 28B: the inherited rows' last-build memo (gf_inherit.ts gfInheritRows), kept across this worker's builds
+ const inhRowCache = gfInheritRowCache();
++(globalThis as unknown as Record<string, unknown>).__k43inh = { row: inhRowCache };
+ 
+ // --- Slice pool -------------------------------------------------------------
+ const hc = typeof navigator !== "undefined" ? navigator.hardwareConcurrency ?? 4 : 4;

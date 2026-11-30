@@ -1,0 +1,9 @@
+# K1643 s1 batch 1b (after the warm-up): is the warm cache per origin (A on 5812, load only), the warm floor
+# (A twice back to back on the min build, then D and L), and one cold D whose rest window records what keeps
+# the loop running before gf's switch-in (cD2: a fresh profile, a 60 s load cap, then the rest window).
+org5812 | 5812 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load;LOADCAP_S=60
+wA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=30
+wA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=30
+wD1 | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=30
+wL1 | 5810 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=30
+cD2 | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | COLD=1;PROFILE=coldtmp;PHASES=load,rest;LOADCAP_S=60

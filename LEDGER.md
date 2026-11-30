@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1648.
+Next free ID: K1651.
 
 ## Waiting on Levi
 
@@ -345,6 +345,9 @@ Next free ID: K1648.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
+- **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
+  at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
+  Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
 
 ## In progress
 
@@ -621,11 +624,19 @@ Next free ID: K1648.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude session 09c7a672 (opus agent, stage 1 analysis, started 2026-11-30 01:25)
-  - branch: k1643-s1, worktree .claude/worktrees/k1643-s1; last commit: none yet
-  - evidence: `.claude/probes/K1643/`
-  - next: the agent's plan docs/design/K1643_perf_plan.md: read it, land it, brief its first stage
-  - brief: `docs/design/K1643_s1_brief.md`
+  - owner: muse session (run 30A, started 2026-11-30 03:10) for stage 2; coordinator claude session 09c7a672
+  - branch: mainline (Muse lands itself), worktree .claude/worktrees/muse-k1638; last commit: the plan's landing commit
+  - evidence: .claude/probes/K1643/ (tools; out/, builds/, prof/ untracked in the k1643-s1 worktree)
+  - next: check run 30A's bit-identity and bench numbers against its files; then stage 3 (gap window exactly cheaper, Muse, after K1635 leaves gf_look.ts), stage 4 (snapshot channel as rp=gf's path, Claude, K1390 first)
+  - brief: docs/design/K1643_perf_plan.md; stage 2: docs/design/K1643_s2_muse_brief.md
+- **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off,
+  about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever
+  11). Stage 1: keep it lean, 0 px (docs/design/K1648_s1_brief.md)
+  - owner: claude session 09c7a672, opus agent k1648-s1 (started 2026-11-30 03:10)
+  - branch: k1648-s1, worktree .claude/worktrees/k1648-s1; last commit: none yet
+  - evidence: .claude/probes/K1648/, .claude/probes/K1643/
+  - next: on its report: check the 0 px tables, squash-land with tests, build, CI
+  - brief: `docs/design/K1648_s1_brief.md`
 
 ## Next, in order
 
@@ -994,6 +1005,11 @@ Every other item below waits on the trigger it names.
   restored; npm ls clean, build green). When no agent or Muse run is using it: 'npm ci' in the main checkout.
   Also: make the trap harder to hit (a scripts/ helper that removes a preview worktree safely, named in the
   agent brief template)
+- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
+  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
+  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
+  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
+  of move frames (docs/design/K1643_perf_plan.md)
 
 ## Residuals (known, not fixed)
 

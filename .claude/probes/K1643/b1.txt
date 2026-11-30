@@ -1,0 +1,8 @@
+# K1643 s1 batch 1: smoke, cold loads (profile warm-up), the warm floor (A twice), D, L. Min build on 5810.
+smoke | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&snd=none | PHASES=load,rest,drag;REST_S=3;DRAG_S=2;PROF=1
+coldA | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;COLD=1;PROF=1;PHASES=load,settle,rest
+coldD | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | PROF=1;PHASES=load,settle
+wA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag
+wA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag
+wD1 | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag
+wL1 | 5810 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag

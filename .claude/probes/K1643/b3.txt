@@ -1,0 +1,17 @@
+# K1643 s1 batch 3: switch-off experiments, interleaved A B A B on the min build, warm profile, no settle window cA = A with K1369 s4's snapshot channel on (opt-in: the gf worker samples, main skips renderer.update).
+# (b1b has it): A base, A on today's renderer, A with gf frozen (no rebuild once tables exist), D base, D with
+# flow off (fw=0: the rest's ambient flow is what rebuilds gf at rest), A in a quarter-size view (fill rate).
+bA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+oA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+fA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag;GFOPTS={"freeze":true}
+cA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag;GFOPTS={"chan":true}
+bD1 | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+zD1 | 5810 | 196lh5l&fw=0&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+qA1 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag;VIEW=quarter
+bA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+oA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+fA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag;GFOPTS={"freeze":true}
+cA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag;GFOPTS={"chan":true}
+bD2 | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+zD2 | 5810 | 196lh5l&fw=0&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+qA2 | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag;VIEW=quarter

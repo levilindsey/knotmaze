@@ -1,0 +1,9 @@
+# K1643 s1 batch 4: gameplay (12 moves + finish/confetti) and memory (after load, after 2 min of drags) per link; D with the song on (plucks at rest). Min build, warm.
+gD | 5810 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,mem,game
+gL | 5810 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,mem,game
+gA | 5810 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,mem,game
+sD | 5810 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+rL | 5810 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest
+# K1638/K1639 landed at 7535b5236 after the measurements (A mazes now sleep in Node): A on that build (m38 = origin/master 9164d195c merged, 5813), settle to sleep, then rest asleep and the drag.
+w5813 | 5813 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+kA | 5813 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60

@@ -69,3 +69,19 @@ Stop when Done holds or after 3 h of wall clock, whichever first. A compaction i
 this brief and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and give the Done report:
 verdict first (ready to land, yes or no), cause, rule, tables, absolute page paths with a one-line reading
 each, numbers, tests, what is left, a `Ledger items` list and the handle fields.
+
+## Handoff (2026-11-30 02:59, stage 1 done)
+
+Done: `docs/design/K1643_perf_plan.md` (one-page table, 11 ranked levers, ruled out, the first three stages plus
+lever 11 beside them, waiting on Levi). Six batches under the perf lock (01:00-02:57), all on a desktop shared with
+K1635's and K1538's capture Chromes: absolute numbers read low, interleaved ratios hold. Tools and batch files in
+`.claude/probes/K1643/` (k1643.mjs, run.ps1, table.mjs, gametable.mjs, the profile analysers, cull.patch,
+cull_bench.ts); outputs, builds (`builds/min`, `nomin`, `inh`, `m38`) and Chrome profiles untracked there. No
+`src/` change. Servers on 5810, 5811 and 5813 stopped.
+
+Not done or only partly: the phone (records only, by the brief); the fog and trail redraws were not split out of
+the moves' frames; memory is one 2-minute sample per link, not a series; the gameplay gap window on A (37 ms
+against 22) is probably machine load (batch 5's xK2 ran slow the same way) and was not re-run quiet.
+
+Next: write stage 2's brief from the plan's "The first three stages" (the narrow-phase exact reject, Muse,
+`src/physics/forces.ts`, starting from `cull.patch`); lever 11 can run beside it as a Claude agent.

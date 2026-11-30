@@ -1,0 +1,10 @@
+# K1643 s1 batch 2: CPU profiles (nomin build on 5811: readable names; profiled runs give no timings) and
+# gf_inherit memo hit rates (inh build on 5812: min + expose_inherit.patch). Warm profile; a first load per origin warms it.
+w5811 | 5811 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+pA | 5811 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=20
+pD | 5811 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=20
+pL | 5811 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=20
+w5812 | 5812 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+iA | 5812 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=20
+iD | 5812 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=20
+iL | 5812 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=20
