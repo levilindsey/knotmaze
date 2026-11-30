@@ -624,11 +624,11 @@ Next free ID: K1653.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: muse session (run 30A, started 2026-11-30 03:10) for stage 2; coordinator claude session 09c7a672
-  - branch: mainline (Muse lands itself), worktree .claude/worktrees/muse-k1638; last commit: the plan's landing commit
-  - evidence: .claude/probes/K1643/ (tools; out/, builds/, prof/ untracked in the k1643-s1 worktree)
-  - next: check run 30A's bit-identity and bench numbers against its files; then stage 3 (gap window exactly cheaper, Muse, after K1635 leaves gf_look.ts), stage 4 (snapshot channel as rp=gf's path, Claude, K1390 first)
-  - brief: docs/design/K1643_perf_plan.md; stage 2: docs/design/K1643_s2_muse_brief.md
+  - owner: muse session (run 30B, started 2026-11-30 04:15) for stage 3; coordinator claude session 09c7a672
+  - branch: mainline (Muse lands itself), worktree .claude/worktrees/muse-k1633; last commit: 393598ea9 (stage 2 landed: exact AABB reject, substeps/s 1.31x on A, 1.23x on D, bit-identical)
+  - evidence: `.claude/probes/K1643/`
+  - next: check run 30B's digest test and gwMs numbers; then stage 4 (snapshot channel as rp=gf's path, Claude, K1390 first). Open after stage 2: a broad phase must keep the pair order (a finer grid gave 0.469x on A but moved bits)
+  - brief: docs/design/K1643_perf_plan.md; stage 3: docs/design/K1643_s3_muse_brief.md
 - **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off,
   about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever
   11). Stage 1: keep it lean, 0 px (docs/design/K1648_s1_brief.md)
