@@ -635,6 +635,14 @@ Next free ID: K1647.
   - evidence: `.claude/probes/K1643/`
   - next: the agent's plan docs/design/K1643_perf_plan.md: read it, land it, brief its first stage
   - brief: `docs/design/K1643_s1_brief.md`
+- **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's
+  near black (18, 20, 26); the pale pink blur matches today's render. Seen in music mode's auto plucks on link A. Cause
+  not looked for. Record and crop names: `.claude/probes/K1524/flip/notes.md`, last section
+  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG (agent, stage 1, 2 h cap from 02:10 Nov 30)
+  - branch: k1538-s1, .claude/worktrees/k1538-s1; last commit: none yet
+  - evidence: `.claude/probes/K1538/`
+  - next: wait for the report; view its page; squash-land if the numbers hold
+  - brief: `docs/design/K1538_s1_brief.md`
 
 ## Next, in order
 
@@ -2242,9 +2250,6 @@ Every other item below waits on the trigger it names.
   loads of one session agree at 0 px (border and fill). Cause not found. Until it is, compare only loads of
   one session (`### Handoff K1482 s23`, docs/design/K1482_s23_corner_switch.md; cap23.mjs in the s23
   worktree's .claude/probes/K1482/s23)
-- **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's
-  near black (18, 20, 26); the pale pink blur matches today's render. Seen in music mode's auto plucks on link A. Cause
-  not looked for. Record and crop names: `.claude/probes/K1524/flip/notes.md`, last section
 - **K1563** · K1493's rewrite left 34 local branches and 58 worktrees on the old history (desktop; none still
   carries the files in its tip tree): each lands only by cherry-pick or `git merge --squash` (CLAUDE.md,
   Commit Policy), and the local object store keeps the 362 MB while they live (claude-config CC157 decides the
