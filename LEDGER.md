@@ -616,15 +616,6 @@ Next free ID: K1647.
   - evidence: .claude/probes/K1635/ (pages untracked in the k1635-s1 worktree, out/v/page1_levi.png)
   - next: stage 2: a narrow-wedge rule for the inherited window (the hairline at A_5 1186,505 and 974,1215), then p7/p5 at A_3 1762,971. Stage 1 found: fault (a) has no real place on A_3..A_6; the hairline and the recount's grey strips are both the K1604 inherited window's fade across the thread; left over: A_6 2138,1651 a 5 px spur at a faded hook tip
   - brief: `docs/design/K1635_s2_brief.md`
-- **K1638** · Scripted drag gestures that never sleep, in Node: 29 of 81 on the pre-K1636 master, 26 after
-  K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
-  traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
-  its true intersection. Also untested: the A mazes never sleep in Node on any build (harness or mazes?)
-  - owner: muse session (run 29A, started 2026-11-30 00:50; id in paseo ls, title 'knotmaze K1638 29A')
-  - branch: mainline from worktree .claude/worktrees/muse-k1638; last commit: none yet
-  - evidence: `.claude/probes/K1638/`
-  - next: on its end: check its tables against its files, the deploy, K1639
-  - brief: `docs/design/K1638_muse_brief.md`
 - **K1643** · Perf pass (Levi 2026-11-30: 'if you finish with budget left, proceed to identifying and trying
   to improve perf. Do take the time for a proper analysis and plan of approach'): after the night's
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
@@ -1014,6 +1005,7 @@ Every other item below waits on the trigger it names.
 
 ## Residuals (known, not fixed)
 
+- **K1638** · Never-sleeping drag gestures, torn-crossing group: after 7535b5236 the 81-grid's never-sleepers are 9 of 81 (master 28; a second seed set 13 -> 2), all with maxMove above QUIET_EPS - the standing limit cycle at a jnSep-clamped torn crossing (K1626 s7's tear). The parked-rider group (19 of 28, quiet but ridersPending > 0) sleeps now. Evidence: `.claude/probes/K1638/`; brief: `docs/design/K1638_muse_brief.md` (2026-11-30).
 - **K1633 tip stall** · On master tip 692ce4098 the A_4 gf page bakes forever and never composites: `__knotGf.stats` passes 0 / composites 0 / switchedMs -1 after 90 s while gwMs grows (~21 ms a bake), draw13 sees no gf program draw. The fixed build 182fd21da at the same link composites (393 passes in 20 s). Landed after the 28B fix: K1636 a547b40e0, K1626 law 6e0487a9b. Repro: `.claude/probes/K1633/gfcheck.mjs` on `?4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf` (2026-11-29, Muse run 28B).
 
 - **K1548** · fade.mjs's dot rule (27C, 7a4869708) has no real control: Muse runs 27H and 27U could not make
@@ -2365,9 +2357,6 @@ Every other item below waits on the trigger it names.
 - **K1634** · rp=gf: a look program's first draw occasionally takes 0.5-1.2 s with no GL error (1 of 2
   one-browser runs after K1604's fix; s11 and a no-discard variant too; master 2-3 ms in the same sequence).
   Cause unknown; probe .claude/probes/K1604/s13/cdraw13.mjs times first draws on a fresh profile
-- **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page, before and
-  after 6e0487a9b (K1626 s8, s8_sleep.mjs; load settle runs at 3-11 fps, 4-20 sim s reached, so they may sleep
-  later); standing riders sit at different places per build. Untested: a 300 s wall cap, or Node to sim 40
 - **K1640** · rp=gf: a 1 px spike about 4 px long past a tight corner at A_4 j120 (capture pixel 1838,661;
   K1585 s1 census, .claude/probes/K1585/). Tight corners keep today's ball, so it needs Levi's look before
   anyone touches it
@@ -2764,6 +2753,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page: in Node to sim 60 none slept on master - all sat under QUIET_EPS from ~sim 3, held awake by 1-7 standing anti-riding violation rows beside fused joints. Done in 7535b5236 (2026-11-30): parked riders stop counting in ridersPending; all five sleep at sim 6.8-7.2 in Node. Page re-check at Levi's next look.
+- **K1638 (parked-rider group)** · 19 of the 81-grid's 28 never-sleeping gestures on master were quiet but rider-blocked; Done in 7535b5236 (2026-11-30). The torn-crossing remainder stays in Residuals.
 - **K1631** · 36 small paper islands on the 21 test mazes under rp=gf (fork crotches, pinholes in thin crossing gaps on A_6/A_8/A_b/A_c, inside marker rings): another cause than K1627's corner specks, untouched, cause not found. Dropped: Levi 2026-11-30 on look_isl_1/2.png: the thin slivers between two near-touching borders are fine; the rest is K1642 (2026-11-30).
 - **K1632** · rp=gf converging borders beside a junction: where an under thread's border runs alongside another border into the junction the two merge into a hook or wedge (K1604 rows 7 top and 12; no gap switch-off changes them, so it is joinery, not the gap). Done in f8699df0d (2026-11-29).
 - **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). Dropped: the class is already gone on master fd553cee2 (census, k1585-s1 6c4cc546e: 6 flags over 0.15 w on A_3/A_4/A_6, 1 real, against 22 before K1588's rule); no fix needed (2026-11-29).
