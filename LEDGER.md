@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1646.
+Next free ID: K1647.
 
 ## Waiting on Levi
 
@@ -333,6 +333,18 @@ Next free ID: K1646.
   - evidence: .claude/probes/K1626/ (tracked tools); pages untracked in the k1626-s7 worktree: out/s7/sheet7_A_3.png, sheet7_A_6.png (master | K1636 | K1636+law)
   - next: Levi's look at: A_6 J12 (the one place the law visibly worsens, sheet7_A_6.png row 3), stage 5's eye tips (zz28_2x.png), J149's tip. Not done: a clear distance between a crossing and a junction (arms sit at their lattice build distance: generator work, see K1637)
   - brief: `docs/design/K1626_s8_brief.md`
+- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
+  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
+  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
+  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
+  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
+  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
+  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
+  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
+  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
+  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
+  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
+  close K1586 and K1587? are the ring and the grey strips faults?
 
 ## In progress
 

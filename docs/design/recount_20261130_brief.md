@@ -43,3 +43,8 @@ Stop when Done holds or after 1 h of wall clock, whichever first. A compaction i
 this brief and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and give the Done report:
 verdict first (ready to land, yes or no), cause, rule, tables, absolute page paths with a one-line reading
 each, numbers, tests, what is left, a `Ledger items` list and the handle fields.
+
+## Handoff (recount agent, 2026-11-30 01:30)
+Captures: master 263f801b1 A_3..A_d (out/m0), pinned rerun out/m1: 0 px differ on all 11 mazes. Old builds on A_3/A_4 pinned to the K1604 m0 hash+view.
+Tools: `.claude/probes/recount_1130/` (item1..4.py, page.py, grid.py, cap.ps1, runall2.ps1). Outputs untracked under its out/.
+Open: item 4's alikeness measure (pale-gap px near a junction-adjacent crossing) ranks the two old places only 42/483 and 112/483, so the 8 master picks are weak; the old places did not show the wedge at my crop centre. Pages 1,2,4 were viewed at reduced size.
