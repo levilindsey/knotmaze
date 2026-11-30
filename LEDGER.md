@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1655.
+Next free ID: K1656.
 
 ## Waiting on Levi
 
@@ -624,11 +624,11 @@ Next free ID: K1655.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: opus agent k1643-s4 (started 2026-11-30 04:39) for stage 4; coordinator claude session 09c7a672
-  - branch: k1643-s4, worktree .claude/worktrees/k1643-s4; last commit: cff03d480 (stage 3 landed: gwMs p50 4-5% down on A, exact; under the third)
-  - evidence: .claude/probes/K1643/, .claude/probes/K1643s4/
-  - next: land stage 4 on its report (0 diffs, 0 px, installs/s), closing K1390; then K1650's gap-window levers
-  - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s4_brief.md
+  - owner: claude session 09c7a672, opus agent on k1643-s4 for stage 5 (started 2026-11-30 06:30)
+  - branch: k1643-s4, worktree .claude/worktrees/k1643-s4; last commit: 387f5d046 (stage 4, not landed: channel exact, installs +30-73%, but main busier, substeps -2-3%, overlays' under windows stale)
+  - evidence: .claude/probes/K1643/, .claude/probes/K1643s4/ (branch)
+  - next: stage 5: fix the stale under windows, find the 5-7 ms install cost; land only when its bars hold, closing K1390
+  - brief: docs/design/K1643_s5_brief.md; stage 4 handoff in docs/design/K1643_s4_brief.md on the branch
 - **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
   full update of every chain to test one; narrow it to the tested chain's slots
   (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
@@ -2404,6 +2404,10 @@ Every other item below waits on the trigger it names.
   in the ordinary crossing cut (K1635 s2 handoff, docs/design/K1635_s2_brief.md)
 - **K1652** · npm test under machine load times out k895 phone_pass, paint_fx's reveal mask and
   corner_continuity (B); all pass unloaded (seen by K1635 s2, 2026-11-30)
+- **K1655** · rp=gf opt-in snapshot channel (__knotGfOpts.chan) on master draws the look from stale arc tables
+  (KGEOM, kcv: main skips renderer.update while it is open; 300,154 px on L, 24,900 on A_4 against main's path
+  at one frozen state) and leaves the overlays' under windows stale in a drag. Fix for the first: ec973a62e on
+  k1643-s4; both land with K1643 stage 5
 
 ## Approved, to schedule (2026-10-11)
 
