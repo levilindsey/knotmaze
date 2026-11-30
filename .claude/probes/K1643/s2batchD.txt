@@ -1,0 +1,5 @@
+# K1643 s2 (Muse 30A): link D drags, master (5821) vs cull (5822), A B A B (origins warmed by s2batchA).
+dM1 | 5821 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+dY1 | 5822 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+dM2 | 5821 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+dY2 | 5822 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag

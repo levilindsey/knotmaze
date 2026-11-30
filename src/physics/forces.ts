@@ -276,6 +276,14 @@ export function applySegmentCollision(
           // (j -> next[j]).
           const i2 = next[i];
           const j2 = next[j];
+          // K1643: exact AABB reject. Every effect below needs the closest distance under minDist (a proper
+          // intersection is distance 0), and an axis gap is a lower bound on it; the 1e-6 slack covers rounding.
+          const ax0 = positions[i * 2], ax1 = positions[i2 * 2], bx0 = positions[j * 2], bx1 = positions[j2 * 2];
+          const gx = Math.max(Math.min(bx0, bx1) - Math.max(ax0, ax1), Math.min(ax0, ax1) - Math.max(bx0, bx1));
+          if (gx > minDist + 1e-6) continue;
+          const ay0 = positions[i * 2 + 1], ay1 = positions[i2 * 2 + 1], by0 = positions[j * 2 + 1], by1 = positions[j2 * 2 + 1];
+          const gy = Math.max(Math.min(by0, by1) - Math.max(ay0, ay1), Math.min(ay0, ay1) - Math.max(by0, by1));
+          if (gy > minDist + 1e-6) continue;
           const p1x = positions[i * 2];
           const p1y = positions[i * 2 + 1];
           const d1x = positions[i2 * 2] - p1x;
