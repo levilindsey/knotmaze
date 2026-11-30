@@ -594,6 +594,35 @@ Next free ID: K1643.
   - branch: mainline; last commit: this commit
   - evidence: src/ui/renderer_toggle.ts, test/ui/renderer_toggle.test.ts
   - next: at the rp=gf flip (gate 9) delete renderer_toggle.ts, its test and the row in tweakpane_panel.ts (the row's key is a variable so param_tags.test.ts skips it)
+- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
+  out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
+  A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
+  from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
+  checker does not see grey feathers; 10 mazes lack no-gap captures
+  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-30 00:50)
+  - branch: k1635-s1, worktree .claude/worktrees/k1635-s1; last commit: none yet
+  - evidence: `.claude/probes/K1635/`
+  - next: the agent's report: view its page, land by squash merge, send Levi the page
+  - brief: `docs/design/K1635_s1_brief.md`
+- **K1637** · After K1636 (a547b40e0): one squeezed splice left on A_6, (4.5,6.5)|(3.5,5.5), radius 0.395
+  against 0.40, not a loop mouth, cause untested; sharp outline tips at the new A_3 and A_7 spots
+  (page_k1636_s1.png in the k1636-s1 worktree, asked Levi 2026-11-29); idea from K1626 s7: a generator rule
+  for 2-segment bridges between two different joints whose twist eye is pinched against a joint (where ?7&gs=6
+  tears)
+  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-30 00:50)
+  - branch: k1637-s1, worktree .claude/worktrees/k1637-s1; last commit: none yet
+  - evidence: `.claude/probes/K1637/`
+  - next: the agent's report: view its page, land by squash merge, send Levi the page
+  - brief: `docs/design/K1637_s1_brief.md`
+- **K1638** · Scripted drag gestures that never sleep, in Node: 29 of 81 on the pre-K1636 master, 26 after
+  K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
+  traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
+  its true intersection. Also untested: the A mazes never sleep in Node on any build (harness or mazes?)
+  - owner: muse session (run 29A, started 2026-11-30 00:50; id in paseo ls, title 'knotmaze K1638 29A')
+  - branch: mainline from worktree .claude/worktrees/muse-k1638; last commit: none yet
+  - evidence: `.claude/probes/K1638/`
+  - next: on its end: check its tables against its files, the deploy, K1639
+  - brief: `docs/design/K1638_muse_brief.md`
 
 ## Next, in order
 
@@ -951,11 +980,6 @@ Every other item below waits on the trigger it names.
   check: an under-tail-end class in .claude/probes/K1436/k1436_screen_scan.ts or the mirror probe
   K1433/eval_u.ts (gf_default_gate.md:139). K1315, K1045, K1049 and K1250 still name rp=outline, deleted in
   K1618: read them as gf
-- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree
-  out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61,
-  A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
-  from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
-  checker does not see grey feathers; 10 mazes lack no-gap captures
 - **K1642** · rp=gf paper islands, what is left of K1631 after Levi's 'fine' on the slivers (2026-11-30):
   pinholes inside ink blobs (Nov 28 rows 3, 8, 9: A_6 2158,661; A_a 1254,1323; A_a 1788,171) and two odd
   places (A_c 1677,345 a grey smudge beside a junction; A_d 1048,860 a small closed loop of border). The mazes
@@ -2318,15 +2342,6 @@ Every other item below waits on the trigger it names.
 - **K1634** · rp=gf: a look program's first draw occasionally takes 0.5-1.2 s with no GL error (1 of 2
   one-browser runs after K1604's fix; s11 and a no-discard variant too; master 2-3 ms in the same sequence).
   Cause unknown; probe .claude/probes/K1604/s13/cdraw13.mjs times first draws on a fresh profile
-- **K1637** · After K1636 (a547b40e0): one squeezed splice left on A_6, (4.5,6.5)|(3.5,5.5), radius 0.395
-  against 0.40, not a loop mouth, cause untested; sharp outline tips at the new A_3 and A_7 spots
-  (page_k1636_s1.png in the k1636-s1 worktree, asked Levi 2026-11-29); idea from K1626 s7: a generator rule
-  for 2-segment bridges between two different joints whose twist eye is pinched against a joint (where ?7&gs=6
-  tears)
-- **K1638** · Scripted drag gestures that never sleep, in Node: 29 of 81 on the pre-K1636 master, 26 after
-  K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
-  traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
-  its true intersection. Also untested: the A mazes never sleep in Node on any build (harness or mazes?)
 - **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page, before and
   after 6e0487a9b (K1626 s8, s8_sleep.mjs; load settle runs at 3-11 fps, 4-20 sim s reached, so they may sleep
   later); standing riders sit at different places per build. Untested: a 300 s wall cap, or Node to sim 40
