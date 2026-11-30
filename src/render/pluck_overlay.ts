@@ -372,6 +372,8 @@ out vec4 finalColor;
 // (half-width h, partner casing band, ghost tint, sheen (K279))
 ${KNOT_UNIFORMS_GLSL}
 uniform vec4 uPluck;
+// K1538: 1 while rp=gf composites the threads (PluckOverlay.gfLook)
+uniform float uPluckGf;
 
 const float PI = 3.141592653589793;
 const float SHEEN_WHITE = 0.6;
@@ -467,6 +469,9 @@ void main(void) {
   float g = edgeOnly ? gEdge : gSolid;
   vec3 gc = mix(vCol, vec3(1.0), uPluck.z);
   vec3 stroke = mix(mix(vCol * 0.30, vec3(0.09, 0.085, 0.08), 0.5), uKBorder.rgb, uKBorder.w);
+  // K1538: under rp=gf the border look's outline is gf's darkened stroke
+  // (LOOK_COMP_FS's Sb), so the swinging unit's strokes take it too.
+  if (lookBorder && uPluckGf > 0.5) stroke = mix(stroke, vec3(0.055, 0.07, 0.10), 0.85);
   vec3 rgb = gc * g + (edgeOnly ? stroke : vCol) * c * (1.0 - g);
   float a = g + c * (1.0 - g);
   // K279 SHEEN: the swing's turning points (where a vibrating string dwells
@@ -505,6 +510,7 @@ function pluckUniforms(): UniformGroup {
         value: new Float32Array([0.21, 0.4, GHOST_TINT, 0]),
         type: "vec4<f32>",
       },
+      uPluckGf: { value: 0, type: "f32" },
     });
   }
   return PLUCK_UNIFORMS;
@@ -938,6 +944,9 @@ export class PluckOverlay {
   // plucks already ringing when it turns on keep moving, without their
   // ghost and attack.
   reducedMotion = false;
+  // K1538: true while rp=gf composites the threads (gf_app's attach/detach):
+  // the border look's strokes then take gf's darker outline colour.
+  gfLook = false;
   // The collapse's edge radius, x h (COLLAPSE_ROUND; 0 = the raw profile,
   // for same-state A/Bs - set it, then flag every live pluck needsLayout).
   collapseRound = COLLAPSE_ROUND;
@@ -1419,10 +1428,11 @@ export class PluckOverlay {
       this.ghostPhase +=
         Math.PI * (1 + GHOST_JITTER * (2 * Math.random() - 1));
     }
-    const u = pluckUniforms().uniforms as { uPluck: Float32Array };
+    const u = pluckUniforms().uniforms as { uPluck: Float32Array; uPluckGf: number };
     u.uPluck[0] = host.halfWidth();
     u.uPluck[1] = host.casing();
     u.uPluck[3] = this.reducedMotion ? 0 : this.sheen;
+    u.uPluckGf = this.gfLook ? 1 : 0;
     const rev = host.geomRev();
     for (let i = this.active.length - 1; i >= 0; i--) {
       const p = this.active[i];

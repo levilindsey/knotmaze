@@ -95,6 +95,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let filletsOff: { r: { filletLayer: Container | null }; layer: Container } | null = null;
   // K1369 s3: the renderer attach() put in lean mode.
   let leanOn: { lean: boolean } | null = null;
+  // K1538: the pluck overlay attach() told that gf draws the outline (its border strokes match gf's).
+  let gfPlucks: { gfLook: boolean } | null = null;
   let rc: RenderContainer | null = null;
   // K1456: true once gf has taken the screen over from today's renderer (attach() has hidden it);
   // until then today's ribbons draw every frame while gf's programs compile.
@@ -509,6 +511,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       r.lean = true;
       leanOn = r;
     }
+    gfPlucks = r.pluckHost.plucks;
+    gfPlucks.gfLook = true;
     rc = new RenderContainer({
       render: (renderer) => {
         if (!comp || !target || off || !T) return;
@@ -566,6 +570,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     if (leanOn) {
       leanOn.lean = false;
       leanOn = null;
+    }
+    if (gfPlucks) {
+      gfPlucks.gfLook = false;
+      gfPlucks = null;
     }
     if (rc) {
       rc.parent?.removeChild(rc);
