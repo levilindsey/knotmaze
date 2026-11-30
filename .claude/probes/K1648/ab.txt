@@ -1,0 +1,15 @@
+# K1648 s1 timing A/B: sD (the daily, rp=gf, song on) rest fps/raf, master (m, 5830) against the fix (fx, 5834), one warm
+# profile. Warm-up per build first, then the floor (m m), then m fx m fx.
+w0 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load
+w1 | 5834 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load
+fM1 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+fM2 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+M1 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+F1 | 5834 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+M2 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+F2 | 5834 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+M3 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+F3 | 5834 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+# today's renderer (no rp=gf) for reference: the change should not move it
+N1 | 5830 | 196lh5l | PROFILE=warm;PHASES=load,settle,rest
+NF1 | 5834 | 196lh5l | PROFILE=warm;PHASES=load,settle,rest

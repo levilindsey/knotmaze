@@ -1,0 +1,7 @@
+# K1648 s1 pixel lane 2 (prof\px2): the floor's second master, the naive switch (sw + pluckLean), today's renderer.
+mA2 | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3
+swA | 5833 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;GFOPTS={"pluckLean":true}
+mA4b | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3
+swA4 | 5833 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;GFOPTS={"pluckLean":true}
+g0fxA | 5832 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;GF=0
+g0fxA4 | 5832 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;GF=0

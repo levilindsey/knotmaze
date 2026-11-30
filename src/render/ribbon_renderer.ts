@@ -495,14 +495,20 @@ export class RibbonRenderer {
   // as the full solve writes them; and it skips the base fill mesh's
   // extrude (strip_pass.ts). The gap slots, KGEOM's gap windows, chainWins,
   // the fill meshes and the pluck footprints keep their last full values.
-  // While a pluck is live (activeCount counts a fading one too) update()
-  // runs the full solve, so a pluck looks as it does without lean;
-  // pickThread, pluck() and pluckSiteTester() first run one full update
-  // when the last one was lean, so a tap picks, tests and plucks on fresh
-  // windows, footprints and gap ids. Off by default; nothing else sets it.
+  // K1648: while a pluck is live (a fading one too) update() stays lean but
+  // runs the full solve for every slot whose over or under pass lies on a
+  // plucked chain (`leanFull`): that is all a live pluck reads (its chain's
+  // footprints, under windows, gap ids and slot rows), so a pluck looks as
+  // it does without lean. (Until K1648 any live pluck turned the whole
+  // update full, and the song keeps one live almost always.) pickThread,
+  // pluck() and pluckSiteTester() first run one full update when the last
+  // one was lean, so a tap picks, tests and plucks on fresh windows,
+  // footprints and gap ids. Off by default; nothing else sets it.
   lean = false;
   /** @internal ribbon */ leanNow = false;
   private leanStale = false;
+  // K1648: the live plucks' chains for this update (update() fills it).
+  private leanFull: number[] = [];
   // K1387 s2: a lean update defers each slot's under march until a reader
   // asks for its under chain (crossing_gaps.ts, the lazy march). The ribbon
   // parts that read underWindows, chainCuts or the slots' cut / all-lanes
@@ -1862,8 +1868,10 @@ export class RibbonRenderer {
 
   update(): void {
     const { positions } = this.ps;
-    // K1369 s3: lean while no pluck is live (see `lean`).
-    this.leanNow = this.lean && this.pluckHost.plucks.activeCount === 0;
+    // K1369 s3: lean (see `lean`); K1648: with the live plucks' chains
+    // solved in full (the façade's computeGapSlot).
+    this.leanNow = this.lean;
+    this.pluckHost.plucks.activeChains(this.leanFull);
     this.updateCount++;
     // Mirror arrays may have been swapped by a texture growth (ensure()).
     this.kd = kData();
@@ -2039,7 +2047,18 @@ export class RibbonRenderer {
     // gf (diagData's x, y) and the under-gap consumers (underWindows,
     // chainCuts) read, exactly as the full solve writes them
     // (crossing_gaps.ts leanSlot), emergent slots (index < 0) included.
-    if (this.leanNow) {
+    // K1648: a slot on a live pluck's chain (over or under) is solved in
+    // full, after the under chain's queued lean slots are marched, so its
+    // underWindows and chainCuts entries keep the slot order.
+    const full = this.leanNow ? this.leanFull : null;
+    const onPluck =
+      full !== null &&
+      full.length > 0 &&
+      (full.includes(crossing.over.chain) ||
+        full.includes(crossing.under.chain));
+    if (onPluck) {
+      this.crossing.leanFlushChain(crossing.under.chain);
+    } else if (this.leanNow) {
       this.crossing.leanSlot(
         slot,
         crossing,

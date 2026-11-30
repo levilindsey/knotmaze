@@ -55,3 +55,30 @@ sonnet, mechanical work only. Keep context small.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief and `git log`. Order of value: the switch test, the 0 px lean pluck, the numbers. On stopping: commit
 WIP, append `## Handoff (stage 1)` here, commit, and report as under Done report.
+
+## Handoff (stage 1)
+
+Done holds; ready to land (branch `k1648-s1`, agent worktree `.claude/worktrees/k1648-s1`).
+
+- Cause (switch test): before K1648 any live pluck turned the whole update full, and the song keeps a pluck
+  live almost always, so main paid the full gap solve and extrude every frame. A probe build that kept lean
+  during a pluck (`__knotGfOpts.pluckLean`) took sD rest from 23.3-23.6 to 27.0-27.4 fps (rAF 40.1-40.7 to
+  34.1-34.7 ms), but left the pluck reading stale footprints and gap ids.
+- Change: `RibbonRenderer.update` keeps `leanNow = this.lean` and lists the live plucks' chains in `leanFull`
+  (`PluckOverlay.activeChains`); the `RibbonRenderer.computeGapSlot` facade solves in full every slot whose
+  over or under pass is on a plucked chain (after `leanFlushChain` of its under chain) and keeps the rest lean.
+  `gf_app.ts`'s lean comment says so; `test/render/lean_mode.test.ts` has two new cases. gf_look.ts untouched.
+- Pixels (`.claude/probes/K1648/pluckshot.mjs`, K1538's recipe, `&phw=0`, link A c0k10 + c3k6, A_4 c1k8,
+  phases 0.08 and 0.35, rest, end, over-layer shots, plus shots after a flow move with the flow on): every pair
+  0 px: master/master, fix/master under rp=gf, fix/master on today's renderer. The move changes 447,762 px.
+- Data (the pixels cannot see a stale footprint; `DATACHECK`, `dc*.txt`): after a lean update the pluck's reads
+  (nodes, gap ids, windows) differ from a full solve's in the switch build (A chain 3: 29 of 37 nodes; A_4
+  chain 1: 16 of 19; ids and windows too) and are equal in the fix.
+- Timing (`ab.txt`, sD `196lh5l&rp=gf&gfh=1`, rest, warm profile, under the perf lock): floor 23.9/24.1 fps;
+  master 23.8/24.2/23.8 fps, rAF 39.7/39.2/39.7 ms; fix 27.3/28.1/28.1 fps, rAF 34.4/33.3/33.2 ms (+15%,
+  -5.8 ms). Without rp=gf: 55.9 against 56.0 fps.
+- Tests: `npm test` 3252 passed / 8 skipped; `npm run build` green.
+- Left: auto_audio's `siteResolver` -> `pluckSiteTester` -> `leanFresh` still runs one full update per song
+  note while the last update was lean (every chain's footprints, for a site test on one chain); narrowing it to
+  the tested chain's slots is the next lever. One data-check rerun of the fix on link A hung after "gf up"
+  twice (killed); its equal result is from the earlier run of the same sequence.

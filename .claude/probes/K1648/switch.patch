@@ -1,0 +1,13 @@
+diff --git a/src/render/ribbon_renderer.ts b/src/render/ribbon_renderer.ts
+index 0d08165d5..85fb01b00 100644
+--- a/src/render/ribbon_renderer.ts
++++ b/src/render/ribbon_renderer.ts
+@@ -1863,7 +1863,7 @@ export class RibbonRenderer {
+   update(): void {
+     const { positions } = this.ps;
+     // K1369 s3: lean while no pluck is live (see `lean`).
+-    this.leanNow = this.lean && this.pluckHost.plucks.activeCount === 0;
++    this.leanNow = this.lean && (this.pluckHost.plucks.activeCount === 0 || !!(globalThis as unknown as { __knotGfOpts?: { pluckLean?: boolean } }).__knotGfOpts?.pluckLean);
+     this.updateCount++;
+     // Mirror arrays may have been swapped by a texture growth (ensure()).
+     this.kd = kData();

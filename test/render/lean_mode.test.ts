@@ -9,28 +9,41 @@ import { describe, expect, it } from "vitest";
 import { RibbonRenderer } from "../../src/render/ribbon_renderer";
 import { CrossingGaps } from "../../src/render/ribbon/crossing_gaps";
 import { StripPass } from "../../src/render/ribbon/strip_pass";
+import * as PLUCK from "../../src/render/pluck_overlay";
 
 const SRC = (p: string): string => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
 
 type Fake = Record<string, unknown>;
 const as = (f: Fake): RibbonRenderer => f as unknown as RibbonRenderer;
 
-function fakeRenderer(leanNow: boolean): { r: Fake; solved: number[]; lean: number[] } {
+// `events` logs the part's calls in order: `full <index>`, `lean <index>`,
+// `flush <chain>` (K1648).
+function fakeRenderer(
+  leanNow: boolean,
+  leanFull: number[] = []
+): { r: Fake; solved: number[]; lean: number[]; events: string[] } {
   const solved: number[] = [];
   const lean: number[] = [];
+  const events: string[] = [];
   const r: Fake = {
     leanNow,
+    leanFull,
     diagData: new Float32Array(5).fill(7),
     crossing: {
       computeGapSlot(_slot: number, _c: unknown, index: number): void {
         solved.push(index);
+        events.push(`full ${index}`);
       },
       leanSlot(_slot: number, _c: unknown, index: number): void {
         lean.push(index);
+        events.push(`lean ${index}`);
+      },
+      leanFlushChain(chain: number): void {
+        events.push(`flush ${chain}`);
       },
     },
   };
-  return { r, solved, lean };
+  return { r, solved, lean, events };
 }
 
 // K1387: CrossingGaps.leanSlot on a stand-in renderer, the under march's
@@ -125,6 +138,54 @@ describe("K1369 s3 lean mode", () => {
     expect(solved).toEqual([1, -1]);
     expect(lean).toEqual([]);
     expect(Array.from(r.diagData as Float32Array)).toEqual([7, 7, 7, 7, 7]);
+  });
+
+  // K1648: a live pluck no longer turns lean off. A lean update solves in
+  // full each slot whose over or under pass is on a plucked chain (the
+  // overlay's footprints and windows read those), after flushing the under
+  // chain's queued marches so its windows keep the full solve's order;
+  // every other slot stays lean.
+  it("a lean update with a live pluck solves only the plucked chains' slots in full (K1648)", () => {
+    const at = (r: Fake, index: number, overChain: number, underChain: number): void =>
+      RibbonRenderer.prototype.computeGapSlot.call(
+        as(r),
+        0,
+        { over: { x: 0, y: 0, chain: overChain } as never, under: { chain: underChain } as never },
+        index,
+        null,
+        null,
+        0.25,
+        0.1,
+        1
+      );
+    const { r, solved, lean, events } = fakeRenderer(true, [4, 9]);
+    at(r, 0, 1, 2); // neither pass plucked: lean
+    at(r, 1, 4, 2); // over pass plucked: full, after flushing the under chain
+    at(r, 2, 3, 9); // under pass plucked: full
+    at(r, -1, 5, 6); // lean
+    expect(events).toEqual(["lean 0", "flush 2", "full 1", "flush 9", "full 2", "lean -1"]);
+    expect(solved).toEqual([1, 2]);
+    expect(lean).toEqual([0, -1]);
+    // A full update ignores the plucked chains (and flushes nothing).
+    const full = fakeRenderer(false, [4]);
+    at(full.r, 0, 4, 2);
+    expect(full.events).toEqual(["full 0"]);
+  });
+
+  it("update() keeps lean during a pluck and lists the plucked chains (K1648)", () => {
+    const src = SRC("render/ribbon_renderer.ts");
+    expect(src).toMatch(/this\.leanNow = this\.lean;/);
+    expect(src).toMatch(/plucks\.activeChains\(this\.leanFull\)/);
+    const { PluckOverlay } = PLUCK;
+    const out = [7];
+    const got = PluckOverlay.prototype.activeChains.call(
+      { active: [{ chain: 3 }, { chain: 5 }, { chain: 3 }] } as never,
+      out
+    );
+    expect(got).toBe(out);
+    expect(out).toEqual([3, 5]);
+    PluckOverlay.prototype.activeChains.call({ active: [] } as never, out);
+    expect(out).toEqual([]);
   });
 
   it("leanSlot writes the under-gap outputs and diagData's x, y (K1387)", () => {

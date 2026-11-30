@@ -1,0 +1,7 @@
+# K1648 s1 pixel lane 3 (prof\px1): the moved shots with the flow on (MOVEFLOW), m 5831, fx 5832.
+fmA1 | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3
+ffxA | 5832 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3
+fmA4a | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3
+ffxA4 | 5832 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3
+fg0mA | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3;GF=0
+fg0fxA | 5832 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3;GF=0

@@ -1,0 +1,6 @@
+# K1648 s1 data check (prof\px3): per plucked chain, the pluck's renderer reads (nodes = footprints, gap ids, under
+# windows) after the moved lean updates against one forced full update, same page. sw must differ, fx must not.
+eswA | 5833 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3;PHASES=0.35;DATACHECK=1;GFOPTS={"pluckLean":true}
+efxA | 5832 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3;PHASES=0.35;DATACHECK=1
+eswA4 | 5833 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3;PHASES=0.35;DATACHECK=1;GFOPTS={"pluckLean":true}
+efxA4 | 5832 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3;PHASES=0.35;DATACHECK=1

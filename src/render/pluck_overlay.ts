@@ -1065,6 +1065,15 @@ export class PluckOverlay {
     return this.active.length;
   }
 
+  // K1648: the live plucks' chains (a fading one too, as activeCount
+  // counts it), each once, into `out`; the renderer's lean update solves
+  // their crossings in full.
+  activeChains(out: number[]): number[] {
+    out.length = 0;
+    for (const p of this.active) if (!out.includes(p.chain)) out.push(p.chain);
+    return out;
+  }
+
   // K180's pluck params (main.ts syncs them every frame, like size). W's
   // amount and the glow apply to plucks started after a change; a new
   // crossings rule re-lays the live plucks out (it is read by layout()).

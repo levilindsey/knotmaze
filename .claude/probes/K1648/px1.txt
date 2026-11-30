@@ -1,0 +1,7 @@
+# K1648 s1 pixel lane 1 (prof\px1). m (master 25c21fb03) on 5831, fx on 5832, sw on 5833. MOVE=3 adds the moved shot.
+mA1 | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3
+fxA | 5832 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3
+mA4a | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3
+fxA4 | 5832 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3
+g0mA | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;GF=0
+g0mA4 | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;GF=0

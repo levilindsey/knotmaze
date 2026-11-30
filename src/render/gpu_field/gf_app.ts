@@ -502,9 +502,11 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // default. Of update()'s per-crossing gap solve (~8.8 ms of a desktop
     // drag update) gf's gather reads only diagData's x, y (slottedEmergent's
     // dedupe), and it reads none of the base fill meshes (~2.5 ms), which
-    // it hides; lean computes only the former and skips both. The renderer
-    // runs the full solve while a pluck is live and refreshes before a pick
-    // or a pluck, so a pluck looks as it does without lean. `lean: false`
+    // it hides; lean computes only the former and skips both. While a pluck
+    // is live the renderer solves in full only the slots on a plucked chain
+    // (their footprints and gap ids, what the pluck reads; K1648), and it
+    // refreshes before a pick or a pluck, so a pluck looks as it does
+    // without lean. `lean: false`
     // keeps it off for A/Bs; detach() turns it off, and the next update
     // re-solves.
     if (opts().lean !== false) {
