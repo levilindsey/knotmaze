@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1643.
+Next free ID: K1644.
 
 ## Waiting on Levi
 
@@ -985,6 +985,11 @@ Every other item below waits on the trigger it names.
   places (A_c 1677,345 a grey smudge beside a junction; A_d 1048,860 a small closed loop of border). The mazes
   moved on 11-29 and K1632 landed since: recount on master first (finder: k1627-s3 worktree
   .claude/probes/K1627/)
+- **K1643** · Perf pass (Levi 2026-11-30: 'if you finish with budget left, proceed to identifying and trying
+  to improve perf. Do take the time for a proper analysis and plan of approach'): after the night's
+  junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
+  load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
+  docs/design/, then fixes in the plan's order
 
 ## Residuals (known, not fixed)
 
