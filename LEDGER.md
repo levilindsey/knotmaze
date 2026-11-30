@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1651.
+Next free ID: K1653.
 
 ## Waiting on Levi
 
@@ -614,11 +614,11 @@ Next free ID: K1651.
   A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
   from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
   checker does not see grey feathers; 10 mazes lack no-gap captures
-  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG (agent, stage 2, 2 h cap from 02:05 Nov 30)
-  - branch: k1635-s2, .claude/worktrees/k1635-s1; last commit: 005a5ecfd (stage 1: cause only, no src change)
-  - evidence: .claude/probes/K1635/ (pages untracked in the k1635-s1 worktree, out/v/page1_levi.png)
-  - next: stage 2: a narrow-wedge rule for the inherited window (the hairline at A_5 1186,505 and 974,1215), then p7/p5 at A_3 1762,971. Stage 1 found: fault (a) has no real place on A_3..A_6; the hairline and the recount's grey strips are both the K1604 inherited window's fade across the thread; left over: A_6 2138,1651 a 5 px spur at a faded hook tip
-  - brief: `docs/design/K1635_s2_brief.md`
+  - owner: claude session 09c7a672, opus agent k1635-s3 (started 2026-11-30 03:25)
+  - branch: k1635-s3 in worktree .claude/worktrees/k1635-s1 (stage 2's unlanded rule: branch k1635-s2, f49af00f9); last commit: none yet on k1635-s3
+  - evidence: .claude/probes/K1635/ (wdg.py mirror, places.py, s2cap.ps1); pages untracked in that worktree's out/v/ (s2_page1..7.png)
+  - next: on its report view the page; land only if Done holds, else the hairline places go to Levi with a picture (last fix stage)
+  - brief: `docs/design/K1635_s3_brief.md`
 - **K1643** · Perf pass (Levi 2026-11-30: 'if you finish with budget left, proceed to identifying and trying
   to improve perf. Do take the time for a proper analysis and plan of approach'): after the night's
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
@@ -2393,6 +2393,11 @@ Every other item below waits on the trigger it names.
   renderer hides it on link A chain 3 ctrl 6 (408 px) but not on chain 0 ctrl 10. Also 1-2 frames after gf
   attaches the pluck strokes already use gf's colour over today's ribbons (K1538 s1 handoff,
   docs/design/K1538_s1_brief.md; evidence .claude/probes/K1538/, out/ untracked in the k1538-s1 worktree)
+- **K1651** · rp=gf: A_3 (1762,971), a grey line where thread 74 ends on thread 66, 46 px from junction j143;
+  not the inherited window, and stage 1's ring-ink candidate is ruled out (p7, p5); inferred: a narrow wedge
+  in the ordinary crossing cut (K1635 s2 handoff, docs/design/K1635_s2_brief.md)
+- **K1652** · npm test under machine load times out k895 phone_pass, paint_fx's reveal mask and
+  corner_continuity (B); all pass unloaded (seen by K1635 s2, 2026-11-30)
 
 ## Approved, to schedule (2026-10-11)
 

@@ -1,0 +1,5 @@
+[["float lkTw = 0.0;", "float lkTw = 0.0; float lkWd = -1e9;"],
+ ["float kk = clamp((e + 0.5 * pxw) / max(fw, pxw), 0.0, 1.0);", "float kk = clamp((e + 0.5 * pxw) / max(fw, pxw), 0.0, 1.0); if (lkWd > -1e8) kk *= clamp((e + lkWd - fw) / pxw + 1.0, 0.0, 1.0);"],
+ ["vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {", "float lkWdg(vec2 p, vec2 fO, int cU, vec2 qU, vec2 tu) { vec2 g = p - fO; float l = length(g); g = l > 1e-6 ? g / l : vec2(0.0); vec2 n = vec2(-tu.y, tu.x); float cg = dot(n, g); float b = dot(p - lkFoot(cU, qU), n); return uH * abs(cg) - b * cg + 2.0 * uLkF * abs(dot(tu, g)); }\nvec2 lkGap(float key, vec2 p, vec2 qU, int cU) {"],
+ ["float cI = lkCut(pd[j], iSx[i], exg, iW[i], pxw, iSc[i]);", "lkWd = lkWdg(p, lkFoot(PC(j), qO), cU, qU, tu); float cI = lkCut(pd[j], iSx[i], exg, iW[i], pxw, iSc[i]); lkWd = -1e9;"],
+ ["float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;", "lkWd = lkWdg(p, lkFoot(o, N.yz), cU, qU, tu); float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz; lkWd = -1e9;"]]
