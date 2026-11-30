@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1642.
+Next free ID: K1643.
 
 ## Waiting on Levi
 
@@ -312,11 +312,6 @@ Next free ID: K1642.
   - branch: mainline (k1395-s2 merged; worktree kept); last commit: `e119402d5`
   - evidence: .claude/probes/K1395/s2/ (sheets.ps1, counts.py, sheet.py, crop.py); sheets untracked in the k1395-s2 worktree out/sh/
   - next: Levi looks at the reveals under rp=gf. Left: comet and burn colour 0.74 to 0.85x of today's at two frames near the front (untested causes: the composite's border fade thresholds alpha; the junction cuts at the front). A third stage only if he names it
-- **K1631** · 36 small paper islands on the 21 test mazes under rp=gf (fork crotches, pinholes in thin
-  crossing gaps on A_6/A_8/A_b/A_c, inside marker rings): another cause than K1627's corner specks, untouched,
-  cause not found. Levi has not named this kind of place: show him the pictures and ask whether they matter
-  (k1627-s3 worktree .claude/probes/K1627/out/look_isl_1.png, _2.png, untracked; places in
-  .claude/probes/K1627/sheet_places_s3_isl.json)
 - **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
   (1 px neck, ragged top edge; the gap step clears it;
   .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
@@ -961,6 +956,11 @@ Every other item below waits on the trigger it names.
   A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
   from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
   checker does not see grey feathers; 10 mazes lack no-gap captures
+- **K1642** · rp=gf paper islands, what is left of K1631 after Levi's 'fine' on the slivers (2026-11-30):
+  pinholes inside ink blobs (Nov 28 rows 3, 8, 9: A_6 2158,661; A_a 1254,1323; A_a 1788,171) and two odd
+  places (A_c 1677,345 a grey smudge beside a junction; A_d 1048,860 a small closed loop of border). The mazes
+  moved on 11-29 and K1632 landed since: recount on master first (finder: k1627-s3 worktree
+  .claude/probes/K1627/)
 
 ## Residuals (known, not fixed)
 
@@ -2709,6 +2709,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1631** · 36 small paper islands on the 21 test mazes under rp=gf (fork crotches, pinholes in thin crossing gaps on A_6/A_8/A_b/A_c, inside marker rings): another cause than K1627's corner specks, untouched, cause not found. Dropped: Levi 2026-11-30 on look_isl_1/2.png: the thin slivers between two near-touching borders are fine; the rest is K1642 (2026-11-30).
 - **K1632** · rp=gf converging borders beside a junction: where an under thread's border runs alongside another border into the junction the two merge into a hook or wedge (K1604 rows 7 top and 12; no gap switch-off changes them, so it is joinery, not the gap). Done in f8699df0d (2026-11-29).
 - **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). Dropped: the class is already gone on master fd553cee2 (census, k1585-s1 6c4cc546e: 6 flags over 0.15 w on A_3/A_4/A_6, 1 real, against 22 before K1588's rule); no fix needed (2026-11-29).
 - **K1633** · 28B cut the per-build bake: fixA + exact last-build memos (rows in the worker, finish/pack on main, drag hold) and miss-path cuts in gf_inherit + GfGapTable.values. Rest Done passes: gwMs 19.6 vs pre 19.3, builds 879-880 vs 895 (x2 alternated SEC30); drag 18.5/252 vs master 19.7/251; rest pixels 0/0 A_3 A_4 A_6 both looks. First draws (K1634, draw13, n=1 each): master 0.0/22.6/51.1 ms, fixed 0.0/2.5/87.6 ms - one early slow draw each, no added stall. Mid-drag closed 2026-11-29 by deterministic capture (dragcap28c: parity-aligned freeze to c4e98293, fixed particle 137, StepUntil drags): master-vs-master floor and fixed both 0 px / max 0 at drag1/2/3 and settle, state hashes identical. Done in 8d06b4155 (2026-11-29).
