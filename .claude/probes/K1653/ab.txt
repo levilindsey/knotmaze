@@ -1,0 +1,8 @@
+# K1653 s1 timing, A B A B on sD at rest with the song (prof\warm, warmed by cost.txt's w0): m = builds/m (master
+# 34fc63aec) on 5830, f = builds/f (the fix) on 5831. NOTECOST=1 times the note-time refresh; the fix's skip count
+# is read from the page afterwards (leanSkips).
+wf | 5831 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load
+abm1 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest;NOTECOST=1
+abf1 | 5831 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest;NOTECOST=1
+abm2 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest;NOTECOST=1
+abf2 | 5831 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest;NOTECOST=1

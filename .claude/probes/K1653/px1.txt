@@ -1,0 +1,11 @@
+# K1653 s1 pixel sequence (K1648's px1-px4 on rp=gf; prof\px1): m = builds/m (master 34fc63aec) on 5830, f = builds/f
+# on 5831. Floor first (fmA1, fmA2). GF=0 rows are left out: lean (the skip's precondition) is on only under rp=gf.
+fmA1 | 5830 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3
+fmA2 | 5830 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3
+ffA | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3
+fmA4 | 5830 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3
+ffA4 | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3
+mA | 5830 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3
+fA | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3
+efA | 5831 | 3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=0:10,3:6;MOVE=3;MOVEFLOW=0.3;PHASES=0.35;DATACHECK=1
+efA4 | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1 | PLUCKS=1:8;MOVE=3;MOVEFLOW=0.3;PHASES=0.35;DATACHECK=1

@@ -1,0 +1,5 @@
+# name | port | query | env (5830 = builds/m master 34fc63aec, 5831 = builds/f the fix); run with -Profile prof_Dm1 (warm)
+Df | 5831 | 196lh5l&rp=gf&gfh=1 |
+Am1 | 5830 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf | FLOW=0.3
+Af | 5831 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf | FLOW=0.3
+Am2 | 5830 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf | FLOW=0.3

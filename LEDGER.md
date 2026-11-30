@@ -629,15 +629,6 @@ Next free ID: K1656.
   - evidence: .claude/probes/K1643/, .claude/probes/K1643s4/ (branch)
   - next: stage 5: fix the stale under windows, find the 5-7 ms install cost; land only when its bars hold, closing K1390
   - brief: docs/design/K1643_s5_brief.md; stage 4 handoff in docs/design/K1643_s4_brief.md on the branch
-- **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
-  full update of every chain to test one; narrow it to the tested chain's slots
-  (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
-  docs/design/K1648_s1_brief.md). Bar: 0 px and the same site answers
-  - owner: claude session 09c7a672, opus agent k1653-s1 (started 2026-11-30 04:45)
-  - branch: k1653-s1, worktree .claude/worktrees/k1653-s1; last commit: none yet
-  - evidence: .claude/probes/K1653/, .claude/probes/K1648/
-  - next: on its report: check the 0-difference tables, squash-land with tests, build, CI
-  - brief: `docs/design/K1653_s1_brief.md`
 
 ## Next, in order
 
@@ -1016,6 +1007,15 @@ Every other item below waits on the trigger it names.
   dAt chunks nearest-first with an explicit (distance, first index) tiebreak so chunks before the nearest skip
   too. Both must keep test/render/gf_gap_digest.test.ts at 0 differing floats (handoff,
   docs/design/K1643_s3_muse_brief.md)
+- **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
+  full update of every chain to test one; narrow it to the tested chain's slots
+  (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
+  docs/design/K1648_s1_brief.md). Bar: 0 px and the same site answers
+  - owner: nobody since 2026-11-30 06:21 (stage 1 stopped: exact but no effect live)
+  - branch: k1653-s1, worktree .claude/worktrees/k1653-s1 (do not merge); last commit: `a73b01a03`
+  - evidence: .claude/probes/K1653/ (livewhy.mjs first)
+  - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
+  - brief: docs/design/K1653_s1_brief.md (## Handoff)
 
 ## Residuals (known, not fixed)
 

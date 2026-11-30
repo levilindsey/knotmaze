@@ -1,0 +1,4 @@
+# K1653 s1 step 1: what the note-time full update costs at sD rest (master, song on). Warm-up, then two measured runs.
+w0 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load
+c1 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest;NOTECOST=1
+c2 | 5830 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest;NOTECOST=1

@@ -49,3 +49,37 @@ edit LEDGER.md, never touch the phone. Helpers on sonnet, mechanical work only.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+Stopped 2026-11-30 06:21 (started 04:39), before the 2 h cap: Done's checks all hold, but the change does
+nothing in live play, and a new technique would not fit in the time left with its exactness reruns.
+
+- **Step 1** (master, sD, song on): a note's site test costs 0.95-0.99 ms/frame (13-15 ms each, 18 notes
+  in 10 s), over the 0.5 ms bar, so step 2 ran.
+- **What was built** (branch k1653-s1, `src/render/ribbon_renderer.ts` only, +124; test fake +6): leanFresh
+  still runs master's full update at a note, then stamps its inputs (freshTake: positions, pass ctrls,
+  emergent rows, 15 numbers, the object inputs and style fields; kData()'s four mirrors, because kData()
+  returns a new wrapper per call). update() skips itself (leanSkips++, leanStale = true) while the stamp
+  holds (freshSkip). It skips the lean update after the note's refresh; it does not narrow the refresh.
+- **Exact** (builds/m = 34fc63aec on 5830, builds/f = 6a98f7bf2 on 5831; one lock window):
+  - site answers: daily design 238000 answers, link A 241120, 0 differences; master vs master control 0.
+    The scripted runs skip 20 of 20 notes.
+  - K1648's pixel sequence: floor fmA1/fmA2 0 px (20 shots); fmA1/ffA 0 (20); fmA4/ffA4 0 (10);
+    mA/fA 0 (14).
+  - K1648's data check on the fix: nodesDiff 0, ids and windows equal (chains 0, 3, 1).
+  - npm test: 3252 passed, 8 skipped; npm run build green.
+- **Inert live.** sD rest, song on, A B A B: fps 29.1 / 28.8 / 29.9 / 29.5, rAF 32.2 / 32.7 / 31.4 /
+  31.8 ms (m f m f); note refresh 13.8 / 14.2 / 14.2 / 13.9 ms; live skips 0 on the fix. livewhy.mjs:
+  at the update() after each of 20 live notes only flowTime differs from the stamp (+0.009 or +0.018,
+  one or two frames' flow advance), so the refresh is at one frame's flow time and the update at a
+  later one's. Lean updates read about 0.4 ms higher on the fix in both pairs (10.6 / 10.35 vs
+  10.2 / 9.9 ms); unattributed (freshSkip returns at its first test off a note).
+- **Next.** Either run the note's site test in the same frame and at the same flowTime as that frame's
+  update() (find where the live update falls relative to autoAudioTick; then G's skip can fire), or
+  narrow the refresh to what the site test reads for the tested chain (step 2 as written). Check any
+  new version with livewhy.mjs (live skips) before the exactness reruns: the scripted probes pin the
+  clocks and miss this.
+- **Evidence:** `.claude/probes/K1653/` (notes.md; sites.mjs + sitediff.mjs + sites_batch.ps1, run3.ps1
+  for the lock window, pxrun.ps1, skipwhy.mjs, livewhy.mjs, k1653.mjs + run.ps1 + ab.txt for timings,
+  serve.ps1). Outputs stay untracked under `out/` in this worktree.
