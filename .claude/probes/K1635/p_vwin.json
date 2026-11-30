@@ -1,0 +1,1 @@
+[["return vec2(g, gA);", "return (iN > 0 && max(max(iW[0], iN > 1 ? iW[1] : -64.0), max(iN > 2 ? iW[2] : -64.0, iN > 3 ? iW[3] : -64.0)) > 0.0) ? vec2(1.0) : vec2(g, gA);"]]

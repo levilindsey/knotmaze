@@ -55,3 +55,42 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 this brief and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and give the Done report:
 verdict first (ready to land, yes or no), cause, rule, tables, absolute page paths with a one-line reading
 each, numbers, tests, what is left, a `Ledger items` list and the handle fields.
+
+## Handoff
+
+Stopped 2026-11-30 ~02:00 (started 00:40), before the fix step: not ready to land. No `src/` change.
+
+**Tools** (`.claude/probes/K1635/`; outputs in its untracked `out/`): `find.py` (finders a and b),
+`cmp.py` (a run against a base at the base's hits), `pair.py`, `page.py` (master | run at x3 and x8),
+`dist.py` (centreline distances of grey pixels), `rows.mts` (baked inherited rows near points), `ovl.py`,
+`sheet.py`, `run.ps1` / `cap.ps1` (K1627's runner, `-Then tag:patch.json`), and the term switches
+`p_noinh` (p1, the K1604 inherited window off: `lkInhAt` not called), `p_nofar` (p2), `p_notaper` (p3),
+`p_nonear` (p4), `p_fr0` (p5, lkFringe ink 0), `p_frnogap`, `p_ownink0` (p7, the label site's `lab = own`
+through-corner path drawn with no ink). Captures: `out/m1` master 2a0bb5907, `out/m2` master again
+(0 px against m1), `out/p1` A_3..A_6, `out/p2`, `out/p3` A_3.
+
+**Counts** (finder a | finder b | the recount's item3 smudges), master m1 -> p1 (window off):
+A_3 2|1|6 -> 1|1|1; A_4 4|0|21 -> 3|0|1; A_5 1|4|14 -> 0|0|2; A_6 3|0|10 -> 2|0|2.
+
+**Fault (a)**: no real place on A_3..A_6. Every hit is a stub end's approved fade or cap, antialiasing at a
+hook, or the inherited window's cross-width grade (A_3 1488,940; A_4 1868,915; A_5 1926,1072; A_6 1329,901,
+all gone with p1). None is a border that drops below half and comes back to full. Under three places: left.
+
+**Fault (b) and the recount's smudges are one term**: the K1604 inherited window (`gf_inherit.ts` rows,
+`lkInhAt` in `lkGap`). Where the end chain beside a crossing keeps a wide piece, its grade across the width
+reads as a gradient strip (the recount's smudge); where it keeps only a narrow wedge, the grade leaves a grey
+line where the wedge was (A_5 1186,505 and 974,1215). p1 removes 45 of the 51 smudges and all four A_5
+finder-b hits; the wedges come back as hard, ragged black blocks. Two places are not this term:
+A_3 1762,971 (unchanged by p1, p2, p3; 46 px from j143, where c74 ends on c66) and A_6 2138,1651 (a ~5 px
+spur at a faded hook tip, unchanged by p1).
+
+**Next**: (1) p7 and p5 on A_3 under the perf lock, to test whether A_3's line is through-corner ink
+labelled `own` (the label site sets `lkKb = BIG` there, so no gap cut applies) or an uncut fringe;
+(2) a rule for the inherited window on a narrow wedge (candidate, untested: where E's ink beside the cut is
+narrower than the grade width `uLkF * max(sinT, 0.2)`, cut it whole instead of grading it), run against
+p1's wedge places and the 51 smudges, then the Done bar. Pages: `out/v/page1_levi.png` (4 rows),
+`page2_a_hits.png`, `page3_rest.png`, `page4_rest.png`.
+
+**Process**: p1 A_4..A_6 and p2/p3 ran without the perf lock after K1538 took it at 01:34 (pixel captures
+only, no timings; the capture logs report `lost 0`). The coordinator flagged a `git worktree remove --force`
+at 00:51 that followed a preview's node_modules junction; afterwards previews were removed junction-first.

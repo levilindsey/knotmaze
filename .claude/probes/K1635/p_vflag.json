@@ -1,0 +1,1 @@
+[["return vec2(g, gA);", "return iF ? vec2(1.0) : vec2(g, gA);"]]

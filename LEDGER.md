@@ -611,11 +611,11 @@ Next free ID: K1647.
   A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Also unreached kinds
   from stage 10 (self crossings 185 px, junction on the over only 167, end arm never in reach 124); the
   checker does not see grey feathers; 10 mazes lack no-gap captures
-  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-30 00:50)
-  - branch: k1635-s1, worktree .claude/worktrees/k1635-s1; last commit: none yet
-  - evidence: `.claude/probes/K1635/`
-  - next: the agent's report: view its page, land by squash merge, send Levi the page
-  - brief: `docs/design/K1635_s1_brief.md`
+  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG (agent, stage 2, 2 h cap from 02:05 Nov 30)
+  - branch: k1635-s2, .claude/worktrees/k1635-s1; last commit: 005a5ecfd (stage 1: cause only, no src change)
+  - evidence: .claude/probes/K1635/ (pages untracked in the k1635-s1 worktree, out/v/page1_levi.png)
+  - next: stage 2: a narrow-wedge rule for the inherited window (the hairline at A_5 1186,505 and 974,1215), then p7/p5 at A_3 1762,971. Stage 1 found: fault (a) has no real place on A_3..A_6; the hairline and the recount's grey strips are both the K1604 inherited window's fade across the thread; left over: A_6 2138,1651 a 5 px spur at a faded hook tip
+  - brief: `docs/design/K1635_s2_brief.md`
 - **K1638** · Scripted drag gestures that never sleep, in Node: 29 of 81 on the pre-K1636 master, 26 after
   K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
   traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
@@ -638,7 +638,7 @@ Next free ID: K1647.
 - **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's
   near black (18, 20, 26); the pale pink blur matches today's render. Seen in music mode's auto plucks on link A. Cause
   not looked for. Record and crop names: `.claude/probes/K1524/flip/notes.md`, last section
-  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG (agent, stage 1, 2 h cap from 02:10 Nov 30)
+  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG (agent, stage 1, 2 h cap from 01:21 Nov 30)
   - branch: k1538-s1, .claude/worktrees/k1538-s1; last commit: none yet
   - evidence: `.claude/probes/K1538/`
   - next: wait for the report; view its page; squash-land if the numbers hold
