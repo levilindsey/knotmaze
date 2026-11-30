@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1657.
+Next free ID: K1658.
 
 ## Waiting on Levi
 
@@ -1015,6 +1015,12 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
+- **K1657** · rp=gf grey strips beside a border: fix the five faulty ones Levi named (2026-11-30, K1646's page
+  tiles 6, 7, 14, 27, 62; the other strips are the approved fade): A_7 (1764,693) kink at the strip's top, A_c
+  (1408,637) dark speck in the strip, A_d (892,1594) row of black specks, A_c (1680,492) notch and bend, A_b
+  (919,385) speck. Picture: recount-1130 worktree .claude/probes/recount_1130/out/pg_item3_smudge_1.png.
+  Starts after K1656 (same file, gf_look.ts); first step is the cause at each place and whether one rule
+  covers all five
 
 ## Residuals (known, not fixed)
 
