@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1647.
+Next free ID: K1648.
 
 ## Waiting on Levi
 
@@ -626,14 +626,6 @@ Next free ID: K1647.
   - evidence: `.claude/probes/K1643/`
   - next: the agent's plan docs/design/K1643_perf_plan.md: read it, land it, brief its first stage
   - brief: `docs/design/K1643_s1_brief.md`
-- **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's
-  near black (18, 20, 26); the pale pink blur matches today's render. Seen in music mode's auto plucks on link A. Cause
-  not looked for. Record and crop names: `.claude/probes/K1524/flip/notes.md`, last section
-  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG (agent, stage 1, 2 h cap from 01:21 Nov 30)
-  - branch: k1538-s1, .claude/worktrees/k1538-s1; last commit: none yet
-  - evidence: `.claude/probes/K1538/`
-  - next: wait for the report; view its page; squash-land if the numbers hold
-  - brief: `docs/design/K1538_s1_brief.md`
 
 ## Next, in order
 
@@ -2381,6 +2373,10 @@ Every other item below waits on the trigger it names.
   ends costs 34-91% of junctions. Lever left: physics or render for a crossing that stays within half an edge
   of a splice junction; idea: move a crossing-to-turn splice end toward its turn in maze_apply (cannot fix the
   62 crossing-to-crossing ends); ?7&gs=6's pinched bridge uncovered. Do not rerun the generator rule
+- **K1647** · rp=gf: during a pluck the plucked section's own thread stays drawn under the overlay; today's
+  renderer hides it on link A chain 3 ctrl 6 (408 px) but not on chain 0 ctrl 10. Also 1-2 frames after gf
+  attaches the pluck strokes already use gf's colour over today's ribbons (K1538 s1 handoff,
+  docs/design/K1538_s1_brief.md; evidence .claude/probes/K1538/, out/ untracked in the k1538-s1 worktree)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2753,6 +2749,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's near black (18, 20, 26); the pale pink blur matches today's render. Done in fa145296c (2026-11-30).
 - **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page: in Node to sim 60 none slept on master - all sat under QUIET_EPS from ~sim 3, held awake by 1-7 standing anti-riding violation rows beside fused joints. Done in 7535b5236 (2026-11-30): parked riders stop counting in ridersPending; all five sleep at sim 6.8-7.2 in Node. Page re-check at Levi's next look.
 - **K1638 (parked-rider group)** · 19 of the 81-grid's 28 never-sleeping gestures on master were quiet but rider-blocked; Done in 7535b5236 (2026-11-30). The torn-crossing remainder stays in Residuals.
 - **K1631** · 36 small paper islands on the 21 test mazes under rp=gf (fork crotches, pinholes in thin crossing gaps on A_6/A_8/A_b/A_c, inside marker rings): another cause than K1627's corner specks, untouched, cause not found. Dropped: Levi 2026-11-30 on look_isl_1/2.png: the thin slivers between two near-touching borders are fine; the rest is K1642 (2026-11-30).
