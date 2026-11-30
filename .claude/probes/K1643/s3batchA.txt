@@ -1,0 +1,7 @@
+# K1643 s3 (Muse 30B): warm both origins, then link A rest+drags, master (5841) vs gap-chunk (5842), A B A B.
+wM | 5841 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+wY | 5842 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+aM1 | 5841 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+aY1 | 5842 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+aM2 | 5841 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag
+aY2 | 5842 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,rest,drag

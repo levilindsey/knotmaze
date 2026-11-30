@@ -580,6 +580,18 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
   const ox = new Float64Array(nO), oy = new Float64Array(nO), oa = new Float64Array(nO);
   const pt = { x: 0, y: 0 }, p0 = { x: 0, y: 0 }, p1 = { x: 0, y: 0 };
   for (let i = 0; i < nO; i++) { oa[i] = oC - oNeg + i * stepO; gapPointAt(so, oa[i], pt); ox[i] = pt.x; oy[i] = pt.y; }
+  // K1643 s3: the over window chunked once per crossing into AABBs of 8 segments. dAt skips a chunk
+  // whose lower bound is not below the best so far for every point it serves (the centre, and both
+  // borders when wantB): no segment in it can beat that best under the strict < below, so the minimum
+  // and the first index are unchanged. The 1e-6 growth covers rounding (forces.ts' reject likewise).
+  const nSeg = nO - 1, nChunk = Math.max(1, Math.ceil(nSeg / 8));
+  const cX0 = new Float64Array(nChunk), cX1 = new Float64Array(nChunk), cY0 = new Float64Array(nChunk), cY1 = new Float64Array(nChunk);
+  for (let c = 0; c < nChunk; c++) {
+    const s0 = c * 8, s1 = Math.min(s0 + 8, nSeg);
+    let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
+    for (let i = s0; i <= s1; i++) { mnx = Math.min(mnx, ox[i]); mxx = Math.max(mxx, ox[i]); mny = Math.min(mny, oy[i]); mxy = Math.max(mxy, oy[i]); }
+    cX0[c] = mnx - 1e-6; cX1[c] = mxx + 1e-6; cY0[c] = mny - 1e-6; cY1[c] = mxy + 1e-6;
+  }
   const per = so.closed ? so.total : 0;
   const near = (a: number, arcU: number): boolean => {
     let da = a - arcU;
@@ -590,14 +602,28 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
   // centreline, +1 left / -1 right of the under tangent): an oblique crossing's two borders clear the over at
   // different arcs, so each border's scales are measured on its own clearing
   const bD = [0, 0];
-  const dAt = (arcU: number, wantB = false): { d: number; sin: number } => {
+  // K1643 s3: dAt's result through this scratch (centre distance, tangent sine), not a { d, sin } per call.
+  let dD = 0, dSin = 1;
+  const dAt = (arcU: number, wantB = false): void => {
     gapPointAt(su, arcU, pt);
     gapPointAt(su, arcU - su.arcPer, p0); gapPointAt(su, arcU + su.arcPer, p1);
     let tux = p1.x - p0.x, tuy = p1.y - p0.y;
     const lu = Math.hypot(tux, tuy) || 1; tux /= lu; tuy /= lu;
     const lx = pt.x - tuy * fillHalf, ly = pt.y + tux * fillHalf, rx = pt.x + tuy * fillHalf, ry = pt.y - tux * fillHalf;
     let bd = Infinity, bi = 0, bl = Infinity, br = Infinity;
-    for (let i = 0; i + 1 < nO; i++) {
+    for (let c = 0; c < nChunk; c++) {
+      const dxC = pt.x < cX0[c] ? cX0[c] - pt.x : pt.x > cX1[c] ? pt.x - cX1[c] : 0;
+      const dyC = pt.y < cY0[c] ? cY0[c] - pt.y : pt.y > cY1[c] ? pt.y - cY1[c] : 0;
+      if (dxC * dxC + dyC * dyC >= bd) {
+        if (!wantB) continue;
+        const dxL = lx < cX0[c] ? cX0[c] - lx : lx > cX1[c] ? lx - cX1[c] : 0;
+        const dyL = ly < cY0[c] ? cY0[c] - ly : ly > cY1[c] ? ly - cY1[c] : 0;
+        const dxR = rx < cX0[c] ? cX0[c] - rx : rx > cX1[c] ? rx - cX1[c] : 0;
+        const dyR = ry < cY0[c] ? cY0[c] - ry : ry > cY1[c] ? ry - cY1[c] : 0;
+        if (dxL * dxL + dyL * dyL >= bl && dxR * dxR + dyR * dyR >= br) continue;
+      }
+      const s1 = Math.min(c * 8 + 8, nSeg);
+      for (let i = c * 8; i < s1; i++) {
       if (selfEx > 0 && (near(oa[i], arcU) || near(oa[i + 1], arcU))) continue;
       const ax = ox[i], ay = oy[i], dx = ox[i + 1] - ax, dy = oy[i + 1] - ay;
       const l2 = dx * dx + dy * dy;
@@ -613,11 +639,12 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
         br = Math.min(br, erx * erx + ery * ery);
       }
     }
+    }
     bD[0] = Math.sqrt(bl); bD[1] = Math.sqrt(br);
     const oi = Math.max(0, Math.min(nO - 2, bi));
     let tox = ox[oi + 1] - ox[oi], toy = oy[oi + 1] - oy[oi];
     const lo = Math.hypot(tox, toy) || 1; tox /= lo; toy /= lo;
-    return { d: Math.sqrt(bd), sin: Math.abs(tux * toy - tuy * tox) };
+    dD = Math.sqrt(bd); dSin = Math.abs(tux * toy - tuy * tox);
   };
   // [winNeg, winPos, side scales (4), per-border scales (8), per-border cut ends (4: K1584 s4, 1e6 = none)]
   const sc6: number[] = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1e6, 1e6, 1e6, 1e6];
@@ -636,7 +663,7 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
     const endB = [Number.NaN, Number.NaN];
     for (let s = 0; ; s += GAP_MARCH_STEP) {
       const sc = Math.min(s, cap);
-      const { d, sin } = dAt(uC + dir * sc, wantB);
+      dAt(uC + dir * sc, wantB); const d = dD, sin = dSin;
       const cross = (lvl: number): number => Number.isNaN(prevD) || d === prevD ? sc : prevS + (sc - prevS) * ((lvl - prevD) / (d - prevD));
       if (Number.isNaN(sil) && d >= fillHalf) sil = cross(fillHalf);
       if (Number.isNaN(cut) && d >= fillHalf + margin) cut = cross(fillHalf + margin);
