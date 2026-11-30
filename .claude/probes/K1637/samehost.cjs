@@ -1,0 +1,3 @@
+const fs=require('fs');const dir='.claude/probes/K1637/out/base/';
+const t={};let line='';for(const f of fs.readdirSync(dir).filter(f=>/^join_A_/.test(f)).sort()){const S=JSON.parse(fs.readFileSync(dir+f));let bad=0,cov=0;const banJ=new Set();const nJ=new Set();for(const a of S.arms){if(a.kind!=='Th'||a.arcW===null)continue;if(/span|choice/.test(a.src))nJ.add(a.j);if(a.arcW<1)bad++;if(a.latDist>0.75)continue;const k='sameHost '+a.f.sameHost+' bSeg '+(a.f.bSeg<=2?'2':'>2');t[k]=t[k]||[0,0];t[k][0]++;if(a.arcW<1)t[k][1]++;if(a.f.sameHost){banJ.add(a.j);if(a.arcW<1)cov++;}}line+=` ${S.name.slice(2)}:${cov}/${bad} ban${banJ.size}/${nJ.size}`;}
+for(const [k,[n,u]] of Object.entries(t).sort())console.log(k.padEnd(26),n,u,(100*u/n).toFixed(1)+'%');console.log(line);

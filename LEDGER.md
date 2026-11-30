@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1644.
+Next free ID: K1646.
 
 ## Waiting on Levi
 
@@ -604,16 +604,6 @@ Next free ID: K1644.
   - evidence: `.claude/probes/K1635/`
   - next: the agent's report: view its page, land by squash merge, send Levi the page
   - brief: `docs/design/K1635_s1_brief.md`
-- **K1637** · After K1636 (a547b40e0): one squeezed splice left on A_6, (4.5,6.5)|(3.5,5.5), radius 0.395
-  against 0.40, not a loop mouth, cause untested; sharp outline tips at the new A_3 and A_7 spots
-  (page_k1636_s1.png in the k1636-s1 worktree, asked Levi 2026-11-29); idea from K1626 s7: a generator rule
-  for 2-segment bridges between two different joints whose twist eye is pinched against a joint (where ?7&gs=6
-  tears)
-  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-30 00:50)
-  - branch: k1637-s1, worktree .claude/worktrees/k1637-s1; last commit: none yet
-  - evidence: `.claude/probes/K1637/`
-  - next: the agent's report: view its page, land by squash merge, send Levi the page
-  - brief: `docs/design/K1637_s1_brief.md`
 - **K1638** · Scripted drag gestures that never sleep, in Node: 29 of 81 on the pre-K1636 master, 26 after
   K1636 (K1626 s7's grid, s6_gestures.ps1 on k1626-s7); the failing set changes completely between builds; one
   traced cause: the clamp that keeps a pass clear of a fused joint (jnSep) holds a torn crossing's pass off
@@ -623,6 +613,16 @@ Next free ID: K1644.
   - evidence: `.claude/probes/K1638/`
   - next: on its end: check its tables against its files, the deploy, K1639
   - brief: `docs/design/K1638_muse_brief.md`
+- **K1643** · Perf pass (Levi 2026-11-30: 'if you finish with budget left, proceed to identifying and trying
+  to improve perf. Do take the time for a proper analysis and plan of approach'): after the night's
+  junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
+  load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
+  docs/design/, then fixes in the plan's order
+  - owner: claude session 09c7a672 (opus agent, stage 1 analysis, started 2026-11-30 01:25)
+  - branch: k1643-s1, worktree .claude/worktrees/k1643-s1; last commit: none yet
+  - evidence: `.claude/probes/K1643/`
+  - next: the agent's plan docs/design/K1643_perf_plan.md: read it, land it, brief its first stage
+  - brief: `docs/design/K1643_s1_brief.md`
 
 ## Next, in order
 
@@ -985,11 +985,12 @@ Every other item below waits on the trigger it names.
   places (A_c 1677,345 a grey smudge beside a junction; A_d 1048,860 a small closed loop of border). The mazes
   moved on 11-29 and K1632 landed since: recount on master first (finder: k1627-s3 worktree
   .claude/probes/K1627/)
-- **K1643** · Perf pass (Levi 2026-11-30: 'if you finish with budget left, proceed to identifying and trying
-  to improve perf. Do take the time for a proper analysis and plan of approach'): after the night's
-  junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
-  load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
-  docs/design/, then fixes in the plan's order
+- **K1645** · Main checkout node_modules was partly deleted 2026-11-30 00:51:52 by an agent's 'git worktree
+  remove --force' on a preview worktree (the junction trap in probes.md) and repaired by hand by two agents
+  (packages re-packed and sha-checked, @puppeteer copied from another worktree; .package-lock.json not
+  restored; npm ls clean, build green). When no agent or Muse run is using it: 'npm ci' in the main checkout.
+  Also: make the trap harder to hit (a scripts/ helper that removes a preview worktree safely, named in the
+  agent brief template)
 
 ## Residuals (known, not fixed)
 
@@ -2357,6 +2358,23 @@ Every other item below waits on the trigger it names.
   (20 -> 112 grey over 8 px) on the GPU only, the CPU mirror shows no change there; cause unknown
   (.claude/probes/K1632/notes.md). And rows 12 and 17 of K1604 s7's page (the same kind) were not re-checked
   against the rule: their mazes moved, find the like places on master
+- **K1637** · After K1636 (a547b40e0): one squeezed splice left on A_6, (4.5,6.5)|(3.5,5.5), radius 0.395
+  against 0.40, not a loop mouth, cause untested; sharp outline tips at the new A_3 and A_7 spots
+  (page_k1636_s1.png in the k1636-s1 worktree, asked Levi 2026-11-29); idea from K1626 s7: a generator rule
+  for 2-segment bridges between two different joints whose twist eye is pinched against a joint (where ?7&gs=6
+  tears)
+  - owner: claude session 09c7a672 (opus agent, stage 1, started 2026-11-30 00:50)
+  - branch: k1637-s1, worktree .claude/worktrees/k1637-s1; last commit: none yet
+  - evidence: `.claude/probes/K1637/`
+  - next: the agent's report: view its page, land by squash merge, send Levi the page
+  - brief: `docs/design/K1637_s1_brief.md`
+- **K1644** · K1637 s1 result (2efc225e9 on k1637-s1, handoff in docs/design/K1637_s1_brief.md): no generator
+  rule can clear junction arms resting under 1 w from a crossing. 117 of 118 are splice host arms half a
+  lattice edge from a crossing, at tw 0.8 only (D and L mazes have none); whether the crossing slides away in
+  the settle decides it (113 of 423 that stay within 2.05 ctrl end bad, 4 of 1037 otherwise). Banning such
+  ends costs 34-91% of junctions. Lever left: physics or render for a crossing that stays within half an edge
+  of a splice junction; idea: move a crossing-to-turn splice end toward its turn in maze_apply (cannot fix the
+  62 crossing-to-crossing ends); ?7&gs=6's pinched bridge uncovered. Do not rerun the generator rule
 
 ## Approved, to schedule (2026-10-11)
 

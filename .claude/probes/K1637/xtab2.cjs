@@ -1,0 +1,6 @@
+const fs=require('fs');const dir='.claude/probes/K1637/out/base/';
+const rows=[];for(const f of fs.readdirSync(dir).filter(f=>/^join_A_/.test(f))){const S=JSON.parse(fs.readFileSync(dir+f));for(const a of S.arms){if(a.kind!=='Th'||a.latDist===null||a.latDist>0.75||a.arcW===null)continue;rows.push({m:S.name,u:a.arcW<1,lat:a.latDist.toFixed(2),x:a.f.xAng,tw:a.f.twist,bey:a.f.beyond.split('@')[0]+(a.f.beyond.split('@')[1]?(+a.f.beyond.split('@')[1]<1.5?'1':'2'):''),opp:a.f.opp.startsWith('x')&&+a.f.opp.split('@')[1]<0.75?'xH':a.f.opp.split('@')[0],self:a.f.self,lean:a.f.lean});}}
+const t={};for(const r of rows){const k=`lat${r.lat} x${r.x} tw${r.tw?1:0}`;t[k]=t[k]||[0,0];t[k][0]++;if(r.u)t[k][1]++;}
+for(const [k,[n,u]] of Object.entries(t).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]))console.log(k.padEnd(26),String(n).padStart(5),String(u).padStart(4),(100*u/n).toFixed(1)+'%');
+const t2={};for(const r of rows){const k=`x${r.x} bey${r.bey}`;t2[k]=t2[k]||[0,0];t2[k][0]++;if(r.u)t2[k][1]++;}
+console.log('---');for(const [k,[n,u]] of Object.entries(t2).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]))console.log(k.padEnd(26),String(n).padStart(5),String(u).padStart(4),(100*u/n).toFixed(1)+'%');
