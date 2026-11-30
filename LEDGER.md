@@ -624,11 +624,20 @@ Next free ID: K1654.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: muse session (run 30B, started 2026-11-30 04:15) for stage 3; coordinator claude session 09c7a672
-  - branch: mainline (Muse lands itself), worktree .claude/worktrees/muse-k1633; last commit: 393598ea9 (stage 2 landed: exact AABB reject, substeps/s 1.31x on A, 1.23x on D, bit-identical)
-  - evidence: `.claude/probes/K1643/`
-  - next: check run 30B's digest test and gwMs numbers; then stage 4 (snapshot channel as rp=gf's path, Claude, K1390 first). Open after stage 2: a broad phase must keep the pair order (a finer grid gave 0.469x on A but moved bits)
-  - brief: docs/design/K1643_perf_plan.md; stage 3: docs/design/K1643_s3_muse_brief.md
+  - owner: muse session (run 30B, started 04:15) for stage 3; opus agent k1643-s4 (started 2026-11-30 04:45) for stage 4; coordinator claude session 09c7a672
+  - branch: stage 3: mainline, worktree .claude/worktrees/muse-k1633; stage 4: k1643-s4, worktree .claude/worktrees/k1643-s4; last commit: 393598ea9 (stage 2 landed)
+  - evidence: .claude/probes/K1643/, .claude/probes/K1643s4/
+  - next: check 30B's digest test and gwMs numbers; land stage 4 on its report (0 diffs, 0 px, installs/s), closing K1390
+  - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s3_muse_brief.md; docs/design/K1643_s4_brief.md
+- **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
+  full update of every chain to test one; narrow it to the tested chain's slots
+  (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
+  docs/design/K1648_s1_brief.md). Bar: 0 px and the same site answers
+  - owner: claude session 09c7a672, opus agent k1653-s1 (started 2026-11-30 04:45)
+  - branch: k1653-s1, worktree .claude/worktrees/k1653-s1; last commit: none yet
+  - evidence: .claude/probes/K1653/, .claude/probes/K1648/
+  - next: on its report: check the 0-difference tables, squash-land with tests, build, CI
+  - brief: `docs/design/K1653_s1_brief.md`
 
 ## Next, in order
 
@@ -1002,10 +1011,6 @@ Every other item below waits on the trigger it names.
   re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
   10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
   of move frames (docs/design/K1643_perf_plan.md)
-- **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
-  full update of every chain to test one; narrow it to the tested chain's slots
-  (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
-  docs/design/K1648_s1_brief.md). Bar: 0 px and the same site answers
 
 ## Residuals (known, not fixed)
 
