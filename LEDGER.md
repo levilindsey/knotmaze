@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1667.
+Next free ID: K1669.
 
 ## Waiting on Levi
 
@@ -626,21 +626,11 @@ Next free ID: K1667.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s8 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 05:45)
-  - branch: k1643-s8 in .claude/worktrees/k1643-s8 (levers 1 and 2 are on master, 59f844199; .claude/worktrees/k1643-s4 kept; stage 6's bake on local branch k1643-s6-gw); last commit: `59f844199`
-  - evidence: .claude/probes/K1643s4/ (notes.md Stage 7; t7*.txt batches, sum6.ps1, s7_fallback.mjs), .claude/probes/K1643/k1643.mjs
-  - next: stage 8 running: the collision pass's enumeration, exact; on its report land by squash if bit-identical and faster; then levers 4 and 5 wait on Levi's picks
-  - brief: `docs/design/K1643_s8_brief.md`
-- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
-  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
-  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
-  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
-  of move frames (docs/design/K1643_perf_plan.md)
-  - owner: claude agent k1650-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 05:45)
-  - branch: k1650-s1 in .claude/worktrees/k1650-s1
-  - evidence: `.claude/probes/K1650/`
-  - next: stage 1 running (lever 6 only: no gf builds before its first program); on its report land by squash if the bars hold; the item's other leftovers (confetti first frame, phone) stay
-  - brief: `docs/design/K1650_s1_brief.md`
+  - owner: claude agent k1643-s9 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 07:10)
+  - branch: k1643-s9 in .claude/worktrees/k1643-s9 (stages 7 and 8 are on master: 59f844199, 70deaa622; worktrees k1643-s4 and k1643-s8 kept); last commit: `70deaa622`
+  - evidence: .claude/probes/K1643s8/ (notes.md), .claude/probes/K1643s9/
+  - next: stage 9 running: an exact depth check before the 3D solve, lazy box refresh; on its report land by squash if bit-identical and faster; then levers 4 and 5 wait on Levi's picks
+  - brief: `docs/design/K1643_s9_brief.md`
 
 ## Next, in order
 
@@ -1023,6 +1013,16 @@ Every other item below waits on the trigger it names.
   xp=off); the channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
   switches to gf on a fresh profile, on master too (gfdiag.mjs: compile worker still compiling after 100 s):
   find out why
+- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
+  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
+  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
+  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
+  of move frames (docs/design/K1643_perf_plan.md)
+  - owner: nobody since 2026-12-01 06:52: lever 6 landed (12e5f6702); the other leftovers are not started
+  - branch: mainline (k1650-s1 merged by squash; worktree .claude/worktrees/k1650-s1 kept); last commit: `12e5f6702`
+  - evidence: .claude/probes/K1650/ (notes.md; exact.mjs needs a fit-camera refit and pinned flow clock to compare two builds)
+  - next: the win confetti's 50 ms first frame (lever 10: measure first); phone numbers when Levi has the phone free
+  - brief: docs/design/K1643_perf_plan.md (levers 6, 10)
 
 ## Residuals (known, not fixed)
 
@@ -2428,6 +2428,10 @@ Every other item below waits on the trigger it names.
 - **K1664** · Worktrees to remove once follow-ups are done (delete each node_modules junction with .Delete()
   first; removal waits on Levi's yes per CC160): .claude/worktrees/k1654-s1 and the detached master checkout
   .claude/worktrees/k1654-m
+- **K1667** · K1650 s1: cold D runs 34.6 fps against master's 38.8 in the 5 s after gf's switch-in (it
+  switches in about 125 s earlier; warm D matches at 39.6 / 39.4), cause not measured; before the switch-in
+  main on D is held by today's renderer's flow frames (about 24 ms a frame, inferred, not traced); the
+  midReveal option is not exactness-tested (not a default)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2804,6 +2808,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1666** · K1643 stage 6's worker-built gap windows are parked on local branch k1643-s6-gw (c6b3d9d44):
   exact, but serial in the gf worker (installs -24 % L / -35 % A). Only worth reviving as a bake parallel to
   the next build if main busy in the drag becomes the limit again
+- **K1668** · probes.md: add the cross-build exactness recipe for rp=gf on an intro link (fit-camera refit of
+  9 input frames, __knotPinClocks(100), flowTime pinned; without them two loads of D differ by about 230k px):
+  .claude/probes/K1650/exact.mjs
 
 ## Done
 
