@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1665.
+Next free ID: K1667.
 
 ## Waiting on Levi
 
@@ -626,11 +626,21 @@ Next free ID: K1665.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s7 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 04:40)
-  - branch: k1643-s4 in .claude/worktrees/k1643-s4 (not landed; squash only); last commit: 78bed06c1 (handoff; code 68bc85cab, 805c724d4: chanGw() in gf_worker.ts, gwTake() in gf_app.ts; __knotGfOpts.chanGw=false is the stage 5 path)
-  - evidence: .claude/probes/K1643s4/ (notes.md Stage 6; gw_verify.mjs, chan_exact.mjs, wprof.mjs, t6*.txt, sum6.ps1)
-  - next: stage 7 running: the stage 5 channel re-measured on a master with K1654; on its report land by squash if every bar holds; if main busy still fails, a parallel-bake stage (own worker or values split by chain over the slices), substeps measured first
-  - brief: `docs/design/K1643_s7_brief.md`
+  - owner: claude agent k1643-s8 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 05:45)
+  - branch: k1643-s8 in .claude/worktrees/k1643-s8 (levers 1 and 2 are on master, 59f844199; .claude/worktrees/k1643-s4 kept; stage 6's bake on local branch k1643-s6-gw); last commit: `59f844199`
+  - evidence: .claude/probes/K1643s4/ (notes.md Stage 7; t7*.txt batches, sum6.ps1, s7_fallback.mjs), .claude/probes/K1643/k1643.mjs
+  - next: stage 8 running: the collision pass's enumeration, exact; on its report land by squash if bit-identical and faster; then levers 4 and 5 wait on Levi's picks
+  - brief: `docs/design/K1643_s8_brief.md`
+- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
+  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
+  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
+  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
+  of move frames (docs/design/K1643_perf_plan.md)
+  - owner: claude agent k1650-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 05:45)
+  - branch: k1650-s1 in .claude/worktrees/k1650-s1
+  - evidence: `.claude/probes/K1650/`
+  - next: stage 1 running (lever 6 only: no gf builds before its first program); on its report land by squash if the bars hold; the item's other leftovers (confetti first frame, phone) stay
+  - brief: `docs/design/K1650_s1_brief.md`
 
 ## Next, in order
 
@@ -999,11 +1009,6 @@ Every other item below waits on the trigger it names.
   restored; npm ls clean, build green). When no agent or Muse run is using it: 'npm ci' in the main checkout.
   Also: make the trap harder to hit (a scripts/ helper that removes a preview worktree safely, named in the
   agent brief template)
-- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
-  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
-  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
-  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
-  of move frames (docs/design/K1643_perf_plan.md)
 - **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
   full update of every chain to test one; narrow it to the tested chain's slots
   (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
@@ -1013,10 +1018,9 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1658** · K1643 s5 leftovers (branch k1643-s4): move chanGaps() into ribbon_renderer.ts as update()'s
-  second half (it copies the fxLive gate and casts private fields); a pixel check that catches stale under
-  windows (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links
-  ran xp=off); channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
+- **K1665** · K1643 channel leftovers (was K1658): a pixel check that catches stale under windows
+  (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links ran
+  xp=off); the channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
   switches to gf on a fresh profile, on master too (gfdiag.mjs: compile worker still compiling after 100 s):
   find out why
 
@@ -2797,9 +2801,13 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   inferred from gwMs minus the Node bench, not measured in the page); inside values dAt is about half (segment
   projections, two Math.hypot that must stay for exact bits). Four tries were slower and dropped
   (.claude/probes/K1654/notes.md)
+- **K1666** · K1643 stage 6's worker-built gap windows are parked on local branch k1643-s6-gw (c6b3d9d44):
+  exact, but serial in the gf worker (installs -24 % L / -35 % A). Only worth reviving as a bake parallel to
+  the next build if main busy in the drag becomes the limit again
 
 ## Done
 
+- **K1658** · K1643 s5 leftovers, first one: chanGaps() is RibbonRenderer.chanUpdate() beside update() (the rest moved to a new item). Done in 59f844199 (2026-12-01).
 - **K1654** · GfGapTable.values a third cheaper, exact: gwMs p50 on A_4 21.4 -> 14.8 ms (-31 %). Done in b883b505f (2026-12-01).
 - **K1657** · the five fade strips Levi named (K1646 tiles 6, 7, 14, 27, 62) read clean: lkFringe flagged fallback + lkCornerArm (gf_look.ts); every changed cluster on 8 mazes viewed; handoff docs/design/K1657_s2_brief.md. Done in 22f7aff0a (2026-12-01).
 - **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61, A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Dropped: Levi 2026-11-30: the hairline 'doesn't look great, but I think it's mostly doing the right thing': kept. His remaining worry, the abrupt step from the faded part of a border to the unfaded part beside it, is the new item filed with this commit (2026-11-30).
