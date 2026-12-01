@@ -29,6 +29,85 @@ const grid = {
   minY: 0,
 };
 
+// K1643 s8: applySegmentCollision's candidate-walk scratch, grown and never shrunk. Each grid entry k carries
+// the bounding box of its particle's segment (s -> next[s]) as [minX, maxX, minY, maxY], and each cell the
+// union of its entries' boxes; both are kept current through the pass's pushes for every segment the walk can
+// still read (a cell's union only grows),
+// so the AABB reject reads them in place of four positions and can drop a whole cell at once. The stored
+// values are Math.min / Math.max of float32 positions, so a Float32Array holds them exactly (NaN included).
+const walk = {
+  box: new Float32Array(0),
+  cellBox: new Float32Array(0),
+  cur: new Int32Array(0), // Per cell: its first entry not yet passed by i (entries ascend within a cell).
+  kOf: new Int32Array(0), // Particle -> its grid entry; -1 when the grid left it out (non-finite).
+  cellOf: new Int32Array(0), // Particle -> its grid cell.
+  prevStart: new Int32Array(0), // Segments ending at a particle (next[s] = p, s != p), CSR, built on the
+  prevList: new Int32Array(0), // first push of a pass.
+  prevReady: false,
+};
+
+// Re-read the box of segment s (start particle s) from current positions and grow its cell's union.
+function refreshSegBox(positions: Float32Array, next: Int32Array, s: number): void {
+  const k = walk.kOf[s];
+  if (k < 0) return;
+  const s2 = next[s];
+  const x0 = positions[s * 2], x1 = positions[s2 * 2], y0 = positions[s * 2 + 1], y1 = positions[s2 * 2 + 1];
+  const mnx = Math.min(x0, x1), mxx = Math.max(x0, x1), mny = Math.min(y0, y1), mxy = Math.max(y0, y1);
+  const box = walk.box, cellBox = walk.cellBox;
+  const b = k * 4;
+  box[b] = mnx;
+  box[b + 1] = mxx;
+  box[b + 2] = mny;
+  box[b + 3] = mxy;
+  const c = walk.cellOf[s] * 4;
+  cellBox[c] = Math.min(cellBox[c], mnx);
+  cellBox[c + 1] = Math.max(cellBox[c + 1], mxx);
+  cellBox[c + 2] = Math.min(cellBox[c + 2], mny);
+  cellBox[c + 3] = Math.max(cellBox[c + 3], mxy);
+}
+
+// After the pair (i, j) pushed i, i2, j and j2: refresh every segment with a moved endpoint that the walk can
+// still read, i.e. whose start particle is above i (a segment s <= i is never a j again). Each is refreshed
+// once: its own start among the four, or else as a segment ending at one of them.
+function afterPush(
+  positions: Float32Array, next: Int32Array, particleCount: number, i: number, i2: number, j: number, j2: number
+): void {
+  if (!walk.prevReady) {
+    buildPrev(next, particleCount);
+    walk.prevReady = true;
+  }
+  if (i2 > i) refreshSegBox(positions, next, i2);
+  refreshSegBox(positions, next, j);
+  if (j2 > i && j2 !== i2) refreshSegBox(positions, next, j2);
+  const ps = walk.prevStart, pl = walk.prevList;
+  for (let w = 0; w < 4; w++) {
+    const p = w === 0 ? i : w === 1 ? i2 : w === 2 ? j : j2;
+    for (let q = ps[p], qEnd = ps[p + 1]; q < qEnd; q++) {
+      const s = pl[q];
+      if (s > i && s !== i2 && s !== j && s !== j2) refreshSegBox(positions, next, s);
+    }
+  }
+}
+
+function buildPrev(next: Int32Array, particleCount: number): void {
+  if (walk.prevStart.length < particleCount + 1) {
+    walk.prevStart = new Int32Array(particleCount + 1);
+    walk.prevList = new Int32Array(particleCount);
+  }
+  const ps = walk.prevStart, pl = walk.prevList;
+  ps.fill(0, 0, particleCount + 1);
+  for (let s = 0; s < particleCount; s++) {
+    const t = next[s];
+    if (t !== s) ps[t]++;
+  }
+  for (let t = 1; t < particleCount; t++) ps[t] += ps[t - 1];
+  ps[particleCount] = particleCount > 0 ? ps[particleCount - 1] : 0;
+  for (let s = particleCount - 1; s >= 0; s--) {
+    const t = next[s];
+    if (t !== s) pl[--ps[t]] = s;
+  }
+}
+
 // Build the grid over current positions. Returns false when the state is
 // non-finite or absurdly spread - those frames skip the force pass (the
 // main-loop watchdog owns non-finite states; a NaN previously collapsed
@@ -242,9 +321,68 @@ export function applySegmentCollision(
   const { next, chainOf, ctrlOf, chainLen, junctionOf } = topology;
   const { cols, rows, minX, minY, entries, cellStart } = grid;
 
+  // K1643 s8: the walk's per-entry segment boxes, per-cell unions and cursors (see `walk`). The pairs that
+  // reach the solve, and their order, are exactly those of the plain walk (i ascending; ox, then oy; ascending
+  // j > i within a cell): every test below only rejects, and each reject is one the plain walk's AABB test
+  // would make on the same current positions (a union's gap is never larger than a member's).
+  const cells = cols * rows;
+  if (walk.kOf.length < particleCount) {
+    walk.kOf = new Int32Array(particleCount);
+    walk.cellOf = new Int32Array(particleCount);
+    walk.box = new Float32Array(particleCount * 4);
+  }
+  if (walk.cur.length < cells) {
+    const cap = Math.ceil(cells * 1.5);
+    walk.cur = new Int32Array(cap);
+    walk.cellBox = new Float32Array(cap * 4);
+  }
+  const { box, cellBox, cur, kOf, cellOf } = walk;
+  kOf.fill(-1, 0, particleCount);
+  for (let c = 0; c < cells; c++) {
+    const k0 = cellStart[c];
+    const k1 = cellStart[c + 1];
+    cur[c] = k0;
+    if (k0 === k1) continue;
+    let cx0 = 0, cx1 = 0, cy0 = 0, cy1 = 0;
+    for (let k = k0; k < k1; k++) {
+      const s = entries[k];
+      const s2 = next[s];
+      const x0 = positions[s * 2], x1 = positions[s2 * 2], y0 = positions[s * 2 + 1], y1 = positions[s2 * 2 + 1];
+      const mnx = Math.min(x0, x1), mxx = Math.max(x0, x1), mny = Math.min(y0, y1), mxy = Math.max(y0, y1);
+      const b = k * 4;
+      box[b] = mnx;
+      box[b + 1] = mxx;
+      box[b + 2] = mny;
+      box[b + 3] = mxy;
+      kOf[s] = k;
+      cellOf[s] = c;
+      if (k === k0) {
+        cx0 = mnx; cx1 = mxx; cy0 = mny; cy1 = mxy;
+      } else {
+        cx0 = Math.min(cx0, mnx); cx1 = Math.max(cx1, mxx); cy0 = Math.min(cy0, mny); cy1 = Math.max(cy1, mxy);
+      }
+    }
+    const cb = c * 4;
+    cellBox[cb] = cx0;
+    cellBox[cb + 1] = cx1;
+    cellBox[cb + 2] = cy0;
+    cellBox[cb + 3] = cy1;
+  }
+  walk.prevReady = false;
+  // The plain walk's reject threshold, the same double.
+  const gapMax = minDist + 1e-6;
+
   for (let i = 0; i < particleCount; i++) {
     const cx = Math.floor((positions[i * 2] - minX) / cellSize);
     const cy = Math.floor((positions[i * 2 + 1] - minY) / cellSize);
+    const i2 = next[i];
+    // i's segment box from current positions; re-read after any push (one may move i or i2).
+    let iBox0 = Math.min(positions[i * 2], positions[i2 * 2]);
+    let iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
+    let iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+    let iBox3 = Math.max(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+    const jnI = junctionOf[i];
+    const chI = chainOf[i];
 
     for (let ox = -1; ox <= 1; ox++) {
       const ncx = cx + ox;
@@ -254,19 +392,32 @@ export function applySegmentCollision(
         if (ncy < 0 || ncy >= rows) continue;
         const cell = ncx + ncy * cols;
         const kEnd = cellStart[cell + 1];
+        // Skip the entries j <= i for good: i only grows.
+        let k0 = cur[cell];
+        while (k0 < kEnd && entries[k0] <= i) k0++;
+        cur[cell] = k0;
+        if (!(k0 < kEnd)) continue;
+        const cb = cell * 4;
+        if (cellBox[cb] - iBox1 > gapMax || iBox0 - cellBox[cb + 1] > gapMax) continue;
+        if (cellBox[cb + 2] - iBox3 > gapMax || iBox2 - cellBox[cb + 3] > gapMax) continue;
 
-        for (let k = cellStart[cell]; k < kEnd; k++) {
+        for (let k = k0; k < kEnd; k++) {
+          // K1643: exact AABB reject. Every effect below needs the closest distance under minDist (a proper
+          // intersection is distance 0), and an axis gap is a lower bound on it; the 1e-6 slack covers rounding.
+          // (The same test as max(a, b) > g: when one term is NaN, the other is NaN or -Infinity.)
+          const bk = k * 4;
+          if (box[bk] - iBox1 > gapMax || iBox0 - box[bk + 1] > gapMax) continue;
+          if (box[bk + 2] - iBox3 > gapMax || iBox2 - box[bk + 3] > gapMax) continue;
           const j = entries[k];
-          if (j <= i) continue;
 
           // Arms of the same merge junction meet there legitimately.
-          if (junctionOf[i] >= 0 && junctionOf[i] === junctionOf[j]) continue;
+          if (jnI >= 0 && jnI === junctionOf[j]) continue;
 
           // Skip immediate same-chain neighbors (they legitimately
           // connect and overlap at shared endpoints). Only 2: farther
           // same-chain pairs are policed like any other - this is what
           // keeps kink loops and hairpin tips from collapsing flat.
-          if (chainOf[i] === chainOf[j]) {
+          if (chI === chainOf[j]) {
             const len = chainLen[i];
             const d = Math.abs(ctrlOf[i] - ctrlOf[j]);
             if (Math.min(d, len - d) <= 2) continue;
@@ -274,16 +425,7 @@ export function applySegmentCollision(
 
           // Closest points between segment (i -> next[i]) and
           // (j -> next[j]).
-          const i2 = next[i];
           const j2 = next[j];
-          // K1643: exact AABB reject. Every effect below needs the closest distance under minDist (a proper
-          // intersection is distance 0), and an axis gap is a lower bound on it; the 1e-6 slack covers rounding.
-          const ax0 = positions[i * 2], ax1 = positions[i2 * 2], bx0 = positions[j * 2], bx1 = positions[j2 * 2];
-          const gx = Math.max(Math.min(bx0, bx1) - Math.max(ax0, ax1), Math.min(ax0, ax1) - Math.max(bx0, bx1));
-          if (gx > minDist + 1e-6) continue;
-          const ay0 = positions[i * 2 + 1], ay1 = positions[i2 * 2 + 1], by0 = positions[j * 2 + 1], by1 = positions[j2 * 2 + 1];
-          const gy = Math.max(Math.min(by0, by1) - Math.max(ay0, ay1), Math.min(ay0, ay1) - Math.max(by0, by1));
-          if (gy > minDist + 1e-6) continue;
           const p1x = positions[i * 2];
           const p1y = positions[i * 2 + 1];
           const d1x = positions[i2 * 2] - p1x;
@@ -297,6 +439,18 @@ export function applySegmentCollision(
           const ry = p1y - p2y;
           const a = d1x * d1x + d1y * d1y;
           const e = d2x * d2x + d2y * d2y;
+          // K1643 s8: exact separating-line reject, the AABB reject's oblique twin. When both ends of one segment
+          // lie on one side of the other's line, farther than gapMax from it, every point of the two segments is
+          // farther apart than that, so d2dPair below (the distance between two points of them) is at least
+          // minDist and the pair does nothing. Squared against gapMax^2 |d|^2 (no sqrt); NaN never rejects.
+          const lim1 = gapMax * gapMax * a;
+          const w0 = d1y * rx - d1x * ry; // (p2 - p1) . (-d1y, d1x)
+          const w1 = w0 + (d1x * d2y - d1y * d2x); // (p2 + d2 - p1) . (-d1y, d1x)
+          if (w0 * w0 > lim1 && w1 * w1 > lim1 && (w0 > 0) === (w1 > 0)) continue;
+          const lim2 = gapMax * gapMax * e;
+          const v0 = d2x * ry - d2y * rx; // (p1 - p2) . (-d2y, d2x)
+          const v1 = v0 + (d2x * d1y - d2y * d1x); // (p1 + d1 - p2) . (-d2y, d2x)
+          if (v0 * v0 > lim2 && v1 * v1 > lim2 && (v0 > 0) === (v1 > 0)) continue;
           const f = d2x * rx + d2y * ry;
           const c = d1x * rx + d1y * ry;
           const b = d1x * d2x + d1y * d2y;
@@ -496,6 +650,11 @@ export function applySegmentCollision(
                 positions[j * 2 + 1] -= py * push2 * (1 - t);
                 positions[j2 * 2] -= px * push2 * t;
                 positions[j2 * 2 + 1] -= py * push2 * t;
+                afterPush(positions, next, particleCount, i, i2, j, j2);
+                iBox0 = Math.min(positions[i * 2], positions[i2 * 2]);
+                iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
+                iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+                iBox3 = Math.max(positions[i * 2 + 1], positions[i2 * 2 + 1]);
               }
             }
           }
@@ -585,6 +744,11 @@ export function applySegmentCollision(
           zPos[i2] += nz * push * s;
           zPos[j] -= nz * push * (1 - t);
           zPos[j2] -= nz * push * t;
+          afterPush(positions, next, particleCount, i, i2, j, j2);
+          iBox0 = Math.min(positions[i * 2], positions[i2 * 2]);
+          iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
+          iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+          iBox3 = Math.max(positions[i * 2 + 1], positions[i2 * 2 + 1]);
         }
       }
     }

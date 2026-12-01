@@ -57,4 +57,46 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+Stopped 2026-12-01 ~07:05, Done holds. Ready to land: branch `k1643-s8` (worktree
+`.claude/worktrees/k1643-s8`), code in 824fce8ee + 004dc1dce, tools and notes after them; no old history (a
+plain merge or a squash is fine). Evidence and tools: `.claude/probes/K1643s8/` (`notes.md` first).
+
+**Cause.** On master the pass spent its time walking candidates, not solving them: per pass on A 201k cell
+entries, half of them j <= i, 77k AABB rejects computed from four position loads each, for 15k solves. The
+AABB reject itself (its max/min lines) was a quarter of the function.
+
+**Change** (`src/physics/forces.ts`: `applySegmentCollision`, plus module-level `walk` scratch and the helpers
+`refreshSegBox`, `afterPush`, `buildPrev`; `applyRepulsion` untouched). The grid keeps its cells and order;
+the walk now holds a Float32 box per grid entry and a union box per cell, skips a whole neighbour cell when its
+union is farther than minDist from i's box, starts each cell at a cursor past j <= i, and tests the entry's
+box before any position load. After every 2D or 3D push the boxes of the moved segments the walk can still
+read (start > i) are refreshed, so every test sees today's positions; a separating-line test then rejects a
+pair whose one segment lies wholly on one side of the other's line, farther than minDist, before the solve.
+Every skip is a pair whose 2D closest distance is >= minDist, which today's code visits without side effects;
+the surviving pairs run in today's order with today's code.
+
+**Numbers.** cull_bench under the lock (3 rounds, 40 frames), step C/M: A 0.731 (180.6 -> 132.0 ms), D 0.750,
+L 0.801, "bit-identical" on all three; bench.ts (every frame's positions, zPos, emergent and violation rows)
+bit-identical, A 0.759 / D 0.748 / L 0.801. The pass alone (pmicro, recorded passes): A 0.693, D 0.650, L
+0.708, every pass exact. Browser drags (k1643.mjs, warm profile, A B B A, one lock hold), substeps a second:
+
+| maze | master | yours | yours/master | master-master control (slots 2,3 / 1,4) |
+|---|---|---|---|---|
+| A | 58.8, 58.4 | 80.6, 80.1 | 1.371 (+37.1 %) | 1.013 |
+| D | 105.2, 106.6 | 117.7, 118.1 | 1.113 (+11.3 %) | 0.999 |
+
+D now runs at about real time (the worker's physics ms a second falls 970 -> 822); A is still worker-bound
+(986 ms a second) at 0.67x real time.
+
+**Tests.** byte_identity, maze_plan_identity (K87), deterministic_math + det_math (K108), daily_link (golden
+dailies), physics_host: 63/63, no re-freeze. `npm test` 3261 passed (256 files), `npm run build` green.
+
+**Left.** A drag on A is still 0.67x real time. Per pass on A the walk now visits 20k cells and 58k entries;
+21.6k pass the box test; of the pairs that reach the solve, 1.0k end far in 2D and 5.9k far in 3D, and the box
+refreshes cost 11.5k segment updates. The next levers inside the pass: the 3D far rejects (5.9k solves that end
+with no push: a cheaper exact z bound before the 3D solve), and the per-push refresh (refresh lazily, on read).
+Outside it, the other ~25 % of the step (constraints, passes, clamps) is untouched.
+
 
