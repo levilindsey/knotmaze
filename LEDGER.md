@@ -623,11 +623,11 @@ Next free ID: K1659.
   unfaded part (Levi 2026-11-30, on K1635's page: 'the part I'm still more worried about'; seen at A_5
   (1186,505), (1938,1080) x8; K1635's 'fades out then returns solid' places A_4 x106, A_3 x298, A_4 x61, A_3
   x348 may be the same). The hairline itself stays
-  - owner: nobody since 2026-11-30 09:18: stage 1 ended not ready
+  - owner: claude agent K1656 s2 under claude session 09c7a672
   - branch: k1656-s1 in .claude/worktrees/k1635-s1 (not landed); last commit: 612faf72b (fix 1f5e53e50: lkInhRzOn, GAP_INH_NAMED_EASE 0.3 in gf_look.ts)
   - evidence: .claude/probes/K1656/ (tools; page untracked: k1635-s1 worktree .claude/probes/K1656/out/K1656_s1_page.png)
   - next: stage 2 (the last without Levi): keep the ease off a corner whose whole gap is this cut (A_4 (1188,1405) got grey in its V notch), capture A_3 and A_6 with the final version, gwMs on A_4; A_5 (1186,505) is another cause (corner hand-off from the bridge chain 24 to chain 1) and waits on Levi's answer whether the bridge keeps its borders
-  - brief: docs/design/K1656_s1_brief.md (Handoff)
+  - brief: `docs/design/K1656_s2_brief.md`
 
 ## Next, in order
 
