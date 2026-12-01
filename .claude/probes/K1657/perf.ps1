@@ -13,16 +13,20 @@ foreach ($k in $srv.Keys) {
   $c = Get-NetTCPConnection -LocalPort $srv[$k][0] -State Listen | Select-Object -First 1
   $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId=$($c.OwningProcess)").CommandLine
   if ($cmd -notlike "*$($srv[$k][1])*") { throw "listener on $($srv[$k][0]) is not $k's preview: $cmd" }
-  $src = Join-Path $here $srv[$k][2]; $dst = Join-Path $out "perf_prof$k"
+  # K1657 s2: one copy per tag (a copy made for another build has that build's shaders cached, not this one's)
+  $src = Join-Path $here $srv[$k][2]; $dst = Join-Path $out "perf_prof${k}_$Tag"
   if (-not (Test-Path $dst)) { Copy-Item $src $dst -Recurse }
 }
 $q = '4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&tlk=border&bgs=0&fw=0&snd=none'
+# K1657 s2: one unrecorded warm-up load per side first, so neither side's first recorded run compiles
+$env:SEC = '8'
+foreach ($k in 'M', 'B') { "== warm $k $(Get-Date -Format HH:mm:ss)"; & node $gw (Join-Path $out "perf_prof${k}_$Tag") (Join-Path $out "gw_${Tag}_warm_$k.json") "http://localhost:$($srv[$k][0])/?$q" 2>&1 | Out-Null }
 $env:SEC = '30'; $i = 0
 for ($r = 0; $r -lt $Rounds; $r++) {
   foreach ($k in 'M', 'B') {
     $i++; "== gw $i $k $(Get-Date -Format HH:mm:ss)"
     $o = Join-Path $out "gw_${Tag}_${i}_$k.json"
-    & node $gw (Join-Path $out "perf_prof$k") $o "http://localhost:$($srv[$k][0])/?$q" 2>&1 | ForEach-Object { "$_".Substring(0, [Math]::Min(300, "$_".Length)) }
+    & node $gw (Join-Path $out "perf_prof${k}_$Tag") $o "http://localhost:$($srv[$k][0])/?$q" 2>&1 | ForEach-Object { "$_".Substring(0, [Math]::Min(300, "$_".Length)) }
     if (Test-Path $o) { $j = Get-Content $o -Raw | ConvertFrom-Json; "   $k gwMs p50 $($j.gwMs.p50) n(30 s) $($j.gwMs.n) tables p50 $($j.tablesMs.p50) lost $($j.contextLost)" }
   }
 }

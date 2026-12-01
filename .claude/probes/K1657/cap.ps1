@@ -16,10 +16,17 @@ foreach ($maze in ($Mazes -split ',')) {
   $outD = Join-Path $here "out\$Tag\$maze"; New-Item -ItemType Directory $outD -Force | Out-Null
   $env:GF = "1"; $env:B2 = "1"; $env:SCENE = "1"; $env:DUMPGW = $null
   $pd = Join-Path $PinRoot $maze
-  $hm = Select-String -Path (Join-Path $pd "cap.log") -Pattern 'done ([0-9a-f]{8})' | Select-Object -Last 1
-  if (-not $hm) { "== $Tag ${maze}: no pin in $pd"; continue }
-  $env:HASH = $hm.Matches[0].Groups[1].Value; $env:PINVIEW = (Get-Content (Join-Path $pd "gf_b2view.txt") -TotalCount 1).Replace(',', ';')
+  $hm = if (Test-Path (Join-Path $pd "cap.log")) { Select-String -Path (Join-Path $pd "cap.log") -Pattern 'done ([0-9a-f]{8})' | Select-Object -Last 1 }
+  # K1657 s2: a maze with no pin is captured free (its first hash and landed view) and that capture becomes its pin
+  $mkPin = -not $hm
+  if ($mkPin) { $env:HASH = $null; $env:PINVIEW = $null; "== $Tag ${maze}: no pin in $pd, capturing one" }
+  else { $env:HASH = $hm.Matches[0].Groups[1].Value; $env:PINVIEW = (Get-Content (Join-Path $pd "gf_b2view.txt") -TotalCount 1).Replace(',', ';') }
   "== $Tag $maze $(Get-Date -Format HH:mm:ss) hash '$($env:HASH)' q '$q'"
   & node $capTool "http://localhost:$Port" $outD $prof "$q" 2>&1 | Tee-Object -FilePath (Join-Path $outD "cap.log") | Select-Object -Last 2
+  if ($mkPin -and (Select-String -Path (Join-Path $outD "cap.log") -Pattern 'done [0-9a-f]{8}' -Quiet) -and (Test-Path (Join-Path $outD "gf_b2view.txt"))) {
+    New-Item -ItemType Directory $pd -Force | Out-Null
+    Select-String -Path (Join-Path $outD "cap.log") -Pattern 'done [0-9a-f]{8}' | Select-Object -Last 1 | ForEach-Object { $_.Line } | Set-Content (Join-Path $pd "cap.log")
+    Copy-Item (Join-Path $outD "gf_b2view.txt") (Join-Path $pd "gf_b2view.txt")
+  }
 }
 "CAP $Tag DONE $(Get-Date -Format HH:mm:ss)"; exit 0
