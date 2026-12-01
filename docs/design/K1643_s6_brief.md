@@ -52,9 +52,3 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
-
-## Handoff
-
-Stage 5 agent, 06:21-07:58, branch `k1643-s4` (worktree `.claude/worktrees/k1643-s4`), notes and tools in
-`.claude/probes/K1643s4/` (notes.md, Stage 5 entries at the end).
-
