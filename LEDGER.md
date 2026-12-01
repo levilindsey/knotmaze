@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1663.
+Next free ID: K1665.
 
 ## Waiting on Levi
 
@@ -626,21 +626,11 @@ Next free ID: K1663.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: nobody since 2026-12-01 03:08: stage 6 ended not ready (worker bake is on the worker's serial path: installs -24% L / -35% A, substeps -4% / -13%; main busy passes)
+  - owner: claude agent k1643-s7 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 04:40)
   - branch: k1643-s4 in .claude/worktrees/k1643-s4 (not landed; squash only); last commit: 78bed06c1 (handoff; code 68bc85cab, 805c724d4: chanGw() in gf_worker.ts, gwTake() in gf_app.ts; __knotGfOpts.chanGw=false is the stage 5 path)
   - evidence: .claude/probes/K1643s4/ (notes.md Stage 6; gw_verify.mjs, chan_exact.mjs, wprof.mjs, t6*.txt, sum6.ps1)
-  - next: K1654 first (cheaper GfGapTable.values helps every path; values is 26 of the 29 ms a bake on A), then re-run stage 5's bars on the stage 5 path; only if main busy still fails, stage 7: a bake parallel to the next T build (own worker or values split by chain over the slices), substeps measured first
-  - brief: docs/design/K1643_s6_brief.md on the branch (## Handoff)
-- **K1654** · rp=gf perf, gap window after Muse 30B (cff03d480: chunk AABB skip, exact, only 4-5% of gwMs; A
-  still 19.6 ms a build in a drag): (a) index GfGapTable.values' O(crossings^2) neighbour loop by chain; (b)
-  dAt chunks nearest-first with an explicit (distance, first index) tiebreak so chunks before the nearest skip
-  too. Both must keep test/render/gf_gap_digest.test.ts at 0 differing floats (handoff,
-  docs/design/K1643_s3_muse_brief.md)
-  - owner: claude agent k1654-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 03:15)
-  - branch: k1654-s1 in .claude/worktrees/k1654-s1
-  - evidence: `.claude/probes/K1654/`
-  - next: stage 1 running; on its report land by squash if exact and faster, then re-run K1643 stage 5's bars
-  - brief: `docs/design/K1654_s1_brief.md`
+  - next: stage 7 running: the stage 5 channel re-measured on a master with K1654; on its report land by squash if every bar holds; if main busy still fails, a parallel-bake stage (own worker or values split by chain over the slices), substeps measured first
+  - brief: `docs/design/K1643_s7_brief.md`
 
 ## Next, in order
 
@@ -2431,6 +2421,9 @@ Every other item below waits on the trigger it names.
   (pulls in pixi): split gf_look's pure parts before any worker bake lands; the tablesMs stat reads +15 ms
   with chanGw on where the CPU profile shows +1.4 ms; the same bake is 1.7x slower in the worker than on main
   (unexplained); cap_s4 with -HashFrom/-PinFrom wm1 read hash 66c0bada six times on A_4, not followed up
+- **K1664** · Worktrees to remove once follow-ups are done (delete each node_modules junction with .Delete()
+  first; removal waits on Levi's yes per CC160): .claude/worktrees/k1654-s1 and the detached master checkout
+  .claude/worktrees/k1654-m
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2800,9 +2793,14 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1599** · Add a light-fill maze to the rp=gf test set: on the 21 dark-fill test mazes a 1 px border line
   that stops short of a junction cannot be seen; on a light fill it may read as a slit (K1588 stage 1: about
   23 trimmed ends, inferred, not shot)
+- **K1663** · K1654 leftovers: about 2.1-2.5 ms of gwMs sits outside values (the crossings map, gfInheritGw;
+  inferred from gwMs minus the Node bench, not measured in the page); inside values dAt is about half (segment
+  projections, two Math.hypot that must stay for exact bits). Four tries were slower and dropped
+  (.claude/probes/K1654/notes.md)
 
 ## Done
 
+- **K1654** · GfGapTable.values a third cheaper, exact: gwMs p50 on A_4 21.4 -> 14.8 ms (-31 %). Done in b883b505f (2026-12-01).
 - **K1657** · the five fade strips Levi named (K1646 tiles 6, 7, 14, 27, 62) read clean: lkFringe flagged fallback + lkCornerArm (gf_look.ts); every changed cluster on 8 mazes viewed; handoff docs/design/K1657_s2_brief.md. Done in 22f7aff0a (2026-12-01).
 - **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61, A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Dropped: Levi 2026-11-30: the hairline 'doesn't look great, but I think it's mostly doing the right thing': kept. His remaining worry, the abrupt step from the faded part of a border to the unfaded part beside it, is the new item filed with this commit (2026-11-30).
 - **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off, about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever 11). Done in b1d989e88 (2026-11-30).
