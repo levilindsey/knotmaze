@@ -628,6 +628,17 @@ Next free ID: K1659.
   - evidence: .claude/probes/K1643s4/ (notes.md Stage 5; uw_stale.mjs, trail_px.mjs, gfdiag.mjs, t5.txt)
   - next: stage 6: build the gap windows (GfGapTable.values, 19.5 of 22.7 ms an install on A) in the worker beside the channel's samples; then re-run stage 5's bars (L passes already: installs +42%, busy +1.6 to +4.4)
   - brief: docs/design/K1643_s5_brief.md (Handoff)
+- **K1657** · rp=gf grey strips beside a border: fix the five faulty ones Levi named (2026-11-30, K1646's page
+  tiles 6, 7, 14, 27, 62; the other strips are the approved fade): A_7 (1764,693) kink at the strip's top, A_c
+  (1408,637) dark speck in the strip, A_d (892,1594) row of black specks, A_c (1680,492) notch and bend, A_b
+  (919,385) speck. Picture: recount-1130 worktree .claude/probes/recount_1130/out/pg_item3_smudge_1.png.
+  Starts after K1656 (same file, gf_look.ts); first step is the cause at each place and whether one rule
+  covers all five
+  - owner: claude agent K1657 s1 under claude session 09c7a672
+  - branch: k1657-s1 in .claude/worktrees/k1635-s1; last commit: this commit (brief)
+  - evidence: `.claude/probes/K1657/`
+  - next: agent recaptures the five places, finds each cause, fixes the largest group, makes a page
+  - brief: `docs/design/K1657_s1_brief.md`
 
 ## Next, in order
 
@@ -1015,12 +1026,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1657** · rp=gf grey strips beside a border: fix the five faulty ones Levi named (2026-11-30, K1646's page
-  tiles 6, 7, 14, 27, 62; the other strips are the approved fade): A_7 (1764,693) kink at the strip's top, A_c
-  (1408,637) dark speck in the strip, A_d (892,1594) row of black specks, A_c (1680,492) notch and bend, A_b
-  (919,385) speck. Picture: recount-1130 worktree .claude/probes/recount_1130/out/pg_item3_smudge_1.png.
-  Starts after K1656 (same file, gf_look.ts); first step is the cause at each place and whether one rule
-  covers all five
 - **K1658** · K1643 s5 leftovers (branch k1643-s4): move chanGaps() into ribbon_renderer.ts as update()'s
   second half (it copies the fxLive gate and casts private fields); a pixel check that catches stale under
   windows (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links
