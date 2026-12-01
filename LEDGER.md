@@ -348,6 +348,15 @@ Next free ID: K1659.
 - **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
   at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
   Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
+- **K1656** · rp=gf soft fade (K1604): the abrupt step along a border from its faded part to the adjacent
+  unfaded part (Levi 2026-11-30, on K1635's page: 'the part I'm still more worried about'; seen at A_5
+  (1186,505), (1938,1080) x8; K1635's 'fades out then returns solid' places A_4 x106, A_3 x298, A_4 x61, A_3
+  x348 may be the same). The hairline itself stays
+  - owner: nobody since 2026-11-30 10:27: two-stage stop, waiting on Levi
+  - branch: k1656-s1 in .claude/worktrees/k1635-s1 (stage 1's rule f4, landable: tests, build green, gwMs +1.8%); last commit: `7cb75bacc`
+  - evidence: .claude/probes/K1656/; page untracked: k1635-s1 worktree .claude/probes/K1656/out/page_s2_f4.png
+  - next: Levi picks on the page: keep master, take f4 (A_5 1938 step eased; A_4 (1188,1405) V notch gets 13 grey px), or a stage 3 (first repair the debug readout, which draws paper when the capture compiles two programs). A_5 (1186,505) separately waits on his answer whether the bridge chain keeps its borders
+  - brief: docs/design/K1656_s2_brief.md (Handoff (stage 2))
 
 ## In progress
 
@@ -619,15 +628,6 @@ Next free ID: K1659.
   - evidence: .claude/probes/K1643s4/ (notes.md Stage 5; uw_stale.mjs, trail_px.mjs, gfdiag.mjs, t5.txt)
   - next: stage 6: build the gap windows (GfGapTable.values, 19.5 of 22.7 ms an install on A) in the worker beside the channel's samples; then re-run stage 5's bars (L passes already: installs +42%, busy +1.6 to +4.4)
   - brief: docs/design/K1643_s5_brief.md (Handoff)
-- **K1656** · rp=gf soft fade (K1604): the abrupt step along a border from its faded part to the adjacent
-  unfaded part (Levi 2026-11-30, on K1635's page: 'the part I'm still more worried about'; seen at A_5
-  (1186,505), (1938,1080) x8; K1635's 'fades out then returns solid' places A_4 x106, A_3 x298, A_4 x61, A_3
-  x348 may be the same). The hairline itself stays
-  - owner: claude agent K1656 s2 under claude session 09c7a672
-  - branch: k1656-s1 in .claude/worktrees/k1635-s1 (not landed); last commit: 612faf72b (fix 1f5e53e50: lkInhRzOn, GAP_INH_NAMED_EASE 0.3 in gf_look.ts)
-  - evidence: .claude/probes/K1656/ (tools; page untracked: k1635-s1 worktree .claude/probes/K1656/out/K1656_s1_page.png)
-  - next: stage 2 (the last without Levi): keep the ease off a corner whose whole gap is this cut (A_4 (1188,1405) got grey in its V notch), capture A_3 and A_6 with the final version, gwMs on A_4; A_5 (1186,505) is another cause (corner hand-off from the bridge chain 24 to chain 1) and waits on Levi's answer whether the bridge keeps its borders
-  - brief: `docs/design/K1656_s2_brief.md`
 
 ## Next, in order
 

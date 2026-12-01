@@ -52,3 +52,34 @@ mechanical work only. Keep context small.
 Stop when Done holds or after 90 min of wall clock, whichever first. A compaction is not a stop: re-read this
 brief and `git log`. On stopping: commit WIP, append `## Handoff (stage 2)` here, commit, and report as
 under Done report.
+
+## Handoff (stage 2)
+
+**Not landed: Done not reached.** No variant kept A_4 (1188,1405) at master's pixels while easing A_5 (1938,1080).
+Per the two-stage stop the places go back to Levi with the page, as they are. gf_look.ts is unchanged this stage
+(the branch still carries stage 1's rule, f4: lkInhRzOn, GAP_INH_NAMED_EASE 0.3, the named cut line in lkGap).
+
+Tried (patches on master a661bb8, captured A_4 + A_5, diffs at threshold 8; tools in .claude/probes/K1656/):
+- f6 (mk_pf6.py, p_f6.json): stage 1's proposal, the ease measured along the BORDER's own arc (O's gate re-read
+  along E's tangent, O taken straight at its near point, the key following E's depth on a piece label). A_4: still
+  13 px, the notch now filled darker and smaller (worse). A_5: 118 px, place 2 eased over a longer ramp than f4.
+- f7 (p_f7.json): f4 skipped on corner labels: identical to f4 (0 px against it); the notch pixels are piece labels.
+- f8 (p_f8.json): f4 skipped within 0.4 of E's chain end: identical to f4.
+- dF (lookQ along E inside the j loop): A_4 never drew a frame (480 s timeout); A_5 drew paper only.
+- dG / dH (mk_pdg.py, decode dcdg.py): per-pixel debug readouts in stage 1's dE layout. Both drew paper only, in
+  every pixel: in this build the capture compiles two programs (cap.log src n 2; stage 1's dE compiled one) and
+  the debug output block no longer reaches the image. So the A_4 notch has no per-pixel reading yet.
+
+The branch rule (f4) against master: A_3 0 px and A_6 0 px (captured this stage, out/f4b); A_4 13 px (the V
+corner's notch greyed: worse); A_5 94 px: (1936,1072) 67 px, place 2's step becomes an ease (better); (1008,560)
+27 px, the fade's start a little softer (neutral). Master against master 0 px on A_3..A_6 (stage 1).
+Page (master | f4, x3 and x8, those 3 rows, viewed): .claude/probes/K1656/out/page_s2_f4.png (untracked output).
+
+gwMs p50 on A_4 (scripts/perf_lock.ps1, perf.ps1, 30 s runs, warmed profiles, alternated): master 20.5, 20.2,
+20.3; branch 20.5, 20.9 (its first run discarded: shaders still compiling, gwMs null): +1.8%, inside 3%.
+npm test green (256 files, 3261 tests); npm run build green.
+
+**Next:** Levi's call on the page: keep master (drop K1656's ease), take f4 (place 2 eased, A_4's notch greyed),
+or another stage. A further stage first needs a debug readout that reaches the image with two programs compiled
+(mk_pdg.py's output block), then reads the A_4 notch beside place 2 (gate margin, cut, ease, angles) to find what
+separates a V corner's notch from a border's fade step; three guesses (border arc, corner label, chain end) did not.

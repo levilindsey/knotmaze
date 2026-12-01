@@ -1,0 +1,10 @@
+[
+[
+"vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {",
+"float lkInhRzOn(int o, float sN, float e, float key) {\n  float mz0 = mz; float st = 0.075; float best = 0.3;\n  for (int d = 0; d < 2; d++) {\n    float dir = d == 0 ? -1.0 : 1.0; float pe = e;\n    for (int k = 1; k <= 4; k++) {\n      float s = sN + dir * float(k) * st;\n      float ek = depth(o, s, keyBin(o, s)) - key - uZt;\n      if (!(ek > 0.0)) { best = min(best, (float(k - 1) + pe / (pe - ek)) * st); break; }\n      pe = ek;\n    }\n  }\n  mz = mz0;\n  return ss(0.0, 0.3, best);\n}\nfloat lkEndD(int c, float a) { vec4 c0 = F(uOCh + 3 * c); if (c0.z > 0.5) return 1e3; return min(a - F(uOV + int(c0.x)).z, F(uOV + int(c0.x) + int(c0.y) - 1).z - a); }\nvec2 lkGap(float key, vec2 p, vec2 qU, int cU) {"
+],
+[
+"        float cI = lkCut(pd[j], iSx[i], exg, iW[i], pxw, iSc[i]);",
+"        float cI = lkCut(pd[j], iSx[i], exg, iW[i], pxw, iSc[i]);\n        if (cI > 0.0 && iTp[i] < 0.5 && lkEndD(cU, aU) > 0.4) cI *= lkInhRzOn(PC(j), lkArc(PC(j), qO), pkey[j] - key - uZt, key);"
+]
+]
