@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1662.
+Next free ID: K1663.
 
 ## Waiting on Levi
 
@@ -626,11 +626,21 @@ Next free ID: K1662.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s6 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 02:10)
-  - branch: k1643-s4 in .claude/worktrees/k1643-s4 (not landed; squash only); last commit: 15e2c696e (fix 81bc1df2b: chanGaps() in gf_app.ts, channel builds without the slice pool)
-  - evidence: .claude/probes/K1643s4/ (notes.md Stage 5; uw_stale.mjs, trail_px.mjs, gfdiag.mjs, t5.txt)
-  - next: stage 6 running: gap windows in the worker; on its report, land by squash if every bar holds
-  - brief: `docs/design/K1643_s6_brief.md`
+  - owner: nobody since 2026-12-01 03:08: stage 6 ended not ready (worker bake is on the worker's serial path: installs -24% L / -35% A, substeps -4% / -13%; main busy passes)
+  - branch: k1643-s4 in .claude/worktrees/k1643-s4 (not landed; squash only); last commit: 78bed06c1 (handoff; code 68bc85cab, 805c724d4: chanGw() in gf_worker.ts, gwTake() in gf_app.ts; __knotGfOpts.chanGw=false is the stage 5 path)
+  - evidence: .claude/probes/K1643s4/ (notes.md Stage 6; gw_verify.mjs, chan_exact.mjs, wprof.mjs, t6*.txt, sum6.ps1)
+  - next: K1654 first (cheaper GfGapTable.values helps every path; values is 26 of the 29 ms a bake on A), then re-run stage 5's bars on the stage 5 path; only if main busy still fails, stage 7: a bake parallel to the next T build (own worker or values split by chain over the slices), substeps measured first
+  - brief: docs/design/K1643_s6_brief.md on the branch (## Handoff)
+- **K1654** · rp=gf perf, gap window after Muse 30B (cff03d480: chunk AABB skip, exact, only 4-5% of gwMs; A
+  still 19.6 ms a build in a drag): (a) index GfGapTable.values' O(crossings^2) neighbour loop by chain; (b)
+  dAt chunks nearest-first with an explicit (distance, first index) tiebreak so chunks before the nearest skip
+  too. Both must keep test/render/gf_gap_digest.test.ts at 0 differing floats (handoff,
+  docs/design/K1643_s3_muse_brief.md)
+  - owner: claude agent k1654-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 03:15)
+  - branch: k1654-s1 in .claude/worktrees/k1654-s1
+  - evidence: `.claude/probes/K1654/`
+  - next: stage 1 running; on its report land by squash if exact and faster, then re-run K1643 stage 5's bars
+  - brief: `docs/design/K1654_s1_brief.md`
 
 ## Next, in order
 
@@ -1004,11 +1014,6 @@ Every other item below waits on the trigger it names.
   re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
   10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
   of move frames (docs/design/K1643_perf_plan.md)
-- **K1654** · rp=gf perf, gap window after Muse 30B (cff03d480: chunk AABB skip, exact, only 4-5% of gwMs; A
-  still 19.6 ms a build in a drag): (a) index GfGapTable.values' O(crossings^2) neighbour loop by chain; (b)
-  dAt chunks nearest-first with an explicit (distance, first index) tiebreak so chunks before the nearest skip
-  too. Both must keep test/render/gf_gap_digest.test.ts at 0 differing floats (handoff,
-  docs/design/K1643_s3_muse_brief.md)
 - **K1653** · rp=gf perf: each song note's site test (siteResolver -> pluckSiteTester -> leanFresh) runs one
   full update of every chain to test one; narrow it to the tested chain's slots
   (src/render/ribbon_renderer.ts, src/render/pluck_host.ts, auto_audio's siteResolver; K1648 s1 handoff,
@@ -2422,6 +2427,10 @@ Every other item below waits on the trigger it names.
 - **K1661** · K1656 probe tools: the debug readout draws only paper when a capture compiles two programs, and
   the step finder is too loose (flags places with 0 changed px) (.claude/probes/K1656/,
   docs/design/K1656_s2_brief.md handoff)
+- **K1662** · K1643 s6 (branch k1643-s4): the gf worker bundle goes 131 KB -> 283 KB once it imports gf_look
+  (pulls in pixi): split gf_look's pure parts before any worker bake lands; the tablesMs stat reads +15 ms
+  with chanGw on where the CPU profile shows +1.4 ms; the same bake is 1.7x slower in the worker than on main
+  (unexplained); cap_s4 with -HashFrom/-PinFrom wm1 read hash 66c0bada six times on A_4, not followed up
 
 ## Approved, to schedule (2026-10-11)
 
