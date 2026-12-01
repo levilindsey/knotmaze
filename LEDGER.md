@@ -634,11 +634,11 @@ Next free ID: K1659.
   (919,385) speck. Picture: recount-1130 worktree .claude/probes/recount_1130/out/pg_item3_smudge_1.png.
   Starts after K1656 (same file, gf_look.ts); first step is the cause at each place and whether one rule
   covers all five
-  - owner: claude agent K1657 s1 under claude session 09c7a672
-  - branch: k1657-s1 in .claude/worktrees/k1635-s1; last commit: this commit (brief)
-  - evidence: `.claude/probes/K1657/`
-  - next: agent recaptures the five places, finds each cause, fixes the largest group, makes a page
-  - brief: `docs/design/K1657_s1_brief.md`
+  - owner: claude agent K1657 s2 under claude session 09c7a672
+  - branch: k1657-s1 in .claude/worktrees/k1635-s1 (not landed); last commit: de1291118 (code 2b8c58299: lkFringe takes the lowest fading piece in reach; fixes tiles 7, 27, 62; gwMs +3.8%)
+  - evidence: .claude/probes/K1657/ (page untracked: k1635-s1 worktree .claude/probes/K1657/out/pages/K1657_s1.png)
+  - next: stage 2 (the last without Levi): corner-pixel cause at tiles 6 and 14, the cost within 3%; then the coordinator views the change sheets before landing
+  - brief: `docs/design/K1657_s2_brief.md`
 
 ## Next, in order
 

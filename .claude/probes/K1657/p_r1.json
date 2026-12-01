@@ -1,0 +1,4 @@
+[
+["    if (jU >= 0) { lkWinM(PC(jU), lookQ(jU, p)); if (!lkGF) jU = -1; }",
+ "    if (jU >= 0) { lkWinM(PC(jU), lookQ(jU, p)); if (!lkGF) { int jF = -1; float kF = BIG; for (int j = 0; j < np; j++) { if (j != jU && pd[j] < uH + 0.12 && pkey[j] < kF) { lkWinM(PC(j), lookQ(j, p)); if (lkGF) { kF = pkey[j]; jF = j; } } } jU = jF; kU = kF; } }"]
+]

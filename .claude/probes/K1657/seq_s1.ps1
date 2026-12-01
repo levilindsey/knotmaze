@@ -1,0 +1,3 @@
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1635-s1\.claude\probes\K1657\run.ps1' -Port 5781 -RootLike knotmaze-K1657-s1 -Log out\preview_s1.log -Sha 2b8c58299 -Tag s1 -Groups 'A_7,A_b,A_c,A_d' -ProfPrefix ps1_
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1635-s1\.claude\probes\K1657\run.ps1' -Port 5780 -RootLike knotmaze-K1657-m -Log out\preview_m.log -Sha b94fab2af -Tag m2 -Groups 'A_7,A_b,A_c,A_d' -ProfPrefix pd1s_
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1635-s1\.claude\probes\K1657\run.ps1' -Port 5781 -RootLike knotmaze-K1657-s1 -Log out\preview_s1.log -Sha 2b8c58299 -Tag s1c -Groups 'A_7,A_b,A_c,A_d' -ProfPrefix ps1_ -Extra '&tlk=both'

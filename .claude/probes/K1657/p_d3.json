@@ -1,0 +1,22 @@
+[
+[
+"float lkTw = 0.0;",
+"float lkTw = 0.0; int lkD3s = 0; float lkD3d = 9.0; int lkD3c = -1; float lkD3i = 0.0;"
+],
+[
+"  int jU = -1; float kU = BIG;",
+"  int jU = -1; float kU = BIG; lkD3i = ink; lkD3d = 9.0; lkD3c = -1; for (int j = 0; j < np; j++) { if (pd[j] - uH < lkD3d) { lkD3d = pd[j] - uH; lkD3c = PC(j); } }"
+],
+[
+"  if (jU < 0 && uGi > 0) {",
+"  lkD3s = jU >= 0 ? 1 : 5;\n  if (jU < 0 && uGi > 0) {"
+],
+[
+"    if (jU >= 0) { lkWinM(PC(jU), lookQ(jU, p)); if (!lkGF) jU = -1; }",
+"    lkD3s = jU >= 0 ? 2 : 4; if (jU >= 0) { lkWinM(PC(jU), lookQ(jU, p)); if (!lkGF) { jU = -1; lkD3s = 3; } }"
+],
+[
+"    oInk = min(1.0, ink); oCov = min(1.0, cov);",
+"    oInk = min(1.0, ink); oCov = min(1.0, cov);\n    { vec3 c3 = vec3(float(lkD3c + 1) / 255.0, float(lkD3s * 40 + clamp(int(lkD3d / (2.0 * uAA) * 2.0 + 0.5), 0, 39)) / 255.0, lkD3i); lkCo = vec4(clamp(c3, 0.0, 1.0), 1.0); lkE = 0.0; lkHi = 0.0; lkHiC = vec3(0.0); lkHiA = 0.0; oInk = 0.0; oCov = lkD3s > 0 ? 1.0 : 0.0; if (lkD3s == 0) lkCo = vec4(0.0); }"
+]
+]

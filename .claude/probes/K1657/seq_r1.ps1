@@ -1,0 +1,2 @@
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1635-s1\.claude\probes\K1657\run.ps1' -Port 5780 -RootLike knotmaze-K1657-m -Log out\preview_m.log -Sha b94fab2af -Tag r1 -Groups 'A_7,A_b,A_c,A_d' -Patch p_r1.json -ProfPrefix pd1s_
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1635-s1\.claude\probes\K1657\run.ps1' -Port 5780 -RootLike knotmaze-K1657-m -Log out\preview_m.log -Sha b94fab2af -Tag m2 -Groups 'A_7,A_b,A_c,A_d' -ProfPrefix pd1s_

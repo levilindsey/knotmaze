@@ -61,3 +61,70 @@ mechanical work only. Keep context small.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief and `git log`. On stopping: commit WIP, append `## Handoff (stage 1)` here, commit, and report as
 under Done report.
+## Handoff (stage 1)
+
+Stage 1 stopped at 19:50 (started 18:23). **Not landed.** The rule fixes three of the five places (7, 27, 62),
+and no change I viewed is worse. Two Done lines fail, though. First, gwMs on A_4 is +3.8%, over the 3% gate.
+Second, the rule also changes 59 to 88 px per test maze on strips Levi did not name. Those changes are the same
+specks and notches on a fade's edge; the body of the approved fade is never touched.
+
+**State:**
+- Branch `k1657-s1`, worktree `.claude/worktrees/k1635-s1`. Never pushed.
+- Code is 2b8c58299 (`gf_look.ts`, `lkFringe` only). Tools are in b0132db60 and in this commit.
+- Evidence is in `.claude/probes/K1657/` (tools tracked, outputs untracked):
+  - `out/pages/K1657_s1.png` is the page;
+  - `out/v1/d_A_{7,b,c,d}.png` are the change sheets, one tile pair per changed cluster;
+  - `out/v1/d_A_*.txt` are the cluster lists;
+  - `out/perf_s1*.log` are the timings.
+
+**The rule (class a).**
+1. A fringe pixel on a flagged arc that has no piece within h + aa takes stage 10's fallback, the lowest-key piece
+   within h + INH_FR.
+2. When that piece's arc is unflagged, master leaves the pixel uncut. That leftover shows as a dark speck or notch
+   on the fade's edge.
+3. Stage 1 instead cuts the pixel by the lowest *flagged* piece within h + INH_FR, and changes nothing else.
+
+**Per place** (capture px, dpr 2):
+- **Tile 6, A_7 (1764,693), kink:** still there. This is class b. Chain 55's corner-label pixels at (1771-1774,
+  674-680) have cut 0. Their lkGap is evaluated at the label chain's fixed corner point (lookQs), so they get no
+  cut while their neighbours get the inherited far cut. Not fixed.
+- **Tile 7, A_c (1408,637), speck:** fixed. The speck itself is the dark block at (1398-1400,639-641); it was a
+  status-3 fringe and now reads as a clean fade, coloured and border. A 1 px dark own-corner pixel at (1395,638) is
+  unchanged from master, under the upper thread's edge. Its cause is different and it is not in this rule.
+- **Tile 14, A_d (892,1594), row of specks:** still there. This is class b: chain 6's corner-label pixels at
+  (894,1587), (895,1586) and (896,1584). Not fixed.
+- **Tile 27, A_c (1680,492), notch:** fixed. The status-3 pixels at (1681-1683,490-493) are cut, and the dark curl
+  is gone in coloured.
+- **Tile 62, A_b (919,385), speck:** fixed. The status-3 pixels at (918-922,382-386) are cut, and the speck is gone
+  in coloured.
+
+**Changed places.** Master against stage 1, every cluster viewed on the sheets:
+- A_7: 59 px, 23 clusters. A_b: 81 px, 23. A_c: 87 px, 29. A_d: 88 px, 27. Those counts are above master's run
+  noise. Master against master was 0 / 0 / 0 px, plus 2 px at 1 level on A_d (896,196) and (900,209).
+- Every cluster is a fringe pixel at a fade's edge, near a junction or a turn. Almost all read better: a black or
+  grey speck or spur goes, and the fade reads cleaner. Examples are A_7 (985,354) and (1453,1511), A_b (1999,1198),
+  A_c (2327,1333) and (1019,274), and A_d (1696,887) and (1818,1165), the last two eyes of tight turns. In those
+  two eyes the black spurs go and the borders stay.
+- Two clusters I could not call better or worse, so both are rows 6 and 7 on the page:
+  - A_7 (1298,1082): the inside corner of a hook moves 1 px up over 3 px, and the bar stays 5 px.
+  - A_c (1844,1276): a thread's fade starts about 4 px sooner on its left edge. The separate isolated black
+    square beside it, at (1839,1276-1281), is unchanged and is a master leftover.
+- No border is lost, and no ball or hook changes shape.
+
+**Numbers.**
+- gwMs p50 on A_4, under the perf lock, in four M/B pairs:
+  - master: 20.8, 21.5, 20.8, 20.6 (mean 20.9);
+  - stage 1: 21.7, 21.9, 21.6, 21.7 (mean 21.7).
+  - That is +3.8%, and stage 1 was slower in every pair.
+- tablesMs moved the same way: master 16.9, stage 1 17.5.
+- The second run waited 36 s for another lock owner.
+- My likely reading, not measured: the status-3 pixels that now go on to lkGap and lkMarker add the time. A second
+  inlined lkWinM call site may add some too.
+- `npm test` is green: 3261 passed, 8 skipped. `npm run build` is green.
+
+**Next.** This waits on Levi, from the page:
+1. Does he want the rule's extra fixes on strips he did not name? They are the same fault.
+2. Is +3.8% acceptable? If not, a stage 2 has to make it cheaper.
+
+Class b (tiles 6 and 14) would be its own stage, and only if he names it. A possible approach: a corner-label pixel
+takes q from the label chain's nearest piece projection, instead of the fixed corner point.
