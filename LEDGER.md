@@ -626,11 +626,11 @@ Next free ID: K1662.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: nobody since 2026-11-30 07:55: stage 5 ended not ready (A's drag: main busy +12.4 points against a bar of 5)
+  - owner: claude agent k1643-s6 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 02:10)
   - branch: k1643-s4 in .claude/worktrees/k1643-s4 (not landed; squash only); last commit: 15e2c696e (fix 81bc1df2b: chanGaps() in gf_app.ts, channel builds without the slice pool)
   - evidence: .claude/probes/K1643s4/ (notes.md Stage 5; uw_stale.mjs, trail_px.mjs, gfdiag.mjs, t5.txt)
-  - next: stage 6: build the gap windows (GfGapTable.values, 19.5 of 22.7 ms an install on A) in the worker beside the channel's samples; then re-run stage 5's bars (L passes already: installs +42%, busy +1.6 to +4.4)
-  - brief: docs/design/K1643_s5_brief.md (Handoff)
+  - next: stage 6 running: gap windows in the worker; on its report, land by squash if every bar holds
+  - brief: `docs/design/K1643_s6_brief.md`
 
 ## Next, in order
 
