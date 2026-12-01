@@ -33,41 +33,16 @@ Performance, with exact bars. No look changes. Continue on branch `k1643-s4` in 
    `update()` so the two cannot drift (K1658's first leftover), with the same checks after.
 under Done report.
 
-# K1643 stage 6: build the gap windows in the worker
+## Done report
 
-Performance, with exact bars. No look changes. Continue on branch `k1643-s4` in its worktree
-`C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1643-s4`. Read first, there: the Handoff of
-`docs/design/K1643_s5_brief.md` and `.claude/probes/K1643s4/notes.md` (Stage 5 at the end).
-
-## Known (stage 5, 15e2c696e, not landed)
-
-- The channel is exact and the overlays' reads are fresh (chanGaps() in gf_app.ts). L passes every bar
-  (installs +42 %, main busy +1.6 to +4.4 points).
-- A fails one bar: in the drag main busy is 12.4 points above master's (bar 5). The cost is main's gap-window
-  build, `GfGapTable.values`: 19.5 of the 22.7 ms an install on A.
-
-## This stage
-
-1. Build the gap windows in the worker beside the channel's samples and transfer them with the snapshot, so
-   main only installs. Exact: the tables digest and `test/render/gf_gap_digest.test.ts` at 0 differing
-   floats, worker-built against main-built at the same frozen state; `phw=0` and a worker that cannot start
-   keep today's main-thread build.
-2. Whatever main's overlays read from that pass (under windows, chainCuts, slot cuts, binding points, emergent,
-   marker and explore windows) still equals the posted path's: `uw_stale.mjs` 0, stage 4's exactness checks
-   0 diffs and 0 px.
-3. **Done:** 1 and 2; in the drag on A and L, in balanced order A B B A against master (the K1657 harness
-   read +3.6 % for its second slot, master against master: run a master-master control too): installs a second
-   up at least 20 %, substeps a second within 1 % of master, main busy % not above master's by more than 5
-   points; D unchanged; `npm test`, `npm run build` green. If a bar is not reachable, report the measured
-   split and stop: do not trade it away.
-4. If time is left after Done: move chanGaps() into ribbon_renderer.ts as update()'s second half (K1658's
-   first leftover). Nothing else.what is left. Then a `Ledger items` list and the handle fields.
+Verdict first: ready to land, yes or no. The cause in two sentences, the change in three, the numbers, tests,
+what is left. Then a `Ledger items` list and the handle fields.
 
 ## How to work
 
 `Get-Date` first. PowerShell. Existing worktree (see above),
 branch `k1643-s4`, from `origin/master`; `node_modules` as a directory junction to the main checkout's (never
-`npm install`). Write only inside your worktree; probe tools in `.claude/probes/K1643s4/`. No other agent runs now; gf_look.ts changed on master (K1657, 22f7aff0a): first `git merge origin/master` into the branch (plain merge is fine here: neither side holds the old history) and re-run stage 4's exactness checks. Keep your
+`npm install`). Write only inside your worktree; probe tools in `.claude/probes/K1643s4/`. No other agent runs now (a plain merge of origin/master is fine here: neither side holds the old history). Keep your
 diff narrow and say which functions you changed. Read code ONLY through the shell (Select-String, Get-Content
 ranges of at most 80 lines, long output to a file); the Read tool only on the exact file just before an Edit,
 and for images: each Read of a src/render file re-attaches large rules at every compaction. Real-time Chrome
