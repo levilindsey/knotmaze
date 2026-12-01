@@ -1,0 +1,6 @@
+# K1643 s5: maze A, channel builds on 0 / 2 / 8 slices and the posted path, unminified 5852.
+wA | 5852 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+A0 | 5852 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag;GFOPTS={"poolN":0}
+A8 | 5852 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+Ao | 5852 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag;GFOPTS={"chan":false}
+A2 | 5852 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag;GFOPTS={"poolN":2}

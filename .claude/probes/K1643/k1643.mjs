@@ -195,7 +195,7 @@ function busyRuns(profile, minMs = 50) {
 }
 
 // ---- in-page window readers ----
-const GFKEYS = ["exportMs", "tablesMs", "keysMs", "packMs", "uploadMs", "cpuPassMs", "rvMs", "lkMs", "lkPosMs", "lkUpMs", "ptMs", "gwMs", "dynMs", "rtMs", "gatherMs", "mainMs", "workMs", "latencyMs", "showMs", "chanGatherMs"];
+const GFKEYS = ["exportMs", "tablesMs", "keysMs", "packMs", "uploadMs", "cpuPassMs", "rvMs", "lkMs", "lkPosMs", "lkUpMs", "ptMs", "gwMs", "dynMs", "rtMs", "gatherMs", "mainMs", "workMs", "latencyMs", "showMs", "chanGatherMs", "gwXMs", "gwJMs", "gwVMs", "gwIMs", "gw2Ms", "gw2Diff", "chanGwMs", "chanGwDiff"];
 async function winStart(page, client) {
   const m = await client.send("Performance.getMetrics");
   const pm = Object.fromEntries(m.metrics.map((x) => [x.name, x.value]));

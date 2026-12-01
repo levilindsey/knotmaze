@@ -52,3 +52,41 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+### Stage 6 (2026-12-01, 02:02-03:15): Done does NOT hold; stopped per the bar rule
+
+Branch `k1643-s4` (worktree `.claude/worktrees/k1643-s4`), origin/master merged at c1acaac75; code in 68bc85cab and
+805c724d4; notes, tools and the full numbers in `.claude/probes/K1643s4/notes.md` (Stage 6 at the end). Not landed.
+
+- **Change (design S).** `gf_worker.ts`: `chanGw()` (new) bakes the channel's gap windows after T
+  (`writeGeomTable` per chain, `gfJointArcs`, `GfGapTable.values`, `gfInheritGw` reusing T's inherit rows);
+  `reply()` calls it before `postMessage` and transfers V. `gf_app.ts`: `gwTake()` (new) installs the worker's V
+  when the look numbers (fillHalf, margin, fade, jointClear) match and `gwTab.wins === null`, else `gwSnap()`
+  (main's bake, unchanged; also the path for `phw=0`, a worker that cannot start and the posted path).
+  `gf_look.ts`: `gfGapCrossingsHash` (probe only). Opts: `__knotGfOpts.chanGw=false` = stage 5,
+  `chanGwVerify=true` bakes on main too and counts differing floats.
+- **Tasks 1-2 hold.** gw_verify: 0 floats wherever main's crossings equal the bake's (rest, live, frozen mid-drag,
+  A and L, dev and minified); a live diff is snapshot skew (main's mirror a snapshot ahead), tested by the
+  crossings hash. chan_exact exact (A_4, L, intro), uw_stale 0 of 56, cap_s4 channel vs main 0 px (A_4, L),
+  vitest gf_gap_digest 9/9, npm test green at c3152fba0 (256 files, 3261 tests passed, 8 skipped), npm run build green (gf_worker 282.76 kB).
+- **Task 3 fails two bars** (t6.txt, A B B A plus master-master controls, slot bias within about 2%):
+  installs a second L 13.75 vs master 18.05 (-24%), A 10.05 vs 15.35 (-35%), bar +20%; substeps L -4.2%, A -13%,
+  bar 1%. Main busy passes by far (L 21.4 vs 50.0, A 20.7 vs 59.6); D unchanged.
+- **Split, measured.** Same build with `chanGw=false` (stage 5): A 23.2 installs/s, substeps 59.6 (master's),
+  busy 70.4 (the stage 5 failure); L 26.1, 118.4, 53.6. The worker's bake costs 35.4 ms on A and 18.7 on L,
+  against main's 20.8 and 11.2; it sits on the gf worker's serial path, where main's bake overlapped the next
+  build (main acks before install). chanPool (T on the slices) leaves A at 12.8 / 52.0. Worker CPU profiles
+  (wprof.mjs, unminified): chanGw 29.4 ms a build on A (values 26.3, dAt 12.6 of it), GC 2.0-2.4% of the gf
+  worker, the physics worker 100% busy (applySegmentCollision 83%) in both.
+- **Arithmetic (inferred from measured cycles):** a serial bake cannot pass even at main's cost: A
+  43 + 20.8 ms = 15.6/s (bar 18.4), L 38 + 11.2 = 20.3/s (bar 21.7).
+- **Not isolated:** why substeps fall with the bake in a worker (GC ruled out; inferred: CPU contention with the
+  physics worker), why the bake is 1.7x slower in the worker than on main, and why the stats' tablesMs rises
+  15 ms with chanGw on while the profile shows buildTables +1.4 ms.
+- **Next (a new design, not a tune):** bake the windows in PARALLEL with the next T build and keep the CPU off
+  the physics worker's core: a dedicated gw worker fed T's inherit rows and the samples (or slices of `values`
+  by chain over the pool, design P), with the ack and depth letting it overlap; measure substeps first, since
+  chanPool already showed a worker-side bake costs substeps. Before landing any worker bake: split gf_look's
+  pure parts so the worker bundle does not pull pixi (131 KB to 283 KB now).
+- Task 4 not done (Done does not hold).

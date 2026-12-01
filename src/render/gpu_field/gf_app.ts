@@ -33,7 +33,7 @@ import { GfRevealTable, gfRevealing } from "./gf_reveal";
 import { GfExploreTable, gfExploring } from "./gf_explore";
 import { knotUniformValues } from "../paint_model";
 import { GfDynTable, GfFxTable, GfGapTable, GfLookGate, GfLookTable, GfPaintTable, dynKey, gfJointArcs, gfJointClear, gfMarkerUniforms, lookFade, lookGap, lookKey, paintKey, rimKey, rimUniforms, type GfDynSource, type GfGapSource, type GfMarkerUniforms, type GfPaintSource, type GfRimSource, GfRouteTable, routeDeclKey, type GfRouteSource } from "./gf_look";
-import { kArcU, kWrap } from "../paint_math";
+import { kArcU, kChain, kWrap, type KChain, type KData } from "../paint_math";
 import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
 import { GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
@@ -211,15 +211,17 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let pending: { T: GfTables; K?: GfKeys; main: number; t0: number; samples?: SplineSamples[]; lk?: Float32Array | null; pt?: Float32Array | null; dyn?: Float32Array | null; rt?: { data: Float32Array; rows: number } | null } | null = null;
   // K1375: the installed tables' worker-built keys (the probe pass packs with them).
   let TK: GfKeys | null = null;
-  // K1369 s4: THE SNAPSHOT CHANNEL (`__knotGfOpts.chan`, off by default).
-  // Once the first tables exist, gf_app asks the physics host for a port to
+  // K1369 s4: THE SNAPSHOT CHANNEL (on by default since K1643 s4;
+  // `__knotGfOpts.chan = false` turns it off). Once gf has taken over
+  // (switched) and the first tables exist, gf_app asks the physics host for a port to
   // the physics worker (worker_host.ts gfPort) and hands it to the gf
   // worker, which then builds from the physics' own snapshots (gf_worker.ts)
   // and returns the samples with the tables: main skips the ribbon update
   // (busy() is true), installs both and updates the fabric overlay from the
   // installed samples. Off, back to the posted path (force), while a pluck
   // is live (it draws from the full update), with flow (a displaced copy
-  // of the controls) or the bend bound on, and without a port (phw=0).
+  // of the controls) or the bend bound on, without a port (phw=0), and while
+  // main's gap solve gates crossings by the reveal (r.fxLive, K1390).
   let chanOn = false;
   let chanId = 0;
   let chanDone = 0;
@@ -238,7 +240,7 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   // `lean: false` keeps the renderer's full gap solve and fill extrude,
   // which attach() otherwise switches off (see there).
   type GfOpts = {
-    worker?: boolean; verify?: boolean; pool?: boolean; freeze?: boolean; redraw?: boolean; cap?: number;
+    worker?: boolean; verify?: boolean; pool?: boolean; chanPool?: boolean; freeze?: boolean; redraw?: boolean; cap?: number;
     depth?: number; gate?: boolean; fillets?: boolean; lean?: boolean; gesture?: boolean; chan?: boolean;
     /** K1383 s1: false draws no reveal (the pre-K1383 gf look, for A/Bs). */
     reveal?: boolean;
@@ -698,10 +700,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // K1604 s11: the inherited windows (gf_inherit.ts), appended to the gap table and flagged on it
     const I = T ? gfInheritGw(T, src, P, gwTab.nPos, { fillHalf: xr.style.threadWidth / 2, margin: lookGap(r), fade: lookFade(r) }, inhGwCache, inhRowCache) : null;
     pass.setGwInherit(I ? I.gi : 0, I ? I.texels : 0);
+    gwInh = [I ? I.gi : 0, I ? I.texels : 0];
     if (I) { if (I.bake.rowsHere) stats.inhRows.main++; else stats.inhRows.tables++; }
     stats.gwMs.push(performance.now() - t0);
     return I ? I.V : P;
   };
+  let gwInh: [number, number] = [0, 0]; // K1643 s6: gwSnap's last (gi, texels), for the probe getter `gw`
   // K1584 s3: the joint corners' tangent points per chain (gfJointArcs), once per tables build; s4: and their sides
   // (the joint flag and its membership reads, K1482 s15-s18, gave way to per-border rooms); s7: and each corner's
   // other chain (the corner rule's pair corners); s11: and whether it is a tight wedge (its border bakes the ordinary gap)
@@ -924,11 +928,15 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   // K1369 s4: the snapshot channel's open, close, and what its skeleton
   // depends on per frame (the camera and the look; the rest is per scene).
   type Rnd = NonNullable<SceneExportCtx["scene"]["renderer"]>;
+  // K1643 s4: open once gf has taken over (before that today's renderer draws and its update runs anyway).
   const chanWanted = (r: Rnd): boolean =>
-    !!opts().chan && !!worker && ready && !!T && chanRefused !== r &&
+    opts().chan !== false && switched && !!worker && ready && !!T && chanRefused !== r &&
     r.pluckHost.plucks.activeCount === 0 && !(r.flowStrength > 0) && !splineBend.enabled &&
-    // K1383 s1: closed until the reveal ends (its masks follow main's samples: the reveal table reads them)
-    !gfRevealing(r);
+    // K1383 s1: closed until the reveal ends (its masks follow main's samples: the reveal table reads them).
+    // K1643 s4 (K1390): and through its FX tail, while main's gap solve gates crossings by the reveal
+    // (ribbon_renderer.ts: `if (this.fxLive)`, GATE_LEAD): a gated crossing keeps its stale diagData, which
+    // the worker's every-crossing diag would not, so the channel never builds where the two could differ.
+    !r.fxLive;
   const skelKey = (r: Rnd, scale: number): string => {
     const root = ctx.root;
     const p = ctx.params;
@@ -960,7 +968,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         chan: "open", cid: chanId, port: h.port, gen: h.gen, graph: h.graph,
         skel: gatherLeanSkeleton(ctx, "field"),
         passCounts: (r as unknown as { passCounts: number[] }).passCounts.slice(),
-        threadWidth: r.style.threadWidth, aa: 0.5 / scale, pool: opts().pool !== false, depth: depth(),
+        // K1643 s5: the channel builds in the gf worker alone (no slices) unless chanPool. Its ack starts the
+        // next build while main installs this one, and 8 slices beside main's install slowed main's gap windows
+        // ~45% (L drag: main busy 66 -> 52%, installs/s 25.7 -> 25.8; notes.md, p_pool*.txt).
+        threadWidth: r.style.threadWidth, aa: 0.5 / scale, pool: opts().pool !== false && opts().chanPool === true, depth: depth(),
         ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}), ...inhArg(),
       }, [h.port]);
     } catch (e) {
@@ -977,12 +988,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     stats.chanOpens++;
   };
   const chanFrame = (r: Rnd, scale: number): void => {
-    if (!opts().chan) {
+    if (opts().chan === false) {
       if (chanOn) chanClose("off");
       return;
     }
     const want = chanWanted(r);
-    if (chanOn && !want) chanClose(gfRevealing(r) ? "closed (reveal)" : "closed (pluck, flow or bend)");
+    if (chanOn && !want) chanClose(r.fxLive ? "closed (reveal)" : "closed (pluck, flow or bend)");
     else if (!chanOn && want) chanOpen(r, scale);
     else if (chanOn) {
       const k = skelKey(r, scale);
@@ -1049,6 +1060,21 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           // K1369 s4: the channel build's samples become the renderer's.
           const ss = r.chainSamples;
           for (let c = 0; c < p.samples.length; c++) ss[c] = p.samples[c];
+          // K1643 s4: and so do their arc tables (KGEOM and kcv, which update() writes right after sampling):
+          // the look's positions, gold paint and gap windows walk them, and main skips update() while the
+          // channel is open, so without this the look drew at the arcs of main's last update.
+          const xr = r as unknown as {
+            paintScene: { writeGeom(c: number, t: number, n: number, cl: boolean, a: ArrayLike<number>, fx?: number): void; flushGeom(): void };
+            revealFx: { chainFxDone(c: number): number }; kd: KData; kcv: KChain[];
+          };
+          for (let c = 0; c < p.samples.length; c++) {
+            const s = p.samples[c];
+            xr.paintScene.writeGeom(c, s.totalLength, s.count, s.closed, s.controlArcLengths, xr.revealFx.chainFxDone(c));
+            xr.kcv[c] = kChain(xr.kd, c, xr.kcv[c]);
+          }
+          // K1643 s5: and the steps update() runs around its sampling (the overlays' under windows; ribbon_renderer.ts).
+          r.chanUpdate();
+          xr.paintScene.flushGeom();
           fabricFollow();
           chanDone++;
           stats.chanBuilds++;
@@ -1341,6 +1367,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     get home() { return { on: !!pass?.home, fade: pass?.homeFade ?? null }; },
     /** K1369 s4: the tables the pass holds (a probe compares them). */
     get tables() { return T; },
+    /** K1643 s6: the gap windows the pass holds (V's first 4 * texels floats are the table; a probe compares them). */
+    get gw() { return gwP ? { V: gwP, gi: gwInh[0], texels: gwInh[1], nPos: gwTab?.nPos ?? 0 } : null; },
     counts,
     redraw() { dirty = true; requestFrame(); },
     /** c1: when true (or `__knotGfOpts.verify`), every build is also made

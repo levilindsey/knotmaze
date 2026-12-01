@@ -1,0 +1,5 @@
+# K1643 s4: maze D, master (5851, 34fc63aec) vs the branch (5850), A B A B: load, 10 s rest, the scripted drag.
+mD1 | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+sD1 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+mD2 | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag
+sD2 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,rest,drag

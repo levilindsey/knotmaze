@@ -1,0 +1,7 @@
+# K1643 s5: L drag baseline, unprofiled: master 7e0e2b975 (5851) vs branch dd765b135 channel on (5850) and off.
+m1 | 5851 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+b1 | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+o1 | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag;GFOPTS={"chan":false}
+m2 | 5851 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+b2 | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+o2 | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag;GFOPTS={"chan":false}

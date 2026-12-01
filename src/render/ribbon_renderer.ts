@@ -1868,24 +1868,7 @@ export class RibbonRenderer {
 
   update(): void {
     const { positions } = this.ps;
-    // K1369 s3: lean (see `lean`); K1648: with the live plucks' chains
-    // solved in full (the façade's computeGapSlot).
-    this.leanNow = this.lean;
-    this.pluckHost.plucks.activeChains(this.leanFull);
-    this.updateCount++;
-    // Mirror arrays may have been swapped by a texture growth (ensure()).
-    this.kd = kData();
-    // Joinery geometry follows (rebuildFillets rebuilds on a new revision).
-    this.geomRev++;
-    // Under-gap windows are rebuilt from scratch by this frame's
-    // crossing solves (renderCrossing appends).
-    this.underWindows.clear();
-    // K1387 s2: the last lean update's unread marches are moot now.
-    this.crossing.leanReset();
-
-    // Reveal lifecycle (ribbon/reveal_fx.ts): refresh the active flag,
-    // and on the completion frame restore the full render exactly once.
-    this.revealFx.lifecycle();
+    this.updateHead(true);
 
     // K90's bend bound (off unless the debug hook turns it on) holds the
     // centerline's turn radius against this ribbon's half-width.
@@ -1937,6 +1920,61 @@ export class RibbonRenderer {
       const mul = this.stripPass.extrude(i, samples, width, this.taperLeanFor(i, samples));
       if (this.g3Data) this.g3WriteChain(i, samples, mul);
     });
+    this.updateGaps();
+    this.paintScene.flushGeom();
+    if (this.g3Data) g3Flush();
+    this.revealFx.drawRevealTips();
+    this.leanStale = this.leanNow;
+    this.leanNow = false;
+  }
+
+  /**
+   * K1643 (K1658): update() on the samples rp=gf's snapshot channel
+   * installed. Main skips update() while the channel is open, and the yarn,
+   * markers and keep-outs read the under-gap bookkeeping update() writes
+   * after it samples (underWindows, chainCuts, the slots, diagData's binding
+   * points, the emergent and marker windows, gap ids, the explore windows).
+   * So the channel's install (gpu_field/gf_app.ts) writes the chains' arc
+   * tables and then runs this: update()'s own steps around its sampling, in
+   * its order, without the sampling, extrude, g3 writes and reveal tips (the
+   * install flushes the arc tables after). updateCount is left alone: gf
+   * reads it as "main updated". The marches stay lazy (a reader's leanFlush
+   * runs them), as they do after update().
+   */
+  chanUpdate(): void {
+    this.updateHead(false);
+    this.updateGaps();
+    this.leanStale = this.leanNow;
+    this.leanNow = false;
+  }
+
+  // update()'s steps before it samples; update() itself (`main`) also counts
+  // the update and refreshes the mirror views, chanUpdate() does not.
+  private updateHead(main: boolean): void {
+    // K1369 s3: lean (see `lean`); K1648: with the live plucks' chains
+    // solved in full (the façade's computeGapSlot).
+    this.leanNow = this.lean;
+    this.pluckHost.plucks.activeChains(this.leanFull);
+    if (main) {
+      this.updateCount++;
+      // Mirror arrays may have been swapped by a texture growth (ensure()).
+      this.kd = kData();
+    }
+    // Joinery geometry follows (rebuildFillets rebuilds on a new revision).
+    this.geomRev++;
+    // Under-gap windows are rebuilt from scratch by this frame's
+    // crossing solves (renderCrossing appends).
+    this.underWindows.clear();
+    // K1387 s2: the last lean update's unread marches are moot now.
+    this.crossing.leanReset();
+
+    // Reveal lifecycle (ribbon/reveal_fx.ts): refresh the active flag,
+    // and on the completion frame restore the full render exactly once.
+    this.revealFx.lifecycle();
+  }
+
+  // update()'s crossing pass, after it samples (chanUpdate() runs it too).
+  private updateGaps(): void {
     const fillHalf = this.style.threadWidth / 2;
     const gap = (this.style.casingWidth - this.style.threadWidth) / 2;
 
@@ -2023,11 +2061,6 @@ export class RibbonRenderer {
     this.exploreUpdatePending = false;
     this.gaps.upload();
     this.writeRootTables();
-    this.paintScene.flushGeom();
-    if (this.g3Data) g3Flush();
-    this.revealFx.drawRevealTips();
-    this.leanStale = this.leanNow;
-    this.leanNow = false;
   }
 
   // Lives in ribbon/crossing_gaps.ts (K5 R2). update(), renderEmergent and
