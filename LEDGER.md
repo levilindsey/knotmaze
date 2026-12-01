@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1659.
+Next free ID: K1662.
 
 ## Waiting on Levi
 
@@ -357,6 +357,9 @@ Next free ID: K1659.
   - evidence: .claude/probes/K1656/; page untracked: k1635-s1 worktree .claude/probes/K1656/out/page_s2_f4.png
   - next: Levi picks on the page: keep master, take f4 (A_5 1938 step eased; A_4 (1188,1405) V notch gets 13 grey px), or a stage 3 (first repair the debug readout, which draws paper when the capture compiles two programs). A_5 (1186,505) separately waits on his answer whether the bridge chain keeps its borders
   - brief: docs/design/K1656_s2_brief.md (Handoff (stage 2))
+- **K1659** · K1657 side effect at A_5 (1164,495): two borders master fused into one band now separate about
+  10 px sooner, with thin lines trailing; beside the bridge question at A_5 (1186,505). Keep, or treat with
+  the bridge? (picture: branch worktree k1635-s1 .claude/probes/K1657/out/pages/K1657_s2.png row 6; zoom_s2/)
 
 ## In progress
 
@@ -628,17 +631,6 @@ Next free ID: K1659.
   - evidence: .claude/probes/K1643s4/ (notes.md Stage 5; uw_stale.mjs, trail_px.mjs, gfdiag.mjs, t5.txt)
   - next: stage 6: build the gap windows (GfGapTable.values, 19.5 of 22.7 ms an install on A) in the worker beside the channel's samples; then re-run stage 5's bars (L passes already: installs +42%, busy +1.6 to +4.4)
   - brief: docs/design/K1643_s5_brief.md (Handoff)
-- **K1657** · rp=gf grey strips beside a border: fix the five faulty ones Levi named (2026-11-30, K1646's page
-  tiles 6, 7, 14, 27, 62; the other strips are the approved fade): A_7 (1764,693) kink at the strip's top, A_c
-  (1408,637) dark speck in the strip, A_d (892,1594) row of black specks, A_c (1680,492) notch and bend, A_b
-  (919,385) speck. Picture: recount-1130 worktree .claude/probes/recount_1130/out/pg_item3_smudge_1.png.
-  Starts after K1656 (same file, gf_look.ts); first step is the cause at each place and whether one rule
-  covers all five
-  - owner: claude agent K1657 s2 under claude session 09c7a672
-  - branch: k1657-s1 in .claude/worktrees/k1635-s1 (not landed); last commit: de1291118 (code 2b8c58299: lkFringe takes the lowest fading piece in reach; fixes tiles 7, 27, 62; gwMs +3.8%)
-  - evidence: .claude/probes/K1657/ (page untracked: k1635-s1 worktree .claude/probes/K1657/out/pages/K1657_s1.png)
-  - next: stage 2 (the last without Levi): corner-pixel cause at tiles 6 and 14, the cost within 3%; then the coordinator views the change sheets before landing
-  - brief: `docs/design/K1657_s2_brief.md`
 
 ## Next, in order
 
@@ -2424,6 +2416,12 @@ Every other item below waits on the trigger it names.
   (KGEOM, kcv: main skips renderer.update while it is open; 300,154 px on L, 24,900 on A_4 against main's path
   at one frozen state) and leaves the overlays' under windows stale in a drag. Fix for the first: ec973a62e on
   k1643-s4; both land with K1643 stage 5
+- **K1660** · K1657 perf.ps1 A/B harness favours its first slot: master against master reads +3.6% gwMs p50 in
+  slot 2 (A_4). A cost gate needs balanced order (ABBA) or a per-slot control. perfP.ps1 (one-build patched
+  A/B) measures nothing: the 84 s compile outlasts its 30 s window (.claude/probes/K1657/)
+- **K1661** · K1656 probe tools: the debug readout draws only paper when a capture compiles two programs, and
+  the step finder is too loose (flags places with 0 changed px) (.claude/probes/K1656/,
+  docs/design/K1656_s2_brief.md handoff)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2796,6 +2794,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1657** · the five fade strips Levi named (K1646 tiles 6, 7, 14, 27, 62) read clean: lkFringe flagged fallback + lkCornerArm (gf_look.ts); every changed cluster on 8 mazes viewed; handoff docs/design/K1657_s2_brief.md. Done in 22f7aff0a (2026-12-01).
 - **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61, A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Dropped: Levi 2026-11-30: the hairline 'doesn't look great, but I think it's mostly doing the right thing': kept. His remaining worry, the abrupt step from the faded part of a border to the unfaded part beside it, is the new item filed with this commit (2026-11-30).
 - **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off, about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever 11). Done in b1d989e88 (2026-11-30).
 - **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's near black (18, 20, 26); the pale pink blur matches today's render. Done in fa145296c (2026-11-30).
