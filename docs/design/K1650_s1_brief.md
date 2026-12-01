@@ -53,3 +53,27 @@ brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` he
 under Done report.
 
 
+
+## Handoff
+
+2026-12-01 06:52, claude session 09c7a672 (agent). Stage done; ready to land.
+
+- **Change** (`src/render/gpu_field/gf_app.ts`, `frame()` plus two helpers lifted out of it, `canDraw()` and
+  `compilePoll()`; `stats.waitFrames` added): before the switch-in, once the first frame has built (its tables and
+  look set the compile order), a frame whose pass cannot draw runs only the compile poll (and keeps the reveal
+  flag current) and returns. The frame the programs are ready it drops the pending install and the stale tables,
+  builds afresh in-thread and switches in that same frame.
+- **Exactness:** `.claude/probes/K1650/exact.ps1` (programs held through `getProgramParameter(0x91B1)`, released
+  at one frozen state; composites 1-3 and a steady frame read back): 0 px on D (intro waited out) and A
+  (am=instant), same physics hash and view. The probe needs a fit-camera refit (9 input frames) and the flow clock
+  pinned (`__knotPinClocks(100)`, `flowTime = 37`), or D differs by ~230k px on any two loads.
+- **Numbers** (A B B A, three new profiles per arm): see `.claude/probes/K1650/notes.md` (06:30 and 06:50) and
+  `node .claude/probes/K1650/tab.mjs .claude/probes/K1650/out/perf "D master=cDm1,cDm2,cDm3" "D mine=cDb1,cDb2,cDb3" ...`.
+  Cold D: builds 19.3/s -> 0, main 100 % -> 75 %, fps 19 -> 53, switch-in 262 -> 134.5 s. Cold A: fps 40 -> 44.7,
+  main unchanged (frame-bound). Warm D: switch-in 9.1 -> 9.0 s, first 5 s fps 26 -> 50.
+- **Tests:** `npm test` 3261 passed, 8 skipped; `npm run build` green (418bc8676; later commits are probe tools
+  and notes only).
+- **Left:** the midReveal option path is not exactness-tested (not a default); cold D's 5 s after the switch-in
+  runs 34.6 fps against master's 38.8 (mine switches 125 s earlier; warm D, where both switch at 9 s, is equal;
+  cause not measured); what still holds main before the switch is today's renderer (D: its flow frames, about
+  24 ms a loop frame at 29 a second; A: a settling knot's frames).

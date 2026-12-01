@@ -197,6 +197,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     compileIssued: 0, compileReady: 0, compileFirstMs: -1, switchedMs: -1,
     // K1456: the compile worker's state (gf_compile_worker.ts): "" until started, then its count/error.
     compileWorker: "", compileWarmed: 0,
+    // K1650: frames before the switch that only polled the compile (no build, no bake: nothing to draw with).
+    waitFrames: 0,
   };
 
   // The build worker: started on the first frame; until it says hello (and
@@ -1016,6 +1018,28 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       sc.fabric.update(sc.fabricController);
     }
   };
+  // K1456: the routed set's full program and its composite are ready (gf can take the screen over).
+  const canDraw = (): boolean => pass!.drawReady() && (pass!.looking ? comp!.lookReady : comp!.ready);
+  // K1456: one compile poll a frame. While a program is outstanding the frame loop stays alive;
+  // a failed compile falls back to today's renderer for good, never a blank (true: it fell back).
+  const compilePoll = (): boolean => {
+    startCompileWorker();
+    postCompileOrder();
+    const ci0 = pass!.compileInfo();
+    pass!.pollPrograms();
+    comp!.poll();
+    const ci = pass!.compileInfo();
+    stats.compileIssued = ci.issued; stats.compileReady = ci.ready; stats.compileFirstMs = ci.firstMs;
+    const compileFailed = pass!.compileError() ?? comp!.compileError();
+    if (compileFailed) { fallback(`failed (shader compile: ${compileFailed})`); return true; }
+    // a poll that issued or finished a program asks for the next frame at once (a warm visit's links
+    // run one a frame, as before); a poll that only waited on the driver waits for the timer
+    if (pass!.pendingCompile()) {
+      if (ci.issued !== ci0.issued || ci.ready !== ci0.ready) requestFrame();
+      else pollCompileSoon();
+    }
+    return false;
+  };
 
   const frame = (): void => {
     if (off) return;
@@ -1052,6 +1076,25 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // K1456: no attach() here: today's renderer keeps drawing until gf's first program is ready;
         // the switch below attaches (hiding it) on the first frame gf can actually draw.
         if (switched) detach();
+      }
+      // K1650: before the switch, once the first frame has built (its tables and look set the compile
+      // order) and while gf has no program to draw with, build nothing: only the compile poll runs (a
+      // cold visit spent minutes building 18 tables a second at 99.9 % of main for nothing on screen).
+      // The frame the program is ready, the tables are dropped and built afresh in-thread below, so
+      // the first drawn frame reads this frame's state.
+      if (!switched && T && target && !canDraw()) {
+        stats.waitFrames++;
+        // the reveal's end still reroutes the pass (priority() and drawReady() read it)
+        if (rvDrawn && !(pass.revealable && opts().reveal !== false && gfRevealing(r))) {
+          pass.setReveal(null);
+          rvDrawn = false;
+        }
+        if (compilePoll()) return;
+        if ((rvDrawn || r.fxLive) && !opts().midReveal) requestFrame();
+        if (!canDraw()) return;
+        gen++;
+        pending = null;
+        T = null;
       }
       if (pending) {
         const p = pending;
@@ -1218,23 +1261,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         rimKeyV = -1;
         dirty = true;
       }
-      // K1456: one compile poll a frame. While a program is outstanding the frame loop stays alive;
-      // a failed compile falls back to today's renderer for good, never a blank.
-      startCompileWorker();
-      postCompileOrder();
-      const ci0 = pass.compileInfo();
-      pass.pollPrograms();
-      comp!.poll();
-      const ci = pass.compileInfo();
-      stats.compileIssued = ci.issued; stats.compileReady = ci.ready; stats.compileFirstMs = ci.firstMs;
-      const compileFailed = pass.compileError() ?? comp!.compileError();
-      if (compileFailed) return fallback(`failed (shader compile: ${compileFailed})`);
-      // a poll that issued or finished a program asks for the next frame at once (a warm visit's links
-      // run one a frame, as before); a poll that only waited on the driver waits for the timer
-      if (pass.pendingCompile()) {
-        if (ci.issued !== ci0.issued || ci.ready !== ci0.ready) requestFrame();
-        else pollCompileSoon();
-      }
+      if (compilePoll()) return;
       if (!switched) {
         // K1472 s3: never in the middle of a reveal. A warm visit's programs are ready about 1.7 s
         // into the reveal (its ink already on screen), a cold one's long after it; a takeover there
@@ -1243,8 +1270,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // (r.fxLive: today's burn pieces linger FX_TAIL past the reveal clock's end, which gf does not
         // draw; a switch at the clock's end dropped them at once).
         if ((rvDrawn || r.fxLive) && !opts().midReveal) { requestFrame(); return; }
-        const lookComp = pass.looking ? comp!.lookReady : comp!.ready;
-        if (!pass.drawReady() || !lookComp) return; // today's renderer is still on screen
+        if (!canDraw()) return; // today's renderer is still on screen
         attach();
         switched = true;
         stats.switchedMs = performance.now();
