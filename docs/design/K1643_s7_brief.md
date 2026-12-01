@@ -31,7 +31,6 @@ Performance, with exact bars. No look changes. Continue on branch `k1643-s4` in 
    (installs x ms an install, the rest) and stop: do not trade it away, and do not cap the install rate.
 4. Only if Done holds with time left: move `chanGaps()` out of gf_app.ts into ribbon_renderer.ts beside
    `update()` so the two cannot drift (K1658's first leftover), with the same checks after.
-under Done report.
 
 ## Done report
 
