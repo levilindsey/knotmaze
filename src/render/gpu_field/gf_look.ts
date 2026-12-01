@@ -554,6 +554,11 @@ export function gapCutAt(d: number, h: number, margin: number, fade: number, sin
   return (1 - k * k * (3 - 2 * k)) * inner;
 }
 
+// K1654 s1: gapWindow's scratch (the over polyline and its chunk boxes)
+const gwS = {
+  ox: new Float64Array(0), oy: new Float64Array(0), oa: new Float64Array(0),
+  cX0: new Float64Array(0), cX1: new Float64Array(0), cY0: new Float64Array(0), cY1: new Float64Array(0),
+};
 function gapPointAt(S: GapSamples, arc: number, o: { x: number; y: number }): void {
   const a = S.closed ? ((arc % S.total) + S.total) % S.total : Math.max(0, Math.min(S.total, arc));
   const fi = Math.max(0, Math.min(S.closed ? S.count : S.count - 1, a / S.arcPer));
@@ -577,7 +582,10 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
   // held the under pass itself, the distance never cleared and the window ran to its cap around a kink loop.
   const stepO = Math.max(1, Math.round(0.1 / so.arcPer)) * so.arcPer; // today's coarse march spacing
   const nO = Math.max(2, Math.round((oNeg + oPos) / stepO) + 1);
-  const ox = new Float64Array(nO), oy = new Float64Array(nO), oa = new Float64Array(nO);
+  // K1654 s1: the polyline and chunk arrays are module scratch, grown on demand (one call at a time; every
+  // read stays below nO / nChunk, which this call writes first), not seven arrays per crossing
+  if (gwS.ox.length < nO) { const n = Math.max(nO, 2 * gwS.ox.length); gwS.ox = new Float64Array(n); gwS.oy = new Float64Array(n); gwS.oa = new Float64Array(n); }
+  const ox = gwS.ox, oy = gwS.oy, oa = gwS.oa;
   const pt = { x: 0, y: 0 }, p0 = { x: 0, y: 0 }, p1 = { x: 0, y: 0 };
   for (let i = 0; i < nO; i++) { oa[i] = oC - oNeg + i * stepO; gapPointAt(so, oa[i], pt); ox[i] = pt.x; oy[i] = pt.y; }
   // K1643 s3: the over window chunked once per crossing into AABBs of 8 segments. dAt skips a chunk
@@ -585,7 +593,11 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
   // borders when wantB): no segment in it can beat that best under the strict < below, so the minimum
   // and the first index are unchanged. The 1e-6 growth covers rounding (forces.ts' reject likewise).
   const nSeg = nO - 1, nChunk = Math.max(1, Math.ceil(nSeg / 8));
-  const cX0 = new Float64Array(nChunk), cX1 = new Float64Array(nChunk), cY0 = new Float64Array(nChunk), cY1 = new Float64Array(nChunk);
+  if (gwS.cX0.length < nChunk) {
+    const n = Math.max(nChunk, 2 * gwS.cX0.length);
+    gwS.cX0 = new Float64Array(n); gwS.cX1 = new Float64Array(n); gwS.cY0 = new Float64Array(n); gwS.cY1 = new Float64Array(n);
+  }
+  const cX0 = gwS.cX0, cX1 = gwS.cX1, cY0 = gwS.cY0, cY1 = gwS.cY1;
   for (let c = 0; c < nChunk; c++) {
     const s0 = c * 8, s1 = Math.min(s0 + 8, nSeg);
     let mnx = Infinity, mxx = -Infinity, mny = Infinity, mxy = -Infinity;
@@ -603,7 +615,7 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
   // different arcs, so each border's scales are measured on its own clearing
   const bD = [0, 0];
   // K1643 s3: dAt's result through this scratch (centre distance, tangent sine), not a { d, sin } per call.
-  let dD = 0, dSin = 1;
+  let dD = 0, dSin = 1, hint = Math.min(nChunk - 1, Math.max(0, Math.floor(oNeg / stepO) >> 3));
   const dAt = (arcU: number, wantB = false): void => {
     gapPointAt(su, arcU, pt);
     gapPointAt(su, arcU - su.arcPer, p0); gapPointAt(su, arcU + su.arcPer, p1);
@@ -611,37 +623,54 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
     const lu = Math.hypot(tux, tuy) || 1; tux /= lu; tuy /= lu;
     const lx = pt.x - tuy * fillHalf, ly = pt.y + tux * fillHalf, rx = pt.x + tuy * fillHalf, ry = pt.y - tux * fillHalf;
     let bd = Infinity, bi = 0, bl = Infinity, br = Infinity;
-    for (let c = 0; c < nChunk; c++) {
+    // K1654 s1: chunks visited from the last call's nearest outward (hint, hint - 1, hint + 1, ...; the march moves a
+    // little per call), so the chunks before the nearest skip too. The centre's result is the full scan's: the least
+    // d2 and, among equal d2, the least segment index. Hence the update takes an equal d2 at a lower index, and a
+    // chunk skips only when every segment in it is above (bd, bi) in that order: its bound above bd, or equal to bd
+    // with its first index past bi. bl and br are plain minima, order-free, so their >= skip stands as it was.
+    // Each point (centre, left, right) scans only the chunks it needs: a skipped point's result cannot move there.
+    const h = hint;
+    for (let q = 0; q < 2 * nChunk - 1; q++) {
+      const c = (q & 1) !== 0 ? h - ((q + 1) >> 1) : h + (q >> 1);
+      if (c < 0 || c >= nChunk) continue;
       const dxC = pt.x < cX0[c] ? cX0[c] - pt.x : pt.x > cX1[c] ? pt.x - cX1[c] : 0;
       const dyC = pt.y < cY0[c] ? cY0[c] - pt.y : pt.y > cY1[c] ? pt.y - cY1[c] : 0;
-      if (dxC * dxC + dyC * dyC >= bd) {
-        if (!wantB) continue;
+      const lb = dxC * dxC + dyC * dyC;
+      const needC = !(lb > bd || (lb === bd && c * 8 > bi));
+      let needL = false, needR = false;
+      if (wantB) {
         const dxL = lx < cX0[c] ? cX0[c] - lx : lx > cX1[c] ? lx - cX1[c] : 0;
         const dyL = ly < cY0[c] ? cY0[c] - ly : ly > cY1[c] ? ly - cY1[c] : 0;
         const dxR = rx < cX0[c] ? cX0[c] - rx : rx > cX1[c] ? rx - cX1[c] : 0;
         const dyR = ry < cY0[c] ? cY0[c] - ry : ry > cY1[c] ? ry - cY1[c] : 0;
-        if (dxL * dxL + dyL * dyL >= bl && dxR * dxR + dyR * dyR >= br) continue;
+        needL = !(dxL * dxL + dyL * dyL >= bl); needR = !(dxR * dxR + dyR * dyR >= br);
       }
+      if (!needC && !needL && !needR) continue;
       const s1 = Math.min(c * 8 + 8, nSeg);
       for (let i = c * 8; i < s1; i++) {
-      if (selfEx > 0 && (near(oa[i], arcU) || near(oa[i + 1], arcU))) continue;
-      const ax = ox[i], ay = oy[i], dx = ox[i + 1] - ax, dy = oy[i + 1] - ay;
-      const l2 = dx * dx + dy * dy;
-      const u = l2 > 0 ? Math.max(0, Math.min(1, ((pt.x - ax) * dx + (pt.y - ay) * dy) / l2)) : 0;
-      const ex = pt.x - ax - dx * u, ey = pt.y - ay - dy * u, d2 = ex * ex + ey * ey;
-      if (d2 < bd) { bd = d2; bi = i; }
-      if (wantB) {
-        const ul = l2 > 0 ? Math.max(0, Math.min(1, ((lx - ax) * dx + (ly - ay) * dy) / l2)) : 0;
-        const elx = lx - ax - dx * ul, ely = ly - ay - dy * ul;
-        bl = Math.min(bl, elx * elx + ely * ely);
-        const ur = l2 > 0 ? Math.max(0, Math.min(1, ((rx - ax) * dx + (ry - ay) * dy) / l2)) : 0;
-        const erx = rx - ax - dx * ur, ery = ry - ay - dy * ur;
-        br = Math.min(br, erx * erx + ery * ery);
+        if (selfEx > 0 && (near(oa[i], arcU) || near(oa[i + 1], arcU))) continue;
+        const ax = ox[i], ay = oy[i], dx = ox[i + 1] - ax, dy = oy[i + 1] - ay;
+        const l2 = dx * dx + dy * dy;
+        if (needC) {
+          const u = l2 > 0 ? Math.max(0, Math.min(1, ((pt.x - ax) * dx + (pt.y - ay) * dy) / l2)) : 0;
+          const ex = pt.x - ax - dx * u, ey = pt.y - ay - dy * u, d2 = ex * ex + ey * ey;
+          if (d2 < bd || (d2 === bd && i < bi)) { bd = d2; bi = i; }
+        }
+        if (needL) {
+          const ul = l2 > 0 ? Math.max(0, Math.min(1, ((lx - ax) * dx + (ly - ay) * dy) / l2)) : 0;
+          const elx = lx - ax - dx * ul, ely = ly - ay - dy * ul;
+          bl = Math.min(bl, elx * elx + ely * ely);
+        }
+        if (needR) {
+          const ur = l2 > 0 ? Math.max(0, Math.min(1, ((rx - ax) * dx + (ry - ay) * dy) / l2)) : 0;
+          const erx = rx - ax - dx * ur, ery = ry - ay - dy * ur;
+          br = Math.min(br, erx * erx + ery * ery);
+        }
       }
-    }
     }
     bD[0] = Math.sqrt(bl); bD[1] = Math.sqrt(br);
     const oi = Math.max(0, Math.min(nO - 2, bi));
+    hint = bi >> 3;
     let tox = ox[oi + 1] - ox[oi], toy = oy[oi + 1] - oy[oi];
     const lo = Math.hypot(tox, toy) || 1; tox /= lo; toy /= lo;
     dD = Math.sqrt(bd); dSin = Math.abs(tux * toy - tuy * tox);
@@ -919,19 +948,41 @@ export class GfGapTable {
       kept.set(ch, m);
       return m;
     };
+    // K1654 s1: kept index -> its first raw sample, per chain (each crossing on the chain read the same table)
+    const rawM = new Map<number, number[]>();
+    const rawOf = (ch: number, S: GapSamples): number[] => {
+      let raw = rawM.get(ch);
+      if (raw) return raw;
+      const km = keptOf(ch, S);
+      raw = [];
+      for (let k = 0; k < S.count; k++) if (raw[km[k]] === undefined) raw[km[k]] = k;
+      rawM.set(ch, raw);
+      return raw;
+    };
+    // K1654 s1: each chain's passes, in the order the scan over every crossing met them (crossing order, over then
+    // under), so a crossing reads only its under chain's passes, not every crossing's two
+    type Cent = NonNullable<(typeof cents)[number]>;
+    const passOn = new Map<number, { o: Cent; pi: number }[]>();
+    for (const o of cents) {
+      if (!o) continue;
+      for (let pi = 0; pi < 2; pi++) {
+        const pch = pi === 0 ? o.x.overChain : o.x.underChain;
+        let l = passOn.get(pch);
+        if (!l) { l = []; passOn.set(pch, l); }
+        l.push({ o, pi });
+      }
+    }
     for (const e of cents) {
       if (!e) continue;
       const { x, su, so, uC, oC } = e;
       const self = x.overChain === x.underChain;
       // the neighbouring passes on the under chain (setupUnder's uCaps: NB_CLEAR, twins at half)
       let gapN = Infinity, gapP = Infinity, twinN = false, twinP = false;
-      for (const o of cents) {
-        if (!o) continue;
-        // o's two passes, over then under (the old passes array, inlined: same skips, same arithmetic)
-        for (let pi = 0; pi < 2; pi++) {
-          const pch = pi === 0 ? o.x.overChain : o.x.underChain;
+      for (const { o, pi } of passOn.get(x.underChain) ?? []) {
+        {
+          // o's two passes, over then under (the old passes array, inlined: same skips, same arithmetic)
           const ownOver = pi === 0 && o === e;
-          if (pch !== x.underChain || (o === e && !ownOver)) continue;
+          if (o === e && !ownOver) continue;
           let fwd = (pi === 0 ? o.oC : o.uC) - uC;
           if (su.closed) fwd = ((fwd % su.total) + su.total) % su.total;
           const bwd = su.closed ? su.total - fwd : -fwd;
@@ -998,9 +1049,7 @@ export class GfGapTable {
       const overTpOff = (arc: number): number => {
         if (!jtO || !jpO) return Number.NaN;
         if (!rawO) {
-          const kmO = keptOf(x.overChain, so);
-          rawO = [];
-          for (let k = 0; k < so.count; k++) if (rawO[kmO[k]] === undefined) rawO[kmO[k]] = k;
+          rawO = rawOf(x.overChain, so); // K1654 s1: the chain's table, built once
         }
         gapPointAt(su, arc, pU);
         let best = Infinity, bx = 0, by = 0;
@@ -1027,8 +1076,7 @@ export class GfGapTable {
       };
       if (jt) {
         // field vertex (kept index) -> its first raw sample, the arc the window marches in
-        const km = keptOf(x.underChain, su), raw: number[] = [];
-        for (let k = 0; k < su.count; k++) if (raw[km[k]] === undefined) raw[km[k]] = k;
+        const raw = rawOf(x.underChain, su);
         for (let q = 0; q < jt.length; q++) {
           const f = jt[q];
           const i = Math.max(0, Math.min(raw.length - 1, Math.floor(f))), j = Math.min(raw.length - 1, i + 1);
@@ -1089,13 +1137,33 @@ export class GfGapTable {
       const tmp = ent.m;
       const offOf = (k: number): number => {
         let off = k * su.arcPer - uC;
-        if (su.closed) { off = ((off % su.total) + su.total) % su.total; if (off > su.total / 2) off -= su.total; }
+        if (su.closed) {
+          // K1654 s1: ((off % T) + T) % T without its two fmod calls while |off| < T, bit for bit: there off % T is off,
+          // y = off + T lies in [0, 2T], and fmod(y, T) is y below T, y - T (exact: Sterbenz) in [T, 2T), +0 at 2T
+          const T = su.total;
+          if (off > -T && off < T) { const y = off + T; off = y < T ? y : y < 2 * T ? y - T : 0; }
+          else off = ((off % T) + T) % T;
+          if (off > T / 2) off -= T;
+        }
         return off;
       };
-      for (let k = 0; k < su.count; k++) {
-        const off = offOf(k);
-        const v = (off >= 0 ? wp : wn) - Math.abs(off);
-        if (v > tmp[k]) tmp[k] = v;
+      if (su.closed) {
+        // offOf(k) inline, the same operations in the same order
+        const T = su.total, T2 = 2 * T, Th = T / 2, ap = su.arcPer;
+        for (let k = 0; k < su.count; k++) {
+          let off = k * ap - uC;
+          if (off > -T && off < T) { const y = off + T; off = y < T ? y : y < T2 ? y - T : 0; }
+          else off = ((off % T) + T) % T;
+          if (off > Th) off -= T;
+          const v = (off >= 0 ? wp : wn) - Math.abs(off);
+          if (v > tmp[k]) tmp[k] = v;
+        }
+      } else {
+        for (let k = 0; k < su.count; k++) {
+          const off = k * su.arcPer - uC;
+          const v = (off >= 0 ? wp : wn) - Math.abs(off);
+          if (v > tmp[k]) tmp[k] = v;
+        }
       }
       // K1458: where this crossing's window wins, the over arc nearest each under sample, marched out
       // from the crossing (each sample's descent starts at the last one's). A self crossing's over range

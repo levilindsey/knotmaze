@@ -49,3 +49,47 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+Stopped 2026-12-01 at about 04:30 (start 03:08), with every Done item met. The branch is `k1654-s1`; its last
+code commit is 21884d1f4. Ready to land. Only `src/render/gpu_field/gf_look.ts` changes; `test/` is untouched.
+
+- **Cause.** `values` scanned every crossing for its neighbours (O(crossings^2)). It rebuilt a chain's raw
+  table per crossing, and `gapWindow`'s `dAt` tested its 8-segment chunks in index order, so the chunks before
+  the nearest one never skipped. The rest of the time went to fmod in the closed-chain wraps and to per-call
+  allocation.
+- **Change.**
+  - The functions changed are module scratch `gwS`, `gapWindow` and `dAt`, and in `GfGapTable.values` the
+    `passOn` index, the `rawOf` memo, `offOf` and the tmp max loop.
+  - `dAt` visits chunks from the last call's nearest outward, with the exact (distance, first index)
+    tiebreak.
+  - The wraps skip fmod while |off| < T. For |off| < T, y = off + T, and fmod(y, T) is y, y - T (Sterbenz)
+    or +0. This holds bit for bit.
+- **Numbers.**
+  - Node bench of A_rest and A_drag1 vs master: 19.1-19.3 -> 12.3 ms (-35.7 to -36.5 %).
+  - Page gwMs p50 on A_4 (`perf.ps1 -Tag p3`, M B B M plus an M M M M control): M 21.4, B 14.7, B 14.9, M 21.5,
+    which is **-31.0 %**. The control's middle slots read +0.9 %, which gives -31.6 % corrected. The earlier
+    builds read -29.2 % (p1) and -29.9 % (p2), and a run-to-run p50 spread of about 1.5 % is normal.
+- **Exactness.**
+  - `gf_gap_digest.test.ts` passes 9/9, unchanged.
+  - `bench.ts check` reads EXACT on A_rest and A_drag1 against the page's sha.
+  - On A_4 and L: 0 px (gf.png and gf_b2.png), and the gw_gf.json dumps are byte-identical to master.
+- **Suite.** `npm test`: 256 files passed. `npm run build`: green.
+- **What is left.**
+  - About 2.1-2.5 ms of gwMs is outside `values`: the crossings map and gfInheritGw. That number is inferred
+    from gwMs less Node's `values` time.
+  - Inside `values`, `dAt` is about half: the segment projections for three points and its two Math.hypot,
+    which must stay because hypot is not sqrt bit for bit. Next come `values`' own body (the tmp loop and the
+    pushes), then march, the descent's d2 and gapWindow.
+  - Tried and slower:
+    - a per-segment precompute;
+    - 4- and 16-segment chunks;
+    - a hoisted d2;
+    - a shared wrap helper.
+- **Evidence.** `.claude/probes/K1654/`: notes.md, bench.ts, capture.mjs, cap.ps1, cmp.py, perf.ps1 and
+  profsum.mjs. The outputs in `out/` are untracked.
+- **Worktrees.** `.claude/worktrees/k1654-m` is a detached master checkout (c864f695b) for the bench and holds a
+  `node_modules` junction, and so does this worktree. `.Delete()` both junctions before removing either one.
+- **Next.** Merge `k1654-s1` to master. It is built on the post-K1493 history, so a plain merge or a cherry-pick
+  both work. Then push.
+
