@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1681.
+Next free ID: K1682.
 
 ## Waiting on Levi
 
@@ -626,11 +626,11 @@ Next free ID: K1681.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agents k1643-s13 and k1643-s14 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 15:25)
-  - branch: k1643-s13 in .claude/worktrees/k1643-s13 (gap window), k1643-s14 in .claude/worktrees/k1643-s14 (spline sampling); stage 12's re-measure on master 0a030a6bc; last commit: `0a030a6bc`
-  - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
-  - next: stages 13 (gap window on install, exact, bar -30 % p50) and 14 (spline sampling during flow, bit-identical, bar -30 % flowRender) running: land each by squash if exact and faster. After them by the re-measure's ranking: narrow-phase on a settled A (name the stand: 69.5 settled vs 87.0 after load), channel builds with 2-4 slices. Levers 4 and 5 wait on Levi
-  - brief: docs/design/K1643_s13_brief.md, docs/design/K1643_s14_brief.md
+  - owner: claude agent k1643-s14 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 15:14)
+  - branch: k1643-s14 in .claude/worktrees/k1643-s14 (spline sampling); stage 13 on master 182a1a6a4 (worktree k1643-s13 kept); last commit: `182a1a6a4`
+  - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s13/, K1643s14/
+  - next: stage 14 (spline sampling during flow, bit-identical, bar -30 % flowRender) running: land by squash if exact and faster. Then by the re-measure's ranking: narrow-phase on a settled A (name the stand), channel builds with 2-4 slices (K1680). Levers 4 and 5 wait on Levi
+  - brief: `docs/design/K1643_s14_brief.md`
 
 ## Next, in order
 
@@ -2841,6 +2841,11 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   cuts save 3.5-4 % of the link each but cost the pass +6.6 % (they sit in every tier program; parked at
   a19268fbf on k1673-s2). A next try stays inside the look program (layers was 111 s of 398 stubbed) and times
   pass ms per cut (docs/design/K1673_s2_brief.md handoff on branch k1673-s2, .claude/probes/K1673s2/notes.md)
+- **K1681** · rp=gf gap window, further exact levers (K1643 s13 handoff, docs/design/K1643_s13_brief.md): on D
+  the table build is gap window 45 %, descent 20 %, tmp loop 12 %, per-crossing setup 11 %. Ranked: store each
+  segment's dx, dy, length2 once per install; reuse values and drop the per-crossing closure in the descent;
+  an exact envelope for the tmp loop; cheaper chunk box tests. Tried, no: a wider bound over neighbour
+  segments (exact, slower); reuse across installs (flow moves every chain)
 
 ## Done
 
