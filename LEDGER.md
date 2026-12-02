@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1675.
+Next free ID: K1676.
 
 ## Waiting on Levi
 
@@ -636,11 +636,21 @@ Next free ID: K1675.
   re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
   10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
   of move frames (docs/design/K1643_perf_plan.md)
-  - owner: claude agent k1650-s2 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 10:05)
-  - branch: k1650-s2 in .claude/worktrees/k1650-s2 (lever 6 on master: 12e5f6702); last commit: `12e5f6702`
-  - evidence: .claude/probes/K1650/ (notes.md), .claude/probes/K1650s2/
-  - next: stage 2 running: the win confetti's first frame (lever 10) and a 10-minute heap series; on its report land part 1 by squash if pixel-identical; phone numbers when Levi has the phone free
-  - brief: `docs/design/K1650_s2_brief.md`
+  - owner: claude agent k1650-s3 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 11:20)
+  - branch: k1650-s3 in .claude/worktrees/k1650-s3 (lever 6 and the confetti warm on master: 12e5f6702, 9f807fdfb; worktrees k1650-s1, -s2 kept); last commit: `9f807fdfb`
+  - evidence: .claude/probes/K1650s2/ (notes.md: win frame split, heap series), .claude/probes/K1650s3/
+  - next: stage 3 running: the mode badge's 26-30 ms layout off the win frame, the per-pass telemetry arrays bounded; land by squash on its report; then D's win frame (gf field 14-16 ms, ribbon open spline), phone numbers when Levi has the phone free
+  - brief: `docs/design/K1650_s3_brief.md`
+- **K1673** · rp=gf cold compile grew: the full program (idx 0, 110k characters) links in 114-171 s on a fresh
+  desktop profile on every design (b, A; warm 1.3 s), against about 50 s at K1565. Find which part costs it
+  (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
+  cut it exactly; until gf switches in, the player sees today's renderer. Probes waiting for the switch need
+  400 s cold or a warm profile
+  - owner: claude agent k1673-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 11:20)
+  - branch: k1673-s1 in .claude/worktrees/k1673-s1; last commit: `9f807fdfb`
+  - evidence: .claude/probes/K1665/ (notes.md, cwdiag.mjs, cpu_sample.ps1), .claude/probes/K1673/
+  - next: stage 1 running: bisect the full program's cold link (114-171 s) by part, cut the expensive parts exactly; land by squash if 0 px on A, L, D and faster
+  - brief: `docs/design/K1673_s1_brief.md`
 
 ## Next, in order
 
@@ -1018,11 +1028,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1673** · rp=gf cold compile grew: the full program (idx 0, 110k characters) links in 114-171 s on a fresh
-  desktop profile on every design (b, A; warm 1.3 s), against about 50 s at K1565. Find which part costs it
-  (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
-  cut it exactly; until gf switches in, the player sees today's renderer. Probes waiting for the switch need
-  400 s cold or a warm profile
 
 ## Residuals (known, not fixed)
 
@@ -2435,6 +2440,11 @@ Every other item below waits on the trigger it names.
 - **K1672** · quiescence.regression test 2 (the wound window < 0.07) is a chaotic pin: master nudged by 1e-6
   fails it (0.120), so any physics change re-rolls it. Make it an ensemble or re-pin it when the physics next
   changes (.claude/probes/K1643s11/notes.md, wound.ts)
+- **K1675** · K1650 s2 leftovers: a one-time +12.4 MB renderbuffer step at about 513 s in both 10-minute A
+  series, cause unknown; no confetti warm when confetti is off or reduced motion is on at load, so a first
+  burst after turning it on later stays cold; the warm keeps about 1.4 MB of GPU buffers resident; at rest
+  with flow off A still draws about 28 frames a second (the pulses' ambient-paint flag, K1643 lever 5, waits
+  on Levi) (.claude/probes/K1650s2/notes.md)
 
 ## Approved, to schedule (2026-10-11)
 
