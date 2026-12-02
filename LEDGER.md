@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1670.
+Next free ID: K1671.
 
 ## Waiting on Levi
 
@@ -626,11 +626,11 @@ Next free ID: K1670.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s10 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 08:10)
-  - branch: k1643-s10 in .claude/worktrees/k1643-s10 (a prototype, never lands; stages 7, 8, 9 are on master: 59f844199, 70deaa622, 0fc842ce0; worktrees k1643-s4, -s8, -s9 kept); last commit: `0fc842ce0`
-  - evidence: .claude/probes/K1643s9/ (notes.md: the step's split), .claude/probes/K1643s10/
-  - next: stage 10 running: a WASM collision pass prototype, measured for exactness and speed, nothing lands; its recommendation and the toolchain question go to Levi; levers 4 and 5 wait on Levi's picks
-  - brief: `docs/design/K1643_s10_brief.md`
+  - owner: claude agent k1643-s11 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 08:35)
+  - branch: k1643-s11 in .claude/worktrees/k1643-s11 (a prototype, never lands; stages 7, 8, 9 on master: 59f844199, 70deaa622, 0fc842ce0; stage 10's WASM prototype on branch k1643-s10, b2740dff8, dropped); last commit: `0fc842ce0`
+  - evidence: .claude/probes/K1643s10/ (notes.md: WASM exact but 0.956 on A), .claude/probes/K1643s9/, .claude/probes/K1643s11/
+  - next: stage 11 running: physics-changing collision schemes measured (speed, drift, sleep, regression tests), nothing lands; a landing stage with a golden re-freeze only on its numbers; levers 4 and 5 wait on Levi's picks
+  - brief: `docs/design/K1643_s11_brief.md`
 
 ## Next, in order
 
@@ -2815,6 +2815,10 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   applySegmentCollision's pair loop; a corner-cell skip in applyRepulsion. Tried and not faster: per-cell
   boxes in repulsion, an expanded i box, entry-order position copies (.claude/probes/K1643s9/notes.md).
   Preview builds left in the temp folder k1643s9p (delete its node_modules junctions before removing it)
+- **K1670** · K1643 s10: the WASM collision pass is dropped (bit-identical, but the whole step on A is 0.956
+  of master's, D and L within noise; AssemblyScript port in .claude/probes/K1643s10/wasm/). Unmeasured exact
+  alternative: a struct-of-arrays copy of the pass in JS, expected a few percent (A's arrays already fit in
+  L2)
 
 ## Done
 

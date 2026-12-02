@@ -60,4 +60,62 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+2026-12-01, 08:04-08:22, branch `k1643-s10` (worktree `.claude/worktrees/k1643-s10`), stopped because Done
+holds. Nothing in `src/` changed; everything is under `.claude/probes/K1643s10/` (`notes.md` has the details).
+
+**Verdict: drop it.** The WASM pass is exact but buys about 6 % on A's pass and nothing on D or L, far from
+the 0.75 gate, so no browser drag was run. That is not worth a second source of truth and a toolchain.
+
+- **Port.** `wasm/collide.ts` is an AssemblyScript port (592 lines) of `buildGrid` and the whole of
+  `applySegmentCollision` (forces.ts 143-819): it loads f32, does its math in f64 in JS's order and stores
+  f32 again. It uses raw load and store over a layout that JS manages. The compiled module calls only f64
+  sqrt, min, max, abs and floor: no hypot, trig or FMA, and binaryen ran without fast-math.
+- **Probe build.** `wasm/build.ps1` runs asc `-O3 --runtime stub --noAssert` and produces 7511 bytes (3103
+  gzipped). `wasm/gen.mjs` then writes a candidate copy of src whose forces.ts runs the wasm. The wasm is
+  inline as base64 and instantiated synchronously, and its arrays are copied in and out on every call.
+- **Toolchain.** assemblyscript 0.28.21 was installed outside the repo in `$env:TEMP\k1643s10tools`, together
+  with binaryen and long (101 MB).
+- **Exact.** All 144 captured passes on each of A, D and L are bit-identical: positions, zPos, emergent rows
+  and violation rows, both with the copies and with the call alone. bench.ts reports "state bit-identical"
+  on A, D and L.
+- **Numbers.** Everything ran under the perf lock; the outputs are `out/t1.txt`, `t2.txt` and
+  `t3_converge.txt`, all untracked. Columns: step = s8's bench.ts whole step; pass = pmicro10's ms per pass;
+  C = wasm with its copies; S = the wasm call alone, which is what shared memory would cost.
+
+  | link | step C/M | pass M ms | pass C ms | pass S ms | copies ms | pass C/M | pass S/M |
+  |---|---|---|---|---|---|---|---|
+  | A | 0.956 | 2.070 | 1.950 | 1.932 | 0.015 | 0.942 | 0.933 |
+  | D | 1.010 | 0.988 | 0.969 | 0.970 | 0.015 | 0.980 | 0.982 |
+  | L | 1.010 | 0.712 | 0.710 | 0.697 | 0.016 | 0.998 | 0.980 |
+
+  Master-against-master controls read 1.012, 0.991 and 0.992 for the step and 0.999, 0.993 and 0.988 for the
+  pass, so D and L are inside the noise.
+- **Not a tiering artifact or a build setting.** Under `--no-liftoff` the pass reads 0.950, 1.000 and 0.981.
+  An `-O3 --converge` build produced different bytes but the same C ms per pass.
+- **No WASM trick reaches the gate.** s9's profile puts the entries and filters at 19.4 % of A's pass. Even
+  if SIMD made them free, the pass would sit near 0.75 and the step near 0.80.
+- **Cost to own.**
+  - Two sources of truth: collide.ts would have to mirror every change to forces.ts by hand, with an
+    exactness test (pmicro-style captures) to catch drift.
+  - About 157 lines of glue.
+  - assemblyscript as a devDependency (101 MB of node_modules).
+  - A committed prebuilt .wasm would keep the tool out of the build and out of CI, but a drift check would
+    still need the tool.
+- **Alternative (unmeasured).** WASM removed what V8 adds to this loop and gained only 6 %. So the pass is
+  bound by its own work: the number of candidate pairs, reject branches it cannot predict, and the serial
+  Gauss-Seidel order.
+  - **A JS struct-of-arrays copy:** each entry in grid order (x0, y0, x1, y1, z, chain, junction), kept
+    current through `kOf` in afterPush. It would make the entries → j → next[j] → pos gathers sequential and
+    stay exact. But A's arrays already fit in L2 (3014 particles: positions take 24 KB), so expect a gain of
+    a few percent, like WASM's.
+  - **Levers with more room** change which pairs are tested, or their order: a pair list reused across
+    substeps, or a Jacobi or coarser solve. None of them can match today's walk bit for bit. Deciding
+    whether physics may change, with the byte-identity goldens re-frozen as long as every device still gets
+    one result per build (K108), is Levi's call.
+
+Next: none for WASM. Close the WASM lever in `docs/design/K1643_perf_plan.md`. A stage 11 would need either
+Levi's answer on whether physics may change, or a struct-of-arrays prototype measured the way this one was.
+
 
