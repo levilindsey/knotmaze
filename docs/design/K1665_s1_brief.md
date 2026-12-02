@@ -54,4 +54,56 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+Stage 1 done in about 45 minutes (2026-12-01, 09:56-10:40). Server, Chromes and profiles cleaned up. There is no src change on branch `k1665-s1`, and
+nothing needs landing except the probe tools. Records and tables: `.claude/probes/K1665/notes.md`. Outputs
+are untracked in `.claude/probes/K1665/out/`.
+
+**1. The link that "never switches".** It is still compiling. It has not failed, and the switch is not missed.
+
+Observed, on master 22d994608's build, with fresh profiles and the perf lock held:
+
+| run | worker's `{idx:0, done}` | gf switched |
+|---|---|---|
+| b, cold | 113.9 s | 114.2 s |
+| b, cold | 170.7 s | 171.0 s |
+| A, cold | 117.5 s | 117.9 s |
+| K1643s4's `chan_exact.mjs instant` on b, cold | n/a | 116.4 s (exact, control 88 of 88) |
+| b, warm (the same profile reloaded) | 1.3 s | 1.6 s |
+
+- No run had a page error, a worker error, a lost context or a fallback. The worker's poll saw completion every
+  time.
+- The 12 gf sources are byte-identical on b, A, L, D and desk b. Their SHA-1s are equal, so the premise of
+  "this design's shader is more expensive" does not hold.
+- Idx 0, the 110k-character full program, is linked first. It takes 106-171 s on one GPU-process thread at
+  about 1 CPU-second per wall second (`cpu_sample.ps1`). Inferred: FXC under ANGLE D3D11.
+- Inferred: "never" came from probes that stopped waiting too soon. `gfdiag.mjs` waits 90 s by default, and
+  K1643s4's 257 s run was under other agents' load.
+
+No gf_compile_worker or gpu_field fix follows from this.
+
+**2. The stale under-window check is `uw_px.mjs`.** It walks 12 moves and drags the trail, then freezes and pins.
+
+- **S** is the channel's last install.
+- **F** is the posted build plus one main `update()` at the same state.
+- **The control (`HOLD=1`)** puts the windows back to their rest values after every `chanUpdate`.
+
+Results, with the yarn look (`&pv=string`) and 12 moves:
+
+| case | check | control |
+|---|---|---|
+| A, `xp=off` | 0 px | 842 px |
+| A, `xp=threads` | 0 px | 743 px |
+
+The yarn is the reader that shows stale windows. With the gold look, the control read 0 px, so the check must
+run with `pv=string`. The explore keep-out caches its spans until the explore state moves (K466), so neither
+path refreshes them during a drag.
+
+**Left:**
+- Which part of the full program costs FXC about 2 minutes. Not investigated.
+- The check has not run on L or D.
+
+**Next:** none for this item. Optional follow-ups are in the report's ledger items.
+
 

@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1673.
+Next free ID: K1675.
 
 ## Waiting on Levi
 
@@ -641,16 +641,6 @@ Next free ID: K1673.
   - evidence: .claude/probes/K1650/ (notes.md), .claude/probes/K1650s2/
   - next: stage 2 running: the win confetti's first frame (lever 10) and a 10-minute heap series; on its report land part 1 by squash if pixel-identical; phone numbers when Levi has the phone free
   - brief: `docs/design/K1650_s2_brief.md`
-- **K1665** · K1643 channel leftovers (was K1658): a pixel check that catches stale under windows
-  (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links ran
-  xp=off); the channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
-  switches to gf on a fresh profile, on master too (gfdiag.mjs: compile worker still compiling after 100 s):
-  find out why
-  - owner: claude agent k1665-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 10:05)
-  - branch: k1665-s1 in .claude/worktrees/k1665-s1; last commit: `c6f23303d`
-  - evidence: .claude/probes/K1643/ (chan_exact.mjs, gfdiag.mjs, trail_px.mjs), .claude/probes/K1665/
-  - next: stage 1 running: why link b.FMKB4DIQ never switches to gf on a fresh profile, then a stale-under-window pixel check; land a fix by squash if 0 px on A, L, D
-  - brief: `docs/design/K1665_s1_brief.md`
 
 ## Next, in order
 
@@ -1028,6 +1018,11 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
+- **K1673** · rp=gf cold compile grew: the full program (idx 0, 110k characters) links in 114-171 s on a fresh
+  desktop profile on every design (b, A; warm 1.3 s), against about 50 s at K1565. Find which part costs it
+  (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
+  cut it exactly; until gf switches in, the player sees today's renderer. Probes waiting for the switch need
+  400 s cold or a warm profile
 
 ## Residuals (known, not fixed)
 
@@ -2832,9 +2827,13 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   drag; c=3 (master's pair set and order) is clean but +11 % and slower in a fast drag. If reopened: rebuild
   only rows that moved past the skin, in master's order, judged by the six bars in
   docs/design/K1643_s11_brief.md's handoff (golden re-freeze, settled A and D crops to Levi)
+- **K1674** · K1665 leftovers: run uw_px.mjs on L and D and make it a standing channel guard; the phone's
+  slice-free channel builds unmeasured; the explore keep-out (K466) is cached until the explore state changes,
+  so stale windows cannot reach it; old temp profiles k1643s4-* from before 2026-12-01 05:15 left in place
 
 ## Done
 
+- **K1665** · the link b.FMKB4DIQ does switch to gf: its cold compile takes 114-171 s (A 118 s), nothing fails; gfdiag.mjs gave up at 90 s. New stale under-window check .claude/probes/K1665/uw_px.mjs: 0 px on A with explore off and on, controls 842 and 743 px (needs pv=string and 12 moves). No src change. Done in this commit (2026-12-01).
 - **K1658** · K1643 s5 leftovers, first one: chanGaps() is RibbonRenderer.chanUpdate() beside update() (the rest moved to a new item). Done in 59f844199 (2026-12-01).
 - **K1654** · GfGapTable.values a third cheaper, exact: gwMs p50 on A_4 21.4 -> 14.8 ms (-31 %). Done in b883b505f (2026-12-01).
 - **K1657** · the five fade strips Levi named (K1646 tiles 6, 7, 14, 27, 62) read clean: lkFringe flagged fallback + lkCornerArm (gf_look.ts); every changed cluster on 8 mazes viewed; handoff docs/design/K1657_s2_brief.md. Done in 22f7aff0a (2026-12-01).
