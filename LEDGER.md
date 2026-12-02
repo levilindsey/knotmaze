@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1669.
+Next free ID: K1670.
 
 ## Waiting on Levi
 
@@ -626,11 +626,11 @@ Next free ID: K1669.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s9 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 07:10)
-  - branch: k1643-s9 in .claude/worktrees/k1643-s9 (stages 7 and 8 are on master: 59f844199, 70deaa622; worktrees k1643-s4 and k1643-s8 kept); last commit: `70deaa622`
-  - evidence: .claude/probes/K1643s8/ (notes.md), .claude/probes/K1643s9/
-  - next: stage 9 running: an exact depth check before the 3D solve, lazy box refresh; on its report land by squash if bit-identical and faster; then levers 4 and 5 wait on Levi's picks
-  - brief: `docs/design/K1643_s9_brief.md`
+  - owner: claude agent k1643-s10 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 08:10)
+  - branch: k1643-s10 in .claude/worktrees/k1643-s10 (a prototype, never lands; stages 7, 8, 9 are on master: 59f844199, 70deaa622, 0fc842ce0; worktrees k1643-s4, -s8, -s9 kept); last commit: `0fc842ce0`
+  - evidence: .claude/probes/K1643s9/ (notes.md: the step's split), .claude/probes/K1643s10/
+  - next: stage 10 running: a WASM collision pass prototype, measured for exactness and speed, nothing lands; its recommendation and the toolchain question go to Levi; levers 4 and 5 wait on Levi's picks
+  - brief: `docs/design/K1643_s10_brief.md`
 
 ## Next, in order
 
@@ -2811,6 +2811,10 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1668** · probes.md: add the cross-build exactness recipe for rp=gf on an intro link (fit-camera refit of
   9 input frames, __knotPinClocks(100), flowTime pinned; without them two loads of D differ by about 230k px):
   .claude/probes/K1650/exact.mjs
+- **K1669** · K1643 s9 leftovers, exact, about 1-2 % of the physics step each: hoist i's segment data out of
+  applySegmentCollision's pair loop; a corner-cell skip in applyRepulsion. Tried and not faster: per-cell
+  boxes in repulsion, an expanded i box, entry-order position copies (.claude/probes/K1643s9/notes.md).
+  Preview builds left in the temp folder k1643s9p (delete its node_modules junctions before removing it)
 
 ## Done
 
