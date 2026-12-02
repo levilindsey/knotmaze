@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1682.
+Next free ID: K1684.
 
 ## Waiting on Levi
 
@@ -1012,6 +1012,11 @@ Every other item below waits on the trigger it names.
   slice workers 0.8 % busy). Give the channel 2-4 slices, or retry chanPool once the gap window is cheaper
   (stage 5: all 8 beside main's install cost the gap window 45 %). Bar: A's drag build p50 under 27 ms, exact
   (docs/design/K1643_perf_plan.md, Re-measure item 5)
+- **K1682** · rp=gf on L: one crossing near the finish flag differs by 1 colour level (31-63 px) on 3 of 10
+  loads of the K1643 s14 build and 0 of 11 of master before it, with bit-identical samples: a timing-dependent
+  gf path (inferred: frames are faster). Test master-before-s14 with frames sped up or slowed
+  (.claude/probes/K1643s14/lrep.ps1 -Alt, 10+ loads) and today's master plain; find which gf input differs on
+  a differing load (docs/design/K1643_s14_brief.md handoff)
 
 ## Residuals (known, not fixed)
 
@@ -2846,6 +2851,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   segment's dx, dy, length2 once per install; reuse values and drop the per-crossing closure in the descent;
   an exact envelope for the tmp loop; cheaper chunk box tests. Tried, no: a wider bound over neighbour
   segments (exact, slower); reuse across installs (flow moves every chain)
+- **K1683** · main's spline cost left after K1643 s14: the arc-length resample in sampleOpenSpline (about 1.8
+  ms a frame on D's flow), updateGaps (0.7; 2.7 under the song), fillSegment 0.37; bit-identical only. Also:
+  measure stages 13 + 14 together on D at rest (docs/design/K1643_s14_brief.md handoff)
 
 ## Done
 
