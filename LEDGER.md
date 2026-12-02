@@ -626,11 +626,30 @@ Next free ID: K1684.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s14 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 15:14)
-  - branch: k1643-s14 in .claude/worktrees/k1643-s14 (spline sampling); stage 13 on master 182a1a6a4 (worktree k1643-s13 kept); last commit: `182a1a6a4`
-  - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s13/, K1643s14/
-  - next: stage 14 (spline sampling during flow, bit-identical, bar -30 % flowRender) running: land by squash if exact and faster. Then by the re-measure's ranking: narrow-phase on a settled A (name the stand), channel builds with 2-4 slices (K1680). Levers 4 and 5 wait on Levi
-  - brief: `docs/design/K1643_s14_brief.md`
+  - owner: nobody since 2026-12-01 16:45: stages 13 and 14 landed; the follow-ups run as K1680 and K1682
+  - branch: mainline (stage 13 182a1a6a4, stage 14 ab1e42965; worktrees k1643-s12, -s13, -s14 kept); last commit: `ab1e42965`
+  - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
+  - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; exact follow-ups: K1680 (channel slices), K1681 (gap window on D), K1683 (spline resample), then re-measure D's flow rows
+  - brief: `docs/design/K1643_perf_plan.md`
+- **K1682** · rp=gf on L: one crossing near the finish flag differs by 1 colour level (31-63 px) on 3 of 10
+  loads of the K1643 s14 build and 0 of 11 of master before it, with bit-identical samples: a timing-dependent
+  gf path (inferred: frames are faster). Test master-before-s14 with frames sped up or slowed
+  (.claude/probes/K1643s14/lrep.ps1 -Alt, 10+ loads) and today's master plain; find which gf input differs on
+  a differing load (docs/design/K1643_s14_brief.md handoff)
+  - owner: claude agent k1682-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 17:00)
+  - branch: k1682-s1 in .claude/worktrees/k1682-s1 (diagnosis only); last commit: `ab1e42965`
+  - evidence: .claude/probes/K1682/, .claude/probes/K1643s14/ (lrep.ps1, notes.md)
+  - next: stage 1 running: counts on master and the build before s14, the first differing gf input on a differing load, the cause and the proposed fix; then a fix stage
+  - brief: `docs/design/K1682_s1_brief.md`
+- **K1680** · rp=gf channel builds run without slices: A's drag build p50 40.4 ms against 26.9 with slices (8
+  slice workers 0.8 % busy). Give the channel 2-4 slices, or retry chanPool once the gap window is cheaper
+  (stage 5: all 8 beside main's install cost the gap window 45 %). Bar: A's drag build p50 under 27 ms, exact
+  (docs/design/K1643_perf_plan.md, Re-measure item 5)
+  - owner: claude agent k1680-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 17:00)
+  - branch: k1680-s1 in .claude/worktrees/k1680-s1; last commit: `ab1e42965`
+  - evidence: `.claude/probes/K1680/`
+  - next: stage 1 running: channel builds over 0, 2, 3, 4, 8 slices on A's and L's drag; land by squash if one setting gains 10 % installs a second, exact, without slowing physics or main's window
+  - brief: `docs/design/K1680_s1_brief.md`
 
 ## Next, in order
 
@@ -1008,15 +1027,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1680** · rp=gf channel builds run without slices: A's drag build p50 40.4 ms against 26.9 with slices (8
-  slice workers 0.8 % busy). Give the channel 2-4 slices, or retry chanPool once the gap window is cheaper
-  (stage 5: all 8 beside main's install cost the gap window 45 %). Bar: A's drag build p50 under 27 ms, exact
-  (docs/design/K1643_perf_plan.md, Re-measure item 5)
-- **K1682** · rp=gf on L: one crossing near the finish flag differs by 1 colour level (31-63 px) on 3 of 10
-  loads of the K1643 s14 build and 0 of 11 of master before it, with bit-identical samples: a timing-dependent
-  gf path (inferred: frames are faster). Test master-before-s14 with frames sped up or slowed
-  (.claude/probes/K1643s14/lrep.ps1 -Alt, 10+ loads) and today's master plain; find which gf input differs on
-  a differing load (docs/design/K1643_s14_brief.md handoff)
 
 ## Residuals (known, not fixed)
 
