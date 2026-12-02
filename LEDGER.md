@@ -636,10 +636,10 @@ Next free ID: K1678.
   (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
   cut it exactly; until gf switches in, the player sees today's renderer. Probes waiting for the switch need
   400 s cold or a warm profile
-  - owner: claude agent k1673-s2 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 12:30)
-  - branch: k1673-s2 in .claude/worktrees/k1673-s2 (stage 1 on master: dafe3437e; worktree k1673-s1 kept); last commit: `dafe3437e`
-  - evidence: .claude/probes/K1673/ (notes.md, the bisect table, apply2.mjs), .claude/probes/K1673s2/
-  - next: stage 2 running: the in-app cold switch re-measured, the two timed cuts solo, then layers, cutJoin, vtx; land by squash if 0 px on A, L, D and faster
+  - owner: claude agent (sonnet, cap 1 h, started 2026-12-01 14:20) under claude session 09c7a672: the tip's link timing
+  - branch: k1673-s2 in .claude/worktrees/k1673-s2 (not landed; stage 1 on master dafe3437e); last commit: `cc76aa3fb`
+  - evidence: .claude/probes/K1673s2/ (notes.md, k6.ps1, abba.mjs, k7.ps1), handoff in docs/design/K1673_s2_brief.md on the branch
+  - next: one A B B A cold link of the tip (three gf_look.ts cuts: 0 px on A, L, D, pass ms level; each alone -2.6 to -4.0 %) vs master: land by squash if it gains at least 3 % plus the control's spread, else drop. The vtx and cutJoin cuts are dropped (+6.6 % pass ms; parked at a19268fbf). In-app cold switch on master now 81-98 s, idx 0 about 91 % of it
   - brief: `docs/design/K1673_s2_brief.md`
 
 ## Next, in order
