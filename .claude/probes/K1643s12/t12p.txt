@@ -1,0 +1,8 @@
+# K1643 s12 hold 4: CPU profiles (nomin, 5851; profiled runs give no timings) of the candidate worst rows: the song at
+# rest on D (pS, as s1's b6), D's flow at rest and drag (pD), gameplay on D played to the win (pgD, 200-move cap) and on A
+# (pgA, 12 moves), A asleep and its drag (pA).
+pS | 5851 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
+pD | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=20
+pgD | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,game;SETTLE_S=20;GAME_MOVES=200
+pgA | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,game;SETTLE_S=20
+pA | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=60

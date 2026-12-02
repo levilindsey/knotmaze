@@ -523,3 +523,109 @@ under today's renderer (no rp=gf) nothing changes (lean is off there). It can ru
 ## Evidence
 
 `.claude/probes/K1643/` (tools tracked; `out/`, `builds/`, `prof/` untracked).
+
+## Re-measure, 2026-12-01
+
+Stage 12. **No row is worse than 11-30 in fps, frame time or main busy.** Four other columns read worse:
+- A's drag, gf worker build p50 40.4 ms (11-30: 26.9). Cause, observed: the snapshot channel (59f844199, default)
+  builds in the gf worker alone; its 8 slice workers sat 0.8 % busy in `pA`. Installs a second are up (16.8 vs
+  15.1). L's drag (34.2 vs 30.5) has the channel open for every install too.
+- A's drag, main per install 23.7 ms (21.6), gap window 20.8 (20.2). Today A sleeps (K1638), so the drag starts from
+  a settled knot. On 11-30 A never slept. Right after the load, today's build reads gw 13.3 ms (h5). Inferred, not
+  tested: a settled knot costs more for each gap window, as it costs more for each substep (below).
+- The GPU pass, asleep A 18.1 ms at 29 passes a second (11-30's `kA`: 6.7). Today's asleep A in gameplay reads 6.9
+  ms at 56 passes a second. Inferred, not tested: on a quiet desktop the GPU clocks down at a low duty.
+- The GPU pass on the song, 15.7 ms (4.6). It equals today's D rest (15.1), and 11-30's D rest read 17.0, so 11-30's
+  song reading is the odd one. Its cause is not known.
+
+Stand: master b711eef19's src, minified (stamp `ea833326b+`, src diff empty), warm profile, desktop. The table ran
+A D L B twice, interleaved (h2); the song twice plus gameplay on D, L and A (h3). The profiles were on the nomin build
+(h4). **Today's desktop was quiet** (CPU 2-3 % before each hold); 11-30's batches ran **under load** (13-14 of 24
+cores), so each gain below mixes src and load. 11-30's values are re-read from its outputs (`b1b`, `b4`) with
+today's tool (`sum12.mjs`); its gameplay D main busy reads 99.5 % there, not the 93 % printed above. Cells read
+today [11-30]. B is `b.FMKB4DIQ&am=instant`, new on the desktop.
+
+| scenario | link | fps | frame p50 / p95 | main busy | rAF p50 / p95 | gf worker build | main per install (gw) | pass (GPU ms/s) | substeps/s (x real) | installs/s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| settle | A | 55.3 [26.3] | 18.0 / 18.5 [36.0 / 54.0] | 65 [99.8] | 9.4 / 22.1 [35.5 / 41.2] | 27.6 [28.7] | 16.1 (13.7) [23.5 (22.0)] | 6.3 (621) [20.1 (502)] | 80.8 (0.67x), sleeps [42.6, never] | 27.1 [26.2] |
+| rest, asleep | A | 55.5 [27.4 awake] | 18.0 / 18.4 [36.0 / 53.5] | 8.0 [99.7] | 0.4 / 6.0 [34.1 / 38.8] | - [26.9] | - [23.4 (22.1)] | 18.1 (532) [20.8 (555)] | 0 [43.2] | 0 [27.4] |
+| rest, asleep | L | 55.4 [55.9] | 18.0 / 18.5 [18.0 / 18.1] | 9.1 [9.2] | 0.6 / 6.0 [0.6 / 5.9] | - | - | 13.1 (409) [13.2 (420)] | 0 | 0.1 [0] |
+| rest, asleep | B | 55.5 | 18.0 / 18.5 | 8.3 | 0.5 / 6.0 | - | - | 14.6 (459) | 0 | 0 |
+| rest, flow | D | 44.3 [28.9] | 18.0 / 36.1 [35.9 / 53.6] | 96.2 [100] | 22.1 / 27.1 [31.4 / 38.0] | 23.4 [27.0] | 11.3 (9.6) [17.5 (16.0)] | 15.1 (580) [17.0 (462)] | 0 | 37.3 [29.0] |
+| drag | A | 55.0 [54.7] | 18.0 / 18.6 [18.0 / 18.1] | 55.0 [58.7] | 0.8 / 28.8 [0.8 / 30.8] | **40.4** [26.9] | 23.7 (20.8) [21.6 (20.2)] | 6.3 (536) [6.4 (514)] | 69.5 (0.58x) [44.3 (0.37x)] | 16.8 [15.1] |
+| drag | D | 55.3 [53.6] | 18.0 / 18.4 [18.0 / 18.6] | 47.8 [60.3] | 0.9 / 19.6 [1.1 / 29.4] | 23.3 [27.6] | 9.9 (8.5) [15.8 (14.3)] | 4.0 (416) [4.1 (288)] | 118 (0.98x) [79.5 (0.66x)] | 18.9 [16.6] |
+| drag | L | 55.0 [51.2] | 18.0 / 18.5 [18.0 / 35.9] | 44.3 [56.9] | 0.9 / 19.1 [1.1 / 34.6] | 34.2 [30.5] | 14.2 (10.6) [18.5 (16.3)] | 4.8 (434) [3.3 (348)] | 118 (0.98x) [94.5 (0.79x)] | 18.1 [14.6] |
+| drag | B | 55.3 | 18.0 / 18.5 | 46.6 | 0.8 / 20.6 | 34.8 | 16.8 (13.6) | 4.0 (445) | 118 (0.98x) | 18.0 |
+| rest, the song | D | 37.9 [19.2] | 18.4 / 36.5 [53.7 / 71.8] | 98.2 [99.7] | 24.9 / 36.5 [47.6 / 63.7] | 24.0 [32.9] | 10.7 (9.1) [18.4 (16.5)] | 15.7 (569) [4.6 (172)] | 0 | 34.5 [19.2] |
+| gameplay, 12 moves | D | 32.7 [21.4] | 36.0 / 36.8 [52.5 / 54.7] | 98.7 [99.5] | 29.7 / 38.0 [43.2 / 54.4] | 29.6 [34.5] | 15.3 (13.4) [24.9 (23.0)] | 16.5 (501) [14.1 (314)] | 0 | 29.1 [21.3] |
+| gameplay | A | 54.5 [16.1] | 18.0 / 18.6 [54.1 / 72.5] | 31.1 [99.3] | 1.4 / 26.7 [57.1 / 72.1] | 40.5 [46.2] | 23.8 (20.6) [39.3 (37.1)] | 6.6 (663) [7.2 (188)] | 18.0, sleeps [31.9] | 5.7 [15.9] |
+| gameplay | L | 55.5 [49.1] | 18.0 / 18.4 [18.0 / 53.0] | 16.2 [46.4] | 1.2 / 6.9 [2.6 / 47.8] | - | - | 11.8 (635) [3.3 (337)] | 0 | 0 [3.3] |
+
+Warm loads, today [11-30]. First frame: A 0.6 [0.70] s, D 0.4 [0.44], L 0.4 [0.41], B 0.5. gf switch-in: A 1.6
+[1.90] s, D 9.0 [9.2], L 8.3 [8.3], B 1.5. Long tasks (n, total, longest): A 6.5, 1.0 s, 0.2 s [14, 1.6 s, 0.28 s];
+D 10, 1.1 s, 0.3 s [51, 3.4 s, 0.29 s]; L 5, 0.7 s, 0.3 s [24, 1.8 s, 0.27 s]; B 5.5, 0.8 s, 0.2 s. The cold load
+was not re-timed. One observation from warming, not a timing: D alone on a fresh profile switched in at 81.8 s,
+while ten cold pages at once in one Chrome compiled nothing in 300 s. D's win: the frame callback took 30.1 and 29.7
+ms (K1650: 31.4), and the win's GPU 0.9 and 0.4 ms [50].
+
+**Done since 11-30:**
+- Lever 6 (12e5f6702).
+- Lever 10 (9f807fdfb, 378ada5a5): the win's GPU fell from 50 ms to under 1 ms.
+- Lever 11 (b1d989e88). Its test holds: the song's rAF p50 is 24.9 ms against 22.1 with `snd=none`.
+- A sleeps (K1638), and the collision passes landed (stages 2, 8, 9).
+
+**Open question: A's drag substeps against stage 9.**
+- Today's table stand reads 68.8 and 70.3 substeps a second: the load, a settle to sleep, 10 s of rest, then the drag.
+- Stage 9's stand reads 86.7 and 87.2 on today's build (h5): the drag right after the load, the knot awake. Stage 9
+  recorded 84.9 and 86.2.
+- So the gap is the stand. Observed: on the same build, the stand alone moves the drag from 69.5 to 87.0 substeps a
+  second.
+- Why a settled knot costs more each substep is inferred, not tested: it is tighter, with more contacts near each
+  other.
+- An A-drag test must name its stand.
+
+### The three worst rows: where the frame goes
+
+All three are D with the flow on. Each flow frame installs one gf build, so main runs the build's gap window
+(`gwSnap`) and then `flowRender`'s lean `renderer.update`. The gf worker builds at 22-24 ms. The figures are from the
+nomin profiles (`out\h4`), in ms a frame. "incl" counts the time spent in callees.
+
+| row (min fps) | main ms/f (busy) | gap window per install | `flowRender` -> `renderer.update` | rest of main | gf worker |
+|---|---|---|---|---|---|
+| gameplay D, `pgD` to the win, 638 frames (32.7) | 27.9 (97 %) | `gwSnap` 10.3 (`install` 11.0): `dAt` 4.1 self, `values` 3.9 self, `gapPointAt` 1.2, `march` 0.5 | 8.6: `sampleOpenSpline` 6.6 incl (4.2 self), `evalSegment` 2.5, `updateGaps` 0.8 | `rebuild` 3.1, (program) 1.9, GC 0.7, `setLook` upload 0.5 | 76 %, 22.1 ms/f: `pooledBuild` 3.7, `gfInheritRows`/`nearO`/`scan`/`seg` 3.6, `pinReach` 1.6, GC 1.2, `mergeGfChunkBins` 1.0; slices 19 % |
+| the song, `pS` (37.9) | 31.4 (98 %) | `gwSnap` 10.4: `dAt` 4.4, `values` 3.1, `gapPointAt` 1.2, `march` 0.6 | 10.8: `sampleOpenSpline` 7.1 incl (4.4 self), `evalSegment` 2.8, `updateGaps` 3.0, `pulseTree` 0.5 | `rebuild` 2.5, `autoAudioTick` 1.0, K1653's site test 0.9, GC 0.7, (program) 2.0 | 73 %, 23.7 ms/f, same functions; slices 18-20 % |
+| rest, flow, `pD` (44.3) | 24.2 (95 %) | `gwSnap` 9.3 (`install` 9.9) | 8.3: `sampleOpenSpline` 6.1 incl (3.7 self) | `rebuild` 2.2, (program) 1.7, GC 0.7 | 77 % |
+
+The next row is A's drag, the one row where the physics runs short of real time (`pA`, channel open).
+- The physics worker is 98 % busy at 17.9 ms/f: `applySegmentCollision` 13.2 ms/f (73 %), `applyRepulsion` 2.0 ms/f
+  (11 %).
+- Main takes 9.6 ms/f, of which `gwSnap` is 5.6.
+- The gf worker takes 15.3 ms/f, with the slices idle.
+
+D's win frame, profiled at 41.2 ms on the nomin build:
+- `install` 12.2 plus `rebuild` 4.0: the ordinary flow install every D frame pays. This is the "gf field 14-16 ms"
+  K1650 named.
+- `flowRender` 10.0.
+- `showFabricWin` 4.5: `throwConfetti` 2.25, `fitModeBadge`'s `getBoundingClientRect` 1.1, the banner 0.6.
+- On the min build the win frame takes 30 ms against D's steady 22-23, so the win itself adds about 7 ms, once.
+
+### What is left, ranked
+
+| # | what | measured slice (today) | lever | numeric test | size | exact or a look |
+|---|---|---|---|---|---|---|
+| 1 | Flow at rest under gf (lever 4; Waiting on Levi) | All three worst rows: 32.7-44.3 fps at 96-99 % main, against 55.5 fps at 8-9 % on the asleep rows. A flow frame costs 9.3-10.4 (gap window) + 8.3-10.8 (lean update) + 2.2-3.1 (rebuild) ms of main, plus a 22-24 ms gf build. fw=0 was not re-run today; the asleep rows stand in (inferred). | Flow in gf's pass (which also lets the channel open on D), or flow builds at a capped rate. | D at rest: builds a second and main busy within 10 points of fw=0 | S (cap) to M (shader) | **A look.** With a cap, Levi would see the flow's sway step at the capped rate (for example 15 new pictures a second instead of 37). With shader flow, the sway moves in the shader, and the gaps and outlines must be checked against it. |
+| 2 | The gap window on install (lever 1) | `gwSnap` takes 9.3-10.4 ms/f on the D flow rows (33-39 % of main) and 5.6 of 9.6 ms/f on A's drag (58 %). Per install, gw p50 is 8.5 (D drag), 10.6 (L), 13.6 (B) and 20.8 ms (A drag). Inside it: `dAt` 4.1-4.4 self, `values` 3.1-3.9 self, `gapPointAt` 1.2. | Cheaper `dAt` and `values` with the same results. | gw p50 per install halved on A drag and D rest; 0 px on a same-state A/B; the gap window's tests unchanged | S to M | Exact |
+| 3 | Spline sampling on main (lever 9) | `sampleOpenSpline` takes 6.1-7.1 ms/f incl (22-25 % of main) on the three worst rows, 1.6 on D's drag and about 0 on A's drag (the channel's builds sample in the gf worker). While D's flow keeps the channel shut, the channel does not remove it. | The same samples for less: no repeated work per sample, the same float order. hypot to sqrt is not exact. | D rest rAF p50 and the function's ms/f down; byte_identity and 0 px | M | Exact only if bit-identical |
+| 4 | Physics narrow-phase (lever 3; K1669 folds in) | A's drag runs at 69.5 substeps a second (0.58x) settled and 87.0 (0.73x) right after load; the worker is 98 % busy, `applySegmentCollision` 73 %, `applyRepulsion` 11 %. D, L and B drags run at 118 (0.98x). K1669's leftovers are 1-2 % of the step each (stage 9's estimate), 0.2-0.35 ms/f. | A cheaper exact narrow-phase on dense contacts | A's drag on the table's stand toward 120 substeps a second; byte_identity, K87, K108 and the golden dailies unchanged | M | Exact |
+| 5 | The channel's builds without slices (lever 2 follow-up) | A's drag build p50 is 40.4 ms (26.9 with slices on 11-30); L 34.2, B 34.8; slices 0.8 % busy. s5 measured all 8 slices beside main's install and found the gap window ~45 % slower (`chanPool`, off). | Fewer slices for the channel (2-4), or retry `chanPool` once row 2 (lever 1) has cut main's gap window | A drag work p50 under 27 ms, installs a second up, gw p50 not worse | S (flag exists) to M | Exact |
+| 6 | Pulses while asleep (lever 5; Waiting on Levi) | Asleep rows: GPU 409-532 ms/s at a pass of 13-18 ms, main 8-9 %. Desktop frame time is unaffected; the phone is not measured. | As lever 5 | As lever 5 | M | A look (or none, if only the region is redrawn) |
+| 7 | K1653, the song note's site test | 0.90 ms/f, 2.9 % of main on the song at rest | As K1653 | Its ms/f down; the song's notes unchanged | S | Exact. Low. |
+| 8 | D's win | About 7 ms once: `throwConfetti` 2.25, badge fit layout 1.1. The 14-16 ms "gf field" is rows 1 and 2, not the win. | Fit the badge at idle | Win frame callback under 25 ms on min | S | Exact. Drop or low. |
+| 9 | K1676, per-rebuild stats arrays | No frame-time slice. Main heap growth in gameplay does not follow installs: D +4.4 MB over 529 installs, L +3.3 MB over 0, A +1.3 MB over 52 (inferred: the arrays are not most of it). | As K1676 | Heap after GC flat across a 2-minute drag | S | Exact. Low, memory only. |
+| - | Not re-measured: the cold compile (lever 7) and the phone (lever 8) | The warming observation above. | - | - | - | - |
+
+Order: with flow kept as it is, 2 then 3 are the largest exact slices on every D frame, and 4 is the only row short of
+real time. If Levi picks flow in gf's pass (1), most of 2 and 3 on D's flow frames goes with it, and 5 starts to matter on D too.
+
+Evidence: `.claude/probes/K1643s12/` (`notes.md`, `chain.ps1`, `sum12.mjs`, `prof12.cjs`, `incl12.cjs`; outputs in
+`out/h2`-`out/h5`, untracked).

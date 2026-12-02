@@ -1,0 +1,7 @@
+# K1643 s12 hold 3: s1's b4 stands verbatim on master (min, 5850): the song at rest on D twice (sD), gameplay after 2 min
+# of drags (load, mem, game: 12 fewest-moves moves, then the finish) on D, L, A.
+sD1 | 5850 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+gD | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,mem,game
+sD2 | 5850 | 196lh5l&rp=gf&gfh=1 | PROFILE=warm;PHASES=load,settle,rest
+gL | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,mem,game
+gA | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,mem,game

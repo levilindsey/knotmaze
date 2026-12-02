@@ -1,0 +1,11 @@
+# K1643 s12 hold 2: the one-page table on master (min build, 5850), warm profile, links interleaved A D L B twice.
+# Same stands as s1's b1b (load, settle, 10 s rest, the scripted drag) except SETTLE_S=60 (a cap: the settle ends at the
+# first sleep; A sleeps since K1638/K1639, after about 22 s on 11-30's m38) and the added link B (the phone link, am=instant as K1369).
+tA1 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tD1 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tL1 | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tB1 | 5850 | b.FMKB4DIQ&am=instant&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tA2 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tD2 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tL2 | 5850 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+tB2 | 5850 | b.FMKB4DIQ&am=instant&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60

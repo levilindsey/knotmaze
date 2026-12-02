@@ -1,0 +1,4 @@
+# K1643 s12 check: A's drag stand as stages 8-9 ran it (load, then the scripted drag, no settle or rest), to compare
+# with their 80-86 substeps a second against the table's 69.5 (load, settle to sleep, 10 s rest, drag).
+cA1 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+cA2 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag

@@ -59,4 +59,19 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+2026-12-01 15:13. Done holds: the plan's `## Re-measure, 2026-12-01` (dd7757c05) has the table, the three worst
+rows' attributions and the ranked list. The tools and `notes.md` are in `.claude/probes/K1643s12/`; the outputs are in
+`out/h1`-`out/h5` (untracked). No src change.
+- No row is worse than 11-30 in fps, frame time or main busy. A's drag gf build reads 40.4 ms against 26.9 because
+  the channel builds without slices (observed).
+- The three worst rows are all D with the flow on. The ranked list: flow at rest (a look, waiting on Levi), the gap
+  window (exact), spline sampling on main, the narrow-phase on a settled A, the channel's builds without slices.
+  Then K1653, D's win and K1676, all low.
+- Open: on one build, A's drag is 69.5 substeps a second from a settled knot and 87.0 right after the load (h5). Why
+  is inferred, not tested.
+- The servers on 5850-5851 are stopped. No Chrome or node of this stage runs. The perf lock is released.
+- Next: the top exact lever (the gap window, plan lever 1) as its own stage, or Levi's pick on flow at rest.
+
 
