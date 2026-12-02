@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1671.
+Next free ID: K1673.
 
 ## Waiting on Levi
 
@@ -626,11 +626,11 @@ Next free ID: K1671.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s11 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 08:35)
-  - branch: k1643-s11 in .claude/worktrees/k1643-s11 (a prototype, never lands; stages 7, 8, 9 on master: 59f844199, 70deaa622, 0fc842ce0; stage 10's WASM prototype on branch k1643-s10, b2740dff8, dropped); last commit: `0fc842ce0`
-  - evidence: .claude/probes/K1643s10/ (notes.md: WASM exact but 0.956 on A), .claude/probes/K1643s9/, .claude/probes/K1643s11/
-  - next: stage 11 running: physics-changing collision schemes measured (speed, drift, sleep, regression tests), nothing lands; a landing stage with a golden re-freeze only on its numbers; levers 4 and 5 wait on Levi's picks
-  - brief: `docs/design/K1643_s11_brief.md`
+  - owner: nobody since 2026-12-01 09:55: the collision track is stopped (stages 8, 9 landed; 10 WASM and 11 physics-changing schemes measured and dropped)
+  - branch: mainline (stages 7, 8, 9: 59f844199, 70deaa622, 0fc842ce0); prototypes on branches k1643-s10 (b2740dff8) and k1643-s11 (38f26c076), never to land; worktrees k1643-s4, -s8, -s9, -s10, -s11 kept; last commit: `0fc842ce0`
+  - evidence: .claude/probes/K1643s11/notes.md (schemes, drift, wound ensemble, proposed bars), .claude/probes/K1643s10/, .claude/probes/K1643s9/
+  - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; other perf work continues in K1650, K1665, K1653
+  - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s11_brief.md (handoff)
 
 ## Next, in order
 
@@ -2432,6 +2432,9 @@ Every other item below waits on the trigger it names.
   switches in about 125 s earlier; warm D matches at 39.6 / 39.4), cause not measured; before the switch-in
   main on D is held by today's renderer's flow frames (about 24 ms a frame, inferred, not traced); the
   midReveal option is not exactness-tested (not a default)
+- **K1672** · quiescence.regression test 2 (the wound window < 0.07) is a chaotic pin: master nudged by 1e-6
+  fails it (0.120), so any physics change re-rolls it. Make it an ensemble or re-pin it when the physics next
+  changes (.claude/probes/K1643s11/notes.md, wound.ts)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2819,6 +2822,11 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   of master's, D and L within noise; AssemblyScript port in .claude/probes/K1643s10/wasm/). Unmeasured exact
   alternative: a struct-of-arrays copy of the pass in JS, expected a few percent (A's arrays already fit in
   L2)
+- **K1671** · K1643 s11: a physics-changing collision speedup (a skin pair list reused across substeps) does
+  not pay yet: c=0 gives A's drag +30 % but leaves standing oscillations after a wound and no gain in a fast
+  drag; c=3 (master's pair set and order) is clean but +11 % and slower in a fast drag. If reopened: rebuild
+  only rows that moved past the skin, in master's order, judged by the six bars in
+  docs/design/K1643_s11_brief.md's handoff (golden re-freeze, settled A and D crops to Levi)
 
 ## Done
 
