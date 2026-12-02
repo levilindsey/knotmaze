@@ -646,11 +646,11 @@ Next free ID: K1676.
   (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
   cut it exactly; until gf switches in, the player sees today's renderer. Probes waiting for the switch need
   400 s cold or a warm profile
-  - owner: claude agent k1673-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 11:20)
-  - branch: k1673-s1 in .claude/worktrees/k1673-s1; last commit: `9f807fdfb`
-  - evidence: .claude/probes/K1665/ (notes.md, cwdiag.mjs, cpu_sample.ps1), .claude/probes/K1673/
-  - next: stage 1 running: bisect the full program's cold link (114-171 s) by part, cut the expensive parts exactly; land by squash if 0 px on A, L, D and faster
-  - brief: `docs/design/K1673_s1_brief.md`
+  - owner: claude agent k1673-s2 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 12:30)
+  - branch: k1673-s2 in .claude/worktrees/k1673-s2 (stage 1 on master: dafe3437e; worktree k1673-s1 kept); last commit: `dafe3437e`
+  - evidence: .claude/probes/K1673/ (notes.md, the bisect table, apply2.mjs), .claude/probes/K1673s2/
+  - next: stage 2 running: the in-app cold switch re-measured, the two timed cuts solo, then layers, cutJoin, vtx; land by squash if 0 px on A, L, D and faster
+  - brief: `docs/design/K1673_s2_brief.md`
 
 ## Next, in order
 
