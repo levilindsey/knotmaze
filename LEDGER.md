@@ -631,6 +631,26 @@ Next free ID: K1673.
   - evidence: .claude/probes/K1643s11/notes.md (schemes, drift, wound ensemble, proposed bars), .claude/probes/K1643s10/, .claude/probes/K1643s9/
   - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; other perf work continues in K1650, K1665, K1653
   - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s11_brief.md (handoff)
+- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
+  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
+  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
+  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
+  of move frames (docs/design/K1643_perf_plan.md)
+  - owner: claude agent k1650-s2 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 10:05)
+  - branch: k1650-s2 in .claude/worktrees/k1650-s2 (lever 6 on master: 12e5f6702); last commit: `12e5f6702`
+  - evidence: .claude/probes/K1650/ (notes.md), .claude/probes/K1650s2/
+  - next: stage 2 running: the win confetti's first frame (lever 10) and a 10-minute heap series; on its report land part 1 by squash if pixel-identical; phone numbers when Levi has the phone free
+  - brief: `docs/design/K1650_s2_brief.md`
+- **K1665** · K1643 channel leftovers (was K1658): a pixel check that catches stale under windows
+  (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links ran
+  xp=off); the channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
+  switches to gf on a fresh profile, on master too (gfdiag.mjs: compile worker still compiling after 100 s):
+  find out why
+  - owner: claude agent k1665-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 10:05)
+  - branch: k1665-s1 in .claude/worktrees/k1665-s1; last commit: `c6f23303d`
+  - evidence: .claude/probes/K1643/ (chan_exact.mjs, gfdiag.mjs, trail_px.mjs), .claude/probes/K1665/
+  - next: stage 1 running: why link b.FMKB4DIQ never switches to gf on a fresh profile, then a stale-under-window pixel check; land a fix by squash if 0 px on A, L, D
+  - brief: `docs/design/K1665_s1_brief.md`
 
 ## Next, in order
 
@@ -1008,21 +1028,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1665** · K1643 channel leftovers (was K1658): a pixel check that catches stale under windows
-  (trail_px.mjs cannot: its stale control reads 0 px); explore windows on the channel unprobed (links ran
-  xp=off); the channel's slice-free builds unmeasured on the phone; chan_exact's default link b.FMKB4DIQ never
-  switches to gf on a fresh profile, on master too (gfdiag.mjs: compile worker still compiling after 100 s):
-  find out why
-- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
-  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
-  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
-  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
-  of move frames (docs/design/K1643_perf_plan.md)
-  - owner: nobody since 2026-12-01 06:52: lever 6 landed (12e5f6702); the other leftovers are not started
-  - branch: mainline (k1650-s1 merged by squash; worktree .claude/worktrees/k1650-s1 kept); last commit: `12e5f6702`
-  - evidence: .claude/probes/K1650/ (notes.md; exact.mjs needs a fit-camera refit and pinned flow clock to compare two builds)
-  - next: the win confetti's 50 ms first frame (lever 10: measure first); phone numbers when Levi has the phone free
-  - brief: docs/design/K1643_perf_plan.md (levers 6, 10)
 
 ## Residuals (known, not fixed)
 
