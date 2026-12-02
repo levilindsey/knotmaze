@@ -626,11 +626,11 @@ Next free ID: K1679.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: nobody since 2026-12-01 09:55: the collision track is stopped (stages 8, 9 landed; 10 WASM and 11 physics-changing schemes measured and dropped)
-  - branch: mainline (stages 7, 8, 9: 59f844199, 70deaa622, 0fc842ce0); prototypes on branches k1643-s10 (b2740dff8) and k1643-s11 (38f26c076), never to land; worktrees k1643-s4, -s8, -s9, -s10, -s11 kept; last commit: `0fc842ce0`
-  - evidence: .claude/probes/K1643s11/notes.md (schemes, drift, wound ensemble, proposed bars), .claude/probes/K1643s10/, .claude/probes/K1643s9/
-  - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; other perf work continues in K1650, K1665, K1653
-  - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s11_brief.md (handoff)
+  - owner: claude agent k1643-s12 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 14:35)
+  - branch: k1643-s12 in .claude/worktrees/k1643-s12 (measurement only; stages 7, 8, 9 on master); last commit: `0fc842ce0`
+  - evidence: .claude/probes/K1643s12/, .claude/probes/K1643/ (k1643.mjs)
+  - next: stage 12 running: the plan's table re-measured on master, the three worst rows attributed, what is left ranked; land its section of the plan (docs only). Levers 4 and 5 wait on Levi's picks
+  - brief: `docs/design/K1643_s12_brief.md`
 
 ## Next, in order
 
