@@ -1,0 +1,13 @@
+# K1643 s13: master (5850, 978dad133) vs branch (5851) on s12's stands (load, settle to the first sleep or 60 s,
+# 10 s rest, the scripted 10 s drag), run order M B B M per link. Warm one profile per side first (D's load).
+# D's rest is D at rest with the flow on; A's drag is "settled knot then drag". Run with K1643s12\run.ps1 under the lock.
+wM | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s13M;PHASES=load
+wB | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s13B;PHASES=load
+DM1 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s13M;PHASES=load,settle,rest,drag;SETTLE_S=60
+DB1 | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s13B;PHASES=load,settle,rest,drag;SETTLE_S=60
+DB2 | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s13B;PHASES=load,settle,rest,drag;SETTLE_S=60
+DM2 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s13M;PHASES=load,settle,rest,drag;SETTLE_S=60
+AM1 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=s13M;PHASES=load,settle,rest,drag;SETTLE_S=60
+AB1 | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=s13B;PHASES=load,settle,rest,drag;SETTLE_S=60
+AB2 | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=s13B;PHASES=load,settle,rest,drag;SETTLE_S=60
+AM2 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=s13M;PHASES=load,settle,rest,drag;SETTLE_S=60

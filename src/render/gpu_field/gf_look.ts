@@ -562,9 +562,11 @@ const gwS = {
 function gapPointAt(S: GapSamples, arc: number, o: { x: number; y: number }): void {
   const a = S.closed ? ((arc % S.total) + S.total) % S.total : Math.max(0, Math.min(S.total, arc));
   const fi = Math.max(0, Math.min(S.closed ? S.count : S.count - 1, a / S.arcPer));
-  const i0 = Math.floor(fi) % S.count;
-  const i1 = S.closed ? (i0 + 1) % S.count : Math.min(i0 + 1, S.count - 1);
-  const u = fi - Math.floor(fi);
+  // K1643 s13: fi lies in [0, count] (closed) or [0, count - 1], so the two `% count` were a wrap at count alone
+  const fl = Math.floor(fi), n = S.count;
+  const i0 = fl < n ? fl : fl - n;
+  const i1 = S.closed ? (i0 + 1 < n ? i0 + 1 : 0) : Math.min(i0 + 1, n - 1);
+  const u = fi - fl;
   const P = S.positions;
   o.x = P[i0 * 2] + (P[i1 * 2] - P[i0 * 2]) * u;
   o.y = P[i0 * 2 + 1] + (P[i1 * 2 + 1] - P[i0 * 2 + 1]) * u;
@@ -614,15 +616,43 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
   // centreline, +1 left / -1 right of the under tangent): an oblique crossing's two borders clear the over at
   // different arcs, so each border's scales are measured on its own clearing
   const bD = [0, 0];
-  // K1643 s3: dAt's result through this scratch (centre distance, tangent sine), not a { d, sin } per call.
-  let dD = 0, dSin = 1, hint = Math.min(nChunk - 1, Math.max(0, Math.floor(oNeg / stepO) >> 3));
-  const dAt = (arcU: number, wantB = false): void => {
-    gapPointAt(su, arcU, pt);
+  // K1643 s3: dAt's result through this scratch (centre distance, its nearest segment), not a { d, sin } per call.
+  // K1643 s13: dAt measures only the points asked for (wC centre, wL left, wR right border), and with `lazy` it first
+  // bounds each asked point's distance from above by its distance to the segment that was nearest last time (the same
+  // d2 arithmetic as the scan, so the scan's minimum is never above it; 1e-9 relative spare): when every bound is
+  // below its level (lC, lL, lR: the least level a caller still waits for that point to reach) nothing can fire there,
+  // and dAt returns false without scanning. A true return means dD / dBi / bD hold the scan's exact results.
+  let dD = 0, dBi = 0, hint = Math.min(nChunk - 1, Math.max(0, Math.floor(oNeg / stepO) >> 3));
+  let lastC = -1, lastL = -1, lastR = -1;
+  const ub = (px: number, py: number, i: number, arcU: number): number => {
+    if (i < 0 || (selfEx > 0 && (near(oa[i], arcU) || near(oa[i + 1], arcU)))) return Infinity;
+    const ax = ox[i], ay = oy[i], dx = ox[i + 1] - ax, dy = oy[i + 1] - ay;
+    const l2 = dx * dx + dy * dy;
+    const u = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+    const ex = px - ax - dx * u, ey = py - ay - dy * u;
+    return Math.sqrt(ex * ex + ey * ey) * (1 + 1e-9);
+  };
+  // the under's tangent sine against the over's segment bi there (only where `all` fires: allSin)
+  const sinAt = (arcU: number, bi: number): number => {
     gapPointAt(su, arcU - su.arcPer, p0); gapPointAt(su, arcU + su.arcPer, p1);
     let tux = p1.x - p0.x, tuy = p1.y - p0.y;
     const lu = Math.hypot(tux, tuy) || 1; tux /= lu; tuy /= lu;
-    const lx = pt.x - tuy * fillHalf, ly = pt.y + tux * fillHalf, rx = pt.x + tuy * fillHalf, ry = pt.y - tux * fillHalf;
-    let bd = Infinity, bi = 0, bl = Infinity, br = Infinity;
+    const oi = Math.max(0, Math.min(nO - 2, bi));
+    let tox = ox[oi + 1] - ox[oi], toy = oy[oi + 1] - oy[oi];
+    const lo = Math.hypot(tox, toy) || 1; tox /= lo; toy /= lo;
+    return Math.abs(tux * toy - tuy * tox);
+  };
+  const dAt = (arcU: number, wC: boolean, wL: boolean, wR: boolean, lazy: boolean, lC: number, lL: number, lR: number): boolean => {
+    gapPointAt(su, arcU, pt);
+    let lx = 0, ly = 0, rx = 0, ry = 0;
+    if (wL || wR) {
+      gapPointAt(su, arcU - su.arcPer, p0); gapPointAt(su, arcU + su.arcPer, p1);
+      let tux = p1.x - p0.x, tuy = p1.y - p0.y;
+      const lu = Math.hypot(tux, tuy) || 1; tux /= lu; tuy /= lu;
+      lx = pt.x - tuy * fillHalf; ly = pt.y + tux * fillHalf; rx = pt.x + tuy * fillHalf; ry = pt.y - tux * fillHalf;
+    }
+    if (lazy && !(wC && !(ub(pt.x, pt.y, lastC, arcU) < lC)) && !(wL && !(ub(lx, ly, lastL, arcU) < lL)) && !(wR && !(ub(rx, ry, lastR, arcU) < lR))) return false;
+    let bd = Infinity, bi = 0, bl = Infinity, br = Infinity, blI = -1, brI = -1;
     // K1654 s1: chunks visited from the last call's nearest outward (hint, hint - 1, hint + 1, ...; the march moves a
     // little per call), so the chunks before the nearest skip too. The centre's result is the full scan's: the least
     // d2 and, among equal d2, the least segment index. Hence the update takes an equal d2 at a lower index, and a
@@ -636,14 +666,17 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
       const dxC = pt.x < cX0[c] ? cX0[c] - pt.x : pt.x > cX1[c] ? pt.x - cX1[c] : 0;
       const dyC = pt.y < cY0[c] ? cY0[c] - pt.y : pt.y > cY1[c] ? pt.y - cY1[c] : 0;
       const lb = dxC * dxC + dyC * dyC;
-      const needC = !(lb > bd || (lb === bd && c * 8 > bi));
+      const needC = wC && !(lb > bd || (lb === bd && c * 8 > bi));
       let needL = false, needR = false;
-      if (wantB) {
+      if (wL) {
         const dxL = lx < cX0[c] ? cX0[c] - lx : lx > cX1[c] ? lx - cX1[c] : 0;
         const dyL = ly < cY0[c] ? cY0[c] - ly : ly > cY1[c] ? ly - cY1[c] : 0;
+        needL = !(dxL * dxL + dyL * dyL >= bl);
+      }
+      if (wR) {
         const dxR = rx < cX0[c] ? cX0[c] - rx : rx > cX1[c] ? rx - cX1[c] : 0;
         const dyR = ry < cY0[c] ? cY0[c] - ry : ry > cY1[c] ? ry - cY1[c] : 0;
-        needL = !(dxL * dxL + dyL * dyL >= bl); needR = !(dxR * dxR + dyR * dyR >= br);
+        needR = !(dxR * dxR + dyR * dyR >= br);
       }
       if (!needC && !needL && !needR) continue;
       const s1 = Math.min(c * 8 + 8, nSeg);
@@ -659,21 +692,23 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
         if (needL) {
           const ul = l2 > 0 ? Math.max(0, Math.min(1, ((lx - ax) * dx + (ly - ay) * dy) / l2)) : 0;
           const elx = lx - ax - dx * ul, ely = ly - ay - dy * ul;
-          bl = Math.min(bl, elx * elx + ely * ely);
+          const v = elx * elx + ely * ely;
+          if (v < bl) blI = i;
+          bl = Math.min(bl, v);
         }
         if (needR) {
           const ur = l2 > 0 ? Math.max(0, Math.min(1, ((rx - ax) * dx + (ry - ay) * dy) / l2)) : 0;
           const erx = rx - ax - dx * ur, ery = ry - ay - dy * ur;
-          br = Math.min(br, erx * erx + ery * ery);
+          const v = erx * erx + ery * ery;
+          if (v < br) brI = i;
+          br = Math.min(br, v);
         }
       }
     }
-    bD[0] = Math.sqrt(bl); bD[1] = Math.sqrt(br);
-    const oi = Math.max(0, Math.min(nO - 2, bi));
-    hint = bi >> 3;
-    let tox = ox[oi + 1] - ox[oi], toy = oy[oi + 1] - oy[oi];
-    const lo = Math.hypot(tox, toy) || 1; tox /= lo; toy /= lo;
-    dD = Math.sqrt(bd); dSin = Math.abs(tux * toy - tuy * tox);
+    if (wL) { bD[0] = Math.sqrt(bl); lastL = blI; }
+    if (wR) { bD[1] = Math.sqrt(br); lastR = brI; }
+    if (wC) { dD = Math.sqrt(bd); dBi = bi; hint = bi >> 3; lastC = bd < Infinity ? bi : -1; }
+    return true;
   };
   // [winNeg, winPos, side scales (4), per-border scales (8), per-border cut ends (4: K1584 s4, 1e6 = none)]
   const sc6: number[] = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1e6, 1e6, 1e6, 1e6];
@@ -690,21 +725,48 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
     // window may run on (the over, a joint member too, comes back within reach on the way into the joint: A_c j104,
     // or the over's end cap: A_c x111 by t48e); a cut there takes the joint's outline or leaves a sliver.
     const endB = [Number.NaN, Number.NaN];
+    // K1643 s13: a step where no distance can reach a level it waits for is skipped (dAt's bound; only the angle exit
+    // and the cap can end the window there), and a step that fires after a skipped one measures that one first, so
+    // every crossing interpolates from the same two measurements as before. A border whose sil, cut and end are all set
+    // is read no more, so it is no longer measured.
+    let lazyPrev = false;
     for (let s = 0; ; s += GAP_MARCH_STEP) {
       const sc = Math.min(s, cap);
-      dAt(uC + dir * sc, wantB); const d = dD, sin = dSin;
+      const wL = wantB && (Number.isNaN(silB[0]) || Number.isNaN(cutB[0]) || Number.isNaN(endB[0]));
+      const wR = wantB && (Number.isNaN(silB[1]) || Number.isNaN(cutB[1]) || Number.isNaN(endB[1]));
+      const lC = Math.min(Number.isNaN(sil) ? fillHalf : Infinity, Number.isNaN(cut) ? fillHalf + margin : Infinity, Number.isNaN(all) ? allD : Infinity, exitD);
+      const lL = wL ? Math.min(Number.isNaN(silB[0]) ? fillHalf : Infinity, Number.isNaN(cutB[0]) ? fillHalf + margin : Infinity, Number.isNaN(endB[0]) ? fillHalf + margin + fade : Infinity) : 0;
+      const lR = wR ? Math.min(Number.isNaN(silB[1]) ? fillHalf : Infinity, Number.isNaN(cutB[1]) ? fillHalf + margin : Infinity, Number.isNaN(endB[1]) ? fillHalf + margin + fade : Infinity) : 0;
+      if (!dAt(uC + dir * sc, true, wL, wR, true, lC, lL, lR)) {
+        if (Number.isNaN(win) && !Number.isNaN(all) && sc >= all + fade / Math.max(allSin, 0.2) + GAP_MARCH_STEP) win = Math.min(cap, sc + GAP_EXIT_PAD);
+        if (!Number.isNaN(win) || sc >= cap) break;
+        prevS = sc; lazyPrev = true;
+        continue;
+      }
+      const d = dD, bi = dBi, d0 = bD[0], d1 = bD[1];
+      if (lazyPrev) {
+        lazyPrev = false;
+        const fires = (Number.isNaN(sil) && d >= fillHalf) || (Number.isNaN(cut) && d >= fillHalf + margin) || (Number.isNaN(all) && d >= allD) || (Number.isNaN(win) && d >= exitD)
+          || (wL && ((Number.isNaN(silB[0]) && d0 >= fillHalf) || (Number.isNaN(cutB[0]) && d0 >= fillHalf + margin) || (Number.isNaN(endB[0]) && d0 >= fillHalf + margin + fade)))
+          || (wR && ((Number.isNaN(silB[1]) && d1 >= fillHalf) || (Number.isNaN(cutB[1]) && d1 >= fillHalf + margin) || (Number.isNaN(endB[1]) && d1 >= fillHalf + margin + fade)));
+        if (fires) {
+          dAt(uC + dir * prevS, true, wL, wR, false, 0, 0, 0);
+          prevD = dD; if (wL) prevB[0] = bD[0]; if (wR) prevB[1] = bD[1];
+        }
+      }
       const cross = (lvl: number): number => Number.isNaN(prevD) || d === prevD ? sc : prevS + (sc - prevS) * ((lvl - prevD) / (d - prevD));
       if (Number.isNaN(sil) && d >= fillHalf) sil = cross(fillHalf);
       if (Number.isNaN(cut) && d >= fillHalf + margin) cut = cross(fillHalf + margin);
       if (wantB) for (let b = 0; b < 2; b++) {
-        const db = bD[b], pb = prevB[b];
+        if (!(b === 0 ? wL : wR)) continue;
+        const db = b === 0 ? d0 : d1, pb = prevB[b];
         const crossB = (lvl: number): number => Number.isNaN(pb) || db === pb ? sc : prevS + (sc - prevS) * ((lvl - pb) / (db - pb));
         if (Number.isNaN(silB[b]) && db >= fillHalf) silB[b] = crossB(fillHalf);
         if (Number.isNaN(cutB[b]) && db >= fillHalf + margin) cutB[b] = crossB(fillHalf + margin);
         if (Number.isNaN(endB[b]) && db >= fillHalf + margin + fade) endB[b] = crossB(fillHalf + margin + fade);
         prevB[b] = db;
       }
-      if (Number.isNaN(all) && d >= allD) { all = cross(allD); allSin = sin; }
+      if (Number.isNaN(all) && d >= allD) { all = cross(allD); allSin = sinAt(uC + dir * sc, bi); }
       if (Number.isNaN(win) && d >= exitD) win = Math.min(cap, cross(exitD) + GAP_MARCH_STEP + GAP_EXIT_PAD);
       if (Number.isNaN(win) && !Number.isNaN(all) && sc >= all + fade / Math.max(allSin, 0.2) + GAP_MARCH_STEP) win = Math.min(cap, sc + GAP_EXIT_PAD);
       if (!Number.isNaN(win) || sc >= cap) break;
@@ -737,7 +799,10 @@ export function gapWindow(su: GapSamples, so: GapSamples, uC: number, oC: number
       let clean = false;
       if (GAP_S12 && keepK[b] && !Number.isNaN(cutB[b]) && pB !== null && pB[b] <= rm) {
         clean = true;
-        for (let s = cutB[b]; s <= rm && clean; s += GAP_MARCH_STEP) { dAt(uC + dir * Math.min(s, cap), true); if (bD[b] >= fillHalf + margin + fade) clean = false; }
+        const lv = fillHalf + margin + fade;
+        for (let s = cutB[b]; s <= rm && clean; s += GAP_MARCH_STEP) {
+          if (dAt(uC + dir * Math.min(s, cap), false, b === 0, b === 1, true, 0, lv, lv) && bD[b] >= fillHalf + margin + fade) clean = false;
+        }
       }
       if (clean) {
         const o = 6 + (dir > 0 ? 4 : 0) + 2 * b;

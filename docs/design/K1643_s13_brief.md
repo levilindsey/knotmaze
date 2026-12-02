@@ -55,3 +55,73 @@ brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` he
 under Done report.
 
 
+
+## Handoff
+
+(claude, 2026-12-01 16:25; branch `k1643-s13` from origin/master 978dad133, worktree
+`.claude/worktrees/k1643-s13`; tools and every number in `.claude/probes/K1643s13/notes.md`.)
+
+**Ready to land: yes, exact and faster, but short of Done's 30 % on D.** The gap window's p50 per install fell
+3.5 % on D at rest with the flow on and 21.2 % on A's drag.
+
+**Cause.** Each march step in `gapWindow` ran a full nearest-segment scan (`dAt`) for the centre and both
+borders. That happened even when the step could not fire, either because the asked point lay far past every level
+still pending, or because only one of the three points was asked for. On A's drag most of the window is such far steps. On D the
+bound skips only a third of the calls (34 % against A's 56 %). Inferred: the steps it skips there are ones whose
+scans the chunk boxes already made cheap.
+
+**Change (only `src/render/gpu_field/gf_look.ts`).**
+- `gapWindow`'s `dAt` takes which points to measure (`wC`, `wL`, `wR`).
+- With `lazy`, `dAt` first bounds each asked point's distance from above, by its distance to the segment that was
+  nearest to it last time. This is the scan's own d2 arithmetic, times 1 + 1e-9, in the new helper `ub`.
+- `dAt` returns without scanning when every bound is below its pending level (`lC`, `lL`, `lR`). The march loop
+  re-measures the previous step exactly whenever a step after a skip fires. The clean loop asks only the centre.
+- The tangent sine moved to `sinAt`, computed only where `all` fires.
+- `gapPointAt`'s two `% count` wraps became compares, which is exact because fi lies in [0, count].
+
+**Exactness.**
+- Node: master and branch give bit-identical tables on all 12 page captures (D rest and A drag, 6 each, fed in
+  order to one table).
+- `test/render/gf_gap_page.test.ts` pins `GfGapTable.values` on two live page states with joints: D at rest with
+  the flow on and A mid-drag. Each pin is the page's own SHA-256, checked on a fresh table and on a reused table
+  and buffer. `gf_gap_digest.test.ts` is unchanged and passes.
+- The page shows 0 px of 1,440,000 on D, A and L at the 1st, 2nd and 3rd composite and at steady state. The
+  hashes and views are equal (`exact13.ps1`, minified builds).
+
+**Numbers.** These are page runs under the perf lock, ordered M B B M, on minified `vite preview` builds: master
+978dad1 on 5850, branch fd163a7 on 5851. Each value is gwMs p50 per install.
+
+| Stand | Master (ms) | Branch (ms) | Change |
+|---|---|---|---|
+| D at rest with the flow on | 9.9, 10.0 | 9.6, 9.6 | -3.5 % |
+| A's drag, settled knot then drag | 20.9, 21.6 | 16.5, 17.0 | -21.2 % |
+| A's settle | 14.0, 14.0 | 11.5, 11.5 | -17.9 % |
+
+- On A's drag, main busy fell from 56 % to 49 %, and rAF p95 from 28.9 ms to 24.2 ms. Substeps per second and
+  installs per second did not change.
+- Every master run is slower than every branch run, on every stand.
+- `npm test` passes (258 files, 3,268 tests) and `npm run build` succeeds.
+
+**What is left, exact levers ranked.** The shares come from Node on the branch, from the timer copy
+`ctr/gf_look_tim.ts` with a fresh table per call. Absolute times read high there; the shares hold.
+- On D, values() splits as: `gapWindow` 45 %, the descent with its `ent.o` writes 20 %, the flags plus tmp loop
+  12 %, the per-crossing pre-window 11 %, setup 5 %. A splits about the same.
+1. The scans left near a level, which dominate D. Per segment, keep dx, dy and l2 in scratch arrays built once per
+   over chain per install, so a scan does no subtraction twice. Exact as long as the same doubles feed the same
+   expression.
+2. In the descent, reuse d2 at probes already evaluated, and drop the per-crossing closure.
+3. An exact envelope for the tmp loop, so it skips samples that cannot set a flag. This is the most complex of
+   the four.
+4. Cheaper chunk box tests: test the centre first, and the borders only while the centre's box is within reach
+   plus fillHalf.
+- Rejected, measured: widening the bound to the neighbour segments is exact but slower (notes). Reuse across
+  installs is not available: on both stands the flow moves every chain between installs.
+
+**Cleanup.** The master reference checkout `.claude/worktrees/k1643-s13m` has been removed; its junction was
+deleted first. To repeat the page A/B:
+1. Recreate the checkout with `git worktree add --detach .claude/worktrees/k1643-s13m <ref>`.
+2. Junction its `node_modules` to the main checkout's.
+3. Run `serve13.ps1 -Build`, then `exact13.ps1`, then `t13.txt` through `..\K1643s12\run.ps1`, all under the lock.
+4. Run `serve13.ps1 -Stop`.
+
+No servers or Chromes of this stage are left running.
