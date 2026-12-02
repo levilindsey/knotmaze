@@ -1,0 +1,4 @@
+pD_b_1 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5851;MODE=win;PROF=1;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_b
+pT_b_1 | 1rlvzic&snd=none | BASE=http://[::1]:5851;MODE=win;PROF=1;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_b
+pD_m_1 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5852;MODE=win;PROF=1;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_m
+pT_m_1 | 1rlvzic&snd=none | BASE=http://[::1]:5852;MODE=win;PROF=1;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_m

@@ -1,0 +1,1 @@
+H_A_sleep | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none&fw=0 | TOOL=heap;SNAPS=180,540;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\profH1

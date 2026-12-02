@@ -2086,6 +2086,32 @@ async function main(): Promise<void> {
     );
   };
 
+  // K1650 s2: a finish's first-use costs (V8 compiling the confetti's code,
+  // pixi's particle buffers, the paper's upload) are paid at an idle moment
+  // once the load is over, so the win's frame only starts the burst
+  // (ConfettiLayer.warm). A plan that throws nothing (confetti off, reduced
+  // motion) warms nothing.
+  const idleThen = (cb: () => void): void => {
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(cb, { timeout: 4000 });
+    } else {
+      window.setTimeout(cb, 1000);
+    }
+  };
+  const warmConfetti = (): void => {
+    if (life.state === "loading") {
+      window.setTimeout(() => idleThen(warmConfetti), 500);
+      return;
+    }
+    const w = app.screen.width;
+    const h = app.screen.height;
+    const plan = confettiPlanFor(params, motion.reduced, w, h);
+    if (!planThrows(plan) || confetti.active) return;
+    confetti.warm(plan, w, h);
+    flags.push(Flag.OVERLAY); // K6-3: wake a stopped loop for its render.
+  };
+  warmup.afterWave1(() => idleThen(warmConfetti));
+
   // The panel's Preview buttons (Path & view): fire the win / loss
   // effects' VISUALS ONLY, from the state on screen. Neither calls the
   // game-out functions (showFabricWin / showFireLoss / showLoss): no

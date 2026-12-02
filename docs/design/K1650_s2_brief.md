@@ -56,3 +56,33 @@ brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` he
 under Done report.
 
 
+
+## Handoff (2026-12-01 11:08, claude agent; Done holds, stopped at 1 h 12 min)
+
+Part 1 is ready to land (`src/render/confetti.ts`, `src/main.ts` in 0e5474b83; `npm test` 256 files / 3261 tests
+and `npm run build` green on it); part 2 found no leak. Evidence and tools: `.claude/probes/K1650s2/notes.md`.
+
+- CAUSE: the win frame paid the confetti's first use: pixi building four ParticleContainers' buffers, VAOs and
+  generated update code, the paper texture's first upload, and cold JIT of burst/sync (confetti 7.5-9.9 ms of the
+  frame in profiles). Most of the frame is not confetti: the mode badge's `fit()` forced layout (26-30 ms, first
+  text shaping), D's gf field (14-16 ms) and the renderer update (7-12 ms).
+- CHANGE: `ConfettiLayer.warm()` runs at idle once the load leaves "loading" (main.ts `warmConfetti` via
+  `warmup.afterWave1` + requestIdleCallback): a burst on a private LCG (Math.random untouched), every slot reset
+  invisible, all four containers rendered until pixi has built them (geometry and buffers pinned against pixi's
+  GC), then emptied. `burst()` ends a warm in progress; confetti off or reduced motion warms nothing. Functions:
+  confetti.ts `ConfettiLayer.warm`, `warmEnd`, `active`, `burst`, `clear`, `tick`, the layers' `warmAttach` /
+  `warmRest`, helpers `resetSlot`, `warmAttach`, `warmBuilt`, `warmRest`, `warmRand`; main.ts `idleThen`,
+  `warmConfetti`.
+- PIXELS: master vs branch 0 px at the burst's frames 1, 30 and 90 (footprints 1534, 66671, 134784 px), master vs
+  master and branch vs branch 0 px.
+- WIN FRAME (five wins each, median/max): D 65.4/86.6 -> 57.6/77.1 ms, T 53.6/69.7 -> 50.4/61.3; confetti inside
+  it 9.9 -> 2.3 ms (D), 7.5 -> 2.6 (T); no createVertexArray, 12 fewer bufferData, 1 fewer texImage2D; still so
+  after a 120 s settle. The 20 ms bar is NOT met: the floor is the badge's forced layout plus, on D, gf and the
+  renderer, and D's ordinary frames are already ~24 ms (T ~17.5). Load first draw: D 379 -> 368, T 360.0 -> 359.9
+  ms (the warm cannot run before the first draw).
+- HEAP: post-GC main slopes 0.08-0.32 MB/min, workers flat, GPU textures constant, no context loss; the growth is
+  unbounded per-pass telemetry arrays (gf_app.ts:1289/1291 `cpuPassMs`, `px`, `showAt`; gf_pass.ts:980-981
+  `gpuMs`, `emptyMs`) plus the probe's own recorder.
+- NEXT: land 0e5474b83's src change (cherry-pick onto master if it moved); file the ledger items in the report
+  (badge forced layout, D's gf/spline on the win frame, telemetry arrays, the 513 s renderbuffer step, the cold
+  first burst when confetti is turned on after load).

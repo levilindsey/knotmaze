@@ -1,0 +1,14 @@
+wD_m_4 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5852;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_m
+wT_m_4 | 1rlvzic&snd=none | BASE=http://[::1]:5852;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_m
+wD_b_4 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_b
+wT_b_4 | 1rlvzic&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_b
+wD_m_5 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5852;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_m
+wT_m_5 | 1rlvzic&snd=none | BASE=http://[::1]:5852;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_m
+wD_b_5 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_b
+wT_b_5 | 1rlvzic&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_b
+wDlate_b_1 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_D_b;SETTLE_S=120
+wTlate_b_1 | 1rlvzic&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_b;SETTLE_S=120
+bT_m_1 | 1rlvzic&snd=none | BASE=http://[::1]:5852;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_m;MODE=burst
+bT_b_1 | 1rlvzic&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_b;MODE=burst
+bT_m_2 | 1rlvzic&snd=none | BASE=http://[::1]:5852;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_m;MODE=burst
+bT_b_2 | 1rlvzic&snd=none | BASE=http://[::1]:5851;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s2\.claude\probes\K1650s2\out\prof_T_b;MODE=burst
