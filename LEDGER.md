@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1679.
+Next free ID: K1681.
 
 ## Waiting on Levi
 
@@ -626,11 +626,11 @@ Next free ID: K1679.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: claude agent k1643-s12 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 14:35)
-  - branch: k1643-s12 in .claude/worktrees/k1643-s12 (measurement only; stages 7, 8, 9 on master); last commit: `0fc842ce0`
-  - evidence: .claude/probes/K1643s12/, .claude/probes/K1643/ (k1643.mjs)
-  - next: stage 12 running: the plan's table re-measured on master, the three worst rows attributed, what is left ranked; land its section of the plan (docs only). Levers 4 and 5 wait on Levi's picks
-  - brief: `docs/design/K1643_s12_brief.md`
+  - owner: claude agents k1643-s13 and k1643-s14 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 15:25)
+  - branch: k1643-s13 in .claude/worktrees/k1643-s13 (gap window), k1643-s14 in .claude/worktrees/k1643-s14 (spline sampling); stage 12's re-measure on master 0a030a6bc; last commit: `0a030a6bc`
+  - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
+  - next: stages 13 (gap window on install, exact, bar -30 % p50) and 14 (spline sampling during flow, bit-identical, bar -30 % flowRender) running: land each by squash if exact and faster. After them by the re-measure's ranking: narrow-phase on a settled A (name the stand: 69.5 settled vs 87.0 after load), channel builds with 2-4 slices. Levers 4 and 5 wait on Levi
+  - brief: docs/design/K1643_s13_brief.md, docs/design/K1643_s14_brief.md
 
 ## Next, in order
 
@@ -1008,6 +1008,10 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
+- **K1680** · rp=gf channel builds run without slices: A's drag build p50 40.4 ms against 26.9 with slices (8
+  slice workers 0.8 % busy). Give the channel 2-4 slices, or retry chanPool once the gap window is cheaper
+  (stage 5: all 8 beside main's install cost the gap window 45 %). Bar: A's drag build p50 under 27 ms, exact
+  (docs/design/K1643_perf_plan.md, Re-measure item 5)
 
 ## Residuals (known, not fixed)
 
@@ -2433,6 +2437,10 @@ Every other item below waits on the trigger it names.
   a dropped frame while the knot still animates; D's win callback is still 31 ms (gf field, ribbon). A heap
   bar for small leaks needs a moving knot or a longer series: 10 min asleep cannot tell builds apart
   (docs/design/K1650_s3_brief.md handoff)
+- **K1679** · A's drag reads 69.5 substeps/s from a settled knot and 87.0 right after the load on one build
+  (K1643 s12): every A-drag number must name its stand; why a settled knot costs more per substep and per gap
+  window (20.8 vs 13.3 ms) is not tested. Also untested: GPU pass 18.1 ms on asleep A at 29 passes/s against
+  6.9 at 56 (GPU clocking down?) (docs/design/K1643_perf_plan.md, Re-measure)
 
 ## Approved, to schedule (2026-10-11)
 
