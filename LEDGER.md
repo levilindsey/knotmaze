@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1676.
+Next free ID: K1678.
 
 ## Waiting on Levi
 
@@ -631,16 +631,6 @@ Next free ID: K1676.
   - evidence: .claude/probes/K1643s11/notes.md (schemes, drift, wound ensemble, proposed bars), .claude/probes/K1643s10/, .claude/probes/K1643s9/
   - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; other perf work continues in K1650, K1665, K1653
   - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s11_brief.md (handoff)
-- **K1650** · rp=gf perf leftovers from K1643's plan: no gf frame builds before its first program is ready
-  (lever 6: cold D threw away 182 builds at 18 fps); the win confetti's 50 ms first frame (lever 10); phone
-  re-measure after K1423; re-run A's gameplay gap window (37 ms) on a quiet desktop; the zD drag anomaly; a
-  10-minute memory series (2-minute samples grew main's heap 3.0-5.5 MB); fog and trail redraws not split out
-  of move frames (docs/design/K1643_perf_plan.md)
-  - owner: claude agent k1650-s3 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 11:20)
-  - branch: k1650-s3 in .claude/worktrees/k1650-s3 (lever 6 and the confetti warm on master: 12e5f6702, 9f807fdfb; worktrees k1650-s1, -s2 kept); last commit: `9f807fdfb`
-  - evidence: .claude/probes/K1650s2/ (notes.md: win frame split, heap series), .claude/probes/K1650s3/
-  - next: stage 3 running: the mode badge's 26-30 ms layout off the win frame, the per-pass telemetry arrays bounded; land by squash on its report; then D's win frame (gf field 14-16 ms, ribbon open spline), phone numbers when Levi has the phone free
-  - brief: `docs/design/K1650_s3_brief.md`
 - **K1673** · rp=gf cold compile grew: the full program (idx 0, 110k characters) links in 114-171 s on a fresh
   desktop profile on every design (b, A; warm 1.3 s), against about 50 s at K1565. Find which part costs it
   (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
@@ -2445,6 +2435,14 @@ Every other item below waits on the trigger it names.
   burst after turning it on later stays cold; the warm keeps about 1.4 MB of GPU buffers resident; at rest
   with flow off A still draws about 28 frames a second (the pulses' ambient-paint flag, K1643 lever 5, waits
   on Levi) (.claude/probes/K1650s2/notes.md)
+- **K1676** · gf_app's about 24 per-rebuild stats arrays (exportMs, tablesMs, keysMs, workMs, latencyMs, rv*,
+  lk*, ex* ...) still grow without bound: nothing while asleep, about 0.5 MB/min in a drag (estimated from
+  counts). statRing (src/util/stat_ring.ts) fits them once their probe readers are scanned (K1650 s3 handoff,
+  docs/design/K1650_s3_brief.md)
+- **K1677** · WinBanner.warm's 26-31 ms idle task (once per load, 8-9.5 s after navigation) is not checked for
+  a dropped frame while the knot still animates; D's win callback is still 31 ms (gf field, ribbon). A heap
+  bar for small leaks needs a moving knot or a longer series: 10 min asleep cannot tell builds apart
+  (docs/design/K1650_s3_brief.md handoff)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2843,6 +2841,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1650** · win frame: confetti warmed (9f807fdfb), the banner's text laid out at idle and gf's per-pass stats bounded (378ada5a5): win callback D 56.5 -> 31.4 ms, T 48.0 -> 23.3 ms, 0 px. Done in 378ada5a5 (2026-12-01).
 - **K1665** · the link b.FMKB4DIQ does switch to gf: its cold compile takes 114-171 s (A 118 s), nothing fails; gfdiag.mjs gave up at 90 s. New stale under-window check .claude/probes/K1665/uw_px.mjs: 0 px on A with explore off and on, controls 842 and 743 px (needs pv=string and 12 moves). No src change. Done in this commit (2026-12-01).
 - **K1658** · K1643 s5 leftovers, first one: chanGaps() is RibbonRenderer.chanUpdate() beside update() (the rest moved to a new item). Done in 59f844199 (2026-12-01).
 - **K1654** · GfGapTable.values a third cheaper, exact: gwMs p50 on A_4 21.4 -> 14.8 ms (-31 %). Done in b883b505f (2026-12-01).
