@@ -31,20 +31,28 @@ const grid = {
 
 // K1643 s8: applySegmentCollision's candidate-walk scratch, grown and never shrunk. Each grid entry k carries
 // the bounding box of its particle's segment (s -> next[s]) as [minX, maxX, minY, maxY], and each cell the
-// union of its entries' boxes; both are kept current through the pass's pushes for every segment the walk can
-// still read (a cell's union only grows),
-// so the AABB reject reads them in place of four positions and can drop a whole cell at once. The stored
-// values are Math.min / Math.max of float32 positions, so a Float32Array holds them exactly (NaN included).
+// union of its entries' boxes (a cell's union only grows), so the AABB reject reads them in place of four
+// positions and can drop a whole cell at once. The stored values are Math.min / Math.max of float32 positions,
+// so a Float32Array holds them exactly (NaN included). K1643 s9: a stored box is no longer refreshed after
+// every push; it stays within the walk's box SLACK of its segment's current box (see afterPush), and the
+// rejects widen their gap by that slack.
 const walk = {
   box: new Float32Array(0),
   cellBox: new Float32Array(0),
   cur: new Int32Array(0), // Per cell: its first entry not yet passed by i (entries ascend within a cell).
   kOf: new Int32Array(0), // Particle -> its grid entry; -1 when the grid left it out (non-finite).
   cellOf: new Int32Array(0), // Particle -> its grid cell.
+  // Particle -> half a bound on how far (per axis) it has moved since its segments' boxes were stored.
+  moved: new Float64Array(0),
   prevStart: new Int32Array(0), // Segments ending at a particle (next[s] = p, s != p), CSR, built on the
-  prevList: new Int32Array(0), // first push of a pass.
+  prevList: new Int32Array(0), // first refresh of a pass.
   prevReady: false,
+  rcur: new Int32Array(0), // K1643 s9: applyRepulsion's per-cell cursors (its own grid).
 };
+
+// K1643 s9: the walk's box slack, as a fraction of minDist. Any value is exact (a wider gap only rejects
+// less); this one trades box refreshes against box rejects.
+const BOX_SLACK = 0.1;
 
 // Re-read the box of segment s (start particle s) from current positions and grow its cell's union.
 function refreshSegBox(positions: Float32Array, next: Int32Array, s: number): void {
@@ -66,27 +74,47 @@ function refreshSegBox(positions: Float32Array, next: Int32Array, s: number): vo
   cellBox[c + 3] = Math.max(cellBox[c + 3], mxy);
 }
 
-// After the pair (i, j) pushed i, i2, j and j2: refresh every segment with a moved endpoint that the walk can
-// still read, i.e. whose start particle is above i (a segment s <= i is never a j again). Each is refreshed
-// once: its own start among the four, or else as a segment ending at one of them.
+// After the pair (i, j) pushed i, i2, j and j2 by `push` (each endpoint's share is |n| <= 1 times its weight
+// <= 1 times push on an axis, and the float32 store moves a coordinate by at most twice what it adds:
+// |fl(x + d) - x| <= |d| as x is a float32 candidate): add |push| to each endpoint's `moved`. An endpoint whose
+// `moved` passes `lim` (under half the slack) gets every segment through it that the walk can still read (start
+// above i: a segment s <= i is never a j again) refreshed from current positions, and its `moved` zeroed. So a
+// stored box is within the slack of its segment's current box: an endpoint's motion since its segment was
+// stored is at most its motion since its own last zeroing (a later zeroing would have stored the segment).
+// NaN never passes `moved <= lim`, so a non-finite push refreshes at once.
 function afterPush(
-  positions: Float32Array, next: Int32Array, particleCount: number, i: number, i2: number, j: number, j2: number
+  positions: Float32Array, next: Int32Array, particleCount: number,
+  i: number, i2: number, j: number, j2: number, push: number, lim: number
 ): void {
+  const moved = walk.moved;
+  const m = Math.abs(push);
+  let a = moved[i] + m;
+  moved[i] = a;
+  if (!(a <= lim)) settleBoxes(positions, next, particleCount, i, i);
+  a = moved[i2] + m;
+  moved[i2] = a;
+  if (!(a <= lim)) settleBoxes(positions, next, particleCount, i2, i);
+  a = moved[j] + m;
+  moved[j] = a;
+  if (!(a <= lim)) settleBoxes(positions, next, particleCount, j, i);
+  a = moved[j2] + m;
+  moved[j2] = a;
+  if (!(a <= lim)) settleBoxes(positions, next, particleCount, j2, i);
+}
+
+// Refresh the readable segments through particle p (its own, and those ending at it) and zero its `moved`.
+function settleBoxes(positions: Float32Array, next: Int32Array, particleCount: number, p: number, i: number): void {
   if (!walk.prevReady) {
     buildPrev(next, particleCount);
     walk.prevReady = true;
   }
-  if (i2 > i) refreshSegBox(positions, next, i2);
-  refreshSegBox(positions, next, j);
-  if (j2 > i && j2 !== i2) refreshSegBox(positions, next, j2);
+  if (p > i) refreshSegBox(positions, next, p);
   const ps = walk.prevStart, pl = walk.prevList;
-  for (let w = 0; w < 4; w++) {
-    const p = w === 0 ? i : w === 1 ? i2 : w === 2 ? j : j2;
-    for (let q = ps[p], qEnd = ps[p + 1]; q < qEnd; q++) {
-      const s = pl[q];
-      if (s > i && s !== i2 && s !== j && s !== j2) refreshSegBox(positions, next, s);
-    }
+  for (let q = ps[p], qEnd = ps[p + 1]; q < qEnd; q++) {
+    const s = pl[q];
+    if (s > i) refreshSegBox(positions, next, s);
   }
+  walk.moved[p] = 0;
 }
 
 function buildPrev(next: Int32Array, particleCount: number): void {
@@ -330,6 +358,7 @@ export function applySegmentCollision(
     walk.kOf = new Int32Array(particleCount);
     walk.cellOf = new Int32Array(particleCount);
     walk.box = new Float32Array(particleCount * 4);
+    walk.moved = new Float64Array(particleCount);
   }
   if (walk.cur.length < cells) {
     const cap = Math.ceil(cells * 1.5);
@@ -338,6 +367,7 @@ export function applySegmentCollision(
   }
   const { box, cellBox, cur, kOf, cellOf } = walk;
   kOf.fill(-1, 0, particleCount);
+  walk.moved.fill(0, 0, particleCount);
   for (let c = 0; c < cells; c++) {
     const k0 = cellStart[c];
     const k1 = cellStart[c + 1];
@@ -371,6 +401,13 @@ export function applySegmentCollision(
   walk.prevReady = false;
   // The plain walk's reject threshold, the same double.
   const gapMax = minDist + 1e-6;
+  const gapMaxSq = gapMax * gapMax;
+  // K1643 s9: the stored boxes' reject threshold. A current box lies within `slack` of its stored box on every
+  // side, so a stored gap over gapMax + slack is a current gap over gapMax; `movedLim` keeps every endpoint's
+  // motion since its box was stored (at most 2 moved, plus rounding) under that slack.
+  const slack = minDist * BOX_SLACK;
+  const gapBox = gapMax + slack;
+  const movedLim = slack * 0.49;
 
   for (let i = 0; i < particleCount; i++) {
     const cx = Math.floor((positions[i * 2] - minX) / cellSize);
@@ -398,17 +435,28 @@ export function applySegmentCollision(
         cur[cell] = k0;
         if (!(k0 < kEnd)) continue;
         const cb = cell * 4;
-        if (cellBox[cb] - iBox1 > gapMax || iBox0 - cellBox[cb + 1] > gapMax) continue;
-        if (cellBox[cb + 2] - iBox3 > gapMax || iBox2 - cellBox[cb + 3] > gapMax) continue;
+        if (cellBox[cb] - iBox1 > gapBox || iBox0 - cellBox[cb + 1] > gapBox) continue;
+        if (cellBox[cb + 2] - iBox3 > gapBox || iBox2 - cellBox[cb + 3] > gapBox) continue;
 
         for (let k = k0; k < kEnd; k++) {
           // K1643: exact AABB reject. Every effect below needs the closest distance under minDist (a proper
-          // intersection is distance 0), and an axis gap is a lower bound on it; the 1e-6 slack covers rounding.
+          // intersection is distance 0), and an axis gap is a lower bound on it; the 1e-6 slack covers rounding,
+          // and since s9 `slack` covers the stored box's age (gapBox).
           // (The same test as max(a, b) > g: when one term is NaN, the other is NaN or -Infinity.)
           const bk = k * 4;
-          if (box[bk] - iBox1 > gapMax || iBox0 - box[bk + 1] > gapMax) continue;
-          if (box[bk + 2] - iBox3 > gapMax || iBox2 - box[bk + 3] > gapMax) continue;
+          if (box[bk] - iBox1 > gapBox || iBox0 - box[bk + 1] > gapBox) continue;
+          if (box[bk + 2] - iBox3 > gapBox || iBox2 - box[bk + 3] > gapBox) continue;
           const j = entries[k];
+          if (
+            box[bk] - iBox1 > gapMax || iBox0 - box[bk + 1] > gapMax ||
+            box[bk + 2] - iBox3 > gapMax || iBox2 - box[bk + 3] > gapMax
+          ) {
+            // In the slack band: the stored box may be stale, so test the current one (the s8 reject).
+            const jn = next[j];
+            const x0 = positions[j * 2], x1 = positions[jn * 2], y0 = positions[j * 2 + 1], y1 = positions[jn * 2 + 1];
+            if (Math.min(x0, x1) - iBox1 > gapMax || iBox0 - Math.max(x0, x1) > gapMax) continue;
+            if (Math.min(y0, y1) - iBox3 > gapMax || iBox2 - Math.max(y0, y1) > gapMax) continue;
+          }
 
           // Arms of the same merge junction meet there legitimately.
           if (jnI >= 0 && jnI === junctionOf[j]) continue;
@@ -568,11 +616,11 @@ export function applySegmentCollision(
               let cover = 0;
               if (passCover) {
                 const { slot, cov } = passCover;
-                const ends = [i, i2, j, j2];
+                // i's ends (i, i2) against j's (j, j2), without an array a pair.
                 for (let ea = 0; ea < 2 && cover < 1; ea++) {
-                  const sa = ends[ea] * 4;
+                  const sa = (ea === 0 ? i : i2) * 4;
                   for (let eb = 2; eb < 4 && cover < 1; eb++) {
-                    const sb = ends[eb] * 4;
+                    const sb = (eb === 2 ? j : j2) * 4;
                     for (let u = 0; u < 4; u++) {
                       const va = slot[sa + u];
                       if (va < 0) break;
@@ -594,11 +642,10 @@ export function applySegmentCollision(
               if (jnCover && cover < 1) {
                 const jid = jnCover.id;
                 const jcv = jnCover.cov;
-                const ends = [i, i2, j, j2];
                 for (let ea = 0; ea < 2 && cover < 1; ea++) {
-                  const sa = ends[ea] * 2;
+                  const sa = (ea === 0 ? i : i2) * 2;
                   for (let eb = 2; eb < 4 && cover < 1; eb++) {
-                    const sb = ends[eb] * 2;
+                    const sb = (eb === 2 ? j : j2) * 2;
                     for (let u = 0; u < 2; u++) {
                       const va = jid[sa + u];
                       if (va < 0) break;
@@ -650,7 +697,7 @@ export function applySegmentCollision(
                 positions[j * 2 + 1] -= py * push2 * (1 - t);
                 positions[j2 * 2] -= px * push2 * t;
                 positions[j2 * 2 + 1] -= py * push2 * t;
-                afterPush(positions, next, particleCount, i, i2, j, j2);
+                afterPush(positions, next, particleCount, i, i2, j, j2, push2, movedLim);
                 iBox0 = Math.min(positions[i * 2], positions[i2 * 2]);
                 iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
                 iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
@@ -697,6 +744,18 @@ export function applySegmentCollision(
           const wz = a1z - a2z;
           const a3 = e1x * e1x + e1y * e1y + e1z * e1z;
           const e3 = e2x * e2x + e2y * e2y + e2z * e2z;
+          // K1643 s9: the two LINES' 3D distance, |w . (e1 x e2)| / |e1 x e2|, bounds the segments' from below,
+          // so a pair whose lines stay gapMax apart ends far below with no push: skip the solve. Exact: the
+          // differences are exact in doubles, and the test's rounding (about 1e-15 of |w|) sits far inside
+          // gapMax's 1e-6 margin. Lines within 1e-3 of parallel (sin^2 < 1e-6) take the solve.
+          const cx3 = e1y * e2z - e1z * e2y;
+          const cy3 = e1z * e2x - e1x * e2z;
+          const cz3 = e1x * e2y - e1y * e2x;
+          const cc3 = cx3 * cx3 + cy3 * cy3 + cz3 * cz3;
+          if (cc3 > 1e-6 * a3 * e3) {
+            const wc3 = wx * cx3 + wy * cy3 + wz * cz3;
+            if (wc3 * wc3 > gapMaxSq * cc3) continue;
+          }
           const f3 = e2x * wx + e2y * wy + e2z * wz;
           const c3 = e1x * wx + e1y * wy + e1z * wz;
           const b3 = e1x * e2x + e1y * e2y + e1z * e2z;
@@ -744,7 +803,7 @@ export function applySegmentCollision(
           zPos[i2] += nz * push * s;
           zPos[j] -= nz * push * (1 - t);
           zPos[j2] -= nz * push * t;
-          afterPush(positions, next, particleCount, i, i2, j, j2);
+          afterPush(positions, next, particleCount, i, i2, j, j2, push, movedLim);
           iBox0 = Math.min(positions[i * 2], positions[i2 * 2]);
           iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
           iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
@@ -772,10 +831,26 @@ export function applyRepulsion(
   if (!buildGrid(positions, particleCount, cellSize)) return;
   const { chainOf, ctrlOf, chainLen, junctionOf, kinkOf } = topology;
   const { cols, rows, minX, minY, entries, cellStart } = grid;
+  // K1643 s9: the same pairs in the same order, cheaper. A per-cell cursor skips the entries j <= i for good
+  // (entries ascend within a cell and i only grows), i's topology is read once, and i's position is re-read
+  // only after a push moves it.
+  const cells = cols * rows;
+  if (walk.rcur.length < cells) walk.rcur = new Int32Array(Math.ceil(cells * 1.5));
+  const cur = walk.rcur;
+  cur.set(cellStart.subarray(0, cells));
+  const minDist2 = minDist * minDist;
 
   for (let i = 0; i < particleCount; i++) {
-    const cx = Math.floor((positions[i * 2] - minX) / cellSize);
-    const cy = Math.floor((positions[i * 2 + 1] - minY) / cellSize);
+    let pix = positions[i * 2];
+    let piy = positions[i * 2 + 1];
+    let piz = zPos[i];
+    const cx = Math.floor((pix - minX) / cellSize);
+    const cy = Math.floor((piy - minY) / cellSize);
+    const jnI = junctionOf[i];
+    const chI = chainOf[i];
+    const kinkI = kinkOf !== undefined ? kinkOf[i] : -1;
+    const lenI = chainLen[i];
+    const ctrlI = ctrlOf[i];
 
     for (let ox = -1; ox <= 1; ox++) {
       const ncx = cx + ox;
@@ -785,33 +860,38 @@ export function applyRepulsion(
         if (ncy < 0 || ncy >= rows) continue;
         const cell = ncx + ncy * cols;
         const kEnd = cellStart[cell + 1];
+        let k0 = cur[cell];
+        while (k0 < kEnd && entries[k0] <= i) k0++;
+        cur[cell] = k0;
 
-        for (let k = cellStart[cell]; k < kEnd; k++) {
+        for (let k = k0; k < kEnd; k++) {
           const j = entries[k];
-          if (j <= i) continue;
+          // The planar part alone already at minDist^2 rejects (adding dz^2 >= 0 never rounds below it). It goes
+          // first: the tests below have no side effects either, so their order is free, and it rejects most.
+          const dx = positions[j * 2] - pix;
+          const dy = positions[j * 2 + 1] - piy;
+          const dxy = dx * dx + dy * dy;
+          if (dxy >= minDist2) continue;
           // Arms of the same merge junction meet there legitimately.
-          if (junctionOf[i] >= 0 && junctionOf[i] === junctionOf[j]) continue;
+          if (jnI >= 0 && jnI === junctionOf[j]) continue;
           // Exclude nearby same-chain particles: within ~6 steps the
           // geodesic span along the thread is shorter than the maximum
           // repulsion distance, and repelling such pairs makes the chain
           // accordion into permanent buckling waves at high repulsion.
           // (Formerly a precomputed pair Set; the topology test is
           // allocation-free and equivalent.)
-          if (chainOf[i] === chainOf[j]) {
+          if (chI === chainOf[j]) {
             // One kink loop's own pairs belong to the eye-pressure pass.
-            if (kinkOf !== undefined && kinkOf[i] >= 0 && kinkOf[i] === kinkOf[j]) {
+            if (kinkI >= 0 && kinkI === kinkOf![j]) {
               continue;
             }
-            const len = chainLen[i];
-            const d = Math.abs(ctrlOf[i] - ctrlOf[j]);
-            if (Math.min(d, len - d) <= 6) continue;
+            const d = Math.abs(ctrlI - ctrlOf[j]);
+            if (Math.min(d, lenI - d) <= 6) continue;
           }
 
-          const dx = positions[j * 2] - positions[i * 2];
-          const dy = positions[j * 2 + 1] - positions[i * 2 + 1];
-          const dz = zPos[j] - zPos[i];
-          const distSq = dx * dx + dy * dy + dz * dz;
-          if (distSq >= minDist * minDist || distSq < EPSILON) {
+          const dz = zPos[j] - piz;
+          const distSq = dxy + dz * dz;
+          if (distSq >= minDist2 || distSq < EPSILON) {
             continue;
           }
 
@@ -823,6 +903,9 @@ export function applyRepulsion(
           positions[j * 2 + 1] += dy * push;
           zPos[i] -= dz * push;
           zPos[j] += dz * push;
+          pix = positions[i * 2];
+          piy = positions[i * 2 + 1];
+          piz = zPos[i];
         }
       }
     }

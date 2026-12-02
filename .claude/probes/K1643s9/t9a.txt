@@ -1,0 +1,13 @@
+# K1643 s9: master (5850, 40d068d2d preview) vs this branch (5851), A B B A per maze, load then the scripted drag
+# (k1643.mjs). t9b.txt holds the master-master control.
+wA | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+wD | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load
+wM | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load
+mA1 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+sA1 | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+sA2 | 5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+mA2 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+mD1 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+sD1 | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+sD2 | 5851 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+mD2 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag

@@ -54,4 +54,30 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+2026-12-01, 07:04-08:05, branch `k1643-s9` (worktree `.claude/worktrees/k1643-s9`), last code commit 1ca9ddd0e.
+**Land-ready: exact and faster, but short of the C/M bar.** cull_bench 5 40 against master 40d068d2d: A 0.916,
+D 0.943, L 0.957 (bar: A at most 0.90), positions bit-identical on all three. Drags on A, A B B A: +8.2 %
+substeps a second (78.4 / 79.7 -> 84.9 / 86.2; control 0.999), though master read 3 % higher in the control
+batch, so +4.5 % to +8.2 %. D runs at real time on both builds (118 a second), so it cannot show a gain.
+`npm test` (256 files) and `npm run build` green; byte_identity, K87 (maze_plan_identity), K108
+(deterministic_math, det_math), the golden dailies (daily_link) and physics_host green with no re-freeze.
+
+Changed, all in `src/physics/forces.ts`: `applySegmentCollision` (stored boxes kept within a slack of
+0.1 minDist instead of refreshed after every push, with widened rejects and a recheck in the slack band; the 3D
+solve skipped when the 3D line-line distance alone exceeds gapMax; the floor's cover loops without a per-pair
+array), `afterPush` and the new `settleBoxes` (lazy refresh), `refreshSegBox`, and `applyRepulsion` (per-cell
+cursor past j <= i, i's data hoisted, the planar distance test first). The walk gained `moved` and `rcur`.
+
+Step split on A now: collision 77.4 % (its own loop about 72, settleBoxes 3.8, buildGrid 2.1), repulsion 12.3,
+substep 2.3, updatePassCover 1.7, applyDistanceConstraints 1.6. Tried and dropped (all exact, none faster):
+per-cell boxes in repulsion, an expanded i box with the cell test first, repulsion's entry-order position
+copies; measured and not built: 2D slab bounds (646 of 9320 solves a pass on A). The exact levers inside this
+pass are close to used up: what remains is 1-2 % each (i's segment data hoisted out of the pair loop,
+repulsion's corner-cell skip). Another real step needs either a change that is not bit-exact (fewer collision
+iterations) or the narrow phase in WASM (the architecture audit's next lever; IEEE double ops, so it can stay
+exact). Evidence and tools:
+`.claude/probes/K1643s9/` (notes.md first).
+
 

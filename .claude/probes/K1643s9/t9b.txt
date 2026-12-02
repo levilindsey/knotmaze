@@ -1,0 +1,9 @@
+# K1643 s9: master-master A B B A control (slots 2 and 3 are master too), after t9a.txt.
+cA1 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+cA2 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+cA3 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+cA4 | 5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,drag
+cD1 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+cD2 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+cD3 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
+cD4 | 5850 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,drag
