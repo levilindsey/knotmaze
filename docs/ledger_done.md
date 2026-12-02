@@ -4203,3 +4203,11 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1572 (Done 2026-11-23)
 
 - **K1572** · The ball, third try, landed on Levis word (Ball land, Nov 23): tight turns keep todays ball, the cut joint at A_8 t31s turns as one round elbow; guards and npm test pass. Done in eb8743a52 (2026-11-23).
+
+## K1592 (Done 2026-11-24)
+
+- **K1592** · K1584 stage 5's four places where a running border breaks, viewed with the crossings numbered (region.py --num): A_9 x298, A_5 x127 and A_6 x144 are ordinary crossing gaps and read right; A_d x264 is a loose stroke, now K1595. A check by view, no src change; tools in 1880f71ce. Done in 1880f71ce (2026-11-24).
+
+## K1588 (Done 2026-11-24)
+
+- **K1588** · rp=gf junction rule (a junction keeps its own under thread beside a crossing) landed on master without the gap steps; Levi: 'junction land. SO MUCH BETTER'; leftovers in K1604. Done in 140abd573 (2026-11-24).
