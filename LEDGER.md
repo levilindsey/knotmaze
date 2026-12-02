@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1678.
+Next free ID: K1679.
 
 ## Waiting on Levi
 
@@ -631,16 +631,6 @@ Next free ID: K1678.
   - evidence: .claude/probes/K1643s11/notes.md (schemes, drift, wound ensemble, proposed bars), .claude/probes/K1643s10/, .claude/probes/K1643s9/
   - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; other perf work continues in K1650, K1665, K1653
   - brief: docs/design/K1643_perf_plan.md; docs/design/K1643_s11_brief.md (handoff)
-- **K1673** · rp=gf cold compile grew: the full program (idx 0, 110k characters) links in 114-171 s on a fresh
-  desktop profile on every design (b, A; warm 1.3 s), against about 50 s at K1565. Find which part costs it
-  (bisect the program's defines and loops as K1565 did: .claude/probes/K1665/cwdiag.mjs, cpu_sample.ps1) and
-  cut it exactly; until gf switches in, the player sees today's renderer. Probes waiting for the switch need
-  400 s cold or a warm profile
-  - owner: claude agent (sonnet, cap 1 h, started 2026-12-01 14:20) under claude session 09c7a672: the tip's link timing
-  - branch: k1673-s2 in .claude/worktrees/k1673-s2 (not landed; stage 1 on master dafe3437e); last commit: `cc76aa3fb`
-  - evidence: .claude/probes/K1673s2/ (notes.md, k6.ps1, abba.mjs, k7.ps1), handoff in docs/design/K1673_s2_brief.md on the branch
-  - next: one A B B A cold link of the tip (three gf_look.ts cuts: 0 px on A, L, D, pass ms level; each alone -2.6 to -4.0 %) vs master: land by squash if it gains at least 3 % plus the control's spread, else drop. The vtx and cutJoin cuts are dropped (+6.6 % pass ms; parked at a19268fbf). In-app cold switch on master now 81-98 s, idx 0 about 91 % of it
-  - brief: `docs/design/K1673_s2_brief.md`
 
 ## Next, in order
 
@@ -2838,9 +2828,15 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1674** · K1665 leftovers: run uw_px.mjs on L and D and make it a standing channel guard; the phone's
   slice-free channel builds unmeasured; the explore keep-out (K466) is cached until the explore state changes,
   so stale windows cannot reach it; old temp profiles k1643s4-* from before 2026-12-01 05:15 left in place
+- **K1678** · gf cold compile, further: idx 0's link is still about 91 % of the 81-98 s cold switch. Stage 2's
+  three gf_look.ts loop cuts gain nothing measurable together (quiet A B B A: 0.0 %); the vtx and cutJoin loop
+  cuts save 3.5-4 % of the link each but cost the pass +6.6 % (they sit in every tier program; parked at
+  a19268fbf on k1673-s2). A next try stays inside the look program (layers was 111 s of 398 stubbed) and times
+  pass ms per cut (docs/design/K1673_s2_brief.md handoff on branch k1673-s2, .claude/probes/K1673s2/notes.md)
 
 ## Done
 
+- **K1673** · gf's cold compile: lkGap inlined once, idx 0's cold link about -28 %, in-app cold switch 114-171 s -> 81-98 s. Stage 2 (branch k1673-s2, 73e28afb5, not landed) found nothing more that pays. Done in dafe3437e (2026-12-01).
 - **K1650** · win frame: confetti warmed (9f807fdfb), the banner's text laid out at idle and gf's per-pass stats bounded (378ada5a5): win callback D 56.5 -> 31.4 ms, T 48.0 -> 23.3 ms, 0 px. Done in 378ada5a5 (2026-12-01).
 - **K1665** · the link b.FMKB4DIQ does switch to gf: its cold compile takes 114-171 s (A 118 s), nothing fails; gfdiag.mjs gave up at 90 s. New stale under-window check .claude/probes/K1665/uw_px.mjs: 0 px on A with explore off and on, controls 842 and 743 px (needs pv=string and 12 moves). No src change. Done in this commit (2026-12-01).
 - **K1658** · K1643 s5 leftovers, first one: chanGaps() is RibbonRenderer.chanUpdate() beside update() (the rest moved to a new item). Done in 59f844199 (2026-12-01).
