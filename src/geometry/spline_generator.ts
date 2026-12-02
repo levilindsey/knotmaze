@@ -18,46 +18,81 @@ export interface SplineSamples {
 const SUBDIVISIONS = 12;
 const EPSILON = 1e-6;
 
-// Evaluate one centripetal Catmull-Rom segment (p1 -> p2) at u in [0, 1]
-// via Barry-Goldman, writing the result into out.
-function evalSegment(
-  p0x: number, p0y: number,
-  p1x: number, p1y: number,
-  p2x: number, p2y: number,
-  p3x: number, p3y: number,
-  u: number,
-  out: [number, number]
+// K1643 s14: the samplers below give the same bits as the per-point code
+// they replaced (frozen in test/geometry/fixtures/spline_pre_s14.ts and
+// checked bit for bit on real scenes by test/geometry/spline_exact.test.ts),
+// at a fraction of the cost: every float is computed by the same operations
+// in the same order, only work that repeated is done once (every engine:
+// Math.hypot stays, since det_math.ts's hypot2 gives Chrome's bits only and
+// measured no faster here). Divisions stay divisions: a reciprocal multiply
+// is not the same bits.
+
+// Fill one centripetal Catmull-Rom segment (p1 -> p2 = controls at i1, i2;
+// p0 and p3 at i0, i3) into the fine polyline: SUBDIVISIONS points at
+// u = s / SUBDIVISIONS, Barry-Goldman, written to fine[(f0 + s) * 2..].
+// The chords, knots and their differences depend only on the segment, so
+// they are computed once here, not once per point.
+function fillSegment(
+  controls: ArrayLike<number>,
+  i0: number, i1: number, i2: number, i3: number,
+  fine: Float32Array,
+  f0: number
 ): void {
-  const d01 = Math.max(Math.hypot(p1x - p0x, p1y - p0y), EPSILON);
-  const d12 = Math.max(Math.hypot(p2x - p1x, p2y - p1y), EPSILON);
-  const d23 = Math.max(Math.hypot(p3x - p2x, p3y - p2y), EPSILON);
+  const p0x = controls[i0], p0y = controls[i0 + 1];
+  const p1x = controls[i1], p1y = controls[i1 + 1];
+  const p2x = controls[i2], p2y = controls[i2 + 1];
+  const p3x = controls[i3], p3y = controls[i3 + 1];
+  const e01x = p1x - p0x, e01y = p1y - p0y;
+  const e12x = p2x - p1x, e12y = p2y - p1y;
+  const e23x = p3x - p2x, e23y = p3y - p2y;
+  const d01 = Math.max(Math.hypot(e01x, e01y), EPSILON);
+  const d12 = Math.max(Math.hypot(e12x, e12y), EPSILON);
+  const d23 = Math.max(Math.hypot(e23x, e23y), EPSILON);
 
   // Centripetal parameterization: knot spacing = sqrt(chord length).
   const t0 = 0;
   const t1 = t0 + Math.sqrt(d01);
   const t2 = t1 + Math.sqrt(d12);
   const t3 = t2 + Math.sqrt(d23);
-  const t = t1 + (t2 - t1) * u;
+  const k10 = t1 - t0, k21 = t2 - t1, k32 = t3 - t2, k20 = t2 - t0, k31 = t3 - t1;
 
-  const w01 = (t - t0) / (t1 - t0);
-  const a1x = p0x + (p1x - p0x) * w01;
-  const a1y = p0y + (p1y - p0y) * w01;
-  const w12 = (t - t1) / (t2 - t1);
-  const a2x = p1x + (p2x - p1x) * w12;
-  const a2y = p1y + (p2y - p1y) * w12;
-  const w23 = (t - t2) / (t3 - t2);
-  const a3x = p2x + (p3x - p2x) * w23;
-  const a3y = p2y + (p3y - p2y) * w23;
+  for (let s = 0; s < SUBDIVISIONS; s++) {
+    const t = t1 + k21 * (s / SUBDIVISIONS);
 
-  const w02 = (t - t0) / (t2 - t0);
-  const b1x = a1x + (a2x - a1x) * w02;
-  const b1y = a1y + (a2y - a1y) * w02;
-  const w13 = (t - t1) / (t3 - t1);
-  const b2x = a2x + (a3x - a2x) * w13;
-  const b2y = a2y + (a3y - a2y) * w13;
+    const w01 = (t - t0) / k10;
+    const a1x = p0x + e01x * w01;
+    const a1y = p0y + e01y * w01;
+    const w12 = (t - t1) / k21;
+    const a2x = p1x + e12x * w12;
+    const a2y = p1y + e12y * w12;
+    const w23 = (t - t2) / k32;
+    const a3x = p2x + e23x * w23;
+    const a3y = p2y + e23y * w23;
 
-  out[0] = b1x + (b2x - b1x) * w12;
-  out[1] = b1y + (b2y - b1y) * w12;
+    const w02 = (t - t0) / k20;
+    const b1x = a1x + (a2x - a1x) * w02;
+    const b1y = a1y + (a2y - a1y) * w02;
+    const w13 = (t - t1) / k31;
+    const b2x = a2x + (a3x - a2x) * w13;
+    const b2y = a2y + (a3y - a2y) * w13;
+
+    const f = (f0 + s) * 2;
+    fine[f] = b1x + (b2x - b1x) * w12;
+    fine[f + 1] = b1y + (b2y - b1y) * w12;
+  }
+}
+
+// The fine polyline and its cumulative arc, reused from call to call (each
+// call writes every entry it reads; one copy per thread, never returned).
+let fineBuf = new Float32Array(0);
+let cumBuf = new Float32Array(0);
+function fineScratch(points: number): Float32Array {
+  if (fineBuf.length < points * 2) fineBuf = new Float32Array(Math.max(points * 2, fineBuf.length * 2));
+  return fineBuf;
+}
+function cumScratch(points: number): Float32Array {
+  if (cumBuf.length < points) cumBuf = new Float32Array(Math.max(points, cumBuf.length * 2));
+  return cumBuf;
 }
 
 // K90 option 3 (stage 1b), THE BEND BOUND: a render-side prototype, OFF by
@@ -331,32 +366,20 @@ export function sampleClosedSpline(
 
   // Fine polyline through all segments, plus cumulative arc length.
   const fineCount = n * SUBDIVISIONS;
-  const fine = new Float32Array(fineCount * 2);
-  const cumulative = new Float32Array(fineCount + 1);
-  const point: [number, number] = [0, 0];
+  const fine = fineScratch(fineCount);
+  const cumulative = cumScratch(fineCount + 1);
 
   for (let i = 0; i < n; i++) {
     const i0 = ((i - 1 + n) % n) * 2;
     const i1 = i * 2;
     const i2 = ((i + 1) % n) * 2;
     const i3 = ((i + 2) % n) * 2;
-    for (let s = 0; s < SUBDIVISIONS; s++) {
-      evalSegment(
-        controls[i0], controls[i0 + 1],
-        controls[i1], controls[i1 + 1],
-        controls[i2], controls[i2 + 1],
-        controls[i3], controls[i3 + 1],
-        s / SUBDIVISIONS,
-        point
-      );
-      const f = i * SUBDIVISIONS + s;
-      fine[f * 2] = point[0];
-      fine[f * 2 + 1] = point[1];
-    }
+    fillSegment(controls, i0, i1, i2, i3, fine, i * SUBDIVISIONS);
   }
 
+  cumulative[0] = 0;
   for (let f = 0; f < fineCount; f++) {
-    const g = (f + 1) % fineCount;
+    const g = f + 1 === fineCount ? 0 : f + 1;
     cumulative[f + 1] =
       cumulative[f] +
       Math.hypot(fine[g * 2] - fine[f * 2], fine[g * 2 + 1] - fine[f * 2 + 1]);
@@ -381,7 +404,7 @@ export function sampleClosedSpline(
     const segLen = cumulative[cursor + 1] - cumulative[cursor];
     const frac = segLen > EPSILON ? (target - cumulative[cursor]) / segLen : 0;
     const a = cursor * 2;
-    const b = ((cursor + 1) % fineCount) * 2;
+    const b = (cursor + 1 === fineCount ? 0 : cursor + 1) * 2;
     positions[k * 2] = fine[a] + (fine[b] - fine[a]) * frac;
     positions[k * 2 + 1] = fine[a + 1] + (fine[b + 1] - fine[a + 1]) * frac;
   }
@@ -390,8 +413,8 @@ export function sampleClosedSpline(
 
   // Tangents from centered differences over the uniform samples.
   for (let k = 0; k < count; k++) {
-    const prev = ((k - 1 + count) % count) * 2;
-    const next = ((k + 1) % count) * 2;
+    const prev = (k === 0 ? count - 1 : k - 1) * 2;
+    const next = (k + 1 === count ? 0 : k + 1) * 2;
     let tx = positions[next] - positions[prev];
     let ty = positions[next + 1] - positions[prev + 1];
     const len = Math.hypot(tx, ty);
@@ -438,33 +461,21 @@ export function sampleOpenSpline(
 
   // Fine polyline over the real segments, endpoints clamped (p0=p1 / p3=p2).
   const fineCount = segCount * SUBDIVISIONS + 1;
-  const fine = new Float32Array(fineCount * 2);
-  const point: [number, number] = [0, 0];
+  const fine = fineScratch(fineCount);
   for (let r = 0; r < segCount; r++) {
     const i0 = slotBase(Math.max(0, r - 1)) * 2;
     const i1 = slotBase(r) * 2;
     const i2 = slotBase(r + 1) * 2;
     const i3 = slotBase(Math.min(segCount, r + 2)) * 2;
-    for (let s = 0; s < SUBDIVISIONS; s++) {
-      evalSegment(
-        controls[i0], controls[i0 + 1],
-        controls[i1], controls[i1 + 1],
-        controls[i2], controls[i2 + 1],
-        controls[i3], controls[i3 + 1],
-        s / SUBDIVISIONS,
-        point
-      );
-      const f = r * SUBDIVISIONS + s;
-      fine[f * 2] = point[0];
-      fine[f * 2 + 1] = point[1];
-    }
+    fillSegment(controls, i0, i1, i2, i3, fine, r * SUBDIVISIONS);
   }
   // The final endpoint (u = 1 of the last segment == control slot(n-1)).
   const last = slotBase(n - 1) * 2;
   fine[(fineCount - 1) * 2] = controls[last];
   fine[(fineCount - 1) * 2 + 1] = controls[last + 1];
 
-  const cumulative = new Float32Array(fineCount);
+  const cumulative = cumScratch(fineCount);
+  cumulative[0] = 0;
   for (let f = 1; f < fineCount; f++) {
     cumulative[f] =
       cumulative[f - 1] +

@@ -55,3 +55,48 @@ brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` he
 under Done report.
 
 
+
+## Handoff
+
+2026-12-01, claude agent (stopped 16:45, inside the 2 h cap). Branch `k1643-s14`, worktree
+`C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1643-s14`; the src change is b6b5f7aab (on base
+978dad133), the commits after it are probe tools and notes only. Evidence: `.claude/probes/K1643s14/notes.md`.
+
+Cause: `sampleOpenSpline` evaluated each centripetal Catmull-Rom point through `evalSegment`, which recomputed the
+segment's three chord lengths (`Math.hypot`), three knots (`sqrt`) and their differences for every one of the 12
+fine points, and allocated fresh fine/cumulative arrays each call; under rp=gf with flow this ran every frame on
+every chain (~6.2 ms of flowRender's ~8.6 ms per frame on D at rest).
+
+Change (src/geometry/spline_generator.ts only): `fillSegment` computes the chords, knots and knot differences once
+per segment and fills its 12 points with the same operations in the same order (divisions stay divisions,
+`Math.hypot` kept so every engine keeps its old bits); the fine and cumulative buffers are reused scratch; ring
+wraps compare instead of `%`. `sampleClosedSpline` and `sampleOpenSpline` call it; `evalSegment` is gone.
+
+Done check:
+- flowRender ms/frame, D at rest with flow, CPU-profiled nomin builds, A B B A under the perf lock: 8.53 / 4.06 /
+  3.84 / 8.62 -> base 8.57 (spread 1 %), branch 3.95 (spread 6 %): -54 %. HOLDS (-30 % asked). Unprofiled min
+  builds: rafMs 19.9 -> 15.0 (-24 %), fps 44 -> 53. The song: flowRender 9.86 -> 6.15 (-38 %).
+- The samples: same bits on both builds in the browser (FNV-1a over every chain's positions, tangents, totalLength
+  and controlArcLengths) on D, A, L under gf and D without it, and on every L load since; Node test
+  `test/geometry/spline_exact.test.ts` against the frozen copy `test/geometry/fixtures/spline_pre_s14.ts`.
+- 0 px: D and A 0 px at c1, c2, c3, steady. Today's renderer (D, no gf): 0 px except c2 at 91 px, and master
+  against master shows c2 at 55 px: floor. L: NOT held on every load. Branch loads differ from master by 1 level
+  at one crossing near the finish flag (31-63 px, box about 1117-1137 x 784-816) on 3 of 10 loads, 0 px on 7;
+  master loads 0 of 11 against a master reference. The samples hash the same on every one of those loads.
+- npm test (258 files, 3275 tests) and npm run build green at b6b5f7aab; src unchanged since.
+
+Open: L's intermittent 1-level difference. Observed: only on branch loads, same samples, branch frames faster
+(about 548 held frames before the release against master's 509). Inferred, untested: a frame-timing or
+frame-count dependent path in gf (gf code reads performance.now() in gf_app, gf_look, gf_inherit, gf_pass) lands
+differently at that crossing's gap when frames are faster; the samples cannot carry it. Next step: on master
+alone, slow or speed frames (a busy-wait in rAF, K96's k96_cam.mjs) over 10+ L loads with
+`.claude/probes/K1643s14/lrep.ps1 -Alt` (it needs the four servers of `serve.ps1 -Build`); if master varies too,
+it is a gf determinism residual, not this change. Stage 13's gap window (182a1a6a4, gf_look.ts) landed after this
+base; the files do not overlap, and the combined timing is unmeasured.
+
+Left in flowRender on the branch (D at rest): sampleOpenSpline self ~1.8 ms/frame (the uniform arc-length
+resample and the cumulative arc), updateGaps ~0.7 (~2.7 under the song's plucks), fillSegment ~0.37.
+
+Cleaned up: my four preview servers and Chromes stopped, the base worktree removed (junction deleted first). Left on
+disk: the builds in `$env:TEMP\k1643s14p` and the throwaway Chrome profiles `$env:TEMP\k1643s14-exact-prof` and
+the s14warm profile (`.claude/probes/K1643s12/prof/s14warm` in this worktree, ignored) (all mine, safe to delete; no junctions in the build root).

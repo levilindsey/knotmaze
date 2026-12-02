@@ -1,0 +1,18 @@
+# K1643 s14 timings: base (978dad133) vs branch, D at rest with flow under rp=gf; stage 12's stands (k1643s12.mjs).
+# Run: pwsh scripts/perf_lock.ps1 -Owner "claude K1643 s14" -What "timings" -Cmd "& '.claude\probes\K1643s14\..\K1643s12\run.ps1' -Batch '.claude\probes\K1643s14\t14.txt' -Out '.claude\probes\K1643s14\out\t14'"
+# 5853 base min, 5854 branch min, 5855 base nomin, 5856 branch nomin (serve.ps1). PROFILE=s14warm is one kept profile.
+# warm-up (gf's programs into the profile's cache)
+w0 | 5855 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PHASES=load
+# D, nomin, CPU-profiled (flowRender ms/frame): A B B A
+pA1 | 5855 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
+pB1 | 5856 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
+pB2 | 5856 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
+pA2 | 5855 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
+# D, min, unprofiled (frame ms, fps): A B B A
+tA1 | 5853 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PHASES=load,settle,rest;SETTLE_S=20
+tB1 | 5854 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PHASES=load,settle,rest;SETTLE_S=20
+tB2 | 5854 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PHASES=load,settle,rest;SETTLE_S=20
+tA2 | 5853 | 196lh5l&rp=gf&gfh=1&snd=none | PROFILE=s14warm;PHASES=load,settle,rest;SETTLE_S=20
+# the song (D with its music), nomin, CPU-profiled: A B
+sA1 | 5855 | 196lh5l&rp=gf&gfh=1 | PROFILE=s14warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
+sB1 | 5856 | 196lh5l&rp=gf&gfh=1 | PROFILE=s14warm;PROF=1;PHASES=load,settle,rest;SETTLE_S=20
