@@ -17,8 +17,14 @@ import { lookForm, LOOK_COMP_FS, type GfLookTable, type GfMarkerUniforms, type G
 /** K1362 s7: the split's options. skip: empty pixels skip pass 2 (depth); keys: the keys run in pass 2 (gf_glsl.ts SPLITK). */
 export interface GfSplitForm { skip?: boolean; keys?: boolean }
 import { withHome, type GfTables } from "./tables";
+import { statRing, type StatRing } from "../../util/stat_ring";
 
 export type GfMap = [number, number, number, number];
+
+/** K1650 s3: values kept per per-pass telemetry series (gpuMs, emptyMs, gf_app's cpuPassMs, px, showMs; showAt
+ * keeps twice as many, as pairs). The probes' windows are 4-60 s (k1650perf, k1643, k1653, the K1362 benches);
+ * 8192 is 136 s at 60 passes a second. Before, the arrays grew 8 B a pass each for the page's life. */
+export const GF_STAT_RING = 8192;
 
 interface TimerExt { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
 
@@ -292,9 +298,9 @@ export class GfPass {
   private texRows = 0;
   private ext: TimerExt | null;
   private pending: { q: WebGLQuery; e: WebGLQuery }[] = [];
-  /** GPU pass times and the empty query's, ms, as they arrive. */
-  readonly gpuMs: number[] = [];
-  readonly emptyMs: number[] = [];
+  /** GPU pass times and the empty query's, ms, as they arrive (K1650 s3: the last GF_STAT_RING of each). */
+  readonly gpuMs: StatRing = statRing(GF_STAT_RING);
+  readonly emptyMs: StatRing = statRing(GF_STAT_RING);
   disjoint = 0;
   packMs = 0;
   uploadMs = 0;

@@ -124,6 +124,7 @@ src/
   util/
     random.ts             # Seeded RNG
     det_math.ts           # K108: engine-exact math for generation (hypot2)
+    stat_ring.ts          # K1650: bounded telemetry arrays (last N, absolute indices)
   app/                    # K5: main.ts's parts (scene_ref, stamp, probe_hooks); headers map each file
   build_info.ts           # Build identity (git SHA, build time; vite defines)
   main.ts                 # Entry point

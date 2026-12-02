@@ -682,7 +682,31 @@ export class WinBanner {
   }
 
   show(w: WinInfo): void {
-    const el = this.el;
+    this.fill(this.el, w);
+    this.el.hidden = false;
+  }
+
+  // K1650 s3: the banner's first show paid its fonts' first use inside the
+  // win frame's layout (the heading's emoji and the stars fall back to
+  // other fonts, looked up in the browser process: ~25 ms of first-time
+  // text shaping, under the mode badge's fit()). warm() lays a sample
+  // banner out once at an idle moment, so the win's layout finds those
+  // fonts ready. Nothing paints: the sample is visibility:hidden, and it
+  // leaves the page before this task ends.
+  warm(): void {
+    const el = document.createElement("div");
+    el.className = "km-banner";
+    el.style.visibility = "hidden";
+    el.setAttribute("aria-hidden", "true");
+    this.fill(el, WARM_WIN);
+    document.body.appendChild(el);
+    el.getBoundingClientRect();
+    el.remove();
+  }
+
+  // The banner's content for `w`, built into `el` (the banner, or warm()'s
+  // sample).
+  private fill(el: HTMLElement, w: WinInfo): void {
     el.textContent = "";
     const head = document.createElement("div");
     head.className = "km-head";
@@ -712,7 +736,6 @@ export class WinBanner {
       x.setAttribute("aria-label", "Close");
       x.addEventListener("click", () => this.hide());
       el.append(rows, btns, x);
-      el.hidden = false;
       return;
     }
     const share = document.createElement("button");
@@ -737,7 +760,6 @@ export class WinBanner {
     x.setAttribute("aria-label", "Close");
     x.addEventListener("click", () => this.hide());
     el.append(rows, btns, x);
-    el.hidden = false;
   }
 
   hide(): void {
@@ -749,6 +771,22 @@ export class WinBanner {
     return !this.el.hidden;
   }
 }
+
+// K1650 s3: warm()'s sample - a daily's win with two stars (filled and
+// empty), the stats button and the usual rows, so its layout uses every
+// font and fallback glyph a win's banner does.
+const WARM_WIN: WinInfo = {
+  heading: "Daily #1 solved!",
+  timeMs: 83_400,
+  efficiency: 0.72,
+  path: 41.5,
+  optimal: 29.9,
+  backtrack: 6.3,
+  junctions: 12,
+  deadEnds: 2,
+  rating: { stars: 2, ratio: 2.1, walked: 54.1, optimal: 29.9, catches: null, walkedCatches: null },
+  stats: true,
+};
 
 // K114 call 1: a lost burn race. Lattice units, as the HUD's.
 export interface LossInfo {

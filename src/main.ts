@@ -2111,6 +2111,17 @@ async function main(): Promise<void> {
     flags.push(Flag.OVERLAY); // K6-3: wake a stopped loop for its render.
   };
   warmup.afterWave1(() => idleThen(warmConfetti));
+  // K1650 s3: the win banner's fonts, laid out once off-screen at idle so
+  // the win frame's layout (the mode badge's fit) does not shape them
+  // cold. maze_hud.ts WinBanner.warm.
+  const warmBanner = (): void => {
+    if (life.state === "loading") {
+      window.setTimeout(() => idleThen(warmBanner), 500);
+      return;
+    }
+    if (!banner.shown) banner.warm();
+  };
+  warmup.afterWave1(() => idleThen(warmBanner));
 
   // The panel's Preview buttons (Path & view): fire the win / loss
   // effects' VISUALS ONLY, from the state on screen. Neither calls the

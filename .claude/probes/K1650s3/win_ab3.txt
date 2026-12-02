@@ -1,0 +1,4 @@
+wT_m_tr1 | 1rlvzic&snd=none | BASE=http://[::1]:5853;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_m;TRACE=1
+wT_b_tr1 | 1rlvzic&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_b;TRACE=1
+wT_b_late1 | 1rlvzic&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_b;LATE_S=120
+wT_m_late1 | 1rlvzic&snd=none | BASE=http://[::1]:5853;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_m;LATE_S=120

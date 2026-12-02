@@ -35,8 +35,9 @@ import { knotUniformValues } from "../paint_model";
 import { GfDynTable, GfFxTable, GfGapTable, GfLookGate, GfLookTable, GfPaintTable, dynKey, gfJointArcs, gfJointClear, gfMarkerUniforms, lookFade, lookGap, lookKey, paintKey, rimKey, rimUniforms, type GfDynSource, type GfGapSource, type GfMarkerUniforms, type GfPaintSource, type GfRimSource, GfRouteTable, routeDeclKey, type GfRouteSource } from "./gf_look";
 import { kArcU, kChain, kWrap, type KChain, type KData } from "../paint_math";
 import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
-import { GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
+import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
+import { statRing } from "../../util/stat_ring";
 
 interface GfReply {
   hello?: boolean;
@@ -158,7 +159,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   const stats = {
     rebuilds: 0, passes: 0, composites: 0, fallback: "",
     exportMs: [] as number[], tablesMs: [] as number[], keysMs: [] as number[], packMs: [] as number[], uploadMs: [] as number[],
-    px: [] as number[], cpuPassMs: [] as number[],
+    // K1650 s3: rings (the last GF_STAT_RING; length still counts every pass), as showMs and showAt below.
+    px: statRing(GF_STAT_RING), cpuPassMs: statRing(GF_STAT_RING),
     // K1383 s1: the reveal table's CPU build per drawn reveal frame, its knots and active chains, the reveal
     // frames drawn and the frame the reveal form was last drawn on (performance.now()).
     rvMs: [] as number[], rvKnots: [] as number[], rvActive: [] as number[], rvPasses: 0, rvLast: 0,
@@ -185,7 +187,7 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     // K1369 s2: post to install (the frame that uploads it), the replies a
     // newer one replaced before install, and the frames busy() let main skip
     // the ribbon update on. showAt: [post, install] time pairs, flat.
-    showMs: [] as number[], showAt: [] as number[], superseded: 0, gated: 0,
+    showMs: statRing(GF_STAT_RING), showAt: statRing(2 * GF_STAT_RING), superseded: 0, gated: 0,
     // K1369 s4: each worker post's depth in force (a probe's window slices it).
     postDepth: [] as number[],
     // K1369 s4, the snapshot channel: its state, opens, builds installed,

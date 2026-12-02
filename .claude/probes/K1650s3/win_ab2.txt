@@ -1,0 +1,10 @@
+wD_b_3 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_D_b
+wT_b_3 | 1rlvzic&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_b
+wD_b_4 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_D_b
+wT_b_4 | 1rlvzic&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_b
+wD_m_4 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5853;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_D_m
+wT_m_4 | 1rlvzic&snd=none | BASE=http://[::1]:5853;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_m
+wD_m_5 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5853;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_D_m
+wT_m_5 | 1rlvzic&snd=none | BASE=http://[::1]:5853;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_m
+wD_b_5 | 196lh5l&rp=gf&gfh=1&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_D_b
+wT_b_5 | 1rlvzic&snd=none | BASE=http://[::1]:5854;PROFILE=C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1650-s3\.claude\probes\K1650s3\out\prof_T_b
