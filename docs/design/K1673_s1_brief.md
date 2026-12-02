@@ -61,4 +61,94 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
 
+## Handoff
+
+(Stage 1, 2026-12-01 11:12-12:21, stopped on Done. Branch `k1673-s1`, worktree
+`.claude/worktrees/k1673-s1`; the code is one commit, 369c9652a; tools and numbers in
+`.claude/probes/K1673/` (notes.md).)
+
+**Ready to land: yes.** It is exact (0 px), it links faster cold, the pass ms are level and the tests are green.
+Pooled over two sessions the cut is -28.5 %, just under the 30 % target: -32 % in one session, -24 % in the
+other.
+
+**Cause (observed by a timed bisect, inferred shares).**
+- The look block is about 77 % of idx 0's cold link.
+- Inside it, lkGap, the gap cut with its candidate loop, the over-thread far term and the inherited-window loop,
+  was inlined twice: once in main's lkgI loop and once inside lkFringe.
+- FXC inlines every call, so lkFringe's copy cost about 25 % on its own.
+
+Bisect: each part's time is with that part stubbed, compared with control links in the same parallel batch; a stub
+lets FXC drop what feeds it, so it overstates its own part.
+
+| part stubbed | time | controls in batch |
+|---|---|---|
+| look block (all) | 90.8 s | 397.6 / 400.0 |
+| layers | 111.5 s | 397.6 / 400.0 |
+| lkGap | 216.1 s | 397.6 / 400.0 |
+| cutJoin | 306.6 s | 397.6 / 400.0 |
+| vtx | 357.2 s | 397.6 / 400.0 |
+| lkRoute | 364.0 s | 397.6 / 400.0 |
+| lkNearOn | 366.1 s | 397.6 / 400.0 |
+| depth | 382.5 s | 397.6 / 400.0 |
+| member | 390.4 s | 397.6 / 400.0 |
+| two 24-step ex loops | 394.4 s | 397.6 / 400.0 |
+| lkGap + lkRoute + lkFringe | 115.0 s | 333.5 / 333.0 |
+| lkCut | 225.9 s | 333.5 / 333.0 |
+| lkFringe | 250.3 s | 333.5 / 333.0 |
+| lkInh | 262.0 s | 333.5 / 333.0 |
+| lkGap's candidate loop (`j < np`) | 294.2 s | 333.5 / 333.0 |
+| main's lkgI loop as one lkGap call | 318.9 s | 333.5 / 333.0 |
+
+**The change (gf_look.ts only: lookForm's swap string, lkFringe).**
+- lkFringe is split into `lkFringeSel` (which piece the fringe pixel reads) and `lkFringeCut` (the fringe cut from
+  a gap it is given).
+- The look block computes the gap query on the labelled path or the fringe path, and calls lkGap at one site
+  (main's lkgI loop).
+- POST hands that one result to `lkFringeCut`.
+- The arithmetic per pixel is the same: lkGap takes its arguments by value, lookQ is pure, lkBs and lkTw are reset
+  after the loop, and LKDK is empty without TIER.
+- Tests updated: gf_ball, gf_look (the lkGap( count) and gf_corner_self:42.
+
+**Numbers (observed).** Idx 0 linked cold and alone in a bare WebGL page (`ctime.mjs`, SERIAL=1, a fresh profile
+per link, under the perf lock):
+
+| session | master m1 / m2 | branch b1 / b2 | change |
+|---|---|---|---|
+| t1 | 82.0 / 94.7 s | 56.3 / 63.6 s | -32 % |
+| t2 | 71.4 / 71.4 s | 53.1 / 55.5 s | -24 % |
+
+- The master controls spread 15 % within t1 and 0.03 s within t2, and master's level moved 88 to 71 s between the
+  two sessions.
+- Exactness (K1650's exact.mjs and cmp.mjs): A, L and D each 0 px on c1, c2, c3 and steady, with the same hashes
+  and views.
+- gf pass GPU ms in a 10 s drag of A:
+
+  | run | p50 | mean |
+  |---|---|---|
+  | master | 6.46, 6.50 | 9.93, 11.38 |
+  | branch | 6.29, 6.30 | 11.35, 11.17 |
+
+  The means follow the drag's rebuild count.
+- npm test: 3261 tests passed. npm run build: green.
+
+**What is left.**
+1. The two second-cut candidates in make2.mjs. In one parallel batch with controls 205.2 / 198.5 s:
+   - v1, lkNearOn's `-40..40` loop on its own `-n..n` bounds (the same iterations): -4 %.
+   - v3, lkGap's over-thread site folded into the inherited loop as i = -1, so one site each for lkNearOn, lkArc,
+     depth and exAt: -7 %.
+   - Both together: -7 %.
+
+   Each is about twice the control spread, so not proven. v3 rewrites text that gf_corner_self.test.ts:41 and 64
+   and gf_inherit.test.ts:269 pin. `apply2.mjs v1|v3|v13` applies either to gf_look.ts. Next, for either one:
+   - the solo m b b m timing (`t1.ps1 -B <dir>`);
+   - exact.ps1 on A, L and D;
+   - the pass ms, npm test and npm run build.
+2. Untimed: the in-app 114-171 s (idx 0 with the other programs compiling alongside), measured after the cut.
+   - On one profile, A's switch came at 141.6 s on master (all programs cold) and at 106.8 s on the branch.
+   - The branch's load compiled cold only the programs the cut changed, so that pair is not an A/B.
+3. Not tried: layers (about 70 % when stubbed, but the stub also kills the look block through `lab`), cutJoin and
+   vtx.
+
+Worktree cleanup: `(Get-Item node_modules).Delete()` before any `git worktree remove`.
+
 

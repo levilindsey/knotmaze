@@ -39,7 +39,8 @@ describe("K1627 a corner's own arm does not cut the corner", () => {
         expect(g.indexOf(SKIP)).toBeLessThan(g.indexOf("float cj = lkCut("));
         // the window's named over pass (lkNearOn) and lkFringe's piece calls are untouched
         expect(f).toContain("vec3 N = lkNearOn(cO, sl.y, sl.z, p, cO == cU ? aU : -1.0, sx);");
-        expect(f).toContain("vec2 g = lkGap(kU, p, fq, PC(jU));");
+        // (K1673: the fringe's piece reaches lkGap through main's one site)
+        expect(f).toContain("lkFj = lkFringeSel(p, lkCk); if (lkFj >= 0) { lkCq = lookQ(lkFj, p); lkCc = PC(lkFj); lkGo = true; }");
       }
     }
   });

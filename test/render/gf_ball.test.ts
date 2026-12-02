@@ -130,7 +130,8 @@ describe("K1584 s6 the look programs carry the ball", () => {
     // K1584 s10: the gap is recomputed with the ball's scale where a ball scales it (stage 8) or a tight wedge opens it
     // K1604 s12: through the single lkGap call site, on the loop's second trip
     // K1657 s2: a corner label's gap reads the arm whose strip fades there (lkCornerArm); the ball keeps lab and lq
-    expect(f).toContain("lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0;");
+    // K1673: the fringe pixel shares that site (lab < 0: one trip, no ball)
+    expect(f).toContain("lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0;");
     expect(f.indexOf("float lkBs = 1.0;")).toBeLessThan(f.indexOf("float lkCut("));
     expect(f.indexOf("float lkTw = 0.0;")).toBeLessThan(f.indexOf("vec2 lkGap("));
     expect(f.indexOf("int kk[")).toBeLessThan(f.indexOf("vec2 lkBall("));

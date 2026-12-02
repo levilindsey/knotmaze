@@ -1,0 +1,6 @@
+# K1673 s1: gf pass GPU ms on link A in a drag, master (5850) vs branch (5851), m b b m, on the exactness run's
+# profile (both builds' programs already linked there). PROFILE is filled in by run2.ps1 (__PROF__).
+pm1 | http://localhost:5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=__PROF__;PHASES=load,settle,drag;SETTLE_S=15;DRAG_S=10;LOADCAP_S=400
+pb1 | http://localhost:5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=__PROF__;PHASES=load,settle,drag;SETTLE_S=15;DRAG_S=10;LOADCAP_S=400
+pb2 | http://localhost:5851 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=__PROF__;PHASES=load,settle,drag;SETTLE_S=15;DRAG_S=10;LOADCAP_S=400
+pm2 | http://localhost:5850 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=__PROF__;PHASES=load,settle,drag;SETTLE_S=15;DRAG_S=10;LOADCAP_S=400

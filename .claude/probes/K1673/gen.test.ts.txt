@@ -1,0 +1,23 @@
+// K1673 s1 TEMPORARY (untracked, deleted before the stage ends): writes idx 0's source the way GfPass's look plan
+// builds it, so the cold-link timer can compile this checkout's full program without a browser capture.
+import { it } from "vitest";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { GF_VS, gfFs, homeForm, retryForm } from "../src/render/gpu_field/gf_glsl";
+import { lookForm } from "../src/render/gpu_field/gf_look";
+import { packForm } from "../src/render/gpu_field/gf_pass";
+
+it("k1673 gen", () => {
+  const out = process.env.K1673_OUT;
+  if (!out) return;
+  mkdirSync(out, { recursive: true });
+  const base = gfFs(false, true);
+  const forms: Record<string, string> = {
+    look: lookForm(base),
+    look_h: lookForm(homeForm(base)),
+    look_hr: lookForm(retryForm(homeForm(base))),
+    look_hr_p: packForm(lookForm(retryForm(homeForm(base)))),
+    look_h_p: packForm(lookForm(homeForm(base))),
+  };
+  for (const [n, s] of Object.entries(forms)) writeFileSync(`${out}/${n}.frag`, s);
+  writeFileSync(`${out}/vs.vert`, GF_VS);
+});
