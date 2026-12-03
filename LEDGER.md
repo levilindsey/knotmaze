@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1689.
+Next free ID: K1692.
 
 ## Waiting on Levi
 
@@ -312,16 +312,6 @@ Next free ID: K1689.
   - branch: mainline (k1395-s2 merged; worktree kept); last commit: `e119402d5`
   - evidence: .claude/probes/K1395/s2/ (sheets.ps1, counts.py, sheet.py, crop.py); sheets untracked in the k1395-s2 worktree out/sh/
   - next: Levi looks at the reveals under rp=gf. Left: comet and burn colour 0.74 to 0.85x of today's at two frames near the front (untested causes: the composite's border fade thresholds alpha; the junction cuts at the front). A third stage only if he names it
-- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
-  (1 px neck, ragged top edge; the gap step clears it;
-  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
-  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
-  trims (A_c x12 and five others, invisible at normal scale)
-  - owner: nobody since 2026-11-28 20:30: gradual fade landed, waiting on Levi's look at two leftovers
-  - branch: mainline (stage branches k1604-s9..s16 kept); last commit: `75ae1a42a`
-  - evidence: .claude/probes/K1604/s16/ (tools tracked); pages untracked in the k1604-s16 worktree out/: touch16b_1.png (sent to Levi), nomc16b_1.png, other16b_1-5.png, flipbv1_1.png
-  - next: Levi's look at touch16b_1.png: the hook at A_3 (1042,1527) loses its small dark tip curl (26 px) and the V's lower stub at A_3 (870,704) starts its fade a little early (10 px); no general guard separates them from the joins he approved. Also ask: row 12's square pale end (shared with rows 5, 6). Then close
-  - brief: `docs/design/K1604_s16_brief.md`
 - **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
   2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
   of the junction passes over another thread straight out of the junction; 'Physics isn't doing a good enough
@@ -345,9 +335,16 @@ Next free ID: K1689.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
-- **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
-  at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
-  Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
+- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
+  (1 px neck, ragged top edge; the gap step clears it;
+  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
+  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
+  trims (A_c x12 and five others, invisible at normal scale)
+  - owner: nobody since 2026-12-02 12:20: stage 17 done on its branch, waiting on Levi's pick
+  - branch: k1604-s17 in .claude/worktrees/k1604-s17 (src change 4d0c9fa15, gf_inherit.ts gfInheritRows only; tests, build green; gap window level); last commit: `1ace6544f`
+  - evidence: .claude/probes/K1604/s17/ (notes.md, tools); pages untracked in that worktree out/pages/ (hook.html, master.html)
+  - next: Levi picks on the decision page (Dec 2 card 'One gap at a twist'): take the rule (squash-merge k1604-s17), keep master, or take it with a stage 18 making the three lighter ends solid (A_5 (1020,557), A_a (2114,922), A_d (2155,209)). Residual: K1636 moved A_3 and A_4, so his hook only shows on builds with K1636's src reverted
+  - brief: docs/design/K1604_s17_brief.md (Handoff, on the branch)
 
 ## In progress
 
@@ -619,6 +616,14 @@ Next free ID: K1689.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
+- **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
+  at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
+  Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
+  - owner: claude agent (K1649 s2) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-02 12:30
+  - branch: k1649-s2 in .claude/worktrees/k1649-s2 (the agent creates it from origin/master); last commit: 48beeb60f (stage 1 on master: pulses at rest redraw only their region, L GPU 409 -> 32 ms/s, 0 px)
+  - evidence: .claude/probes/K1649/s1/ (pexact, pmove, ptime, notes.md); stage 2's in .claude/probes/K1649/s2/
+  - next: stage 2: flow's sway in the shader (Levi, Dec 2: 'this seems like the most correct approach'), with pictures for him before landing
+  - brief: `docs/design/K1649_s2_brief.md`
 
 ## Next, in order
 
@@ -2442,6 +2447,13 @@ Every other item below waits on the trigger it names.
   an A/B against a ref older than K1682's hook fix needs that wait in its own recipe
   (.claude/probes/K1682/notes.md). Also gf's uFxPh/uFx/uKFx.xyz differ between loads but are off at the pin
   (no pixel effect)
+- **K1690** · Disk cleanup of 2026-12-02 (Levi: 'Do cleanup A B and C'; C: 4.4 -> 89.8 GB free): worktree
+  k1395-s2 was removed by mistake, so K1395's untracked sheets (out/sh/) are gone; regenerate with the tracked
+  tools in .claude/probes/K1395/s2/ before showing Levi the strip. Leftover unregistered folders under
+  .claude/worktrees not yet sized: k1395-s2, agent-ab9da9e8941a20b97, muse-k1239, muse-k1362-t2
+- **K1691** · K1604 s17's probe mirror gapmir17.mts (env K17_OWN) lacks K1656's ease, and K1636 (a547b40e0)
+  moved A_3 and A_4 off the stage-16 pictures: Levi's hook shows only on builds with K1636's src reverted
+  (k1604-s17 1a5f63138, 2bf3d7118)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2853,6 +2865,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1685** · rp=gf channel builds: gfInheritRows' nearO scan stays serial in the gf worker, about 30 % of its
   busy time on A's drag (K1680 notes, .claude/probes/K1680/notes.md): split it across the slices or speed it
   up
+- **K1689** · Phone check of K1649 stage 1's rest numbers (GPU ms/s and fps with pulses asleep): measured on
+  the desktop only (48beeb60f). Pair it with K1684's phone A/B
 
 ## Done
 
