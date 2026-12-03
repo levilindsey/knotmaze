@@ -606,6 +606,17 @@ Next free ID: K1695.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
+- **K1688** · rp=gf: crossing gaps drawn as black/shadow on the under thread instead of cutting it out to the
+  background, behind a param (appended to PARAM_DEFAULTS and the codec table), default shadow. Levi
+  2026-12-02: 'ideally we'd probably have gaps render as black/shadow, rather than actually omit the thread to
+  reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
+  expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
+  border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
+  - owner: claude session 09c7a672 (stage agent k1688-s1)
+  - branch: k1688-s1, worktree .claude/worktrees/k1688-s1; last commit: none yet
+  - evidence: `.claude/probes/K1688/s1/`
+  - next: stage 1 runs: param + shadow variants page + cost; then Levi picks a variant before the default moves
+  - brief: `docs/design/K1688_s1_brief.md`
 
 ## Next, in order
 
@@ -990,12 +1001,6 @@ Every other item below waits on the trigger it names.
   the K1656 bridge picture around (1186,505)). Levi 2026-12-02: 'we should fix this. The border should round
   the corner here'. One stage in gf_look.ts's border code, after K1604 s17 (same file); current picture comes
   from the K1656 post-merge check (.claude/probes/K1656/out/)
-- **K1688** · rp=gf: crossing gaps drawn as black/shadow on the under thread instead of cutting it out to the
-  background, behind a param (appended to PARAM_DEFAULTS and the codec table), default shadow. Levi
-  2026-12-02: 'ideally we'd probably have gaps render as black/shadow, rather than actually omit the thread to
-  reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
-  expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
-  border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
 - **K1694** · Hook at A_3 (1042,1527): the stroke 'cuts off too early at the gap' (Levi 2026-12-03, row 1 of
   the K1604 s17 card, before and after alike): the hook's tip ends blunt, short of the gap. First stage:
   diagnose and show a picture (gf_inherit.ts / gf_look.ts)
