@@ -335,14 +335,6 @@ Next free ID: K1695.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
-- **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
-  at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
-  Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
-  - owner: nobody, paused 2026-12-02 13:31: stage 2 built, waits on Levi's look (decision page card 2)
-  - branch: k1649-s2, worktree .claude/worktrees/k1649-s2; last commit: `ca3bc9cd8`
-  - evidence: .claude/probes/K1649/s2/ (page out/pages/index.html, untracked)
-  - next: Levi: take the shader flow / keep master's. On take: git merge --squash k1649-s2, npm test, build, push. Differs from master with flow on: widths breathe <=1.2 px at flow 0.3 (4 px at 1.0), along-run paint slides <=2 px; 0 px at fw=0
-  - brief: docs/design/K1649_s2_brief.md (handoff on the branch)
 
 ## In progress
 
@@ -2867,6 +2859,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1649** · stages 1 and 2 landed: pulses redraw their region, flow's sway in the shader (leftovers K1689, K1692, K1693). Done in a8b447d8f (2026-12-03).
 - **K1604** · stage 17 twist rule landed (Levi 2026-12-03: all cases better). Done in ee15842d6 (2026-12-03).
 - **K1659** · Levi 2026-12-02: 'The right version seems better' - keep what master draws; closed with K1656's ease. Done in 21845e385 (2026-12-02).
 - **K1656** · eased fade (rule f4) landed, Levi 2026-12-02 '1 eased'; post-merge check: A_5 94 px, A_4 13 px, A_3 and A_6 0, no other place. Done in 21845e385 (2026-12-02).
