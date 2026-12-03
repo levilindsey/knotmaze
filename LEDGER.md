@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1684.
+Next free ID: K1687.
 
 ## Waiting on Levi
 
@@ -626,30 +626,11 @@ Next free ID: K1684.
   junction/outline queue. First a measured analysis (where the frame goes under rp=gf at rest, mid-drag, first
   load, on desktop and from the phone records; K1456, K1468, K1634, K1633's numbers) and a written plan in
   docs/design/, then fixes in the plan's order
-  - owner: nobody since 2026-12-01 16:45: stages 13 and 14 landed; the follow-ups run as K1680 and K1682
+  - owner: nobody since 2026-12-02 09:45: K1680 landed, levers 4 and 5 wait on Levi
   - branch: mainline (stage 13 182a1a6a4, stage 14 ab1e42965; worktrees k1643-s12, -s13, -s14 kept); last commit: `ab1e42965`
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
-  - next: levers 4 (flow at rest under gf) and 5 (pulses while asleep) wait on Levi's picks; exact follow-ups: K1680 (channel slices), K1681 (gap window on D), K1683 (spline resample), then re-measure D's flow rows
+  - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
-- **K1682** · rp=gf on L: one crossing near the finish flag differs by 1 colour level (31-63 px) on 3 of 10
-  loads of the K1643 s14 build and 0 of 11 of master before it, with bit-identical samples: a timing-dependent
-  gf path (inferred: frames are faster). Test master-before-s14 with frames sped up or slowed
-  (.claude/probes/K1643s14/lrep.ps1 -Alt, 10+ loads) and today's master plain; find which gf input differs on
-  a differing load (docs/design/K1643_s14_brief.md handoff)
-  - owner: claude agent k1682-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 17:00)
-  - branch: k1682-s1 in .claude/worktrees/k1682-s1 (diagnosis only); last commit: `ab1e42965`
-  - evidence: .claude/probes/K1682/, .claude/probes/K1643s14/ (lrep.ps1, notes.md)
-  - next: stage 1 running: counts on master and the build before s14, the first differing gf input on a differing load, the cause and the proposed fix; then a fix stage
-  - brief: `docs/design/K1682_s1_brief.md`
-- **K1680** · rp=gf channel builds run without slices: A's drag build p50 40.4 ms against 26.9 with slices (8
-  slice workers 0.8 % busy). Give the channel 2-4 slices, or retry chanPool once the gap window is cheaper
-  (stage 5: all 8 beside main's install cost the gap window 45 %). Bar: A's drag build p50 under 27 ms, exact
-  (docs/design/K1643_perf_plan.md, Re-measure item 5)
-  - owner: claude agent k1680-s1 under claude session 09c7a672 (opus, cap 2 h, started 2026-12-01 17:00)
-  - branch: k1680-s1 in .claude/worktrees/k1680-s1; last commit: `ab1e42965`
-  - evidence: `.claude/probes/K1680/`
-  - next: stage 1 running: channel builds over 0, 2, 3, 4, 8 slices on A's and L's drag; land by squash if one setting gains 10 % installs a second, exact, without slowing physics or main's window
-  - brief: `docs/design/K1680_s1_brief.md`
 
 ## Next, in order
 
@@ -1027,6 +1008,9 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
+- **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
+  (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
+  speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
 
 ## Residuals (known, not fixed)
 
@@ -2456,6 +2440,10 @@ Every other item below waits on the trigger it names.
   (K1643 s12): every A-drag number must name its stand; why a settled knot costs more per substep and per gap
   window (20.8 vs 13.3 ms) is not tested. Also untested: GPU pass 18.1 ms on asleep A at 29 passes/s against
   6.9 at 56 (GPU clocking down?) (docs/design/K1643_perf_plan.md, Re-measure)
+- **K1686** · Probe captures: only four recipes wait for the reveal's smoke to drain before the pin (K1682);
+  an A/B against a ref older than K1682's hook fix needs that wait in its own recipe
+  (.claude/probes/K1682/notes.md). Also gf's uFxPh/uFx/uKFx.xyz differ between loads but are off at the pin
+  (no pixel effect)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2864,9 +2852,14 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1683** · main's spline cost left after K1643 s14: the arc-length resample in sampleOpenSpline (about 1.8
   ms a frame on D's flow), updateGaps (0.7; 2.7 under the song), fillSegment 0.37; bit-identical only. Also:
   measure stages 13 + 14 together on D at rest (docs/design/K1643_s14_brief.md handoff)
+- **K1685** · rp=gf channel builds: gfInheritRows' nearO scan stays serial in the gf worker, about 30 % of its
+  busy time on A's drag (K1680 notes, .claude/probes/K1680/notes.md): split it across the slices or speed it
+  up
 
 ## Done
 
+- **K1682** · cause: frozen burn-reveal smoke in the capture, not gf and not s14; pin hook clears it, recipes wait. Done in d80f4976b (2026-12-02).
+- **K1680** · channel tables build on 4 slices, exact; installs/s A +10 %, L +22 %. Done in ee4851e71 (2026-12-02).
 - **K1673** · gf's cold compile: lkGap inlined once, idx 0's cold link about -28 %, in-app cold switch 114-171 s -> 81-98 s. Stage 2 (branch k1673-s2, 73e28afb5, not landed) found nothing more that pays. Done in dafe3437e (2026-12-01).
 - **K1650** · win frame: confetti warmed (9f807fdfb), the banner's text laid out at idle and gf's per-pass stats bounded (378ada5a5): win callback D 56.5 -> 31.4 ms, T 48.0 -> 23.3 ms, 0 px. Done in 378ada5a5 (2026-12-01).
 - **K1665** · the link b.FMKB4DIQ does switch to gf: its cold compile takes 114-171 s (A 118 s), nothing fails; gfdiag.mjs gave up at 90 s. New stale under-window check .claude/probes/K1665/uw_px.mjs: 0 px on A with explore off and on, controls 842 and 743 px (needs pv=string and 12 moves). No src change. Done in this commit (2026-12-01).
