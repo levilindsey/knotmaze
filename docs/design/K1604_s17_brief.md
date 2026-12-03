@@ -70,3 +70,24 @@ toward the old renderer's, and do not use the old renderer's strokes as a bar.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+2026-12-02 12:22, Done holds (stage agent, branch `k1604-s17`, worktree `.claude/worktrees/k1604-s17`; nothing pushed).
+
+- Cause: at A_3 (1042,1527) the second cut was crossing x182's inherited window (c43 over c43) on the bridge c23,
+  which starts on x182's under pass at j58; its rows reach the over chain only at c23's OTHER end, j59, where c23
+  joins c43 itself, so the window measured the thread against its own joint, not the over pass.
+- Change (4d0c9fa15, `src/render/gpu_field/gf_inherit.ts` only: `gfInheritRows`, `GfInheritRowArm.own`, the
+  `GfInheritRowCache` comment): at a self-crossing (O == U), a row of the inheriting arm E whose nearest point on O
+  lies nearer, along O, to E's own joint to O than to the crossing's over point is out of reach. Two-thread
+  crossings are untouched (a first version that also hit them was restricted, notes.md).
+- Evidence: `.claude/probes/K1604/s17/notes.md` (holds 1-3, every row's reading). Pages (untracked output):
+  `out/pages/master.html` (22 places on master's 19 mazes: A_3 A_4 A_5 A_6 A_7 A_a A_c A_d, D_1..D_a, L) and
+  `out/pages/hook.html` (10 places on A_3, A_4 built without K1636, which moved A_3's maze off the hook after
+  s16). 0 misses, every changed arm SELF, same-build repeats 0 px, A_4 gap window level, npm test and build green.
+- Open for Levi: three places got LIGHTER (A_5 (1020,557), A_a (2114,922), A_d (2155,209)): with the dropped arm's
+  zero window gone, the other self-crossing's under window cuts a bridge's end there; and the two "leave them"
+  places changed slightly (A_3 (866,719) 7 px, A_4 (1956,1282) 12 px darker, their fades kept).
+- Next: show Levi `hook.html` row 1 and `master.html`'s lighter rows; if he wants the lighter ones solid, the
+  mirror (`gapmir17.mts`, env K17_OWN) reproduces them for a stage 18.

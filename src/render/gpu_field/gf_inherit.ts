@@ -100,9 +100,10 @@ export function inhKeyDepth(T: Pick<GfTables, "cPinN" | "cPin0" | "cClosed" | "c
  * (h, aa, W, zt, margin, fade) and the chain count match, and those two records match bit for bit: the arm's
  * output is a deterministic function of exactly those inputs (nearO / lookQs / lkTanS read only E/O/U
  * vertices, the taper flag reads only E's and O's pins and headers, the junction record gives sJ and the
- * arm's own s/dir, the crossing quad gives O and U and their arcs), so a moved thread - any vertex, pin or
- * record it could read changed - always misses and recomputes; it can never read stale rows. Callers that
- * pass no cache get the uncached bake, value for value. */
+ * arm's own s/dir, the crossing quad gives O and U and their arcs; K1604 s17: O's arcs at the junctions joining E
+ * to O, kept as `own` and compared too), so a moved thread - any vertex, pin or record it could read changed -
+ * always misses and recomputes; it can never read stale rows. Callers that pass no cache get the uncached bake,
+ * value for value. */
 export interface GfInheritRowCache {
   nC: number; nV: number; pinN: number; h: number; aa: number; W: number; zt: number; margin: number; fade: number;
   chains: { v0: number; nv: number; closed: number; len: number; s0: number; pin0: number; pinN: number;
@@ -112,7 +113,7 @@ export interface GfInheritRowCache {
   hold: boolean; stale: number;
   hits: number; misses: number;
 }
-interface GfInheritRowArm { E: number; O: number; U: number; xi: number; ji: number; a: number; x: Float64Array; ja: Float64Array; out: Float64Array }
+interface GfInheritRowArm { E: number; O: number; U: number; xi: number; ji: number; a: number; x: Float64Array; ja: Float64Array; own: Float64Array; out: Float64Array }
 export function gfInheritRowCache(): GfInheritRowCache {
   return { nC: -1, nV: -1, pinN: -1, h: 0, aa: 0, W: 0, zt: 0, margin: 0, fade: 0, chains: null, arms: [], byU: null, byUJ0: null, byUA: null, hold: false, stale: 0, hits: 0, misses: 0 };
 }
@@ -317,6 +318,23 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number, cache?:
     }
     if (cache) { cache.byU = byU; cache.byUJ0 = J0.slice(); cache.byUA = AR.slice(); }
   }
+  // K1604 s17, ONE GAP AT A TIGHT TWIST: per pair (E, C) of chains joined at a junction (both have an arm there), C's
+  // arcs at those junctions. At a SELF-crossing (O == U), a row of E whose nearest point on O lies nearer, along O, to
+  // one of O's arcs where E is joined to O than to the crossing reads E against its own attachment (the same thread),
+  // not against O's over pass: it is not in reach. (A_3 (1042,1527): the bridge chain 23 runs from x182's under pass
+  // to its over pass and drew a second gap where it joins the over pass.) Crossings of two chains are untouched.
+  const ownAt = new Map<number, number[]>();
+  for (let ji = 0; ji < nJ; ji++) {
+    for (let a = J0[ji]; a < J0[ji + 1]; a++) {
+      const E = AR[4 * a + 1]; if (E < 0) continue;
+      for (let b = J0[ji]; b < J0[ji + 1]; b++) {
+        const C = AR[4 * b + 1], sC = AR[4 * b + 2];
+        if (C < 0 || C === E || Number.isNaN(sC)) continue;
+        const key = E * T.nC + C; let l = ownAt.get(key); if (!l) { l = []; ownAt.set(key, l); } l.push(sC);
+      }
+    }
+  }
+  const NO_OWN = new Float64Array(0);
   // K1633 28B: which chains' row inputs changed in any bit since the cache's build (see GfInheritRowCache)
   let dirty: Uint8Array | null = null;
   if (cache) {
@@ -349,18 +367,20 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number, cache?:
       if (Math.abs(ds) > INH_RJ) continue;
       const sg = ds >= 0 ? 1 : -1;
       // K1633 28B: the junction's arms against the memo first; the pair's tangents below are paid only for a miss
-      let cand: { a: number; E: number; eS: number; eDir: number; stored: GfInheritRowArm | null }[] | null = null;
+      let cand: { a: number; E: number; eS: number; eDir: number; own: Float64Array; stored: GfInheritRowArm | null }[] | null = null;
       for (let a = J0[ji]; a < J0[ji + 1]; a++) {
         if (AR[4 * a] !== 1) continue;
         const E = AR[4 * a + 1], eS = AR[4 * a + 2], eDir = AR[4 * a + 3];
         if (E < 0 || E === O || E === U) continue;
         let stored: GfInheritRowArm | null = null;
+        const ownL = O === U ? ownAt.get(E * T.nC + O) : undefined, own = ownL ? Float64Array.from(ownL) : NO_OWN;
         if (cache && dirty && !dirty[E] && !dirty[O] && !dirty[U]) {
           const c0 = cache.arms[ord + (cand ? cand.length : 0)];
           if (c0 && c0.E === E && c0.O === O && c0.U === U && c0.xi === xi && c0.ji === ji && c0.a === a
-            && bitsEq64(c0.x, X, 4 * xi) && bitsEq64(c0.ja, AR, 4 * J0[ji])) stored = c0;
+            && bitsEq64(c0.x, X, 4 * xi) && bitsEq64(c0.ja, AR, 4 * J0[ji])
+            && c0.own.length === own.length && bitsEq64(c0.own, own, 0)) stored = c0;
         }
-        (cand ??= []).push({ a, E, eS, eDir, stored });
+        (cand ??= []).push({ a, E, eS, eDir, own, stored });
       }
       if (!cand) continue;
       let tJ: [number, number] = [1, 0], dU0 = 0, dU1 = 0, sinX = 0, LO = 0;
@@ -396,15 +416,23 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number, cache?:
         ks.sort((p, q) => p[0] - q[0]);
         let tLast = -1e9, started = false; const rows: { t: number; k: number; nk: number }[] = [];
         let pqx = 0, pqy = 0, pqd = -1;
+        // K1604 s17: is O's point at arc s nearer (along O) to where E is joined to O than to the crossing?
+        const own = c.own, perO = perOf(O);
+        const ownAtArc = (s: number): boolean => {
+          if (own.length === 0) return false;
+          let dX = s - oS; if (perO > 0) dX -= perO * Math.round(dX / perO); dX = Math.abs(dX);
+          for (let i = 0; i < own.length; i++) { let d = s - own[i]; if (perO > 0) d -= perO * Math.round(d / perO); if (Math.abs(d) < dX) return true; }
+          return false;
+        };
         for (const [t, k] of ks) {
           const vb = v0(E) + k; const qx = VX(vb), qy = VY(vb);
           const N = nearO(O, qx, qy, oS, LO, pqd >= 0 ? pqd + len(qx - pqx, qy - pqy) : 1e30);
           pqx = qx; pqy = qy; pqd = N.d;
-          const inR = N.d <= REACH; rows.push({ t, k, nk: N.k });
+          const inR = N.d <= REACH && !(N.k >= 0 && ownAtArc(N.arc)); rows.push({ t, k, nk: N.k });
           if (inR) { tLast = t; started = true; } else if (started && t > 0) break; else if (!started && t > 0.6) break;
         }
         if (!started) {
-          if (cache) newArms[idx] = { E, O, U, xi, ji, a: c.a, x: X.slice(4 * xi, 4 * xi + 4), ja: AR.slice(4 * J0[ji], 4 * J0[ji + 1]), out: NO_ROWS };
+          if (cache) newArms[idx] = { E, O, U, xi, ji, a: c.a, x: X.slice(4 * xi, 4 * xi + 4), ja: AR.slice(4 * J0[ji], 4 * J0[ji + 1]), own, out: NO_ROWS };
           continue;
         }
         const tEnd = Math.min(tLast + 0.5 * uLkF + 2 * uAA, INH_TB);
@@ -431,7 +459,7 @@ export function gfInheritRows(T: GfTables, margin: number, fade: number, cache?:
           outA.push(r.k, clamp(tEnd - r.t, -0.3, 1), gapIdx(O, r.nk)); outA[10]++;
         }
         for (const v of outA) R.push(v);
-        if (cache) newArms[idx] = { E, O, U, xi, ji, a: c.a, x: X.slice(4 * xi, 4 * xi + 4), ja: AR.slice(4 * J0[ji], 4 * J0[ji + 1]), out: Float64Array.from(outA) };
+        if (cache) newArms[idx] = { E, O, U, xi, ji, a: c.a, x: X.slice(4 * xi, 4 * xi + 4), ja: AR.slice(4 * J0[ji], 4 * J0[ji + 1]), own, out: Float64Array.from(outA) };
       }
       ord += cand.length;
     }
