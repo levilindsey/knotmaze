@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1687.
+Next free ID: K1689.
 
 ## Waiting on Levi
 
@@ -348,18 +348,6 @@ Next free ID: K1687.
 - **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
   at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
   Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
-- **K1656** · rp=gf soft fade (K1604): the abrupt step along a border from its faded part to the adjacent
-  unfaded part (Levi 2026-11-30, on K1635's page: 'the part I'm still more worried about'; seen at A_5
-  (1186,505), (1938,1080) x8; K1635's 'fades out then returns solid' places A_4 x106, A_3 x298, A_4 x61, A_3
-  x348 may be the same). The hairline itself stays
-  - owner: nobody since 2026-11-30 10:27: two-stage stop, waiting on Levi
-  - branch: k1656-s1 in .claude/worktrees/k1635-s1 (stage 1's rule f4, landable: tests, build green, gwMs +1.8%); last commit: `7cb75bacc`
-  - evidence: .claude/probes/K1656/; page untracked: k1635-s1 worktree .claude/probes/K1656/out/page_s2_f4.png
-  - next: Levi picks on the page: keep master, take f4 (A_5 1938 step eased; A_4 (1188,1405) V notch gets 13 grey px), or a stage 3 (first repair the debug readout, which draws paper when the capture compiles two programs). A_5 (1186,505) separately waits on his answer whether the bridge chain keeps its borders
-  - brief: docs/design/K1656_s2_brief.md (Handoff (stage 2))
-- **K1659** · K1657 side effect at A_5 (1164,495): two borders master fused into one band now separate about
-  10 px sooner, with thin lines trailing; beside the bridge question at A_5 (1186,505). Keep, or treat with
-  the bridge? (picture: branch worktree k1635-s1 .claude/probes/K1657/out/pages/K1657_s2.png row 6; zoom_s2/)
 
 ## In progress
 
@@ -1011,6 +999,16 @@ Every other item below waits on the trigger it names.
 - **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
   (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
   speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
+- **K1687** · rp=gf: the notched jag where a border starts abruptly at A_5 about (1198,469) (upper centre of
+  the K1656 bridge picture around (1186,505)). Levi 2026-12-02: 'we should fix this. The border should round
+  the corner here'. One stage in gf_look.ts's border code, after K1604 s17 (same file); current picture comes
+  from the K1656 post-merge check (.claude/probes/K1656/out/)
+- **K1688** · rp=gf: crossing gaps drawn as black/shadow on the under thread instead of cutting it out to the
+  background, behind a param (appended to PARAM_DEFAULTS and the codec table), default shadow. Levi
+  2026-12-02: 'ideally we'd probably have gaps render as black/shadow, rather than actually omit the thread to
+  reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
+  expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
+  border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
 
 ## Residuals (known, not fixed)
 
@@ -2858,6 +2856,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1659** · Levi 2026-12-02: 'The right version seems better' - keep what master draws; closed with K1656's ease. Done in 21845e385 (2026-12-02).
+- **K1656** · eased fade (rule f4) landed, Levi 2026-12-02 '1 eased'; post-merge check: A_5 94 px, A_4 13 px, A_3 and A_6 0, no other place. Done in 21845e385 (2026-12-02).
 - **K1682** · cause: frozen burn-reveal smoke in the capture, not gf and not s14; pin hook clears it, recipes wait. Done in d80f4976b (2026-12-02).
 - **K1680** · channel tables build on 4 slices, exact; installs/s A +10 %, L +22 %. Done in ee4851e71 (2026-12-02).
 - **K1673** · gf's cold compile: lkGap inlined once, idx 0's cold link about -28 %, in-app cold switch 114-171 s -> 81-98 s. Stage 2 (branch k1673-s2, 73e28afb5, not landed) found nothing more that pays. Done in dafe3437e (2026-12-01).
