@@ -90,7 +90,8 @@ async function attempt() {
   await page.bringToFront();
   await page.waitForFunction(() => { const s = window.__knotPerf?.()?.state; return s && s !== "loading"; }, { timeout: 900000, polling: 300 });
   await page.waitForFunction(() => (globalThis.__knotGf?.stats?.compileIssued ?? 0) >= 1, { timeout: 300000, polling: 300 });
-  if (INTRO) await page.waitForFunction(() => { const r = window.__knotRenderer(); return !r.fxLive && !r.revealOn; }, { timeout: 300000, polling: 300 });
+  // K1682: and the reveal-front pool drained (appearFxAlive 0): a burn-smoke mote still fading at the pin stays frozen in the capture.
+  if (INTRO) await page.waitForFunction(() => { const r = window.__knotRenderer(); return !r.fxLive && !r.revealOn && (typeof r.appearFxAlive !== "function" || r.appearFxAlive() === 0); }, { timeout: 300000, polling: 300 });
   await sleep(500);
   await alignFreezeParity(page, SIMT);
   const h = await page.evaluate(async (t, FT) => {

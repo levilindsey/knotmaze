@@ -686,6 +686,10 @@ export class RibbonRenderer {
   appearFxAlive(): number {
     return this.revealFx.appearFxAlive();
   }
+  /** K1682: drop every live reveal-front particle (probe pin only). */
+  clearAppearFx(): void {
+    this.revealFx["appearFxSys"]?.clear();
+  }
   revealPin(t: number): boolean {
     return this.revealFx.revealPin(t);
   }

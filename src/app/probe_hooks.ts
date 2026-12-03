@@ -444,6 +444,10 @@ export function installProbeHooks(ctx: ProbeCtx): void {
     // every thread (the K1139 lib PIN this mirrors wraps it at dt 0).
     const tickPaint = r.tickPaint.bind(r);
     r.tickPaint = () => tickPaint(0);
+    // K1682: tickPaint(0) also freezes the reveal-front particles, so a
+    // mote still fading when the pin lands (burn smoke) stayed in every
+    // later frame, at whatever alpha the load's timing left it. Drop them.
+    r.clearAppearFx();
     const L = ctx.background;
     L.tick = () => false;
     L.clock.time = 40;
