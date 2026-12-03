@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1692.
+Next free ID: K1694.
 
 ## Waiting on Levi
 
@@ -345,6 +345,14 @@ Next free ID: K1692.
   - evidence: .claude/probes/K1604/s17/ (notes.md, tools); pages untracked in that worktree out/pages/ (hook.html, master.html)
   - next: Levi picks on the decision page (Dec 2 card 'One gap at a twist'): take the rule (squash-merge k1604-s17), keep master, or take it with a stage 18 making the three lighter ends solid (A_5 (1020,557), A_a (2114,922), A_d (2155,209)). Residual: K1636 moved A_3 and A_4, so his hook only shows on builds with K1636's src reverted
   - brief: docs/design/K1604_s17_brief.md (Handoff, on the branch)
+- **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
+  at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
+  Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
+  - owner: nobody, paused 2026-12-02 13:31: stage 2 built, waits on Levi's look (decision page card 2)
+  - branch: k1649-s2, worktree .claude/worktrees/k1649-s2; last commit: `ca3bc9cd8`
+  - evidence: .claude/probes/K1649/s2/ (page out/pages/index.html, untracked)
+  - next: Levi: take the shader flow / keep master's. On take: git merge --squash k1649-s2, npm test, build, push. Differs from master with flow on: widths breathe <=1.2 px at flow 0.3 (4 px at 1.0), along-run paint slides <=2 px; 0 px at fw=0
+  - brief: docs/design/K1649_s2_brief.md (handoff on the branch)
 
 ## In progress
 
@@ -616,14 +624,6 @@ Next free ID: K1692.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
-- **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
-  at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
-  Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
-  - owner: claude agent (K1649 s2) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-02 12:30
-  - branch: k1649-s2 in .claude/worktrees/k1649-s2 (the agent creates it from origin/master); last commit: 48beeb60f (stage 1 on master: pulses at rest redraw only their region, L GPU 409 -> 32 ms/s, 0 px)
-  - evidence: .claude/probes/K1649/s1/ (pexact, pmove, ptime, notes.md); stage 2's in .claude/probes/K1649/s2/
-  - next: stage 2: flow's sway in the shader (Levi, Dec 2: 'this seems like the most correct approach'), with pictures for him before landing
-  - brief: `docs/design/K1649_s2_brief.md`
 
 ## Next, in order
 
@@ -2454,6 +2454,8 @@ Every other item below waits on the trigger it names.
 - **K1691** · K1604 s17's probe mirror gapmir17.mts (env K17_OWN) lacks K1656's ease, and K1636 (a547b40e0)
   moved A_3 and A_4 off the stage-16 pictures: Levi's hook shows only on builds with K1636's src reverted
   (k1604-s17 1a5f63138, 2bf3d7118)
+- **K1693** · With the shader flow (k1649-s2, not landed) the reveal-effect particles still bake the sway and
+  fabric.update still runs per flow tick (K1649 s2 handoff)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2867,6 +2869,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   up
 - **K1689** · Phone check of K1649 stage 1's rest numbers (GPU ms/s and fps with pulses asleep): measured on
   the desktop only (48beeb60f). Pair it with K1684's phone A/B
+- **K1692** · Flow at rest still redraws the whole gf frame 31 times a second (D: GPU 484 ms/s on k1649-s2 vs
+  69 with flow off): try a lower rate or resolution for flow-only frames (K1649 s2 handoff)
 
 ## Done
 
