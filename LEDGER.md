@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1694.
+Next free ID: K1695.
 
 ## Waiting on Levi
 
@@ -335,16 +335,6 @@ Next free ID: K1694.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
-- **K1604** · rp=gf junction rule (K1588, 140abd573) leftovers: A_3 x278 blob on a border only partly removed
-  (1 px neck, ragged top edge; the gap step clears it;
-  .claude/worktrees/k1588-land/.claude/probes/K1588/s3/sheets/zoom/A_3_x278.png); stage 1's three shapes not
-  yet shown to Levi (A_a x332 taper cut short, A_6 x326 blunt tip, about 23 ends 1 px short); six 1 px edge
-  trims (A_c x12 and five others, invisible at normal scale)
-  - owner: nobody since 2026-12-02 12:20: stage 17 done on its branch, waiting on Levi's pick
-  - branch: k1604-s17 in .claude/worktrees/k1604-s17 (src change 4d0c9fa15, gf_inherit.ts gfInheritRows only; tests, build green; gap window level); last commit: `1ace6544f`
-  - evidence: .claude/probes/K1604/s17/ (notes.md, tools); pages untracked in that worktree out/pages/ (hook.html, master.html)
-  - next: Levi picks on the decision page (Dec 2 card 'One gap at a twist'): take the rule (squash-merge k1604-s17), keep master, or take it with a stage 18 making the three lighter ends solid (A_5 (1020,557), A_a (2114,922), A_d (2155,209)). Residual: K1636 moved A_3 and A_4, so his hook only shows on builds with K1636's src reverted
-  - brief: docs/design/K1604_s17_brief.md (Handoff, on the branch)
 - **K1649** · rp=gf perf, two look picks (K1643 plan levers 4, 5): the flow at rest keeps the daily's design
   at 30 fps and 100 % main (56 fps, 9 % with fw=0); the pulses while asleep cost 420-510 ms of GPU a second.
   Options need pictures: keep, slow the redraw rate, or stop them at rest (docs/design/K1643_perf_plan.md)
@@ -1014,6 +1004,9 @@ Every other item below waits on the trigger it names.
   reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
   expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
   border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
+- **K1694** · Hook at A_3 (1042,1527): the stroke 'cuts off too early at the gap' (Levi 2026-12-03, row 1 of
+  the K1604 s17 card, before and after alike): the hook's tip ends blunt, short of the gap. First stage:
+  diagnose and show a picture (gf_inherit.ts / gf_look.ts)
 
 ## Residuals (known, not fixed)
 
@@ -2874,6 +2867,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1604** · stage 17 twist rule landed (Levi 2026-12-03: all cases better). Done in ee15842d6 (2026-12-03).
 - **K1659** · Levi 2026-12-02: 'The right version seems better' - keep what master draws; closed with K1656's ease. Done in 21845e385 (2026-12-02).
 - **K1656** · eased fade (rule f4) landed, Levi 2026-12-02 '1 eased'; post-merge check: A_5 94 px, A_4 13 px, A_3 and A_6 0, no other place. Done in 21845e385 (2026-12-02).
 - **K1682** · cause: frozen burn-reveal smoke in the capture, not gf and not s14; pin hook clears it, recipes wait. Done in d80f4976b (2026-12-02).
