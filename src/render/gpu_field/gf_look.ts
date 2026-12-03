@@ -498,6 +498,15 @@ export const GAP_INH_TAPER_ARC = 0.4;
 export const GAP_INH_TAPER_DEPTH = 0.2;
 export const GAP_INH_TAPER_STEPS = 4;
 /**
+ * K1656 s1 (candidate): the NAMED inherited over (lkGap's j loop, iN branch) had only the hard depth gate pkey > key + zt,
+ * so where O's depth crosses the pixel's key along E's border the named cut switched from none to full within a pixel
+ * (A_5 (1938,1080): gate margin -0.04 to +0.02 across one 2 px block, window 0.59 open, ink 0.98 -> 0.50). Past the gate
+ * the named cut now eases in: scaled by ss(0, GAP_INH_NAMED_EASE, the arc along O from its near point to where O falls
+ * back to the key), searched in GAP_INH_TAPER_STEPS steps each way (lkInhRzOn). Only ever less cut than master.
+ * Only on windows without the taper flag (iTp 0): on a flagged window (A_5 (1232,380)) the ease greyed a corner's gap.
+ */
+export const GAP_INH_NAMED_EASE = 0.3;
+/**
  * K1584 s8: how far (world, both as a distance and as arc along the under) the over's tangent point of a pair corner
  * may lie from the under's to count as the same corner's, and be projected onto the under (its fillet start there).
  */
@@ -3050,6 +3059,22 @@ int lkCornerArm(int c, vec2 p, inout vec2 q, inout float key) {
   q = qG; lkCF = true;
   return cG;
 }
+// K1656 s1: a named inherited over's cut past its depth gate (e = pkey - key - zt > 0) eases in along the length:
+// ss(0, GAP_INH_NAMED_EASE, the arc along O from sN to where O falls back to the key), linear between steps.
+float lkInhRzOn(int o, float sN, float e, float key) {
+  float mz0 = mz; float st = ${lkF(GAP_INH_NAMED_EASE / GAP_INH_TAPER_STEPS)}; float best = ${lkF(GAP_INH_NAMED_EASE)};
+  for (int d = 0; d < 2; d++) {
+    float dir = d == 0 ? -1.0 : 1.0; float pe = e;
+    for (int k = 1; k <= ${GAP_INH_TAPER_STEPS}; k++) {
+      float s = sN + dir * float(k) * st;
+      float ek = depth(o, s, keyBin(o, s)) - key - uZt;
+      if (!(ek > 0.0)) { best = min(best, (float(k - 1) + pe / (pe - ek)) * st); break; }
+      pe = ek;
+    }
+  }
+  mz = mz0;
+  return ss(0.0, ${lkF(GAP_INH_NAMED_EASE)}, best);
+}
 vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   float g = 0.0; float gA = 0.0;
   vec2 tu = lkTanS(cU, qU);
@@ -3140,6 +3165,7 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
       for (int i = 0; i < iN; i++) {
         if (iO[i] != PC(j)) continue;
         float cI = lkCut(pd[j], iSx[i], exg, iW[i], pxw, iSc[i]);
+        if (cI > 0.0 && iTp[i] < 0.5) cI *= lkInhRzOn(PC(j), lkArc(PC(j), qO), pkey[j] - key - uZt, key);
         g = max(g, cI); gA = max(gA, cI);
         break;
       }
