@@ -296,6 +296,11 @@ export class GfPass {
   /** K1362 s12: whether some grid cell of the uploaded tables lists a corner (cornerPlan's per-frame choice). */
   private cellCorners = true;
   private texRows = 0;
+  /** K1649 s1: table uploads so far (upload, setLook, setReveal, setExplore), and the last draw's regionSig. */
+  private ups = 0;
+  private lastSig: unknown[] | null = null;
+  /** K1649 s1: whether the last draw drew only its clip (else the whole rect). */
+  region = false;
   private ext: TimerExt | null;
   private pending: { q: WebGLQuery; e: WebGLQuery }[] = [];
   /** GPU pass times and the empty query's, ms, as they arrive (K1650 s3: the last GF_STAT_RING of each). */
@@ -552,6 +557,7 @@ export class GfPass {
   setReveal(R: GfRevealTable | null): void {
     if (!R || !this.rplan) { this.rv = null; return; }
     const gl = this.gl;
+    this.ups++;
     if (!this.rprogs) this.rprogs = this.rplan();
     if (!this.rvTex) this.rvTex = gl.createTexture()!;
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
@@ -582,6 +588,7 @@ export class GfPass {
   setExplore(E: GfExploreTable | null, on = 0, look = 0, breath = 1, tw = 0): void {
     if (!E) { this.ex = null; return; }
     const gl = this.gl;
+    this.ups++;
     if (!this.exTex) this.exTex = gl.createTexture()!;
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -797,6 +804,7 @@ export class GfPass {
   upload(T: GfTables, K?: GfKeys): void {
     const gl = this.gl;
     const t0 = performance.now();
+    this.ups++;
     const Th = this.home && !T.homeOn ? withHome(T, true) : T; // K1439: the build differs from home: true only there (K1482 s20: its corners too); K1375: K is used only when it was built for Th itself, else built here (the home variant and the in-thread path)
     this.packed = packTables(Th, this.packed ?? undefined, K && Th === T ? K : buildKeys(Th));
     const t1 = performance.now();
@@ -836,7 +844,9 @@ export class GfPass {
 
   /** Draw into target (bound and cleared here) over rect; the world point of fragment (fx, fy) is map's.
    *  K1456: false when no program that may draw is ready yet (the caller keeps today's frame). */
-  draw(target: GfTarget, map: GfMap, rect: [number, number, number, number], time = true): boolean {
+  /** K1649 s1: clip, when given, draws only that part of rect (clears included) over the target's last draw,
+   *  provided nothing the draw reads but the pulses' clocks changed since (regionSig); else the whole rect. */
+  draw(target: GfTarget, map: GfMap, rect: [number, number, number, number], time = true, clip: readonly [number, number, number, number] | null = null): boolean {
     const gl = this.gl;
     const T = this.T;
     const P = this.packed;
@@ -871,12 +881,22 @@ export class GfPass {
     if (!progs) return false;
     const routed = progs.length > 1;
     const pieces = this.pieces;
+    // K1649 s1: a region draw scissors its clears too, so the target keeps the last draw outside the clip
+    const sig = this.regionSig(target, map, rect, progs);
+    const last = this.lastSig;
+    this.lastSig = sig;
+    this.region = clip !== null && last !== null && last.length === sig.length && sig.every((v, i) => Object.is(v, last[i]));
+    const [x0, y0, x1, y1] = this.region ? [Math.max(rect[0], clip![0]), Math.max(rect[1], clip![1]), Math.min(rect[2], clip![2]), Math.min(rect[3], clip![3])] : rect;
+    if (this.region) {
+      if (x1 <= x0 || y1 <= y0) return true;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(x0, y0, x1 - x0, y1 - y0);
+    }
     if (routed) target.ensureStencil();
     if (target.float) for (let i = 0; i < target.n; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
     else if (target.uint) for (let i = 0; i < target.n; i++) gl.clearBufferuiv(gl.COLOR, i, [0, 0, 0, 0]);
     else { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (routed && !pieces) { gl.stencilMask(0xff); gl.depthMask(true); gl.clearBufferfi(gl.DEPTH_STENCIL, 0, 1, 0); }
-    const [x0, y0, x1, y1] = rect;
     if (x1 <= x0 || y1 <= y0) return true;
     if (pieces) {
       // K1362 s7: pass 1 draws into the pieces (over the target's depth-stencil): their old contents are never read
@@ -970,6 +990,31 @@ export class GfPass {
     gl.bindVertexArray(null);
     gl.disable(gl.SCISSOR_TEST);
     return true;
+  }
+
+  /**
+   * K1649 s1: everything draw() reads but the pulses' clocks (uKPulse x, y, w and uKPaint w: lkPulse's alone, so
+   * they change only the pixels gf_pulse_region.ts bounds). A region draw needs it unchanged since the last draw.
+   * A uniform or state draw() starts reading goes in here too: gf_pulse_region.test.ts lists draw()'s uniforms.
+   */
+  private regionSig(target: GfTarget, map: GfMap, rect: readonly number[], progs: GfProg[]): unknown[] {
+    const U = knotUniformValues();
+    const s: unknown[] = [target, target.fbo, target.tex[0], target.w, target.h, ...map, ...rect, progs.length, ...progs,
+      this.T, this.packed, this.ups, this.cellCorners, this.texRows, this.home, this.homeFade, this.pieces, this.skip,
+      this.lkPVer, this.ptVer, this.dynVer, this.fxVer, this.lkVer, this.lkRows, this.gwVer, this.gwLive, this.gwInh,
+      this.rtVer, this.teleAtU, this.fxLive, this.lk?.gap, this.lk?.fade, this.rv?.oK, this.rvRows,
+      this.ex?.oK, this.ex?.on, this.ex?.look, this.ex?.breath, this.ex?.tw, this.exRows];
+    const at = (a: ArrayLike<number> | null | undefined, ...i: number[]): void => { for (const k of i) s.push(a ? a[k] : undefined); };
+    at(U.uKGold, 0, 1, 2); at(U.uKPulse, 2); at(U.uKReach, 0, 1); at(U.uKHead, 0); at(U.uKHlPulse, 0, 1, 2);
+    at(U.uKTele, 0, 1, 2, 3); at(U.uKHlHover, 3); at(U.uKPath, 2); at(U.uKFx, 0); at(U.uKFx2, 0, 1, 2, 3);
+    // values, not objects: setLook gets new rim and marker objects most frames
+    const RM = this.rim;
+    s.push(!RM);
+    if (RM) { at(RM.a, 0, 1, 2, 3); at(RM.b, 0, 1, 2, 3); at(RM.c, 0, 1, 2, 3); at(RM.hov, 0, 1, 2); }
+    const MK = this.mk;
+    s.push(!MK);
+    if (MK) { s.push(MK.a.length, MK.b.length); for (let i = 0; i < MK.a.length; i++) s.push(MK.a[i]); for (let i = 0; i < MK.b.length; i++) s.push(MK.b[i]); }
+    return s;
   }
 
   /** Collect finished timer queries. */

@@ -61,3 +61,38 @@ toward the old renderer's, and do not use the old renderer's strokes as a bar.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+2026-12-02 12:20, claude session agent a618a5da7480dad9b (coordinator session 01SUPGULDxvE5gKXozfaFaFG). Done
+holds, the target included; ready to land. Branch `k1649-s1` on d2f8e1513, worktree
+`.claude/worktrees/k1649-s1`; code in c27326ea3, probe tools and notes after it. Record:
+`.claude/probes/K1649/s1/notes.md`.
+
+- **Cause.** gf_app's frame() set `dirty` on every frame with live pulses, so a sleeping knot drew gf's whole
+  fullscreen pass (13 ms GPU on L) each frame only to move the pulse clocks, which reach the pass through two
+  uniforms read only where an arm's dyn flag is set.
+- **Change.** A frame whose only reason to draw is the pulses, at rest (`!dirty`, no worker flights, not
+  frozen, the scene built), offers the pass a clip: the world box of the samples the shown dyn table flags,
+  inflated by the look's widest reach, mapped to target pixels. GfPass.draw scissors to it only when a
+  signature of everything else the draw reads (target, size, map, rect, programs, an uploads counter, look,
+  explore, reveal and home state, the steady uniforms) is unchanged; anything else draws whole, as before.
+  Changed: `gf_pass.ts` draw, upload, setReveal, setExplore, new regionSig and fields ups/lastSig/region;
+  `gf_app.ts` frame, dynSnap, dynShow, new pulseRegion and regionCheck, stats regionPasses/regionMisses, the
+  api's regionCheck and pulseClip; new `gf_pulse_region.ts` (pulseSampleBox, pulseReach, pulseClip) and
+  `test/render/gf_pulse_region.test.ts` (6 tests, one pins the list of uniforms draw() sets). gf_look.ts and
+  every other file untouched.
+- **Exact.** pexact.ps1 under the perf lock: A, D, D fw=0 and L, master d2f8e1513 vs branch at pulse clocks 100,
+  100.37, 101.3, 103.71 (pulses move 273-571 px between clocks): 0 px on every case and clock; each master
+  pair 0 px; branch regionCheck (kept target vs a whole draw, RGBA32UI readback) 0 at every clock, 190-268
+  region passes per load.
+- **Timing.** ptime.ps1, L asleep, 10 s rest window, m1 b1 m2 b2: GPU ms/s 413.5 / 31.7 / 404.9 / 32.4
+  (master-master 2%); fps 55.2 on all four; gf pass GPU p50 13.1-13.4 ms master, 0.7 ms branch.
+- **Still moving.** pmove.ps1 (live clocks): fog wobble on `L&xp=fog`, frames 0.63 s apart: branch 16138 px
+  differ, 3934 outside the pulses' clip (master 16362). Home fade (fadeLength x1.6, 0.14 -> 0.224): branch 26320
+  px differ, 25453 outside the clip (master 26278), then regionCheck 0. Pulse pair without fog: branch 419 px,
+  0 outside the clip (master 412).
+- **Tests.** `npm test` (260 files, 3285 tests) and `npm run build` green on c27326ea3.
+- **Left.** Nothing for this stage. The region path is measured on the desktop only; a phone check of the same
+  rest numbers is K1649 s2's or later's call. Servers, Chromes, preview builds and profiles are removed; probe
+  outputs (out/) stay untracked.

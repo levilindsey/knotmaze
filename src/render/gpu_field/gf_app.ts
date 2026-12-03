@@ -36,6 +36,7 @@ import { GfDynTable, GfFxTable, GfGapTable, GfLookGate, GfLookTable, GfPaintTabl
 import { kArcU, kChain, kWrap, type KChain, type KData } from "../paint_math";
 import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
 import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
+import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
 
@@ -94,6 +95,13 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let dirty = true;
   let rect: [number, number, number, number] = [0, 0, 0, 0];
   let map: GfMap = [1, 0, 1, 0];
+  // K1649 s1: the pulses' sample box of each dyn table (from the same samples and declaration as the table), the
+  // shown table's, and the label reach of the tables it was taken for. A new box comes with dynVer++, which
+  // GfPass's region signature holds, so the frame that changes the box draws whole.
+  const dynBoxes = new WeakMap<Float32Array, PxRect | null>();
+  let dynBox: PxRect | null = null;
+  let reachT: GfTables | null = null;
+  let reachV = Infinity;
   let hidden: Container[] = [];
   // K1369 s2: the renderer whose fillet layer attach() took, and the layer.
   let filletsOff: { r: { filletLayer: Container | null }; layer: Container } | null = null;
@@ -164,6 +172,9 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     exportMs: [] as number[], tablesMs: [] as number[], keysMs: [] as number[], packMs: [] as number[], uploadMs: [] as number[],
     // K1650 s3: rings (the last GF_STAT_RING; length still counts every pass), as showMs and showAt below.
     px: statRing(GF_STAT_RING), cpuPassMs: statRing(GF_STAT_RING),
+    // K1649 s1: pulse-only frames drawn as their region (px holds the clip's), and those GfPass drew whole (a
+    // changed input its signature caught)
+    regionPasses: 0, regionMisses: 0,
     // K1383 s1: the reveal table's CPU build per drawn reveal frame, its knots and active chains, the reveal
     // frames drawn and the frame the reveal form was last drawn on (performance.now()).
     rvMs: [] as number[], rvKnots: [] as number[], rvActive: [] as number[], rvPasses: 0, rvLast: 0,
@@ -774,6 +785,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const ps = (r as unknown as { paintState: { paintSpans: GfDynSource["paintSpans"]; paintCaps: GfDynSource["paintCaps"]; paintPulses: GfDynSource["paintPulses"]; paintTele: GfDynSource["paintTele"]; rimGap(): number } }).paintState;
     const src = r as unknown as GfDynSource;
     const P = dynTab.values({ kd: src.kd, kcv: src.kcv, chainSamples: src.chainSamples, paintSpans: ps.paintSpans, paintCaps: ps.paintCaps, paintPulses: ps.paintPulses, paintTele: ps.paintTele, teleGap: ps.rimGap() }, dynPool.pop());
+    dynBoxes.set(P, pulseSampleBox({ kd: src.kd, kcv: src.kcv, chainSamples: src.chainSamples, paintPulses: ps.paintPulses } as PulseRegionSource));
     stats.dynMs.push(performance.now() - t0);
     return P;
   };
@@ -817,7 +829,14 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     if (!P) return;
     if (dynP && dynP !== P && dynPool.length < 4) dynPool.push(dynP);
     dynP = P;
+    dynBox = dynBoxes.get(P) ?? null;
     dynVer++;
+  };
+  // K1649 s1: the target clip a pulse-only frame redraws (gf_pulse_region.ts); null = the whole rect
+  const pulseRegion = (): PxRect | null => {
+    if (!T || !dynBox) return null;
+    if (reachT !== T) { reachT = T; reachV = pulseReach(T); }
+    return pulseClip(dynBox, reachV, map, rect);
   };
   // The riding telegraph end's arc in the baked frame (dynTab's ride frame), from the live spot ctrl.
   const dynTeleAtU = (): number => {
@@ -1055,6 +1074,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // Before the renderer's first update there are no samples yet: wait
     // for them (the export throws on a chain without any).
     if (r.chainSamples.length < ps.chains.length || r.chainSamples.some((s) => !s)) return;
+    let pulsing = false;
     try {
       const g = gl();
       if (!g) return fallback("no WebGL2 context");
@@ -1234,7 +1254,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         if (!rtCur) rtShow(rtSnap());
         const rk = routeDeclKey(routeSrc(r));
         if (rk !== rtKey) { rtKey = rk; rtShow(rtSnap()); dirty = true; }
-        if (r.paintState.paintPulses.length > 0) dirty = true;
+        // K1649 s1: the clocks alone no longer set dirty: a frame drawn only for them redraws the pulses' region
+        pulsing = r.paintState.paintPulses.length > 0;
         const atU = dynTeleAtU();
         if (atU !== teleAtU) { teleAtU = atU; dirty = true; }
         const rmk = rimKey(rimSrc(r));
@@ -1284,16 +1305,21 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       const key = `${cam.a},${cam.d},${cam.e},${cam.f},${cam.w},${cam.h}`;
       if (key !== drawnKey) dirty = true;
       pass.poll();
-      if (!dirty) return;
+      if (!dirty && !pulsing) return;
       target.resize(cam.w, cam.h);
       // world x = (fragX - e) / a; world y = (H - fragY - f) / d
       map = [1 / cam.a, -cam.e / cam.a, -1 / cam.d, (cam.h - cam.f) / cam.d];
       rect = pass.gridRect(map, cam.w, cam.h);
+      // K1649 s1: a frame drawn only for the pulses' clocks redraws their region over the kept target, while
+      // the installed tables hold today's samples (no build in flight, none skipped); else the whole rect
+      const clip = !dirty && flights.size === 0 && !o.freeze && (chanOn || builtCount === count) ? pulseRegion() : null;
       const t0 = performance.now();
-      if (!pass.draw(target, map, rect)) { dirty = true; requestFrame(); return; }
+      if (!pass.draw(target, map, rect, true, clip)) { dirty = true; requestFrame(); return; }
       stats.cpuPassMs.push(performance.now() - t0);
       if (rvDrawn) { stats.rvPasses++; stats.rvLast = performance.now(); }
-      stats.px.push((rect[2] - rect[0]) * (rect[3] - rect[1]));
+      const drew = pass.region && clip ? clip : rect;
+      if (clip) { if (pass.region) stats.regionPasses++; else stats.regionMisses++; }
+      stats.px.push(Math.max(0, drew[2] - drew[0]) * Math.max(0, drew[3] - drew[1]));
       stats.passes++;
       drawnKey = key;
       dirty = false;
@@ -1377,6 +1403,41 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     }
   };
 
+  // K1649 s1 probe: the kept target against today's state drawn whole into a spare target by the same pass (same
+  // tables, uniforms and clocks): the pixels that differ, all and inside rect, and whether the last frame's draw
+  // was a region one. The spare draw resets the pass's signature, so the next frame draws whole.
+  const regionCheck = (): { diff: number; diffRect: number; px: number; region: boolean; regionPasses: number; regionMisses: number } | null => {
+    const g = gl();
+    if (!g || !pass || !T || !target || !target.uint) return null;
+    const region = pass.region;
+    const tg = new GfTarget(g, 1, false, true);
+    try {
+      tg.resize(target.w, target.h);
+      if (!pass.draw(tg, map, rect, false)) return null;
+      const w = target.w; const h = target.h;
+      const read = (t: GfTarget): Uint32Array => {
+        const out = new Uint32Array(w * h * 4);
+        g.bindFramebuffer(g.READ_FRAMEBUFFER, t.fbo);
+        g.readBuffer(g.COLOR_ATTACHMENT0);
+        g.readPixels(0, 0, w, h, g.RGBA_INTEGER, g.UNSIGNED_INT, out);
+        return out;
+      };
+      const a = read(target); const b = read(tg);
+      let diff = 0; let diffRect = 0;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const i = 4 * (y * w + x);
+          if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) continue;
+          diff++;
+          if (x >= rect[0] && x < rect[2] && y >= rect[1] && y < rect[3]) diffRect++;
+        }
+      return { diff, diffRect, px: w * h, region, regionPasses: stats.regionPasses, regionMisses: stats.regionMisses };
+    } finally {
+      tg.dispose();
+      ctx.app.renderer.resetState();
+    }
+  };
+
   const dispose = (): void => {
     release();
     applyCap(0);
@@ -1401,6 +1462,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     /** K1643 s6: the gap windows the pass holds (V's first 4 * texels floats are the table; a probe compares them). */
     get gw() { return gwP ? { V: gwP, gi: gwInh[0], texels: gwInh[1], nPos: gwTab?.nPos ?? 0 } : null; },
     counts,
+    regionCheck,
+    /** K1649 s1: the pulses' region clip a pulse-only frame would draw now (null = whole), and the shown dyn box. */
+    get pulseClip() { return { clip: pulseRegion(), box: dynBox, reach: reachV }; },
     redraw() { dirty = true; requestFrame(); },
     /** c1: when true (or `__knotGfOpts.verify`), every build is also made
      * the old way and compared. */
