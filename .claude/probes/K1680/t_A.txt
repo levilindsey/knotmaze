@@ -1,0 +1,11 @@
+# K1680 s1: A's table stand (K1643 s12's) over the channel's slice count 0 (master), 2, 3, 4, 8, A B B A order; min build :5853, warm profile.
+A0s1 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+A2s1 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":2}
+A3s1 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":3}
+A4s1 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":4}
+A8s1 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":8}
+A8s2 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":8}
+A4s2 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":4}
+A3s2 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":3}
+A2s2 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":2}
+A0s2 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60

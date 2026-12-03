@@ -56,3 +56,33 @@ brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` he
 under Done report.
 
 
+
+## Handoff (2026-12-02, stage done)
+
+Verdict: land-ready, with A's gain AT the bar rather than past it (+10.0 % over 4+4 runs; +10.4 % in the sweep,
++9.9 % in the master-vs-branch batch). Change: `gf_worker.ts` `Req`/`ChanOpen`/`Chan` `pool` take `boolean | number`
+and `run()` caps the slices (`n = min(ready, POOL_MAX, cap)`); `gf_app.ts` `CHAN_SLICES = 4` feeds `chanOpen`'s
+`pool` (`GfOpts.chanPool` overrides); `gf_build.test.ts` checks pooled = cold at 4 and 8 slices too. Branch
+`k1680-s1`; evidence and tables in `.claude/probes/K1680/notes.md` (out/ untracked).
+
+Numbers (observed, table stand, desktop 12 cores / 24 logical, master 2bc4dc994 vs branch, A B B A under the lock):
+| stand | build p50 ms | installs/s | gw p50 ms | substeps/s | fps | main busy % |
+| A master / branch | 40.6 / 35.5 | 17.2 / 18.9 | 18.1 / 18.1 | 69.3 / 69.0 | 54.9 / 54.8 | 52.0 / 56.9 |
+| L master / branch | 34.7 / 29.1 | 18.5 / 22.5 | 11.1 / 11.0 | 118 / 118 | 55.0 / 55.0 | 46.8 / 56.0 |
+Sweep over 0, 2, 3, 4, 8 slices (same build, `chanPool`): A installs 17.3, 18.3, 18.9, 19.1, 19.4 with gw 17.4, 17.1,
+17.3, 17.6, 18.1 (8 moves gw +0.7 ms); L 18.6, 20.6, 22.5, 22.7, 21.8 (gw 11.1 .. 11.4 at 8). D never opens the
+channel (flow): 0 vs 4 level (installs 20.0 / 19.7, gw 8.4 / 8.3). Main's busy per install is level (A 3.02 ->
+3.01, L 2.53 -> 2.49 % per install/s): it rises with installs, not per install.
+
+Profile (A's drag, pA0 vs pA4): the gf worker 81 % -> 63 % busy; slices 1-4 at 14.5-16.2 % each (split within
+12 %); 5-8 idle. Still serial in the gf worker: `gfKeysFor` -> `gfInheritRows` -> `nearO`/`scan`/`seg` (~30 % of
+its busy, ~9 ms a build), `assembleGfTables`' `pinReach`, the coordinator's raw vertices, the channel's sampling.
+That serial part is why A's channel build stays ~35 ms against stage 12's 26.9 posted.
+
+Exact: 0 px on D, A, L (K1650 exact.mjs; phw=0, and A, L with phw on), tables bit-identical channel (pool 4) vs
+posted (pool 8) on A and L at rest, mid-drag and at the freeze. K1682's 1-level crossing on L is not a difference
+(0 px against master). `npm test` and `npm run build` green.
+
+Left: (1) the Pixel is not measured: hc 8 gives POOL_MAX 5, so the phone's channel gets 4 slices beside the
+physics worker, which K1369 s3 saw lose sim/wall to a busy gf worker; (2) `gfInheritRows`' nearO scan is the
+next serial lever on the channel build (not split by the pool).

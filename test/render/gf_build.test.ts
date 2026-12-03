@@ -182,7 +182,7 @@ describe("gfBuild (K1362 c1)", () => {
   // K1362 t2 / K1374 (23F): the pool path (coordinator raw vertices, arm+corner slices,
   // chunk-bin slices, merged in order) gives the cold build's tables,
   // bit for bit, at every slice count — on the full and the lean scene.
-  for (const n of [1, 2, 3, 5]) {
+  for (const n of [1, 2, 3, 4, 5, 8]) {
     it(`pooled tables equal the cold build's, bit for bit (slices ${n})`, () => {
       const input = fixture();
       const { scene } = buildFieldScene(input);

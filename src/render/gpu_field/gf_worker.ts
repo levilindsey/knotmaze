@@ -56,7 +56,8 @@ interface Req {
   id: number;
   input: SceneExportInput;
   aa: number;
-  pool?: boolean;
+  /** false: build whole here; true or absent: up to every ready slice; a number: up to that many (K1680; under 2 = whole). */
+  pool?: boolean | number;
   /** K1482 s23: the corner retry (`gfh=1` without `gfk=0`); absent = off. */
   kr?: boolean;
   /** K1375: build the home variant's keys here (`gfh=1`); absent = off. */
@@ -77,7 +78,7 @@ interface ChanOpen {
   passCounts: number[];
   threadWidth: number;
   aa: number;
-  pool: boolean;
+  pool: boolean | number; // K1680: Req.pool's meaning
   depth: number;
   kr?: boolean; // K1482 s23
   home?: boolean; // K1375
@@ -228,7 +229,7 @@ interface Chan {
   passCounts: number[];
   tw: number;
   aa: number;
-  pool: boolean;
+  pool: boolean | number;
   depth: number;
   kr?: boolean; // K1482 s23
   home: boolean; // K1375
@@ -401,7 +402,9 @@ async function run(req: Req): Promise<void> {
   const t0 = now();
   try {
     const ready = sliceReady.filter(Boolean).length;
-    const usePool = req.pool !== false && !poolBroken && ready >= 2;
+    // K1680: a number caps the slices (the channel's builds take a few, not all; gf_app.ts chanOpen).
+    const cap = req.pool === false ? 0 : typeof req.pool === "number" ? req.pool : POOL_MAX;
+    const usePool = cap >= 2 && !poolBroken && ready >= 2;
     if (!usePool) {
       const r = gfBuild(input, aa, kr, home, inh, inhRowCache);
       reply(
@@ -434,7 +437,7 @@ async function run(req: Req): Promise<void> {
       reply(req, { id, T, K, exportMs, tablesMs, keysMs: now() - tk0, workMs: now() - t0, pool: 0 }, builtTransfer(T, K));
       return;
     }
-    const n = Math.min(ready, POOL_MAX);
+    const n = Math.min(ready, POOL_MAX, cap);
     const { T: T0 } = await pooledBuild(id, scene, aa, n, kr);
     const tk0 = now();
     const { T, K } = gfKeysFor(T0, home, inh, inhRowCache);

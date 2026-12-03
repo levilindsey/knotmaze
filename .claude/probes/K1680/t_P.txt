@@ -1,0 +1,3 @@
+# K1680 s1: CPU profiles (nomin :5854; profiled runs give no timings) of A's table stand, the channel without slices and with 4.
+pA0 | 5854 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=60
+pA4 | 5854 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PROF=1;PHASES=load,settle,rest,drag;SETTLE_S=60;GFOPTS={"chanPool":4}

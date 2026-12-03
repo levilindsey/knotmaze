@@ -1,0 +1,9 @@
+# K1680 s1 confirmation: master 2bc4dc994 (:5855) vs the branch at its default CHAN_SLICES 4 (:5853, 1acc1ba1d), A then L, A B B A; table stand, warm profile.
+CAMs1 | 5855 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CABs1 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CABs2 | 5853 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CAMs2 | 5855 | 4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1&rp=gf&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CLMs1 | 5855 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CLBs1 | 5853 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CLBs2 | 5853 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60
+CLMs2 | 5855 | 3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1&snd=none | PROFILE=warm;PHASES=load,settle,rest,drag;SETTLE_S=60

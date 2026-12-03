@@ -64,6 +64,9 @@ const FILL: [number, number, number] = [0.96, 0.93, 0.86];
 const INK_AUTO: [number, number, number] = [0.12, 0.11, 0.09];
 /** K1456 s2 (K1481): the idle compile poll's period while programs compile (pollCompileSoon). */
 const COMPILE_POLL_MS = 250;
+/** K1680: the snapshot channel's builds use up to this many slice workers (false = the gf worker alone, as K1643 s5
+ * left it). 4 on A's drag: installs 17.3 -> 19.1 a second (8 gains 0.3 more but moves main's gap window +0.7 ms). */
+const CHAN_SLICES: boolean | number = 4;
 
 export interface GfApp { frame(): void; after(): void; dispose(): void; busy(): boolean }
 // K1369 s4: the builds in flight by gesture (gf_build.ts gfDepth; the
@@ -244,7 +247,7 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   // `lean: false` keeps the renderer's full gap solve and fill extrude,
   // which attach() otherwise switches off (see there).
   type GfOpts = {
-    worker?: boolean; verify?: boolean; pool?: boolean; chanPool?: boolean; freeze?: boolean; redraw?: boolean; cap?: number;
+    worker?: boolean; verify?: boolean; pool?: boolean; chanPool?: boolean | number; freeze?: boolean; redraw?: boolean; cap?: number;
     depth?: number; gate?: boolean; fillets?: boolean; lean?: boolean; gesture?: boolean; chan?: boolean;
     /** K1383 s1: false draws no reveal (the pre-K1383 gf look, for A/Bs). */
     reveal?: boolean;
@@ -972,10 +975,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         chan: "open", cid: chanId, port: h.port, gen: h.gen, graph: h.graph,
         skel: gatherLeanSkeleton(ctx, "field"),
         passCounts: (r as unknown as { passCounts: number[] }).passCounts.slice(),
-        // K1643 s5: the channel builds in the gf worker alone (no slices) unless chanPool. Its ack starts the
-        // next build while main installs this one, and 8 slices beside main's install slowed main's gap windows
-        // ~45% (L drag: main busy 66 -> 52%, installs/s 25.7 -> 25.8; notes.md, p_pool*.txt).
-        threadWidth: r.style.threadWidth, aa: 0.5 / scale, pool: opts().pool !== false && opts().chanPool === true, depth: depth(),
+        // K1643 s5 built the channel in the gf worker alone: its ack starts the next build while main installs
+        // this one, and 8 slices beside main's install then slowed main's gap windows ~45%. K1680 (after s13's
+        // gap window): up to CHAN_SLICES slices; `chanPool` true = every slice, a number = up to that many.
+        threadWidth: r.style.threadWidth, aa: 0.5 / scale, pool: opts().pool === false ? false : opts().chanPool ?? CHAN_SLICES, depth: depth(),
         ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}), ...inhArg(),
       }, [h.port]);
     } catch (e) {
