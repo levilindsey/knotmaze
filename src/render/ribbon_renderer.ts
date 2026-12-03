@@ -29,6 +29,7 @@ import {
 } from "pixi.js";
 import type { Renderer } from "pixi.js";
 import { createNoise3D } from "simplex-noise";
+import { FLOW_AMP, FLOW_FREQ, FLOW_OX, FLOW_OY, FLOW_TIME_SCALE, flowRngSeed } from "./gpu_field/gf_flow";
 import type { ParticleSystem, CrossingPass } from "../physics/particle_system";
 import type { ColorScheme, SectionRuns } from "../core/section_colors";
 import { gamutRgb } from "../core/section_colors";
@@ -373,9 +374,9 @@ export interface ResolvedRoute {
 // touched: the sim's sleep gate stays sacred - main.ts keeps calling
 // update() while asleep/paused only when flowStrength > 0, and at 0 the
 // displacement pass is skipped entirely (byte-identical rest behavior).
-const FLOW_FREQ = 0.22; // Spatial noise frequency (1 / lattice units).
-const FLOW_TIME_SCALE = 0.35; // Noise-time seconds per flow-clock second.
-const FLOW_AMP = 0.38; // Displacement in world units at flowStrength 1.
+// K1649 s2: the constants live in gpu_field/gf_flow.ts, which also draws the
+// same field in gf's shader; while `flowInShader` is on (gf_app.ts sets it)
+// update() leaves the controls undisplaced and gf moves the drawn pixels.
 
 // REVEAL (Stage 22 appearance animation) and APPEARANCE FX: the numbers
 // live in paint_const.ts (shared with the shaders). The width mask is a
@@ -973,6 +974,14 @@ export class RibbonRenderer {
   /** @internal ribbon */ flowTime = 0;
   /** @internal ribbon */ flowScratch = new Float32Array(2);
   private flowNoise: (x: number, y: number, z: number) => number;
+  /** K1649 s2: the noise's permutation seed (gf_flow.ts flowPerm builds the shader's copy from it). */
+  readonly flowSeed: number;
+  /** K1649 s2: gf draws the flow (gf_app.ts); update() then leaves the controls undisplaced. */
+  flowInShader = false;
+  /** K1649 s2: the samples carry the flow (the last update() displaced its controls; gf_app clears it
+   * when it installs the channel's samples). When false at flowStrength > 0, markerWorld and pickThread
+   * apply the field themselves, as gf's shader does. */
+  flowBaked = false;
   /** @internal ribbon */ junctionArms: Array<{
     particles: number[];
     arms: Array<{ chain: number; slot: number; dir: 1 | -1 }>;
@@ -1163,7 +1172,8 @@ export class RibbonRenderer {
     this.root = new Container();
     this.baseRgb.set(gamutRgb(style.baseHue, 0.5));
 
-    const flowRng = new SeededRNG(((style.flowSeed ?? 1) ^ 0xf10a) >>> 0);
+    this.flowSeed = flowRngSeed(style.flowSeed);
+    const flowRng = new SeededRNG(this.flowSeed);
     this.flowNoise = createNoise3D(() => flowRng.next());
 
     const baseLayer = new Container();
@@ -1721,7 +1731,7 @@ export class RibbonRenderer {
     const t = this.flowTime * FLOW_TIME_SCALE;
     out[0] = amp * this.flowNoise(x * FLOW_FREQ, y * FLOW_FREQ, t);
     out[1] =
-      amp * this.flowNoise(x * FLOW_FREQ + 61.7, y * FLOW_FREQ + 47.3, t);
+      amp * this.flowNoise(x * FLOW_FREQ + FLOW_OX, y * FLOW_FREQ + FLOW_OY, t);
   }
 
   // Arc position of a chain ctrl (paint-side clamping semantics - safe
@@ -1877,6 +1887,9 @@ export class RibbonRenderer {
     // K90's bend bound (off unless the debug hook turns it on) holds the
     // centerline's turn radius against this ribbon's half-width.
     splineBend.halfWidth = this.style.threadWidth / 2;
+    // K1649 s2: while gf draws the flow, the samples stay undisplaced (but a live pluck's overlay draws
+    // from them, so it bakes the sway as before; gf_app turns its shader flow off then too).
+    this.flowBaked = this.flowStrength > 0 && !(this.flowInShader && this.pluckHost.plucks.activeCount === 0);
 
     this.ps.chains.forEach((chain, i) => {
       const controls = this.chainControls[i];
@@ -1887,7 +1900,7 @@ export class RibbonRenderer {
       // Flow undulation: displace the control COPIES (never the physics
       // state) so the splines and the whole crossing machinery downstream
       // ride one coherent field.
-      if (this.flowStrength > 0) {
+      if (this.flowBaked) {
         for (let k = 0; k < chain.length; k++) {
           this.flowOffset(controls[k * 2], controls[k * 2 + 1], this.flowScratch);
           controls[k * 2] += this.flowScratch[0];
@@ -2151,6 +2164,15 @@ export class RibbonRenderer {
   } | null {
     // K1369 s3: the under-gap test below reads underWindows.
     this.leanFresh();
+    // K1649 s2: samples without the flow (gf's shader draws it): test the sample point the shader draws
+    // here, through the field's inverse (two fixed-point steps; under 0.01 world at slider max).
+    if (!this.flowBaked && this.flowStrength > 0) {
+      const f = this.flowScratch;
+      this.flowOffset(x, y, f);
+      this.flowOffset(x - f[0], y - f[1], f);
+      x -= f[0];
+      y -= f[1];
+    }
     const r2 = radius * radius;
     const hits: Array<{ chain: number; k: number; d2: number }> = [];
     const reveal = this.explorePieces !== null;
@@ -2951,6 +2973,12 @@ export class RibbonRenderer {
     );
     out[0] = this.sampleScratch[0];
     out[1] = this.sampleScratch[1];
+    // K1649 s2: samples without the flow get it here, where gf's shader draws this sample.
+    if (!this.flowBaked && this.flowStrength > 0) {
+      this.flowOffset(out[0], out[1], this.flowScratch);
+      out[0] += this.flowScratch[0];
+      out[1] += this.flowScratch[1];
+    }
   }
 
   // K98: the thread's own color at a marker (its section color, burn /

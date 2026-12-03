@@ -779,7 +779,11 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
         return;
       }
       handRendererLook(); // K239: before the update(), not after it.
-      scene.renderer!.update();
+      // K1649 s2: a pass only for the flow's sway, while gf's shader draws it (gf_app.ts sets flowInShader),
+      // runs no ribbon update: its samples would not move. The first pass after the switch still runs one,
+      // to drop the sway the last update baked in.
+      const rr = scene.renderer!;
+      if (force || revealing || rr.needsFxRender() || !rr.flowInShader || rr.flowBaked) rr.update();
       if (params.mazeFabric && scene.fabric && scene.fabricController) {
         scene.fabric.update(scene.fabricController);
       }

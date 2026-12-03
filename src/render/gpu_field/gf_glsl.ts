@@ -16,6 +16,7 @@ import { GF_LOG } from "./gf_pack";
 import { MAXP } from "./tables";
 import { MAXK, MAXR } from "./eval";
 import { constantLoops, GF_PACK, packArrays, scalarizeArrays } from "./gf_reg";
+import { GF_FLOW_GLSL } from "./gf_flow";
 
 export const GF_VS = `#version 300 es
 void main() {
@@ -1106,7 +1107,7 @@ uniform highp usampler2D uP0, uP1, uP2, uP3;
 #else
 #define FXY(x) x
 #endif
-
+${GF_FLOW_GLSL}
 vec4 F(int i) { return texelFetch(uD, ivec2(i & TWM, i >> LOG), 0); }
 float L4(int base, int i) { vec4 t = F(base + (i >> 2)); int c = i & 3; return c == 0 ? t.x : c == 1 ? t.y : c == 2 ? t.z : t.w; }
 float ss(float e0, float e1, float x) { float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
@@ -1831,7 +1832,7 @@ float composite() {
 }
 
 void main() {
-  vec2 p = vec2(uMap.x * gl_FragCoord.x + uMap.y, uMap.z * gl_FragCoord.y + uMap.w);
+  vec2 p = gfFlowWarp(vec2(uMap.x * gl_FragCoord.x + uMap.y, uMap.z * gl_FragCoord.y + uMap.w)); // K1649 s2: the flow
   float x = p.x; float y = p.y;
   float h = uH; float aa = uAA; float W = uW;
   int nSeg = 0; int nK = 0;

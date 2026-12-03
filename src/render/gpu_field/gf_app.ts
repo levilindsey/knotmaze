@@ -37,6 +37,7 @@ import { kArcU, kChain, kWrap, type KChain, type KData } from "../paint_math";
 import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
 import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
+import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
 
@@ -82,6 +83,10 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let target: GfTarget | null = null;
   let comp: GfComposite | null = null;
   let T: GfTables | null = null;
+  // K1649 s2: the shown tables' samples carry the CPU flow's displacement (then the pass warps nothing)
+  let tFlowed = false;
+  // K1649 s2: the flow permutation the pass holds (keyed by the renderer's flow seed)
+  let flowPermSeed = -1;
   // K1633 28B: the inherited bake's last-build memos (gf_inherit.ts): the rows' (in-thread builds) and main's finish/pack
   const inhRowCache = gfInheritRowCache();
   const inhGwCache = gfInheritGwCache();
@@ -107,6 +112,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let filletsOff: { r: { filletLayer: Container | null }; layer: Container } | null = null;
   // K1369 s3: the renderer attach() put in lean mode.
   let leanOn: { lean: boolean } | null = null;
+  // K1649 s2: the renderer whose flow gf's shader draws (frame() sets flowInShader, detach() clears it).
+  let flowOn: { flowInShader: boolean } | null = null;
   // K1538: the pluck overlay attach() told that gf draws the outline (its border strokes match gf's).
   let gfPlucks: { gfLook: boolean } | null = null;
   let rc: RenderContainer | null = null;
@@ -223,10 +230,11 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let ready = false;
   // K1369 s2: the builds in flight (id -> its generation, post time and
   // main's share), up to `depth` at once; the worker queues them in order.
-  const flights = new Map<number, { gen: number; t0: number; main: number; lk: Float32Array | null; pt: Float32Array | null; dyn: Float32Array | null; rt: { data: Float32Array; rows: number } | null }>();
+  // K1649 s2: `flowed` = the build's samples carry the CPU flow's displacement (the pass then warps nothing).
+  const flights = new Map<number, { gen: number; t0: number; main: number; lk: Float32Array | null; pt: Float32Array | null; dyn: Float32Array | null; rt: { data: Float32Array; rows: number } | null; flowed: boolean }>();
   let flightId = 0;
   let gen = 0;
-  let pending: { T: GfTables; K?: GfKeys; main: number; t0: number; samples?: SplineSamples[]; lk?: Float32Array | null; pt?: Float32Array | null; dyn?: Float32Array | null; rt?: { data: Float32Array; rows: number } | null } | null = null;
+  let pending: { T: GfTables; K?: GfKeys; main: number; t0: number; samples?: SplineSamples[]; lk?: Float32Array | null; pt?: Float32Array | null; dyn?: Float32Array | null; rt?: { data: Float32Array; rows: number } | null; flowed?: boolean } | null = null;
   // K1375: the installed tables' worker-built keys (the probe pass packs with them).
   let TK: GfKeys | null = null;
   // K1369 s4: THE SNAPSHOT CHANNEL (on by default since K1643 s4;
@@ -266,6 +274,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     look?: boolean;
     /** K1472 s3: true lets gf take over while a reveal runs (probes that pin the reveal clock). */
     midReveal?: boolean;
+    /** K1649 s2: false keeps the flow's sway in the ribbon update (today's displaced samples; for A/Bs). */
+    sflow?: boolean;
   };
   const opts = (): GfOpts => (globalThis as unknown as { __knotGfOpts?: GfOpts }).__knotGfOpts ?? {};
 // K1439: home membership, the `gfh=1` render flag (frame_loop.ts reads it before the URL rewrite)
@@ -444,7 +454,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       if (ref) check(d.T, ref);
       // Replies come in post order: a newer one replaces a pending older one.
       if (pending) stats.superseded++;
-      pending = { T: d.T, K: d.K, main: fl.main, t0: fl.t0, lk: fl.lk, pt: fl.pt, dyn: fl.dyn, rt: fl.rt };
+      pending = { T: d.T, K: d.K, main: fl.main, t0: fl.t0, lk: fl.lk, pt: fl.pt, dyn: fl.dyn, rt: fl.rt, flowed: fl.flowed };
       requestFrame();
     };
   };
@@ -592,6 +602,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     if (leanOn) {
       leanOn.lean = false;
       leanOn = null;
+    }
+    if (flowOn) {
+      flowOn.flowInShader = false;
+      flowOn = null;
     }
     if (gfPlucks) {
       gfPlucks.gfLook = false;
@@ -836,7 +850,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const pulseRegion = (): PxRect | null => {
     if (!T || !dynBox) return null;
     if (reachT !== T) { reachT = T; reachV = pulseReach(T); }
-    return pulseClip(dynBox, reachV, map, rect);
+    // K1649 s2: the pass's flow warp moves a drawn pixel up to its amplitude from the samples' box
+    return pulseClip(dynBox, reachV + (pass?.flow[0] ?? 0), map, rect);
   };
   // The riding telegraph end's arc in the baked frame (dynTab's ride frame), from the live spot ctrl.
   const dynTeleAtU = (): number => {
@@ -890,9 +905,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     rtVer++;
   };
 
-  const install = (next: GfTables, mainSoFar: number, lkNext?: Float32Array | null, ptNext?: Float32Array | null, dynNext?: Float32Array | null, rtNext?: { data: Float32Array; rows: number } | null, keysNext?: GfKeys | null): void => {
+  const install = (next: GfTables, mainSoFar: number, lkNext?: Float32Array | null, ptNext?: Float32Array | null, dynNext?: Float32Array | null, rtNext?: { data: Float32Array; rows: number } | null, keysNext?: GfKeys | null, flowed = false): void => {
     const t0 = performance.now();
     T = next;
+    tFlowed = flowed;
     // K1389 s2: the positions gathered with this build (else this frame's: an in-thread or channel build)
     lkShow(lkNext ?? lkSnap());
     ptShow(ptNext ?? ptSnap());
@@ -924,7 +940,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       flightId++;
       worker!.postMessage({ id: flightId, input, aa, pool: opts().pool !== false, ...(gfKRetry() ? { kr: true } : {}), ...(gfHome() ? { home: true } : {}), ...inhArg() }, transfer);
       const main = performance.now() - t0;
-      flights.set(flightId, { gen, t0, main, lk: lkSnap(), pt: ptSnap(), dyn: dynSnap(), rt: rtSnap() });
+      flights.set(flightId, { gen, t0, main, lk: lkSnap(), pt: ptSnap(), dyn: dynSnap(), rt: rtSnap(), flowed: !!ctx.scene.renderer?.flowBaked });
       stats.gatherMs.push(main);
       // The reference reads the same state now (outside main's share).
       if (verifying()) refs.set(flightId, reference(aa));
@@ -939,7 +955,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     stats.threadBuilds++;
     const mainSoFar = performance.now() - t0;
     if (verifying()) check(r.T, reference(aa));
-    install(r.T, mainSoFar, undefined, undefined, undefined, undefined, r.K);
+    install(r.T, mainSoFar, undefined, undefined, undefined, undefined, r.K, !!ctx.scene.renderer?.flowBaked);
     return true;
   };
 
@@ -957,12 +973,33 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   // K1643 s4: open once gf has taken over (before that today's renderer draws and its update runs anyway).
   const chanWanted = (r: Rnd): boolean =>
     opts().chan !== false && switched && !!worker && ready && !!T && chanRefused !== r &&
-    r.pluckHost.plucks.activeCount === 0 && !(r.flowStrength > 0) && !splineBend.enabled &&
+    // K1649 s2: flow closes it only while the sway is baked into main's samples (the shader warps channel builds)
+    r.pluckHost.plucks.activeCount === 0 && (!(r.flowStrength > 0) || r.flowInShader) && !splineBend.enabled &&
     // K1383 s1: closed until the reveal ends (its masks follow main's samples: the reveal table reads them).
     // K1643 s4 (K1390): and through its FX tail, while main's gap solve gates crossings by the reveal
     // (ribbon_renderer.ts: `if (this.fxLive)`, GATE_LEAD): a gated crossing keeps its stale diagData, which
     // the worker's every-crossing diag would not, so the channel never builds where the two could differ.
     !r.fxLive;
+  // K1649 s2: the pass's flow warp (gf_flow.ts) for the installed tables: on while they lack the sway
+  // (tFlowed false at flowStrength > 0), at this frame's flow clock. True when it changed (a redraw).
+  const flowSet = (r: Rnd): boolean => {
+    if (!pass) return false;
+    const on = !tFlowed && r.flowStrength > 0;
+    if (on && flowPermSeed !== r.flowSeed) {
+      flowPermSeed = r.flowSeed;
+      pass.flowPerm.set(flowPermPacked(flowPerm(r.flowSeed)));
+      pass.flowPermVer++;
+    }
+    const f = pass.flow;
+    const amp = on ? FLOW_AMP * r.flowStrength : 0;
+    const freq = on ? FLOW_FREQ : 0;
+    const t = on ? r.flowTime * FLOW_TIME_SCALE : 0;
+    if (f[0] === amp && f[1] === freq && f[2] === t) return false;
+    f[0] = amp;
+    f[1] = freq;
+    f[2] = t;
+    return true;
+  };
   const skelKey = (r: Rnd, scale: number): string => {
     const root = ctx.root;
     const p = ctx.params;
@@ -1102,6 +1139,17 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // the switch below attaches (hiding it) on the first frame gf can actually draw.
         if (switched) detach();
       }
+      // K1649 s2: once gf has taken over it draws the flow's sway itself (the pass warps the plane; the
+      // ribbon update then leaves its samples undisplaced and the flow builds no tables), unless a pluck's
+      // overlay, the bend bound or the reveal's FX tail draws from main's samples. The tables' own
+      // `tFlowed` decides the warp, so a switch either way draws the sway exactly once.
+      const sflow = switched && opts().sflow !== false && r.flowStrength > 0 &&
+        r.pluckHost.plucks.activeCount === 0 && !splineBend.enabled && !r.fxLive;
+      if (sflow !== r.flowInShader) {
+        r.flowInShader = sflow;
+        flowOn = sflow ? r : null;
+        requestFrame();
+      }
       // K1650: before the switch, once the first frame has built (its tables and look set the compile
       // order) and while gf has no program to draw with, build nothing: only the compile poll runs (a
       // cold visit spent minutes building 18 tables a second at 99.9 % of main for nothing on screen).
@@ -1128,6 +1176,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           // K1369 s4: the channel build's samples become the renderer's.
           const ss = r.chainSamples;
           for (let c = 0; c < p.samples.length; c++) ss[c] = p.samples[c];
+          // K1649 s2: the worker samples the physics without the flow
+          r.flowBaked = false;
           // K1643 s4: and so do their arc tables (KGEOM and kcv, which update() writes right after sampling):
           // the look's positions, gold paint and gap windows walk them, and main skips update() while the
           // channel is open, so without this the look drew at the arcs of main's last update.
@@ -1148,7 +1198,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           stats.chanBuilds++;
           worker?.postMessage({ chan: "ack", done: chanDone, depth: depth(), ...inhArg() });
         }
-        install(p.T, p.main, p.lk, p.pt, p.dyn, p.rt, p.K);
+        install(p.T, p.main, p.lk, p.pt, p.dyn, p.rt, p.K, p.flowed ?? false);
         const now = performance.now();
         stats.showMs.push(now - p.t0);
         stats.showAt.push(p.t0, now);
@@ -1304,12 +1354,13 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       }
       const key = `${cam.a},${cam.d},${cam.e},${cam.f},${cam.w},${cam.h}`;
       if (key !== drawnKey) dirty = true;
+      if (flowSet(r)) dirty = true;
       pass.poll();
       if (!dirty && !pulsing) return;
       target.resize(cam.w, cam.h);
       // world x = (fragX - e) / a; world y = (H - fragY - f) / d
       map = [1 / cam.a, -cam.e / cam.a, -1 / cam.d, (cam.h - cam.f) / cam.d];
-      rect = pass.gridRect(map, cam.w, cam.h);
+      rect = pass.gridRect(map, cam.w, cam.h, pass.flow[0]);
       // K1649 s1: a frame drawn only for the pulses' clocks redraws their region over the kept target, while
       // the installed tables hold today's samples (no build in flight, none skipped); else the whole rect
       const clip = !dirty && flights.size === 0 && !o.freeze && (chanOn || builtCount === count) ? pulseRegion() : null;

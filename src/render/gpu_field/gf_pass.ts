@@ -180,8 +180,8 @@ export class GfTarget {
  * means of 10 runs over three benches, p14f and p14h); level on the desktop. 0 px on its 12 scenes on both.
  */
 export const GF_TIERS: GfTier[] = [{ p: 3, k: 2, ramps: true, s: 3, lab: true, grp: true, ks: true, kz: "frame", fs: "c", kd: true }];
-const UNIFORMS = ["uD", "uOCh", "uOV", "uOPin", "uOArm", "uOK", "uOChk", "uOCell", "uOChL", "uOKL", "uOKC", "uOKB", "uOKA", "uOKP", "uH", "uW", "uAA", "uSigma", "uZt", "uWin", "uRc", "uGrid", "uGDim", "uMap", "uP0", "uP1", "uP2", "uP3", "uRv", "uORvK", "uLk", "uLkP", "uLkG", "uLkF", "uPt", "uGold", "uDyn", "uKPulseU", "uKReachU", "uPulseCol", "uTeleU", "uTeleAtU", "uTeleScale", "uPulseW", "uFx", "uFxStyle", "uFxPh", "uFxLive", "uEx", "uOExK", "uExLive", "uExLook", "uExTw", "uExOn", "uExBr", "uRimA", "uRimB", "uRimC", "uHov", "uGw", "uGwLive", "uGi", "uRt", "uMkA[0]", "uMkB[0]"];
-const NO_MARKERS = new Float32Array([0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1]);
+const UNIFORMS = ["uD", "uOCh", "uOV", "uOPin", "uOArm", "uOK", "uOChk", "uOCell", "uOChL", "uOKL", "uOKC", "uOKB", "uOKA", "uOKP", "uH", "uW", "uAA", "uSigma", "uZt", "uWin", "uRc", "uGrid", "uGDim", "uMap", "uP0", "uP1", "uP2", "uP3", "uRv", "uORvK", "uLk", "uLkP", "uLkG", "uLkF", "uPt", "uGold", "uDyn", "uKPulseU", "uKReachU", "uPulseCol", "uTeleU", "uTeleAtU", "uTeleScale", "uPulseW", "uFx", "uFxStyle", "uFxPh", "uFxLive", "uEx", "uOExK", "uExLive", "uExLook", "uExTw", "uExOn", "uExBr", "uRimA", "uRimB", "uRimC", "uHov", "uGw", "uGwLive", "uGi", "uRt", "uMkA[0]", "uMkB[0]", "uFlow", "uFlowPerm[0]"];
+const NO_MARKERS =new Float32Array([0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1]);
 const NO_MARKERS_B = new Float32Array(16);
 /** K1362 s12: a program drawn only in frames where some cell lists a corner ("corners") or none does ("none"). */
 type GfWhen = "corners" | "none";
@@ -318,6 +318,11 @@ export class GfPass {
    * tables built with GfOpts.kRetry. Off: nothing here changes a program. */
   readonly kRetry: boolean;
   homeFade = 0;
+  /** K1649 s2: the flow's warp (gf_flow.ts): amp in world units (0 = none, p untouched), freq, noise time; and
+   * the permutation (flowPermPacked) with its version. Set by the app; uniforms only, no rebuild. */
+  flow: [number, number, number] = [0, 0, 0];
+  flowPerm: Uint32Array = new Uint32Array(64);
+  flowPermVer = 0;
   /** K1362 s7: the split's pieces (gf_split.ts), when the one tier runs as two passes. */
   private pieces: GfPieces | null = null;
   // K1456: the app's compile queue (pollPrograms). khr is null until the first poll asks the context.
@@ -832,11 +837,12 @@ export class GfPass {
     this.uploadMs = performance.now() - t1;
   }
 
-  /** The tables' grid, mapped to target pixels by the inverse of map: [x0, y0, x1, y1] clamped to w x h. */
-  gridRect(map: GfMap, w: number, h: number): [number, number, number, number] {
+  /** The tables' grid, mapped to target pixels by the inverse of map: [x0, y0, x1, y1] clamped to w x h.
+   *  K1649 s2: pad (world units, each side) grows the grid first: the flow's warp reaches that far past it. */
+  gridRect(map: GfMap, w: number, h: number, pad = 0): [number, number, number, number] {
     const T = this.T!;
-    const xs = [(T.gx0 - map[1]) / map[0], (T.gx0 + T.gW * T.G - map[1]) / map[0]];
-    const ys = [(T.gy0 - map[3]) / map[2], (T.gy0 + T.gH * T.G - map[3]) / map[2]];
+    const xs = [(T.gx0 - pad - map[1]) / map[0], (T.gx0 + T.gW * T.G + pad - map[1]) / map[0]];
+    const ys = [(T.gy0 - pad - map[3]) / map[2], (T.gy0 + T.gH * T.G + pad - map[3]) / map[2]];
     const x0 = Math.max(0, Math.floor(Math.min(xs[0], xs[1]))); const x1 = Math.min(w, Math.ceil(Math.max(xs[0], xs[1])));
     const y0 = Math.max(0, Math.floor(Math.min(ys[0], ys[1]))); const y1 = Math.min(h, Math.ceil(Math.max(ys[0], ys[1])));
     return [x0, y0, Math.max(x0, x1), Math.max(y0, y1)];
@@ -966,6 +972,9 @@ export class GfPass {
       gl.uniform4f(u("uGrid"), T.gx0, T.gy0, T.G, 0);
       gl.uniform2i(u("uGDim"), T.gW, T.gH);
       gl.uniform4f(u("uMap"), map[0], map[1], map[2], map[3]);
+      const FL = this.flow; // K1649 s2: the flow's warp (gf_flow.ts)
+      gl.uniform4f(u("uFlow"), FL[0], FL[1], FL[2], 0);
+      if (FL[0] > 0) gl.uniform4uiv(u("uFlowPerm[0]"), this.flowPerm);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     if (routed) {
@@ -1003,8 +1012,9 @@ export class GfPass {
       this.T, this.packed, this.ups, this.cellCorners, this.texRows, this.home, this.homeFade, this.pieces, this.skip,
       this.lkPVer, this.ptVer, this.dynVer, this.fxVer, this.lkVer, this.lkRows, this.gwVer, this.gwLive, this.gwInh,
       this.rtVer, this.teleAtU, this.fxLive, this.lk?.gap, this.lk?.fade, this.rv?.oK, this.rvRows,
-      this.ex?.oK, this.ex?.on, this.ex?.look, this.ex?.breath, this.ex?.tw, this.exRows];
-    const at = (a: ArrayLike<number> | null | undefined, ...i: number[]): void => { for (const k of i) s.push(a ? a[k] : undefined); };
+      this.ex?.oK, this.ex?.on, this.ex?.look, this.ex?.breath, this.ex?.tw, this.exRows,
+      ...this.flow, this.flowPermVer];
+    const at =(a: ArrayLike<number> | null | undefined, ...i: number[]): void => { for (const k of i) s.push(a ? a[k] : undefined); };
     at(U.uKGold, 0, 1, 2); at(U.uKPulse, 2); at(U.uKReach, 0, 1); at(U.uKHead, 0); at(U.uKHlPulse, 0, 1, 2);
     at(U.uKTele, 0, 1, 2, 3); at(U.uKHlHover, 3); at(U.uKPath, 2); at(U.uKFx, 0); at(U.uKFx2, 0, 1, 2, 3);
     // values, not objects: setLook gets new rim and marker objects most frames

@@ -1,0 +1,6 @@
+[
+ {"name":"crossing","what":"a stack of twisted crossings: over/under gaps","x":570,"y":60,"w":240,"h":160},
+ {"name":"junction","what":"a fork where one run splits in two (a Y junction)","x":962,"y":430,"w":240,"h":160},
+ {"name":"turn","what":"a small tight curl","x":742,"y":302,"w":240,"h":160},
+ {"name":"border","what":"woven crossings where an under thread's border fades into the cut","x":730,"y":460,"w":240,"h":160}
+]
