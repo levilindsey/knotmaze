@@ -148,7 +148,7 @@ export interface GfTables {
    * withHome() swaps them in. Corners nK..nKAlt-1 of a home-off build are its retry corners.
    * K1482 s23: only a build with the retry on (GfOpts.kRetry / GF_KRETRY) carries these fields.
    */
-  kExt?: Uint8Array; nKAlt?: number; cellK0Alt?: Int32Array; cellKNAlt?: Int32Array; cellKListAlt?: Int32Array; cellKPListAlt?: Int32Array;
+  kExt?: Uint8Array; /** K1687: 1 = a retry corner of the far try (the gap code skips it) */ kFar?: Uint8Array; nKAlt?: number; cellK0Alt?: Int32Array; cellKNAlt?: Int32Array; cellKListAlt?: Int32Array; cellKPListAlt?: Int32Array;
   /** K1482 s34: per arm, the chain whose crossing set its cap aLcut (the pin ahead with the smallest cut), or -1
    * (no cap, or the behind-pin cap lowered it). Retry builds only (eval.ts cutArm). */
   aCutC?: Int32Array;
@@ -427,7 +427,7 @@ function footNear(T: GfTables | Pick<GfTables, "cV0" | "cNV" | "vx" | "vy" | "vs
 // corners are bit-identical to the cold build's (the t1 rule: the solve's
 // input bits are unchanged, only who runs them).
 export interface GfArm { c: number; j: number; ei: number; sR: number; dir: number; L: number; Lcut: number; g: number; ang: number; ux: number; uy: number; uB: number; L0: number; ahead: number; home: number; /** K1482 s34: the pin (global index) whose crossing set Lcut, or -1 */ cutQ: number }
-export interface GfCorner { thru: number; rv: number; cx: number; cy: number; r: number; rmax: number; eax: number; eay: number; ebx: number; eby: number; g: number; j: number; a: number; b: number; theta: number; ca: number; cb: number; sa: number; sb: number; /** K1482 s20: 1 = home membership's only, 2 = home-off's only */ ext?: number }
+export interface GfCorner { thru: number; rv: number; cx: number; cy: number; r: number; rmax: number; eax: number; eay: number; ebx: number; eby: number; g: number; j: number; a: number; b: number; theta: number; ca: number; cb: number; sa: number; sb: number; /** K1482 s20: 1 = home membership's only, 2 = home-off's only */ ext?: number; /** K1687: 1 = the retry's far try made it */ far?: number }
 export interface GfRaw { cV0: Int32Array; cNV: Int32Array; vx: Float64Array; vy: Float64Array; vs: Float64Array }
 export interface GfPrefix {
   h: number; W: number; aa: number; sigma: number; zt: number; amp: number; win: number; rc: number; gridK?: number; cr: number;
@@ -791,12 +791,18 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
   const armWin = (A: ArmT): [number, number] => (A.dir > 0 ? [A.sR, A.sR + A.L] : [A.sR - A.L, A.sR]);
   // K1482 s20: an arm a crossing cut short (Lcut < L0), extended to Lcut + GF_KEXT h (within L0, and within its
   // home extent with GF_KCAP=home); a fresh object, so its samples (smp) are its own. Uncut: A itself.
-  const extArm = (A: ArmT): ArmT => {
+  // K1687: far (the retry's second try) extends an arm cut behind its root (Lcut < 0: its whole length in an oblique
+  // crossing's reach) to its home extent; Lcut + GF_KEXT h left A_5 j9's arm shorter than its corner's feet, and
+  // the corner a notch.
+  const extArm = (A: ArmT, far = false): ArmT => {
     if (!(A.Lcut < A.L0)) return A;
     const cap = GF_KCAP === "home" ? Math.min(A.L0, A.home) : A.L0;
-    const L = Math.min(cap, Math.max(A.L, A.Lcut + GF_KEXT * h));
+    const L = Math.min(cap, Math.max(A.L, A.Lcut + GF_KEXT * h, far && A.Lcut < 0 ? A.home : 0));
     return L > A.L ? { ...A, L } : A;
   };
+  // The retry corner's gates: radius in [GF_KRMIN h, GF_KRMAX h], sag r(1/sin(th/2) - 1) <= GF_KSAG h.
+  const kOk = (c: GfCorner | null): c is GfCorner =>
+    !!c && c.r > 1e-9 && c.r >= GF_KRMIN * h && c.r <= GF_KRMAX * h && c.r * (1 / Math.max(1e-6, Math.sin(c.theta / 2)) - 1) <= GF_KSAG * h;
   const armDistOf = (A: ArmT, s: number): number => {
     let d = (s - A.sR) * A.dir;
     if (cClosed[A.c]) d = ((d % cLen[A.c]) + cLen[A.c]) % cLen[A.c];
@@ -1031,14 +1037,18 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
       // stays home-off's (ext 2). Pass 2 grows pass 1's corner again under GF_KXB's bound when its drawn arc runs
       // into an own over pass's tube (kxHit), and replaces it.
       const got: (GfCorner | null)[] = [null, null];
-      let kxHit = false;
-      for (let pass = 0; pass < 3; pass++) {
+      let kxHit = false; let farTry = false;
+      // K1687: a second try (far) runs passes 1-2 again with extArm's far reach, only for a pair the first left
+      // without a corner (a V or a notch) and with an arm cut behind its root, so no corner made today moves.
+      for (let far = 0; far < 2; far++) {
+      if (far === 1) { if (kOk(got[1]) || !(A0.Lcut < 0 || B0.Lcut < 0)) break; got[1] = null; kxHit = false; farTry = true; }
+      for (let pass = far; pass < 3; pass++) {
       let A = A0; let B = B0;
       if (pass === 2 && !kxHit) break;
       if (pass >= 1) {
         const c0 = got[0];
         if (thru || !P.kRetry || !(GF_KEXT > 0) || (c0 && c0.r > 1e-9)) break; // K1482 s23: only with the switch
-        A = extArm(A0); B = extArm(B0);
+        A = extArm(A0, far === 1); B = extArm(B0, far === 1);
         if (A === A0 && B === B0) break;
       }
       if (!(A.L > 1e-9 && B.L > 1e-9)) continue;
@@ -1153,8 +1163,9 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
         if (XO) kxHit = arcGap(XO, q.x, q.y, q.fax, q.fay, q.fbx, q.fby, Math.hypot(q.x - q.fax, q.y - q.fay), Math.hypot(q.x - q.fbx, q.y - q.fby)) < -GF_KXTOL * h;
       }
       }
+      }
       const c0 = got[0]; const c1 = got[1];
-      if (c1 && c1.r > 1e-9 && c1.r >= GF_KRMIN * h && c1.r <= GF_KRMAX * h && c1.r * (1 / Math.max(1e-6, Math.sin(c1.theta / 2)) - 1) <= GF_KSAG * h) { c1.ext = 1; K.push(c1); if (c0) { c0.ext = 2; K.push(c0); } }
+      if (kOk(c1)) { c1.ext = 1; if (farTry) c1.far = 1; K.push(c1); if (c0) { c0.ext = 2; K.push(c0); } }
       else if (c0) K.push(c0);
     }
   }
@@ -1276,16 +1287,77 @@ function clipPinWindows(win: number, pinWL: Float64Array, pinWR: Float64Array, d
   }
   return [wL, wR];
 }
+/**
+ * K1687 s2: the far try's corner (solveGfCorners' second retry try, far = 1) stays only at a NOTCH. Levi, 2026-12-02,
+ * of A_5 (1198,469): "The border should round the corner here". There the pair's vertex V (where its two borders
+ * meet, C + u r / sin(th/2)) lies in the fill of another corner of the same group (r < |V - C'| < rmax, in its
+ * sector, outside both its arms' tubes by h - 2aa: eval.ts vtx's burial), so the vertex cap is buried ("the fillet
+ * replaces the vertex"), but that corner's arc ends short of V: nothing inks the vertex and the borders end in a
+ * step. Both of V's feet must also lie no higher than zt (each border is its group's, not an over pass's: A_7 j41's
+ * V sat in group 42's fill with one foot 0.63 h up an over pass, a clean point on master). Everywhere else the first
+ * try's V, square or cap stays: the far corner goes and its first try's corner (ext 2) goes back to a plain one, so
+ * the corner list is master's. Needs every slice's corners (the holder is often another junction's), hence here,
+ * not in the per-slice solve.
+ */
+function farNotches(P: GfPrefix, K: GfCorner[]): GfCorner[] {
+  const { h, aa, zt, cV0, cNV, vx, vy, vs } = P; const lim2 = (h - 2 * aa) * (h - 2 * aa);
+  const PZ = { cPin0: P.cPin0, cPinN: P.cPinN, pinS: P.pinS, pinZ: P.pinZ, cClosed: P.cClosed, cLen: P.cLen, cS0: P.cS0, win: P.win };
+  const footZ = (c: number, x: number, y: number): number => { // the depth at the nearest point of chain c to (x, y)
+    const v0 = cV0[c], n = cNV[c]; let best = Infinity, bs = 0;
+    for (let i = v0; i < v0 + n - 1; i++) {
+      const ax = vx[i], ay = vy[i], dx = vx[i + 1] - ax, dy = vy[i + 1] - ay; const L2 = dx * dx + dy * dy;
+      const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
+      const ex = ax + dx * t - x, ey = ay + dy * t - y; const d2 = ex * ex + ey * ey;
+      if (d2 < best) { best = d2; bs = vs[i] + (vs[i + 1] - vs[i]) * t; }
+    }
+    return depthAt(PZ, c, bs);
+  };
+  const chainOut = (c: number, x: number, y: number): boolean => {
+    const v0 = cV0[c], n = cNV[c];
+    for (let i = v0; i < v0 + n - 1; i++) {
+      const ax = vx[i], ay = vy[i], dx = vx[i + 1] - ax, dy = vy[i + 1] - ay; const L2 = dx * dx + dy * dy;
+      const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
+      const ex = ax + dx * t - x, ey = ay + dy * t - y; if (ex * ex + ey * ey < lim2) return false;
+    }
+    return true;
+  };
+  const holds = (k: GfCorner, x: number, y: number): boolean => {
+    const rx = x - k.cx, ry = y - k.cy; const rV = Math.sqrt(rx * rx + ry * ry);
+    if (!(rV > k.r && rV < k.rmax)) return false;
+    const cab = k.eax * k.eby - k.eay * k.ebx; const c1 = k.eax * ry - k.eay * rx; const c2 = rx * k.eby - ry * k.ebx;
+    if (!(cab >= 0 ? c1 >= 0 && c2 >= 0 : c1 <= 0 && c2 <= 0)) return false;
+    return chainOut(k.ca, x, y) && chainOut(k.cb, x, y);
+  };
+  const out: GfCorner[] = []; const plain = new Set<string>();
+  for (const q of K) {
+    if (q.far !== 1) continue;
+    let ux = q.eax + q.ebx, uy = q.eay + q.eby; const ul = Math.sqrt(ux * ux + uy * uy) || 1; ux /= ul; uy /= ul;
+    const dv = q.r / Math.max(0.05, Math.sin(q.theta / 2)); const Vx = q.cx + ux * dv, Vy = q.cy + uy * dv;
+    const notch = K.some((k) => k !== q && k.far !== 1 && k.thru !== 1 && k.r > 1e-9 && k.g === q.g && holds(k, Vx, Vy)) && footZ(q.ca, Vx, Vy) <= zt && footZ(q.cb, Vx, Vy) <= zt;
+    if (!notch) plain.add(`${q.j}:${q.a}:${q.b}`);
+  }
+  if (plain.size === 0) return K;
+  for (const q of K) {
+    const key = `${q.j}:${q.a}:${q.b}`;
+    if (q.far === 1 && plain.has(key)) continue;
+    if (q.ext === 2 && plain.has(key)) { const c0 = { ...q }; delete c0.ext; out.push(c0); continue; }
+    out.push(q);
+  }
+  return out;
+}
 /** The tables from a prefix and its corners (all of them, in order).
  * With a merged chunk-bin slice set, bins take it; else bins run whole. */
 export function assembleGfTables(P: GfPrefix, K: GfCorner[], chunk: { meta: GfChunkMeta; bins: { cellCh0: Int32Array; cellChN: Int32Array; cellChList: Int32Array } } | null, ms: { vtx: number; pins: number; arms: number; corners: number }, t0: number): GfTables {
   const { h, W, aa, sigma, zt, amp, win, rc, nC, cV0, cNV, cClosed, cLen, cS0, cPin0, cPinN, cArm0, cArmN, nV, vx, vy, vs, pinS, pinZ, pinPC, pinPS, nA, aSR, aDir, aL, aLcut, aG } = P;
+  if (K.some((q) => q.far === 1)) K = farNotches(P, K);
   // K1482 s20: home membership's retry corners (ext 1) go after every other corner, so corners 0..nOff-1 are
   // home-off's, in the solve's order, and its tables are the ones before s20; ext 2 corners are home-off's only.
   if (K.some((q) => q.ext === 1)) K = K.filter((q) => q.ext !== 1).concat(K.filter((q) => q.ext === 1));
   const nK = K.length;
   let nOff = nK; while (nOff > 0 && K[nOff - 1].ext === 1) nOff--;
   const kExt = new Uint8Array(nK); K.forEach((q, i) => { kExt[i] = q.ext ?? 0; });
+  // K1687: the far try's corners only ink a border's turn; the gap code's joint rooms (gfJointArcs) and balls skip them.
+  const kFar = new Uint8Array(nK); K.forEach((q, i) => { kFar[i] = q.far ?? 0; });
   const kCx = new Float64Array(nK); const kCy = new Float64Array(nK); const kR = new Float64Array(nK); const kRmax = new Float64Array(nK);
   const kEax = new Float64Array(nK); const kEay = new Float64Array(nK); const kEbx = new Float64Array(nK); const kEby = new Float64Array(nK); const kG = new Int32Array(nK);
   const kJ = new Int32Array(nK); const kA = new Int32Array(nK); const kB = new Int32Array(nK); const kTheta = new Float64Array(nK);
@@ -1388,10 +1460,10 @@ export function assembleGfTables(P: GfPrefix, K: GfCorner[], chunk: { meta: GfCh
     h, W, aa, sigma, zt, amp, win, rc, nC, cV0, cNV, cClosed, cLen, cS0, cPin0, cPinN, cArm0, cArmN,
     nV, vx, vy, vs, pinS, pinZ, pinWL: wL2, pinWR: wR2, nA, aSR, aDir, aL, aLcut, aG, aHome, homeOn,
     nK: nB, kCx, kCy, kR, kRmax, kThru, kRV, kEax, kEay, kEbx, kEby, kG, kJ, kA, kB, kTheta, kCa, kCb, kSa, kSb, kZa, kZb, kTax, kTay, kTbx, kTby,
-    kTight: tightTurns(h, kR, kThru, kCa, kCb, kTax, kTay, kTbx, kTby, cV0, cNV, cClosed, vx, vy),
+    kTight: tightTurns(h, kR, kThru, kCa, kCb, kTax, kTay, kTbx, kTby, cV0, cNV, cClosed, vx, vy).map((t, k) => (kFar[k] === 1 ? 0 : t)),
     nCh, chV0, chN, chC, chBox, gx0, gy0, G, gW, gH, cellCh0, cellChN, cellChList, cellK0, cellKN, cellKList, cellKPList,
     // K1482 s23: with the retry off (the default) the tables are master's, field for field
-    ...(P.kRetry ? { kExt, ...armJoints(arms34(P.arms, pinPC, pinPS, cClosed, cV0, cNV, vs, cArm0, cArmN), P.arms, aHome, cClosed, cLen, cArm0, cArmN, cPin0, cPinN, pinS, pinZ, pinPC, pinPS, h), nKAlt: nA2, cellK0Alt: vA.cellK0, cellKNAlt: vA.cellKN, cellKListAlt: vA.cellKList, cellKPListAlt: vAP } : {}),
+    ...(P.kRetry ? { kExt, ...(kFar.some((v) => v === 1) ? { kFar } : {}), ...armJoints(arms34(P.arms, pinPC, pinPS, cClosed, cV0, cNV, vs, cArm0, cArmN), P.arms, aHome, cClosed, cLen, cArm0, cArmN, cPin0, cPinN, pinS, pinZ, pinPC, pinPS, h), nKAlt: nA2, cellK0Alt: vA.cellK0, cellKNAlt: vA.cellKN, cellKListAlt: vA.cellKList, cellKPListAlt: vAP } : {}),
     ...(P.inhX ? { inhX: P.inhX, inhJ0: P.inhJ0, inhA: P.inhA } : {}),
     ms: { vtx: ms.vtx, pins: ms.pins + walkMs, arms: ms.arms, corners: ms.corners, bins: t5 - t4, kp: t6 - t5, total: t6 - t0 },
   };

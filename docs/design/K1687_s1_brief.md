@@ -76,3 +76,30 @@ gf's border strokes toward the old renderer's, and do not use the old renderer's
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here (copy this brief into your
 branch first), commit, and report as under Done report.
+
+## Handoff (stage 1 agent, 2026-12-03 13:33)
+
+Verdict: NOT ready to show Levi. The jag rounds, but the fix changes 185 places on 8 mazes and 63 of them are side
+effects of one kind: the new corner rounds the inner border only, and the outer border meets at a point with a
+step or a nub, sometimes where master had a round or bevelled outer corner (a round traded for a point).
+
+- Cause (observed, A_5 j9): chain 1's up-arm is cut behind its root by its own oblique crossing (Lcut -0.50, L 0),
+  and the K1482 retry extends it only to Lcut + 1.5 h = 0.1, short of the V's foot at 0.354, so no corner forms and
+  the two borders meet at a notch, each buried by the other's tube.
+- Change (branch k1687-s1, c635657aa; tables.ts, gf_look.ts): when the first retry leaves a pair without a passing
+  corner and an arm is cut behind its root, solveGfCorners runs passes 1-2 again with extArm reaching to the arm's
+  home extent (the far try). Corners it makes carry `far` (GfTables.kFar, emitted only when one exists).
+  gfJointArcs skips them and kTight reads 0 for them, so the shadow gap and the twist gaps keep master's look
+  (jacmp.mts: equal joint maps on all ten mazes).
+- Changed px > 8 levels vs master 5f1a9adf1: A_3 20 places / 916 px, A_4 23 / 1337, A_5 28 / 1641, A_6 13 / 931,
+  A_7 27 / 1459, A_a 21 / 1296, A_c 25 / 1502, A_d 28 / 1748, D_1 0, L 0 (185 places, 10,830 px). Every row viewed:
+  121 same kind (a square, notched or V corner rounds), 63 side effects, 1 noise. Same-build floor 0 px (A_4, D_1, A_5).
+- Page: `.claude/probes/K1687/s1/out/page/index.html` (untracked): the jag under gsh=background, K1694's A_3
+  (1042,1527) capture on master (default and gsh=background, x3 and x8), then one row per place, the jag first.
+- npm test green (261 files, 3291 tests), npm run build green, on c635657aa. gf pass on A_4 (perf lock, 2 rounds,
+  p50): master 8.243-8.343 ms, fix 8.289-8.322 ms: level.
+- Next: make the far corner's outer stroke round too (one width around the turn), or narrow the far try to pairs
+  whose borders meet at a notch, as at j9, and re-count. Either way the count of unnamed places is a decision for
+  Levi (edd983c0f backed out a third try for ticks; the pocket incircle was rejected for 22 unnamed rounds).
+- Evidence: `.claude/probes/K1687/s1/notes.md`, tools in that folder (kcount.mts, places.py, page.py, jacmp.mts,
+  cap.ps1, timing.ps1, passms.mjs); outputs untracked in its `out/`.

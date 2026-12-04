@@ -2293,6 +2293,8 @@ export interface GfJointArcTables {
   kCx?: ArrayLike<number>; kCy?: ArrayLike<number>; vx?: ArrayLike<number>; vy?: ArrayLike<number>;
   /** K1584 s11: the tight-turn gate and each corner's opening, for each point's wedge flag (gfJointArcs' wedges). */
   kTight?: ArrayLike<number>; kTheta?: ArrayLike<number>;
+  /** K1687: the retry's far-try corners (GfTables.kFar), which only ink a border's turn: no joint room of their own. */
+  kFar?: ArrayLike<number>;
 }
 
 /**
@@ -2323,7 +2325,7 @@ export function gfJointArcs(T: GfJointArcTables, lats?: Map<number, number[]>, p
     return Number.isFinite(cr) && cr !== 0 ? Math.sign(cr) : 0;
   };
   for (let k = 0; k < T.nK; k++) {
-    if (T.kThru[k] === 1) continue;
+    if (T.kThru[k] === 1 || T.kFar?.[k] === 1) continue;
     for (const [c, s0, pc] of [[T.kCa[k], T.kSa[k], T.kCb[k]], [T.kCb[k], T.kSb[k], T.kCa[k]]]) {
       if (!(c >= 0 && c < T.cV0.length) || !Number.isFinite(s0)) continue;
       const v0 = T.cV0[c], n = T.cNV[c], closed = T.cClosed[c] === 1, pad = !closed && T.vs[v0] < 0 ? 1 : 0;

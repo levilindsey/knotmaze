@@ -1,0 +1,14 @@
+  // K1688 s2 TEMP DEBUG (removed before the stage lands): the kept packed target's words in a rect (GL rows)
+  const peek = (x0: number, y0: number, w: number, h: number): { tw: number; th: number; v: number[] } | null => {
+    const g = gl();
+    if (!g || !target || !target.uint) return null;
+    const out = new Uint32Array(w * h * 4);
+    g.bindFramebuffer(g.READ_FRAMEBUFFER, target.fbo);
+    g.readBuffer(g.COLOR_ATTACHMENT0);
+    g.readPixels(x0, y0, w, h, g.RGBA_INTEGER, g.UNSIGNED_INT, out);
+    ctx.app.renderer.resetState();
+    return { tw: target.w, th: target.h, v: Array.from(out) };
+  };
+
+// and in the api object:
+    peek, // K1688 s2 TEMP DEBUG

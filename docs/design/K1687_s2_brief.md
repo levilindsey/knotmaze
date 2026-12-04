@@ -74,3 +74,25 @@ gf's border strokes toward the old renderer's, and do not use the old renderer's
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here (copy this brief into your
 branch first), commit, and report as under Done report.
+
+## Handoff (stage agent, 2026-12-03 14:20; started 13:33)
+
+Done holds; ready to show Levi.
+- The test (`tables.ts` `farNotches`, run from `assembleGfTables` when any corner has `far === 1`, so the gf
+  worker gets it too): a far corner stays only when its V lies in the fill of another non-far, non-through corner
+  of its own group (r < |V - C| < rmax, in its sector, outside both its arms' tubes by h - 2aa: the vertex cap is
+  buried there but that corner's arc ends short of V, so nothing inks the vertex and the borders step), and the
+  depth at V's feet on both chains is <= zt. Everywhere else the far corner is dropped and its first-try partner
+  loses ext 2, so the corner list is master's.
+- Offline only A_5 j9 (the jag, r 12.3 px) and A_5 j73 (r 2.4 px) keep one; the other nine mazes' tables are
+  bit-identical to master's (`tdiff.mts`).
+- Captures, 10 mazes: A_5 2 places (shadow gap 44 + 27 px; gsh=background 41 + 14 px), both notch fixed; nine
+  mazes 0 px. No miss rows. Same-build pair 0 px (A_5, A_4). jacmp SAME on all 10. npm test and build green.
+  A_4 gf pass p50 level (master 8.22-8.54 ms, branch 8.24-8.60).
+- Page (untracked): `.claude/probes/K1687/s2/out/page/index.html`, the jag first, then j73 and the gsh=background
+  rows. Numbers and tools: `.claude/probes/K1687/s2/notes.md`.
+- Left: stage 1's far try costs about +1.3 ms per table build on A_4 and A_5 (node, median of 40; D_1 and L
+  +0.1-0.2), the second solve itself (the gate costs nothing measurable). On A_4 every corner that solve makes is
+  then dropped. A cheaper pre-test before the far solve would save it (an idea, not needed for the look).
+- Next: Levi looks at the page (the jag and j73 under both gap looks); on his yes, land the branch's two src
+  files (gf_look.ts, tables.ts) and re-run the pins on master.
