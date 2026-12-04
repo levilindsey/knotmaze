@@ -335,17 +335,6 @@ Next free ID: K1695.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
-- **K1688** · rp=gf: crossing gaps drawn as black/shadow on the under thread instead of cutting it out to the
-  background, behind a param (appended to PARAM_DEFAULTS and the codec table), default shadow. Levi
-  2026-12-02: 'ideally we'd probably have gaps render as black/shadow, rather than actually omit the thread to
-  reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
-  expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
-  border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
-  - owner: nobody since 2026-12-03 03:11: stage 1 done, waits on Levi's pick of a look
-  - branch: k1688-s1, worktree .claude/worktrees/k1688-s1 (not pushed); last commit: `6c49612ae`
-  - evidence: .claude/probes/K1688/s1/ (tools tracked; page out/page/index.html untracked); decision page card 1
-  - next: Levi picks a, b, c or today's; then fix the dotted light line on the over thread's edge (A_4 twist (850,678)), drop gsv, move the default to shadow, re-freeze golden dailies and codec pins, land
-  - brief: docs/design/K1688_s1_brief.md on the branch (Handoff appended)
 
 ## In progress
 
@@ -617,6 +606,17 @@ Next free ID: K1695.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
+- **K1688** · rp=gf: crossing gaps drawn as black/shadow on the under thread instead of cutting it out to the
+  background, behind a param (appended to PARAM_DEFAULTS and the codec table), default shadow. Levi
+  2026-12-02: 'ideally we'd probably have gaps render as black/shadow, rather than actually omit the thread to
+  reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
+  expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
+  border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
+  - owner: claude session 09c7a672 (stage agent k1688-s2)
+  - branch: k1688-s1, worktree .claude/worktrees/k1688-s1 (not pushed); last commit: `6c49612ae`
+  - evidence: .claude/probes/K1688/s1/, .claude/probes/K1688/s2/
+  - next: stage 2 runs (Levi picked look c, 2026-12-03): fix the dotted line, drop gsv, default to shadow, re-freeze pins; then the coordinator views the page and lands by merge --squash
+  - brief: `docs/design/K1688_s2_brief.md`
 
 ## Next, in order
 
