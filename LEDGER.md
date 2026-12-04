@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1695.
+Next free ID: K1696.
 
 ## Waiting on Levi
 
@@ -606,15 +606,6 @@ Next free ID: K1695.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
-- **K1687** · rp=gf: the notched jag where a border starts abruptly at A_5 about (1198,469) (upper centre of
-  the K1656 bridge picture around (1186,505)). Levi 2026-12-02: 'we should fix this. The border should round
-  the corner here'. One stage in gf_look.ts's border code, after K1604 s17 (same file); current picture comes
-  from the K1656 post-merge check (.claude/probes/K1656/out/)
-  - owner: claude session 09c7a672 (stage agent k1687-s1, stage 2)
-  - branch: k1687-s1, worktree .claude/worktrees/k1687-s1; last commit: c0f9755cf (stage 1 handoff; fix c635657aa)
-  - evidence: .claude/probes/K1687/s1/ (notes.md, page tools), .claude/probes/K1687/s2/
-  - next: stage 2 runs: stage 1 rounds the jag but changes 184 unnamed places (about 120 clean V or square corners turned round, 63 worse than master), so it does not land; stage 2 limits the far corner to notches like the jag, then the coordinator views its page and shows Levi
-  - brief: `docs/design/K1687_s2_brief.md`
 
 ## Next, in order
 
@@ -2855,9 +2846,14 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   the desktop only (48beeb60f). Pair it with K1684's phone A/B
 - **K1692** · Flow at rest still redraws the whole gf frame 31 times a second (D: GPU 484 ms/s on k1649-s2 vs
   69 with flow off): try a lower rate or resolution for flow-only frames (K1649 s2 handoff)
+- **K1695** · K1687's far solve costs about +1.3 ms per gf table build on A_4 and A_5 (+0.1 to 0.2 on D_1, L)
+  and on A_4 every corner it makes is thrown away: a cheap check before the far solve (can this pair make a
+  notch corner?) would win it back (numbers: .claude/probes/K1687/s2/notes.md; tables.ts solveGfCorners,
+  farNotches)
 
 ## Done
 
+- **K1687** · the jag's border rounds the corner (A_5 (1197,469)); far corner kept only at notches, 2 places change on ten mazes. Done in 8b7fb1eaf (2026-12-03).
 - **K1688** · crossing gaps draw as a shadow by default (look c, Levi 2026-12-03), old look behind gapLook=background; dotted edge line fixed. Done in 735584142 (2026-12-03).
 - **K1649** · stages 1 and 2 landed: pulses redraw their region, flow's sway in the shader (leftovers K1689, K1692, K1693). Done in a8b447d8f (2026-12-03).
 - **K1604** · stage 17 twist rule landed (Levi 2026-12-03: all cases better). Done in ee15842d6 (2026-12-03).
