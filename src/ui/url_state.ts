@@ -124,6 +124,11 @@ export const PATH_VIZ_MODES: PathViz[] = ["gold", "trail", "string"];
 // K797b: how a thread draws (fill, edge strokes only, or both).
 export type ThreadLook = "fill" | "border" | "both";
 export const THREAD_LOOKS: ThreadLook[] = ["fill", "border", "both"];
+// K1688 s1: what the crossing gap shows where an under thread passes (rp=gf):
+// shadow = the under thread stays drawn, darkened toward black beside the
+// over thread; background = it fades out to the background (today's).
+export type GapLook = "shadow" | "background";
+export const GAP_LOOKS: GapLook[] = ["shadow", "background"];
 // K828: the loading trefoil's motion (ui/loader_config.ts): the maze
 // slides under a centered player, or the player travels a still maze.
 // K852: "above" joins the two: the threads still move around the
@@ -968,6 +973,11 @@ export interface UrlParams extends ShapeInjectionParams {
   // src/render/field/field_b_app.ts) instead of the K868 label pass and
   // the fan rims. Off by default; a render experiment, not daily-exempt.
   fieldBand: boolean;
+  // K1688: the crossing gap's treatment in gf (GAP_LOOKS): shadow (the
+  // default since s2: the under thread stays drawn, shadowed) or background
+  // (the under thread fades to the background, the look before K1688). A
+  // look (LOOK_KEYS), so a daily keeps it. The old renderer ignores it.
+  gapLook: GapLook;
   // K795: tunables that were constants, each defaulting to its constant so
   // no design moves: the turns a sprung snare holds a monster (snareHold,
   // 1..8, SNARE_HOLD 3), the runs within which a lure is heard (lureRange,
@@ -1395,6 +1405,7 @@ export const PARAM_DEFAULTS: Omit<UrlParams, "seed"> = {
   beatIndicator: "pulse", // K804: today's look (the pulse) by default
   ruleUndos: 1, // K778: one undo a run while an extra rule is on
   fieldBand: false, // K1040 S4b: off until the field band is approved
+  gapLook: "shadow", // K1688 s2 (Levi, 2026-12-02: "Let's default to black/shadow")
 };
 
 // The burn race a design plays (K114; gameMode "burn" since K323), or
@@ -1659,6 +1670,7 @@ export const ENUM_OPTIONS: {
   pluckReach: PLUCK_REACHES,
   pathViz: PATH_VIZ_MODES,
   threadLook: THREAD_LOOKS, // K797b
+  gapLook: GAP_LOOKS, // K1688 s1
   loaderMove: LOADER_MOVES, // K828
   loaderFill: LOADER_FILLS, // K852
   goldTexture: GOLD_TEXTURES, // K799
@@ -2287,6 +2299,8 @@ function readLegacy(
     ruleUndos: readNumber(query, "rud", D.ruleUndos),
     // K1040 S4b: form B's GPU border ink (`&fbb=1`, border look only).
     fieldBand: readBool(query, "fbb", D.fieldBand),
+    // K1688: the crossing gap's treatment (`&gsh=background`).
+    gapLook: readChoice(query, "gsh", GAP_LOOKS, D.gapLook),
     // K795's tunables (`&snh=5&lrg=9&hrv=5`; PARAM_RANGES clamps them
     // to 1..8, 1..12 and 1..8; the hint's `hns` left with K838).
     snareHold: readNumber(query, "snh", D.snareHold),

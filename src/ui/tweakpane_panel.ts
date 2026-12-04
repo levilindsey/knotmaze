@@ -2850,6 +2850,13 @@ export function buildPanel(
     "How far the under thread fades out approaching a crossing gap. 0 = sharp cut. Applies live.",
     D.fadeLength, () => callbacks.onSlackChange()
   );
+  // K1688: what the gap shows (gf draws it; the old renderer ignores it and always cuts to the background).
+  row(
+    fLook, p, "gapLook",
+    { label: "Crossing gap look", options: { shadow: "shadow", background: "background" } },
+    "What shows in the crossing gap: shadow = the under thread stays drawn, darkened toward black beside the thread on top, as if in its shadow; background = the under thread fades out and the background shows through. Applies live.",
+    D.gapLook, () => callbacks.onSlackChange()
+  );
   row(
     fLook, p, "cuspRadius", { min: 0, max: 6, step: 0.05, label: "Corner reach" },
     "How far the rounded corners reach where threads join at an intersection. 0 = sharp joints. Applies live.",

@@ -903,6 +903,9 @@ export class RibbonRenderer {
   // synced every tick): arc length past each gap edge over which the under
   // thread fades back in. 0 = sharp (one-pixel antialiased) edges.
   fadeLength = 0;
+  // K1688: the crossing gap's look (the gapLook param; only gf reads it, so this renderer's own gaps ignore it): 0 =
+  // the under thread fades to the background, 1 = it stays drawn under a soft dark shadow (the default since s2).
+  gapLook = 0;
   // Live world-unit spacing between crests in a run's pulse train (the
   // pulseSpacing panel param; main.ts syncs it every tick).
   pulseSpacing = 2.5;

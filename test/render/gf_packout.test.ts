@@ -33,11 +33,15 @@ describe("K1468 packForm", () => {
   it("before it, the look forms declare three outputs (the draw-time variant)", () => {
     expect(appOutputs(srcs.find(([n]) => n.startsWith("look "))![1]).length).toBe(3);
   });
-  it.each(srcs)("%s: one RGBA32UI output, written from o0, o1 and o2 at main's end", (_n, src) => {
+  it.each(srcs)("%s: one RGBA32UI output, written from o0, o1 and o2 at main's end", (n, src) => {
     const p = packForm(src);
     expect(appOutputs(p)).toEqual(["layout(location = 0) out highp uvec4 oP; // K1468: packForm's one output"]);
     expect(p).toContain("vec4 o0 = vec4(0.0); vec4 o1 = vec4(0.0); vec4 o2 = vec4(0.0);");
-    expect(p.split("oP = uvec4(gfB(o0), gfB(o1), gfB(o2), 0u);").length).toBe(2);
+    // K1688 s1: a look form writes the gap shadow (oSh) into lane w; the plain forms keep 0u
+    const w = n.startsWith("look") ? "gfB(oSh)" : "0u";
+    // and its name is no local of main's (a local float oS hid the first name: the GPU's compile failed)
+    if (n.startsWith("look")) expect(/\b(float|vec[234]|int|uint)\s+oSh\b/.test(p.replace("vec4 oSh = vec4(0.0);", ""))).toBe(false);
+    expect(p.split(`oP = uvec4(gfB(o0), gfB(o1), gfB(o2), ${w});`).length).toBe(2);
     // the write sits after the program's own writes (the last one before the split's depth block)
     expect(p.indexOf("oP = uvec4(")).toBeGreaterThan(p.lastIndexOf("o0 = vec4(oInk, oCov"));
     // the probe and split branches are untouched

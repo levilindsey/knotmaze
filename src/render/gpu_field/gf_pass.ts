@@ -180,7 +180,7 @@ export class GfTarget {
  * means of 10 runs over three benches, p14f and p14h); level on the desktop. 0 px on its 12 scenes on both.
  */
 export const GF_TIERS: GfTier[] = [{ p: 3, k: 2, ramps: true, s: 3, lab: true, grp: true, ks: true, kz: "frame", fs: "c", kd: true }];
-const UNIFORMS = ["uD", "uOCh", "uOV", "uOPin", "uOArm", "uOK", "uOChk", "uOCell", "uOChL", "uOKL", "uOKC", "uOKB", "uOKA", "uOKP", "uH", "uW", "uAA", "uSigma", "uZt", "uWin", "uRc", "uGrid", "uGDim", "uMap", "uP0", "uP1", "uP2", "uP3", "uRv", "uORvK", "uLk", "uLkP", "uLkG", "uLkF", "uPt", "uGold", "uDyn", "uKPulseU", "uKReachU", "uPulseCol", "uTeleU", "uTeleAtU", "uTeleScale", "uPulseW", "uFx", "uFxStyle", "uFxPh", "uFxLive", "uEx", "uOExK", "uExLive", "uExLook", "uExTw", "uExOn", "uExBr", "uRimA", "uRimB", "uRimC", "uHov", "uGw", "uGwLive", "uGi", "uRt", "uMkA[0]", "uMkB[0]", "uFlow", "uFlowPerm[0]"];
+const UNIFORMS = ["uD", "uOCh", "uOV", "uOPin", "uOArm", "uOK", "uOChk", "uOCell", "uOChL", "uOKL", "uOKC", "uOKB", "uOKA", "uOKP", "uH", "uW", "uAA", "uSigma", "uZt", "uWin", "uRc", "uGrid", "uGDim", "uMap", "uP0", "uP1", "uP2", "uP3", "uRv", "uORvK", "uLk", "uLkP", "uLkG", "uLkF", "uPt", "uGold", "uDyn", "uKPulseU", "uKReachU", "uPulseCol", "uTeleU", "uTeleAtU", "uTeleScale", "uPulseW", "uFx", "uFxStyle", "uFxPh", "uFxLive", "uEx", "uOExK", "uExLive", "uExLook", "uExTw", "uExOn", "uExBr", "uRimA", "uRimB", "uRimC", "uHov", "uGw", "uGwLive", "uGi", "uRt", "uMkA[0]", "uMkB[0]", "uFlow", "uFlowPerm[0]", "uGapSh"];
 const NO_MARKERS =new Float32Array([0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1]);
 const NO_MARKERS_B = new Float32Array(16);
 /** K1362 s12: a program drawn only in frames where some cell lists a corner ("corners") or none does ("none"). */
@@ -262,6 +262,8 @@ export class GfPass {
   // K1604 s11: the inherited windows' header texel in the gap table (gf_inherit.ts; 0 = none) and the table's texel count
   private gwInh = 0;
   private gwTexels = 0;
+  /** K1688: the crossing gap's shadow strength (uGapSh); 0 = the cut to the background. Packed passes only. */
+  gapShadow = 0;
   setGwInherit(gi: number, texels: number): void { this.gwInh = Math.max(0, gi); this.gwTexels = texels; }
   // K1395 (24D): the baked reveal FX (RGBA32F, texture unit 10; gf_look.ts GfFxTable), live only while revealing
   private fxTex: WebGLTexture | null = null;
@@ -962,6 +964,7 @@ export class GfPass {
       if (rv) { gl.uniform1i(u("uRv"), 5); gl.uniform1i(u("uORvK"), rv.oK); }
       if (lk) { gl.uniform1i(u("uLk"), 6); gl.uniform1i(u("uLkP"), 7); gl.uniform1f(u("uLkG"), lk.gap); gl.uniform1f(u("uLkF"), lk.fade); gl.uniform1i(u("uPt"), 8); const G = knotUniformValues().uKGold; gl.uniform3f(u("uGold"), G ? G[0] : 1, G ? G[1] : 0.8235, G ? G[2] : 0.2902); gl.uniform1i(u("uDyn"), 9); const U = knotUniformValues(); const KP = U.uKPulse; gl.uniform4f(u("uKPulseU"), KP ? KP[0] : 0, KP ? KP[1] : 0, KP ? KP[2] : 2.5, KP ? KP[3] : 1); const KR = U.uKReach; const KH = U.uKHead; gl.uniform4f(u("uKReachU"), KR ? KR[0] : 1e6, KR ? KR[1] : 1, U.uKPaint ? U.uKPaint[3] : 0.5, KH ? KH[0] : 0); const PC = U.uKHlPulse; gl.uniform3f(u("uPulseCol"), PC ? PC[0] : 1, PC ? PC[1] : 1, PC ? PC[2] : 1); const TU = U.uKTele; gl.uniform4f(u("uTeleU"), TU ? TU[0] : 0, TU ? TU[1] : 0, TU ? TU[2] : 0, TU ? TU[3] : 0); gl.uniform1f(u("uTeleAtU"), this.teleAtU); const HV = U.uKHlHover; gl.uniform1f(u("uTeleScale"), HV ? HV[3] : 1); const PW = U.uKPath; gl.uniform1f(u("uPulseW"), PW ? PW[2] : 1); gl.uniform1i(u("uFx"), 10); gl.uniform1f(u("uFxStyle"), U.uKFx ? U.uKFx[0] : 0); const FP = U.uKFx2; gl.uniform4f(u("uFxPh"), FP ? FP[0] : 0, FP ? FP[1] : 0, FP ? FP[2] : 0, FP ? FP[3] : 0); gl.uniform1f(u("uFxLive"), this.fxLive ? 1 : 0); const EX = this.ex; gl.uniform1i(u("uEx"), 11); gl.uniform1i(u("uOExK"), EX ? EX.oK : 0); gl.uniform1f(u("uExLive"), EX ? 1 : 0); gl.uniform1i(u("uExLook"), EX ? EX.look : 0); gl.uniform1f(u("uExTw"), EX ? EX.tw : 0); gl.uniform1f(u("uExOn"), EX ? EX.on : 0); gl.uniform1f(u("uExBr"), EX ? EX.breath : 1); const RM = this.rim; gl.uniform4f(u("uRimA"), RM ? RM.a[0] : -1, RM ? RM.a[1] : 0, RM ? RM.a[2] : 0, RM ? RM.a[3] : 0); gl.uniform4f(u("uRimB"), RM ? RM.b[0] : 0, RM ? RM.b[1] : 0, RM ? RM.b[2] : 1, RM ? RM.b[3] : 0); gl.uniform4f(u("uRimC"), RM ? RM.c[0] : 1, RM ? RM.c[1] : 0, RM ? RM.c[2] : 1, RM ? RM.c[3] : 0); gl.uniform3f(u("uHov"), RM ? RM.hov[0] : 1, RM ? RM.hov[1] : 1, RM ? RM.hov[2] : 1); gl.uniform1i(u("uGw"), 12); gl.uniform1f(u("uGwLive"), this.gwLive ? 1 : 0);  gl.uniform1i(u("uRt"), 13); const MK = this.mk; gl.uniform4fv(u("uMkA[0]"), MK ? MK.a : NO_MARKERS); gl.uniform4fv(u("uMkB[0]"), MK ? MK.b : NO_MARKERS_B); }
       gl.uniform1i(u("uGi"), lk && this.gwLive ? this.gwInh : 0); // K1604 s11: the inherited windows (gf_inherit.ts)
+      gl.uniform1f(u("uGapSh"), lk && this.pack ? this.gapShadow : 0); // K1688: the shadow gap
       const o = P.o;
       gl.uniform1i(u("uOCh"), o.ch); gl.uniform1i(u("uOV"), o.v); gl.uniform1i(u("uOPin"), o.pin); gl.uniform1i(u("uOArm"), o.arm);
       gl.uniform1i(u("uOK"), o.k); gl.uniform1i(u("uOChk"), o.chk); gl.uniform1i(u("uOCell"), o.cell); gl.uniform1i(u("uOChL"), o.chl); gl.uniform1i(u("uOKL"), o.kl);
@@ -1013,7 +1016,7 @@ export class GfPass {
       this.lkPVer, this.ptVer, this.dynVer, this.fxVer, this.lkVer, this.lkRows, this.gwVer, this.gwLive, this.gwInh,
       this.rtVer, this.teleAtU, this.fxLive, this.lk?.gap, this.lk?.fade, this.rv?.oK, this.rvRows,
       this.ex?.oK, this.ex?.on, this.ex?.look, this.ex?.breath, this.ex?.tw, this.exRows,
-      ...this.flow, this.flowPermVer];
+      ...this.flow, this.flowPermVer, this.gapShadow];
     const at =(a: ArrayLike<number> | null | undefined, ...i: number[]): void => { for (const k of i) s.push(a ? a[k] : undefined); };
     at(U.uKGold, 0, 1, 2); at(U.uKPulse, 2); at(U.uKReach, 0, 1); at(U.uKHead, 0); at(U.uKHlPulse, 0, 1, 2);
     at(U.uKTele, 0, 1, 2, 3); at(U.uKHlHover, 3); at(U.uKPath, 2); at(U.uKFx, 0); at(U.uKFx2, 0, 1, 2, 3);
@@ -1103,6 +1106,11 @@ highp uint gfB(highp vec4 v) {
 }
 `;
 const PACK_WRITE = "#if !defined(PROBE) && !defined(SPLIT1)\n  oP = uvec4(gfB(o0), gfB(o1), gfB(o2), 0u); // K1468\n#endif\n";
+// K1688: a look form (it declares lkSh) also writes lane w, the shadow gap (gf_look's lkSh, lkShB, lkShE; all 0
+// unless uGapSh > 0, so gfB(oSh) is 0u, the background gap's word); the plain forms keep their text byte for byte (no
+// cold compile for them). Not `oS`: gf_glsl's main declares a local float oS, which hides a global of that name.
+const PACK_SH_DECL = "#define GF_PACKED 1\nvec4 oSh = vec4(0.0); // K1688: lane w\n";
+const PACK_SH_WRITE = PACK_WRITE.replace("gfB(o2), 0u); // K1468", "gfB(o2), gfB(oSh)); // K1468; K1688: lane w");
 
 /** K1468: a program's outputs (one to three vec4 targets: the plain and look forms) as one packed RGBA32UI output. */
 export function packForm(src: string): string {
@@ -1111,7 +1119,8 @@ export function packForm(src: string): string {
   if (a < 0 || b < 0 || src.indexOf(PACK_BLOCK, a + 1) >= 0 || src.split(PACK_END).length !== 2) throw new Error("packForm: the output block or main's end moved");
   const head = a + PACK_BLOCK.length;
   if (!/^(?:(?:layout\(location = [0-2]\) )?out vec4 o[0-2];\n)+$/.test(src.slice(head, b))) throw new Error("packForm: unexpected outputs");
-  return src.slice(0, head) + PACK_DECL + src.slice(b).replace(PACK_END, PACK_WRITE + PACK_END);
+  const sh = src.includes("float lkSh = 0.0;");
+  return src.slice(0, head) + PACK_DECL + (sh ? PACK_SH_DECL : "") + src.slice(b).replace(PACK_END, (sh ? PACK_SH_WRITE : PACK_WRITE) + PACK_END);
 }
 
 const GF_U8 = `const float GF_U8[256] = float[256](${Array.from({ length: 256 }, (_, k) => { const s = Math.fround(k / 255).toPrecision(9); return /[.e]/.test(s) ? s : `${s}.0`; }).join(", ")});
@@ -1128,9 +1137,9 @@ const FRINGE: [string, string][] = [
 
 /** K1468: a composite over the RGBA8 targets uC (o0), uCo (o1) and uHi (o2) made to read packForm's one uint target uC. */
 export function packComp(fs: string): string {
-  const lane: Record<string, string> = { uC: "x", uCo: "y", uHi: "z" };
-  let out = fs.replace("uniform sampler2D uC;\n", "uniform highp usampler2D uC;\n" + GF_U8).replace("uniform sampler2D uCo;\n", "").replace("uniform sampler2D uHi;\n", "");
-  out = out.replace(/texelFetch\((uC|uCo|uHi), ((?:[^(),]|\([^()]*\))+), 0\)/g, (_m, s: string, at: string) => `gfU8(texelFetch(uC, ${at}, 0).${lane[s]})`);
+  const lane: Record<string, string> = { uC: "x", uCo: "y", uHi: "z", uSh: "w" };
+  let out = fs.replace("uniform sampler2D uC;\n", "uniform highp usampler2D uC;\n" + GF_U8).replace("uniform sampler2D uCo;\n", "").replace("uniform sampler2D uHi;\n", "").replace("uniform sampler2D uSh;\n", "");
+  out = out.replace(/texelFetch\((uC|uCo|uHi|uSh), ((?:[^(),]|\([^()]*\))+), 0\)/g, (_m, s: string, at: string) => `gfU8(texelFetch(uC, ${at}, 0).${lane[s]})`);
   out = out.replace(/textureSize\((uCo|uHi), 0\)/g, "textureSize(uC, 0)");
   // K1468 s2: the look composite's 5x5 fringe search tests each tap's label alpha only. Converting all four
   // bytes of 25 taps through GF_U8 doubled the composite's GPU time (0.25 vs 0.13 ms on link A, the RGBA8
@@ -1139,7 +1148,7 @@ export function packComp(fs: string): string {
     if (!out.includes(a)) throw new Error(`packComp: the fringe search changed (${a})`);
     out = out.replace(a, b);
   }
-  if (!out.includes("usampler2D uC;") || /\buCo\b|\buHi\b|sampler2D uC;/.test(out.replace("usampler2D uC;", ""))) throw new Error("packComp: a target read was not converted");
+  if (!out.includes("usampler2D uC;") || /\buCo\b|\buHi\b|\buSh\b|sampler2D uC;/.test(out.replace("usampler2D uC;", ""))) throw new Error("packComp: a target read was not converted");
   return out;
 }
 
@@ -1147,7 +1156,8 @@ export function packComp(fs: string): string {
  * K1389 s1: the look's composite inputs: the colour table's texture and first colour texel (GfLookTable.oK), the
  * thread look (0 fill, 1 border, 2 both) and the border colour (w 1 when one is set, else the section's own stroke).
  */
-export interface GfLookComp { mode: number; bd: [number, number, number, number]; fx?: boolean }
+/** gm (K1688): the shadow gap's composite, packed only: 0 the cut to the background, 1 the shadow (lane w). */
+export interface GfLookComp { mode: number; bd: [number, number, number, number]; fx?: boolean; gm?: number }
 
 export class GfComposite {
   // K1456: both composite programs compile async like the pass's (startProgram): on a cold cache even
@@ -1227,7 +1237,7 @@ export class GfComposite {
     if (dest?.flip || look?.mode === 0) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     else gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     if (look) {
-      if (!this.lu.size) for (const n of ["uC", "uCo", "uHi", "uLook", "uBd", "uFill", "uRvFx", "uFlip"]) this.lu.set(n, gl.getUniformLocation(this.lprog!, n));
+      if (!this.lu.size) for (const n of ["uC", "uCo", "uHi", "uLook", "uBd", "uFill", "uRvFx", "uFlip", "uGapM"]) this.lu.set(n, gl.getUniformLocation(this.lprog!, n));
       const u = (n: string): WebGLUniformLocation | null => this.lu.get(n) ?? null;
       gl.useProgram(this.lprog);
       // K1389 s2: the pass's second attachment holds the colours; K1425: the third holds the border indication
@@ -1246,6 +1256,7 @@ export class GfComposite {
       gl.uniform3f(u("uFill"), fill[0], fill[1], fill[2]);
       gl.uniform1f(u("uRvFx"), look.fx ? 1 : 0);
       gl.uniform1f(u("uFlip"), dest?.flip ? 1 : 0);
+      gl.uniform1f(u("uGapM"), this.packed ? look.gm ?? 0 : 0); // K1688
       gl.bindVertexArray(this.vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);

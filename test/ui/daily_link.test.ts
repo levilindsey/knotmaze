@@ -489,6 +489,7 @@ describe("the daily design and its exempt preferences (K56)", () => {
       "loaderSpeed",
       "loaderMove",
       "cornerRoundShare", // K830
+      "gapLook", // K1688 s1
     ]);
     for (const k of DAILY_EXEMPT_KEYS) {
       expect(Object.keys(PARAM_DEFAULTS)).toContain(k);
@@ -609,10 +610,11 @@ describe("the design rows (K292)", () => {
       .filter((k) => isDesignParam(k))
       .sort();
     expect(got).toEqual(expected);
-    // The counted table: 270 params, 82 exempt, 188 to mark (K1040 S4b's
-    // fieldBand is a design param, as labelInk is).
+    // The counted table: 271 params, 83 exempt, 188 to mark (K1040 S4b's
+    // fieldBand is a design param, as labelInk is; K1688 s1's gapLook is a
+    // look, so exempt).
     expect([Object.keys(PARAM_DEFAULTS).length, exempt.size, got.length]).toEqual([
-      270, 82, 188,
+      271, 83, 188,
     ]);
     for (const k of DAILY_EXEMPT_KEYS) expect(isDesignParam(k)).toBe(false);
   });

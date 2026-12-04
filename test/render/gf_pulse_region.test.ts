@@ -114,7 +114,7 @@ describe("K1649 s1 pulse region", () => {
     const names = new Set([...s.slice(a, b).matchAll(/\bu\((?:"([^"]+)"|`([^`]+)`)\)/g)].map((m) => m[1] ?? m[2]));
     expect([...names].sort()).toEqual([
       "uAA", "uD", "uDyn", "uEx", "uExBr", "uExLive", "uExLook", "uExOn", "uExTw", "uFlow", "uFlowPerm[0]", "uFx", "uFxLive", "uFxPh", "uFxStyle",
-      "uGDim", "uGi", "uGold", "uGrid", "uGw", "uGwLive", "uH", "uHomeZ", "uHov", "uKPulseU", "uKReachU", "uLk", "uLkF",
+      "uGDim", "uGapSh", "uGi", "uGold", "uGrid", "uGw", "uGwLive", "uH", "uHomeZ", "uHov", "uKPulseU", "uKReachU", "uLk", "uLkF",
       "uLkG", "uLkP", "uMap", "uMkA[0]", "uMkB[0]", "uOArm", "uOCell", "uOCh", "uOChL", "uOChk", "uOExK", "uOK", "uOKA",
       "uOKB", "uOKC", "uOKL", "uOKP", "uOPin", "uORvK", "uOV", "uP${i}", "uPt", "uPulseCol", "uPulseW", "uRc", "uRimA",
       "uRimB", "uRimC", "uRt", "uRv", "uSigma", "uTeleAtU", "uTeleScale", "uTeleU", "uW", "uWin", "uZt",

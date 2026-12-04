@@ -465,6 +465,7 @@ export const CODEC_PARAMS: readonly CodecParam[] = Object.freeze([
   choice("beatIndicator", ["pulse", "ring", "off"]), // K804: the beat indicator at the dot
   num("ruleUndos"), // K778: undos a run while an extra rule is on (0..5)
   flag("fieldBand"), // K1040 S4b: the border look's ink from form B's GPU passes (junctions included)
+  choice("gapLook", ["shadow", "background"]), // K1688 s1: the crossing gap's treatment (gf)
 ]);
 
 // The format version a blob names first. Bump it for anything but an

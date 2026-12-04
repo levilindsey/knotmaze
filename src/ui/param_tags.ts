@@ -233,6 +233,7 @@ export const PARAM_TAGS: Readonly<Record<string, readonly string[]>> = {
   threadWidth: ["tw", "thick", "fat", "thin", "wide", "narrow", "ribbon width", "chunky", "slim"],
   gap: ["gap", "over under", "break", "dark line", "weave", "separation", "crossing space"],
   fadeLength: ["fl", "soft edges", "feather", "fade out", "smooth crossings", "gradient", "sharp cut", "over under"],
+  gapLook: ["gsh", "shadow", "dark gap", "black", "crossing gap", "over under", "under thread", "background"], // K1688 s1
   cuspRadius: ["cr", "round corners", "smooth joints", "sharp corners", "curves", "junction shape", "rounding"],
   background: ["bg", "background", "wallpaper", "texture", "scenery", "behind the knot", "pattern", "northern lights"],
   backgroundIntensity: ["bgi", "background", "wallpaper", "strength", "contrast", "faint", "subtle", "opacity"],

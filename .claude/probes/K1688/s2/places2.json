@@ -1,0 +1,10 @@
+[
+ {"m": "A_4", "x": 2260, "y": 700, "cx": 2253, "cy": 702, "head": "1. Plain crossing, A_4 (2260,700)", "read": "One thread passes under another in the middle of the x3 tile."},
+ {"m": "D_1", "x": 2340, "y": 620, "cx": 2332, "cy": 628, "head": "2. Plain crossing, D_1 (2340,620)", "read": "One crossing, nothing else nearby."},
+ {"m": "D_1", "x": 900, "y": 1100, "cx": 899, "cy": 1099, "head": "3. Plain crossing, D_1 (900,1100)", "read": "A loop's thread passing under a curve."},
+ {"m": "A_4", "x": 860, "y": 705, "cx": 860, "cy": 700, "head": "4. The twist, A_4 (850,707)", "read": "A thread crossing itself in a tight twist."},
+ {"m": "D_1", "x": 1740, "y": 940, "cx": 1737, "cy": 941, "head": "5. Woven crossings, D_1 (1740,940)", "read": "Several crossings close together."},
+ {"m": "A_4", "x": 1655, "y": 475, "cx": 1643, "cy": 465, "head": "6. Junction-side crossing, A_4 (1655,475)", "read": "Crossing 1/2 beside junction j8. Where master's gap hides the end of the under thread, the shadow shows it."},
+ {"m": "D_1", "x": 2100, "y": 880, "cx": 2083, "cy": 888, "head": "7. Junction-side crossing, D_1 (2100,880)", "read": "Crossing 82/5 beside junction j13."},
+ {"m": "K", "x": 1460, "y": 920, "head": "8. K1649's link D (730,460), capture px (1460,920)", "read": "The bare seed 196lh5l at every default (the fill look). K1649's point is in CSS px; the capture is at device scale 2."}
+]

@@ -41,6 +41,10 @@ import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "
 import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
 
+// K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
+// gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
+const GAP_SHADOW = 0.45;
+
 interface GfReply {
   hello?: boolean;
   id?: number;
@@ -570,7 +574,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           const lt = !!pass?.looking;
           const lr = ctx.scene.renderer;
           // K1389 s1: today's thread look (gf_look.ts): the section colours by fill / border / both
-          comp.draw(target, FILL, ink, lt && lr ? { mode: lr.threadLook, bd: bc ? [ink[0], ink[1], ink[2], 1] : [0, 0, 0, 0], fx: rvDrawn } : null, fb !== null && vp ? { flip: true, w: vp[2], h: vp[3] } : null);
+          comp.draw(target, FILL, ink, lt && lr ? { mode: lr.threadLook, bd: bc ? [ink[0], ink[1], ink[2], 1] : [0, 0, 0, 0], fx: rvDrawn, gm: lr.gapLook ? 1 : 0 } : null, fb !== null && vp ? { flip: true, w: vp[2], h: vp[3] } : null);
           stats.composites++;
           if (firstCompAt < 0) firstCompAt = performance.now();
         } finally {
@@ -1315,6 +1319,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // K1458: the gap window's bake reads margin and fade (its windows and clearance scales),
         // so a slider move re-bakes it at once; a sleeping knot installs no build to do it
         if (gap !== lkGap || fade !== lkFadeV) { lkGap = gap; lkFadeV = fade; gwShow(gwSnap()); mkU = mkSnap(); dirty = true; }
+        // K1688: the gap look (gapLook param)
+        const gs = r.gapLook ? GAP_SHADOW : 0;
+        if (pass.gapShadow !== gs) { pass.gapShadow = gs; dirty = true; }
         // K1395 (24D): the look draws over the reveal form while the reveal runs, shaded by the
         // FX baked above (fxShow per revealing frame); gfLookDraws holds it off only for an A/B's
         // look: false. (K1404 held the look off here: its border interior was clear, so the ribbons

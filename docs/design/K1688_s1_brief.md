@@ -67,3 +67,32 @@ gf's border strokes toward the old renderer's, and do not use the old renderer's
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+2026-12-03 03:11, stage agent k1688-s1 (branch `k1688-s1`, worktree `.claude/worktrees/k1688-s1`). Done holds,
+with one known defect (below). Nothing pushed; the default is still `background`.
+
+- **Param.** `gapLook` (link key `gsh`, `shadow | background`, default `background`), appended to `PARAM_DEFAULTS`
+  and `CODEC_PARAMS` (after `fieldBand`), panel row "Crossing gap look" after the fade length, an override key and a
+  look key. It round-trips in a link (param_codec, url_codec tests).
+- **Variants** (probe-only `&gsv=a|b|c`, read at gf_app load; with `&gsh=shadow`): a: the under thread's fill darkens
+  to black, its borders fade as today; b: fill and borders stay, a 0.9-strength soft dark shadow over both; c: as b
+  at 0.45. Mechanism: the shadow branch of `lkFringeCut` (gf_look.ts) stops cutting coverage (outline still cut under
+  a), writes `lkSh` to the packed target's spare lane w (`oSh`, `PACK_SH_*` in gf_pass.ts), and LOOK_COMP_FS darkens
+  by it (`uGapM`). Look forms only (lane w is 0 in the plain and reveal forms).
+- **Checks.** background vs master: 0 px on A_3, A_4, D_1, L (same hashes and views); same-build pair (ar vs a,
+  A_4) 0 px; npm test 3291 passed / 8 skipped; npm run build green.
+- **Cost** (gf pass gpu ms, mean of 2 rounds each, desktop, perf lock): A_4 bg 12.66, a 12.34, b 12.24, c 12.51 (no
+  difference; bg's own rounds differ by 0.8); L bg 10.21, a 10.47, b 10.45, c 10.45 (+0.25 ms, about 2.5 %, in all
+  six variant rounds). Composite +0.01 ms. L's p50 is bimodal (p10 4.6, p90 15.8), so read the means.
+- **Page:** `.claude/probes/K1688/s1/out/page/index.html` (untracked), 7 rows, every row viewed at x3 and x8.
+  "D (730,460)" (K1649's D link) was not captured; row 5 uses D_1's woven crossings instead.
+- **Known defect:** in a and b (fainter in c) a dotted light line, every other pixel, runs along the over
+  thread's edge where the shadow meets it (A_4 twist near (850,678) at dsf 2; rows 1, 2, 4, 6). Not diagnosed; the
+  page says so. Fix it in the chosen variant before the default moves.
+- **Lesson:** a GLSL name that a later local hides (`vec4 oS` vs gf_glsl main's `float oS`) passes every unit test
+  and fails only in the GPU compile; `glchk.mjs` (run first in run18) catches it in minutes.
+- **Next:** Levi picks a, b, c or none from the page. Then: fix the dotted edge line for that variant, make it the
+  only shadow (drop `gsv`), move the default to `shadow`, re-freeze the pins a default change moves (golden dailies,
+  codec pins), land.
