@@ -4211,3 +4211,423 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1588 (Done 2026-11-24)
 
 - **K1588** · rp=gf junction rule (a junction keeps its own under thread beside a crossing) landed on master without the gap steps; Levi: 'junction land. SO MUCH BETTER'; leftovers in K1604. Done in 140abd573 (2026-11-24).
+
+## K1605 (Done 2026-11-25)
+
+- **K1605** · Levi 2026-11-25: A_a x148 closed (s7) is right; stem far ends fold into K1607a. Done in e5d0a5106 (2026-11-25).
+
+## K1603 (Done 2026-11-25)
+
+- **K1603** · Levi 2026-11-25: V1 is ok, but only the last row's ball (A_a k202) is tight enough to need the wedge; stage 9 brief docs/design/K1584_s9_brief.md. Done in e841a4008 (2026-11-25).
+
+## K1609 (Done 2026-11-25)
+
+- **K1609** · Levi 2026-11-25: wedge at #1-#3 (k63, k176, k265), wider at its outer side; looser balls: the V1/stage 8 column is fine for all (stage 5 has an extra gap at A_3 k157, A_c k141, A_5 k2); stage 10 builds it. Done in 0bf40476c (2026-11-25).
+
+## K1611 (Done 2026-11-25)
+
+- **K1611** · Answered 2026-11-25: k63's stage 10 look mostly right, taper and angle good; the wedge ends early at k176 (hook past its outer end), a little at k63 too: stage 11. Done in f915561ca (2026-11-25).
+
+## K1607 (Done 2026-11-25)
+
+- **K1607** · K1584 stage 8 looks, answered by Levi: (a) the 18 corners keep the gap (2026-11-25: 'Beautiful', then 'of course we want B'); (b) the three wrong loops' eyes: 's8 is perfect'. Done in f915561ca (2026-11-25).
+
+## K1612 (Done 2026-11-25)
+
+- **K1612** · k176's pinch and hook fixed by stage 11 (tables only); the long-fade part moved to its own residual. Done in c2d628e03 (2026-11-25).
+
+## K1608 (Done 2026-11-25)
+
+- **K1608** · place 3's hook border: crisp gap with an angled end (K1584 stage 12), same at 190 like places. Done in 3d516f1ce (2026-11-25).
+
+## K1596 (Done 2026-11-25)
+
+- **K1596** · [ANSWERED Nov 24 16:45: `junction land`, Levi: SO MUCH BETTER. Dropped: answered: junction rule landed as K1588, 140abd573 (2026-11-25).
+
+## K1589 (Done 2026-11-25)
+
+- **K1589** · rp=gf gap step (K1584 stage 5) is built and waits on five answers, page https://claude.ai/artifact/M45ueV1LNNP9Rjmps6EuSt: `balls whole` (the gap stops at a tight turn's ball, K1572; one more gap step) or `balls as built` [ANSWERED 2026-11-24 16:00, neither: the gap at a ball is a wedge cut from the ball's centre, widening outward, and the fade narrows with it; K1584 stage 6 builds it, four answers left] (222 solid spots lose ink, about 7 of 70 viewed are broken balls, 7 notched); `loops open` or `loops closed` (hook and loop tips under a thread) [ANSWERED 16:10: open is right, except loops 2, 13, 14, filed as K1601]; the crossing numbers of K1586's eye and K1587's junction [ANSWERED 16:20: eye x100, junction x305]; `stems joined` or `stems as built` (K1595); `gaps land` or `gaps keep today's`. Dropped: answered: gaps landed f915561ca, c2d628e03, 3d516f1ce (2026-11-25).
+
+## K1444 (Done 2026-11-25)
+
+- **K1444** · rp=gf home membership looks (after K1439 makes it live behind a flag): (1) on by default? Dropped: overtaken: its questions continue as K1523 and K1582 (2026-11-25).
+
+## K1377 (Done 2026-11-25)
+
+- **K1377** · The Pixel went screen-locked during the night (locked at every check 05:24-06:47 on 2026-11-13, after s6 used it until 05:04), so stage 7's split has no Pixel numbers. Dropped: a one-night note from 2026-11-13, long past (2026-11-25).
+
+## K7 (Done 2026-11-25)
+
+- **K7** · Physics in a Web Worker with render-side interpolation (K28; Levi's calls K302). Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K5 (Done 2026-11-25)
+
+- **K5** · Split `main.ts` and `ribbon_renderer.ts` along K1-K3's data lines, with seams so G3 becomes a module swap; K6 rides it (`docs/design/K5_K6_split.md`, calls K377). Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K74 (Done 2026-11-25)
+
+- **K74** · Maze design, decided (Levi, 2026-10-13; `docs/design/K74_maze_design.md`): every mechanism gets params whose neutral value turns it off. Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K80 (Done 2026-11-25)
+
+- **K80** · The minotaur, decided (Levi, 2026-10-13; design `docs/design/K80_gameplay_additions.md` section 0, Levi's answers in `docs/design/levi_notes_2026-10-13.md`): a telegraphed hunter with guard and stalker variants, real time as its own mode, turn-aligned as a modifier. Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K307 (Done 2026-11-25)
+
+- **K307** · The daily intro's freezes are cold shader compiles (Levi, K302 (8): prioritize). Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K397 (Done 2026-11-25)
+
+- **K397** · The thread reveal's stub artifacts (Levi, 2026-10-15 08:01 and 08:06, phone, `?2gozcj.MgaM`): stage 2 fixed issues 1, 2, 4 and 5 (1039c5d); left is issue 3, the dark U at a tucked tip's root. Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K546 (Done 2026-11-25)
+
+- **K546** · Loss effects (Levi, 2026-10-16): a catch ends early today - animate the player and the minotaur/fire all the way to their meeting point first (contact t is computed in by-length mode; turn and realtime catches leave a visual gap), then a gratuitous contact effect at the meeting point plus a whole-screen loss effect akin to the win confetti. Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K137 (Done 2026-11-25)
+
+- **K137** · K80 section 4's cheap (S, S-M) mechanisms, each toggled (Levi 10-13), after the minotaur: 4.3, 4.7, 4.9, 4.10, 4.13-4.17, 4.21 (after K85), 4.26, 4.28-4.30, 4.32-4.34, plus Levi's sleeper variant. Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K114 (Done 2026-11-25)
+
+- **K114** · Gameplay round 2, designed in `docs/design/K80_gameplay_additions.md` section R: burn race, cut verb, beat rider, spider, Pluck Hero MVP. Dropped: cull 2026-11-25: its stages merged in October, no owner since; open calls keep their own items (2026-11-25).
+
+## K8 (Done 2026-11-25)
+
+- **K8** · G3: SDF ribbons drawn from one shared sample texture (`docs/design/G3G4_sdf_geometry.md`). Dropped: cull 2026-11-25: gf supersedes the SDF ribbon route (2026-11-25).
+
+## K1240 (Done 2026-11-25)
+
+- **K1240** · One outline for both looks and every junction consumer (Levi's sketch, 2026-11-06): offset-polyline borders, cuts and corner arcs in closed form from each frame; the border look strokes it, the filled look fills it. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1247 (Done 2026-11-25)
+
+- **K1247** · K1240 frame cost: def frame ≤3 ms median / ≤6 ms p95. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1278 (Done 2026-11-25)
+
+- **K1278** · The outline's paint blends seamlessly across junctions (Levi 2026-11-10): section colour and pulses from per-pixel fields continuous across faces, triangles and junctions, gated by a seam test on every face edge, triangle edge and junction. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1283 (Done 2026-11-25)
+
+- **K1283** · Junction borders of the outline (rp=outline) against form B. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1291 (Done 2026-11-25)
+
+- **K1291** · rp=outline in the app (K1240 S4) lacks the app palette and hides the overlays drawn inside the base layer (trail, fog, reveal masks, pulses, gameplay paint); markers, plucks and the HUD still draw (S4 handoff in docs/design/K1240_s4_app.md on worktree-agent-a5393aa1f25f2ff33). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1314 (Done 2026-11-25)
+
+- **K1314** · rp=outline artifacts to zero (Levi 2026-11-11: "in general rp=outline looks a little better for most cases. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1254 (Done 2026-11-25)
+
+- **K1254** · K1240's outline writes one flat typed array plus offset tables for pieces, regions and faces, with adapters for the checks. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1256 (Done 2026-11-25)
+
+- **K1256** · K1240's outline: frame() leads outside corners from K1247 stage 4 (unmeasured): crossingsPhaseC's OSR-exit deopts, frameFast's wrong-map and generic-global deopts, and about 40 cornerFallbackC fallbacks a frame (about 0.5 ms). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1311 (Done 2026-11-25)
+
+- **K1311** · Route bands (K81) in rp=outline's junction fans: without them pink wedges poke into the gold path at lit junctions, the max steps 42-51 in muse_hash and ring (K1278 s3 handoff, docs/design/K1278_s3.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1335 (Done 2026-11-25)
+
+- **K1335** · g41_user_tw64 j28's right side: two faint shades beside the outline (form B draws a hairline sliver) are end tails p838/p839 drawn by outline.ts tailAlpha (K1324 s2); clear them in outline.ts, or fold them into K1315's end look (crop `.claude/probes/K1324/out/s2/j28r_after/spot_001.png`). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1339 (Done 2026-11-25)
+
+- **K1339** · zChains (about 17 ms def drag p50) in a second worker beside frame: it reads only the scene, so the critical path loses it with identical output; s30 plan stage 3, and on the Pixel only after incremental zChains (stage 6): a second worker may land on a little core (K1247 s28 handoff, `docs/design/K1247_s28_fill_zchains_speed.md`). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1340 (Done 2026-11-25)
+
+- **K1340** · fill's fans, disks and tails placed on the GPU like the record strips, with a twin test: fill about 22 ms -> 5 ms def drag p50 (K1247 s28 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1353 (Done 2026-11-25)
+
+- **K1353** · A pieces cache (pieces is the largest frame phase after s31, 11.6 ms def; its inputs are global tables, so split them per chain first), and skip held chains' setup and resampling with s31's dirty set (fat's border cache costs +0.44 ms) (K1247 s31 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1360 (Done 2026-11-25)
+
+- **K1360** · Measure the outline worker pool on the Pixel at K = 2 and 3 (K1247 s35 projects 15-22 Hz from the pool alone); rides the next phone round (K156), after K1247 s36 lands. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1359 (Done 2026-11-25)
+
+- **K1359** · Remove K1247's incremental options: KF_INC (snap, cache, jlocal, jx, jxw, span, jxa), SNAP_DBG and the request's exact, in their own commit after K1314 s13 and K1247 s36 land. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1245 (Done 2026-11-25)
+
+- **K1245** · K1240 S2 open work (see Handoff in docs/design/K1240_s2_structural_outline.md): L=0 junction arms and junction clusters (muse_hash j155/j156, def j34, g41_user_tw64 j33/j71/j27); structural-builder performance (def median 396 ms vs 3 ms target); per-spot app sheets beside fbb/today look need a stable world-point camera; border-band outside misses on close parallel threads; eye depth-tie path exercised only by construction. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1248 (Done 2026-11-25)
+
+- **K1248** · K1240 moving frames: S3e's structure() is the diagram and moved = fresh exactly, but frame() rebuilds the piece list (def 4373 -> 4330 at 0.5h) and parks covered pieces: moved fails 10/24 at 0.1h, 4/6 at 0.5h. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1258 (Done 2026-11-25)
+
+- **K1258** · The row measure (k1247_exact.ts, the cmprows rows) takes a neighbouring arm's tA term on the paper side of a corner arc, so an outline sample lying exactly on form B's edge reads 1-3.7 px instead of 0 (def A, g41_def_tw64 A, def 0.5 A; master too). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1264 (Done 2026-11-25)
+
+- **K1264** · The end tails (K1240 round 4, b1930378) cost def +1.8 ms in piece emission (piecesCapsEtc 1.44 -> 3.2 ms): f at 17 grid points per tail, each a foot walk over 8h of the other arm. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1274 (Done 2026-11-25)
+
+- **K1274** · K1247 s14 leftover: the tail that comes and goes at g41_def_tw64 corner 105 (eps 0.1's worst, 7.103 px): a near-tie (depth margin -0.015 zt full, +0.020 reduced). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1275 (Done 2026-11-25)
+
+- **K1275** · K1247 s14 leftover: a closed chain's seam station falls back to its key's midpoint when the free stretch around it is closed, and could then sit inside a cut (no scene does it today; K1247_s14_seam.md handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1276 (Done 2026-11-25)
+
+- **K1276** · The K1240 prototype's `verify --ref` reads 48 failures that predate K1247 stage 14 (its handoff); not yet sorted into stale baselines and real ones. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1281 (Done 2026-11-25)
+
+- **K1281** · K1240 outline jumps left after stage 17 (f5761d43; def 15 places, muse_hash 17, fat 0): 13 of def's 15 are the corner foot flipping across a concave bisector (K16_CB=arc takes def to 3 but census vs form B +212, 3 crossings over 12 px: ring x10, def x81, x131); j176 the physics crossing binding sliding 1.6 px about 2.1h away (src physics, or the gain tool's input radius); j35 under arc; muse_hash's 17 undiagnosed; the full builder still the fallback past 2n+8 points. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1287 (Done 2026-11-25)
+
+- **K1287** · K1247 s16 leftover: continuous END-arm feet (EB) make muse_hash x308 9.4 px further from form B (65.7 -> 75.1; not visible in a crop), and stage 16 adds s14 cracks on muse_hash (4 px in 4) and def (2 px in 1) (docs/design/K1247_s16_continuous.md handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1288 (Done 2026-11-25)
+
+- **K1288** · K1247 s16 leftover: addPointAtC's nearest-segment pick flips between two border branches about 0.01 px apart on a fold (muse_hash cyc10 #200, 1.311 px); union drawn > 0.25 px went 4/14/5 -> 2/16/8 (still/cyc10/cyc18). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1289 (Done 2026-11-25)
+
+- **K1289** · K1278 paint residuals (9f6a38f2): 41/90/74 edge seams over 1/255 (app/step/kink), mostly junction-to-strip and junction-to-tail (tails carry no neighbour slots); a ghost-strip seam on muse_hash (23.218, 26.683) reaches 79/255; thin striped slivers at hub edges show in out/k1278/crops/k1278_worst_junctions.png; 7 junction windows steppier than form B; the paint's thread term is worse than master at 24 crossings (muse_hash x71, x149; g41_def_tw64 x191, x71). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1292 (Done 2026-11-25)
+
+- **K1292** · k1240s4_crops (K1240 S4) steps to sim 40 a substep apart from run to run, so g41_ring_tw64 reads two physics hashes (a4b8c1bf, ea67fc77); step a fixed substep count (.claude/probes/K1240/s4/). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1294 (Done 2026-11-25)
+
+- **K1294** · The outline's border pieces have no frame-to-frame motion guard: k1247s15_gain.ts measures faces only, so a border jump between frames passes every check (K1283 s2 handoff, docs/design/K1283_s2.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1295 (Done 2026-11-25)
+
+- **K1295** · K1278 s2's foot search (footNear at mouths and pieceless strips) raised the outline's fill p50 on def from about 21 to 24.5 ms; a cheaper search is one of K1247's cuts (docs/design/K1278_s2.md handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1296 (Done 2026-11-25)
+
+- **K1296** · The outline's GPU paint vs its CPU twin was not re-measured on src after K1278 s2 (docs/design/K1278_s2.md handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1298 (Done 2026-11-25)
+
+- **K1298** · Outline (rp=outline) def j45: a soft under-pass form B draws faded stays hard after K1283 s3 (3237 -> 3240 px); not a tail, the drawing piece unknown (docs/design/K1283_s3.md handoff; .claude/probes/K1240/out/k1283s3/crops/spots_final.png row 6). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1299 (Done 2026-11-25)
+
+- **K1299** · Outline caps draw at alpha 1: form B fades none of the 54 caps in the 12 census scenes today (k1283s3_capcmp.ts), but a buried cap would draw full ink (K1283 s3 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1300 (Done 2026-11-25)
+
+- **K1300** · K1278's seam tool: its frozen reference copy (k1278_base_fill.ts) reads the tails' band points since K1283 s3 lengthened them; point it at the fill points if that column matters (K1283 s3 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1301 (Done 2026-11-25)
+
+- **K1301** · Outline worker frame after K1283 s3+s4: s3 +5.7% (tail walk), s4 within 5% by ABBA but its frame part still 3-9 ms over; re-bench quietly with K1247's cuts (bench_abba4.json in .claude/probes/K1240/out/k1283s4/). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1303 (Done 2026-11-25)
+
+- **K1303** · K1283 s6: round-end seams steeper than form B 459 vs its 449 (muse_hash disk|junc 37, disk|tail 27, steps of 1-4/255); DISK_M 64 gives 452 at +7% fill time (docs/design/K1283_s6.md handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1304 (Done 2026-11-25)
+
+- **K1304** · def gain hold max 3.96 at f35 (20.023, 18.999), region 672, since K1283 s5 (master 3.34 before); whether the fold cut causes it is untested, the no-cut gain run hung (docs/design/K1283_s6.md handoff, k1283s6_gainloc.ts). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1306 (Done 2026-11-25)
+
+- **K1306** · rp=outline palette outlier: muse finish marker stub end (chain 35, run 64, by the exit) is lighter in today's look than the outline (max 62.7/255; K1291 s1 palette check, .claude/probes/K1291/out/s1/palette/). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1307 (Done 2026-11-25)
+
+- **K1307** · X-shaped strokes in the outline band at muse_hash junctions, seen by K1291 s1, not located: check against form B in K1283's next stage. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1308 (Done 2026-11-25)
+
+- **K1308** · rp=outline reveal looks against today's (K1291 s2): on muse the comet's grey border fades in with its thread (17,385 px past today's footprint at f20); the start marker's soft start is missing (s1). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1309 (Done 2026-11-25)
+
+- **K1309** · K1291 s2 checks not run: the thread reveal's end looks other than beacon (fade, dots) are wired but unmeasured; the probe's ring wrap crop never fired (k1291_reveal.mjs, cause unchecked). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1312 (Done 2026-11-25)
+
+- **K1312** · K1278 s3's fan gate smoothstep(0, FAN_GATE, n w) leaves faint spokes that crease along triangle edges in rp=outline junction fans (branch worktree-agent-a0e0c69694779aaec, docs/design/K1278_s3.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1313 (Done 2026-11-25)
+
+- **K1313** · rp=outline: where band_gpu.ts's 4 pass slots overflow (187 passes on muse_hash, 130 on g41_user_tw64), the CPU and GPU bands disagree; the census also ignores contacts with a third thread (K1283 s11 handoff, docs/design/K1283_s11.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1316 (Done 2026-11-25)
+
+- **K1316** · rp=outline record fill (K1247 s20): 1 px of paper where a fill piece starts on a junction fillet arc, off the chain's border polygon (census paper def 61 vs 60, g41_user_tw64 56 vs 55); muse_hash f8 (16.20, 19.83) junction owner swap, per-chain hues only (1034 px), app paint converges. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1318 (Done 2026-11-25)
+
+- **K1318** · rp=outline fallback builder (outline.ts buildOutlineFull) lacks K1314 s3's thruRoomC (a through bend's arc yields to the next junction's corner) and TailIn.bend (a stub cap under the arc): the fast path has both (K1314 s3 handoff, docs/design/K1314_s3_corners.md); nor s4's bend join (same-side room, thruFitC, the meet X) or first meet (docs/design/K1314_s4_bends_eyes.md handoff); the pins did not need them. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1320 (Done 2026-11-25)
+
+- **K1320** · ob=1 band records decimate some record runs mid-drag: muse_hash runs past q0+2 (137 piece-frames), 7 wide pieces, def 3 runs (K1247 s23 slack census, `.claude/probes/K1247/k1247s23_slack.ts`; handoff in docs/design/K1247_s23_band_shader.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1323 (Done 2026-11-25)
+
+- **K1323** · K1314's census reference (after K1321): at muse_hash j78c its fill colour has a seam at the fillet cone's edge and a faint smear (the old reference too); small reference specks at g41_def_tw64 j45 (the disk meets the band) and g41_user_tw64 j49 (top right). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1326 (Done 2026-11-25)
+
+- **K1326** · `.claude/probes/K1247/k1247s22_census.ts` still caches form B tiles unkeyed (`K1247/out/fb`, `fbf`, `FBDIR`), read back by size: a stale cache passes after a reference change. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1330 (Done 2026-11-25)
+
+- **K1330** · The K1314 census reference draws a thin paper crack between two arms of one junction group; neither master nor K1247 s26 draws it (s26 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1337 (Done 2026-11-25)
+
+- **K1337** · K1247 s27's fan rule and FLOOR_EDGE made 7 and 25 junctions slightly worse against the reference (muse_hash 1390, +47 cells; `.claude/probes/K1247/k1247s27_jmis.ts`), none visible; a faint seam inside c8's under-pass (in master too). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1343 (Done 2026-11-25)
+
+- **K1343** · `k1247s29_bench.ps1`'s fat link `p9ar6.EihVJ8adf0_iA8kPQ0HgzAtI` is codec v9 and builds p9ar6 at today's defaults, so s29's fat numbers are not fat; today's fat token is `p9ar6.FHFUnxp1_T-IDyQ9` (`k1247s28_bench.ps1`). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1345 (Done 2026-11-25)
+
+- **K1345** · Faint rp=outline residue beside the band at muse_hash x58 (up to 0.046 ink) and x345 (0.015), none above 0.05, below the census bar (K1325 s2; crops `.claude/probes/K1325/out/s2/x4/`). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1351 (Done 2026-11-25)
+
+- **K1351** · c8's under-pass after K1346 s1's fan fix: the dotted seam is gone, a straight soft diagonal shading edge remains where form B shades smoothly (muse_hash (19.41, 14.16); `.claude/probes/K1346/out/s1/final8x/c8.png`). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1355 (Done 2026-11-25)
+
+- **K1355** · GPU vs CPU band tie differs by 0.49 at muse_hash (19.75,14.76), on master too (K1314 s11 `.claude/probes/K1314/k1314s11_gpu.ts`); may share K1336's cause, needs a twin check of its own. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1361 (Done 2026-11-25)
+
+- **K1361** · The outline update is memory-bound past about 6 workers (K1247 s35, .claude/probes/K1247/k1247s35_contend.mjs: 51 updates/s at 6 Node workers, 32.5/s at 12, GC 8-16%), so cutting its memory traffic widens the pool. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1363 (Done 2026-11-25)
+
+- **K1363** · draw.ts CONTACT_CACHE makes the outline's contacts depend on history: two workers fed the same scene differ in bandRec/passTex unless the cache is bypassed (K1247 s36 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1364 (Done 2026-11-25)
+
+- **K1364** · rp=outline's band blend: BAND_FS / draw.ts stack the two tie-dimmed run bands one over the other where form B blends the two orders' ink; the last part of muse_hash j58a's chevron (4.752, 33.504) (K1314 s14 handoff in docs/design/K1314_s14_j58a_seam.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1252 (Done 2026-11-25)
+
+- **K1252** · Run the redesigned outline's frame() in the physics worker (K7), beside the sim: moves outline.ts into src/, sends structure()'s tables once per diagram, adds the outline as flat typed arrays to the snapshot. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1255 (Done 2026-11-25)
+
+- **K1255** · Port K1240's whole corner integrator (growIntegC to footNearM, its WalkCaches and polylines in WASM memory) once K1247's corner solve settles: about 3 ms of def's frame at best, so it can't close the gate alone (K1247_wasm_kernel.md handoff; harness .claude/probes/K1240/wasm/frame_wasm.ts). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1260 (Done 2026-11-25)
+
+- **K1260** · K1247 lead: a clear-margin certificate for the corner growth. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1261 (Done 2026-11-25)
+
+- **K1261** · K1247 lead: reuse corners across frames (a corner whose arms moved less than a tolerance keeps last frame's growth). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1262 (Done 2026-11-25)
+
+- **K1262** · K1247 lead: setupBorders' mergeBorders deopts (176 OSR deopts a def run, --trace-deopt at stage 7); setupBorders is 5.0 of def's 19 ms frame (K1247_s7_cf_speed.md, Handoff 1). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1268 (Done 2026-11-25)
+
+- **K1268** · K1247's 3 ms gate needs a lever past reduction (stage 8: 7.6 ms floor) and WASM (1.2-2x): recompute only what moved, per junction, with the outline's continuity bounding what a frame can change (docs/design/K1247_s10_reduce.md). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1305 (Done 2026-11-25)
+
+- **K1305** · rp=outline redraws every frame at rest since K1291 s1 (main 6.0-6.4 ms vs master outline 1.3-1.7; today 12.4-12.9): the paint clock and the choice arms pulse. Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1329 (Done 2026-11-25)
+
+- **K1329** · One strip rule that both `fill_tri.ts` `fillFrame` and the record fill (`recStrip`) call, ending the port-and-tie cycle each fillFrame change costs (K1247 s26). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1342 (Done 2026-11-25)
+
+- **K1342** · zChains' algorithm toward 2 ms: coarser walk steps refined near hits, or last frame's result as a proven seed; about 100k nearest-segment calls a frame today (K1247 s28 handoff). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1348 (Done 2026-11-25)
+
+- **K1348** · The outline hold's tolerance: T = 1 device px (halves the released share, ~4-5 ms on def) or a 0.05 px skip for held-chain pieces (closure ~300 -> ~162 pieces). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1349 (Done 2026-11-25)
+
+- **K1349** · A per-frame budget scheduler for the outline worker's p95: recompute dirty spans up to a deadline, carry the rest with a bounded lag (K1247 s30 plan; def p95 16.4% new points). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1465 (Done 2026-11-25)
+
+- **K1465** · rp=outline ignores the thread look setting (tlk); if it is kept, decide whether it follows tlk=border as gf does (from K1455). Dropped: rp=outline deleted (Levi 2026-11-25: 'Delete it now', K1618) (2026-11-25).
+
+## K1310 (Done 2026-11-25)
+
+- **K1310** · Redesign course check (assessment 2026-11-11): (1) write the gate for making rp=outline the default; (2) a crop sheet, outline vs form B at the worst spots, so Levi says which differences still matter; (3) put speed first: the worker frame on def is ~120-185 ms during a drag vs K1247's 3 ms target; (4) pause K1283 after s11 until (2) is answered. Dropped: superseded by docs/design/gf_default_gate.md (K1615) (2026-11-25).
+
+## K1469 (Done 2026-11-25)
+
+- **K1469** · Verify Muse 26B's K1459 fix on screen (01c72dfc, live in aad94eb7: the reveal's interior cut at junctions by today's own cuts, lkJCut): only its unit test and a rest frame were checked, because pinned gf reveal frames came out blank or frontier-glow only (gf's stats resetting between polls on master too: K1468's context loss, or a pin and async-compile interaction since 26A, not established). Dropped: folded into K1472 stage 2 (2026-11-25).
+
+## K1452 (Done 2026-11-25)
+
+- **K1452** · rp=gf cold start: a fresh profile's first load blocks the main thread about 110 s on the desktop, then 38 s and 29 s more after the reveal ends (shader compiles, unconfirmed; warm profiles show none); it also breaks every bench that waits 120 s (K1449's handoff, .claude/probes/K1444/blink2.mjs GAPS). Dropped: same fault as K1456 and K1468 (2026-11-25).
+
+## K1600 (Done 2026-11-25)
+
+- **K1600** · K1584 + K1588 landing gate: the fill drag check (K1458 dragcheck.mjs, in K1482's guards) FAILED on the scratch build holding both changes (6764cc1fa, 2026-11-24 12:47 to 12:56): Chrome's GPU process restarted at the fade 1.2 stop (dump 12:51:55, 81 s into a 213 s wait); threads 0 px at all four stops, the counted 1,672 / 1,600 px are K1537's ring. Dropped: K1584 and K1588 landed; the fresh-profile half is K1468/K1456 (2026-11-25).
+
+## K1601 (Done 2026-11-25)
+
+- **K1601** · rp=gf gap step: an extra gap in the middle of a sharply turning border that is not at a crossing (Levi, Nov 24, call 2 of the gap page: loops 2, 13, 14 = A_b x75, A_8 x65, A_5 x277 are wrong, the other twelve open loops and hooks are right). Dropped: rule K landed with K1584 stage 7 in f915561ca (2026-11-25).
+
+## K1407 (Done 2026-11-25)
+
+- **K1407** · rp=gf look to zero artifacts: K1362 s1's census against form B reads 301 finds on 12 scenes (rp=outline then: 17), every one an incomplete port of form B (corner set, stray arcs, K1049 radii, burial; docs/design/K1362_s1_gpu_formb.md, Accuracy). Dropped: work moved to K1438/K1439 (done); the bar is Levi's approved look plus K1436 (2026-11-25).
+
+## K1414 (Done 2026-11-25)
+
+- **K1414** · rp=gf look bakes only the traveled spans+caps gold (K1405, 58f8a9ca): pulse crests and the telegraph still draw only in today's look; the hover rim landed under gf in 52891e5e (24F) and the K81 junction route bands are K1424 (not landed). Dropped: K1473 done in bc615b6ae; route bands are K1424 (2026-11-25).
+
+## K1448 (Done 2026-11-25)
+
+- **K1448** · Muse batch 25 (rp=gf look leftovers in gf_look.ts, one run after another in the main checkout): 25A K1447 pulse fan, 25B K1431 reveal counts and ghost, 25C K1424 route bands, 25D K1434 burn char in explore view; brief docs/design/K1448_muse_batch25.md. Dropped: finished Muse batch tracker (2026-11-25).
+
+## K1464 (Done 2026-11-25)
+
+- **K1464** · Muse batch 26 (rp=gf on an ordinary load): 26A K1456 cold first load, 26B K1459 reveal ink per thread, 26C K1424 route bands by fan membership, 26D K1454 a pluck ripple bends the threads. Dropped: finished Muse batch tracker (2026-11-25).
+
+## K1616 (Done 2026-11-25)
+
+- **K1616** · Ledger cull list (.claude/probes/gf-gate/cull.md): 7 waiting items answered or overtaken, 18 stale in-progress, 72 rp=outline items moot if it retires, 10 duplicates; nothing closed until Levi says which groups go. Dropped: done: Levi said 'Do it' 2026-11-25; closed the sure and likely rows, kept every 'ask' row (2026-11-25).
+
+## K1618 (Done 2026-11-25)
+
+- **K1618** · Delete the rp=outline renderer (Levi 2026-11-25: 'Delete it now'): src/render/outline/, its tests, flags oe/ob/obt, the frame_loop import; modules gf still reads move, not die; then close cull group c (.claude/probes/gf-gate/cull.md). Done in 6f10a910b (2026-11-25).
+
+## K1619 (Done 2026-11-25)
+
+- **K1619** · Kink diagnosis: same physics and same centre line under both renderers; gf's exact inner border turns bends tighter than half the thread width into corners; they cluster on junction arms (docs/design/kink_diag.md). Done in this commit (2026-11-25).
+
+## K1625 (Done 2026-11-25)
+
+- **K1625** · K1618 removed RevealFx.revealWidth; if branch k1395-s1 reads it, its merge fails type-check: fix at that merge. Dropped: K1395 stage 1 touched only gf_look.ts and merged clean after K1618 (2026-11-25).
+
+## K1621 (Done 2026-11-25)
+
+- **K1621** · Kinks (K1619): turn K90's bend limit (splineBend, spline_generator.ts) back on at about 1.25 h for both renderers? Dropped: Levi 2026-11-25 on the bend-limit picture: 'It does not' look right. Bends stay; the physics route is K1622 (2026-11-25).
+
+## K1627 (Done 2026-11-26)
+
+- **K1627** · rp=gf: a notch (a wedge of paper, a pointed tab left) cut into a junction's rounded corner where a thread passes under beside it (Levi, 2026-11-25, phone picture: right side, a third down, of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`; 'a generally recurring issue we must solve', 'pretty important'). Done in efc686e04 (2026-11-26).
+
+## K1622 (Done 2026-11-26)
+
+- **K1622** · Kinks cluster on junction arms 1 to 1.5 world from a chain's end (36.5 sharp turns per 1000 samples against 3.5 elsewhere, K1619): test whether the junction cover causes it (change the cover grading on the frozen state, re-measure with .claude/probes/kink/analyze.py); if so spread the arm's turn over particles 2 to 4 in particle_system.ts; sleep tests and goldens move (docs/design/kink_diag.md). Dropped: Levi 2026-11-26: his spot looks the same with it and the second place looks worse (more kinked); on the landed joint eyes it also closes J28 by 0.60 widths. Branch k1622-s1 (494d62c50) not landed (2026-11-26).
