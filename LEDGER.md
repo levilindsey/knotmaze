@@ -606,17 +606,6 @@ Next free ID: K1695.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
-- **K1688** · rp=gf: crossing gaps drawn as black/shadow on the under thread instead of cutting it out to the
-  background, behind a param (appended to PARAM_DEFAULTS and the codec table), default shadow. Levi
-  2026-12-02: 'ideally we'd probably have gaps render as black/shadow, rather than actually omit the thread to
-  reveal the background. Maybe could we have a param to toggle that treatment unless that's going to be
-  expensive? Let's default to black/shadow'. Stage: variants page first (how dark, how the under thread's
-  border runs through the shadow), cost measured; gf_look.ts, in turn with K1604 s17 and K1687
-  - owner: claude session 09c7a672 (stage agent k1688-s2)
-  - branch: k1688-s1, worktree .claude/worktrees/k1688-s1 (not pushed); last commit: `6c49612ae`
-  - evidence: .claude/probes/K1688/s1/, .claude/probes/K1688/s2/
-  - next: stage 2 runs (Levi picked look c, 2026-12-03): fix the dotted line, drop gsv, default to shadow, re-freeze pins; then the coordinator views the page and lands by merge --squash
-  - brief: `docs/design/K1688_s2_brief.md`
 
 ## Next, in order
 
@@ -2864,6 +2853,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1688** · crossing gaps draw as a shadow by default (look c, Levi 2026-12-03), old look behind gapLook=background; dotted edge line fixed. Done in 735584142 (2026-12-03).
 - **K1649** · stages 1 and 2 landed: pulses redraw their region, flow's sway in the shader (leftovers K1689, K1692, K1693). Done in a8b447d8f (2026-12-03).
 - **K1604** · stage 17 twist rule landed (Levi 2026-12-03: all cases better). Done in ee15842d6 (2026-12-03).
 - **K1659** · Levi 2026-12-02: 'The right version seems better' - keep what master draws; closed with K1656's ease. Done in 21845e385 (2026-12-02).
