@@ -610,11 +610,11 @@ Next free ID: K1695.
   the K1656 bridge picture around (1186,505)). Levi 2026-12-02: 'we should fix this. The border should round
   the corner here'. One stage in gf_look.ts's border code, after K1604 s17 (same file); current picture comes
   from the K1656 post-merge check (.claude/probes/K1656/out/)
-  - owner: claude session 09c7a672 (stage agent k1687-s1)
-  - branch: k1687-s1, worktree .claude/worktrees/k1687-s1; last commit: none yet
-  - evidence: `.claude/probes/K1687/s1/`
-  - next: stage 1 runs: picture the jag on today's master, diagnose, round the corner, page of changed places (plus two K1694 captures); then the coordinator views it and shows Levi
-  - brief: `docs/design/K1687_s1_brief.md`
+  - owner: claude session 09c7a672 (stage agent k1687-s1, stage 2)
+  - branch: k1687-s1, worktree .claude/worktrees/k1687-s1; last commit: c0f9755cf (stage 1 handoff; fix c635657aa)
+  - evidence: .claude/probes/K1687/s1/ (notes.md, page tools), .claude/probes/K1687/s2/
+  - next: stage 2 runs: stage 1 rounds the jag but changes 184 unnamed places (about 120 clean V or square corners turned round, 63 worse than master), so it does not land; stage 2 limits the far corner to notches like the jag, then the coordinator views its page and shows Levi
+  - brief: `docs/design/K1687_s2_brief.md`
 
 ## Next, in order
 
