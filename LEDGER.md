@@ -606,6 +606,15 @@ Next free ID: K1695.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
+- **K1687** · rp=gf: the notched jag where a border starts abruptly at A_5 about (1198,469) (upper centre of
+  the K1656 bridge picture around (1186,505)). Levi 2026-12-02: 'we should fix this. The border should round
+  the corner here'. One stage in gf_look.ts's border code, after K1604 s17 (same file); current picture comes
+  from the K1656 post-merge check (.claude/probes/K1656/out/)
+  - owner: claude session 09c7a672 (stage agent k1687-s1)
+  - branch: k1687-s1, worktree .claude/worktrees/k1687-s1; last commit: none yet
+  - evidence: `.claude/probes/K1687/s1/`
+  - next: stage 1 runs: picture the jag on today's master, diagnose, round the corner, page of changed places (plus two K1694 captures); then the coordinator views it and shows Levi
+  - brief: `docs/design/K1687_s1_brief.md`
 
 ## Next, in order
 
@@ -986,10 +995,6 @@ Every other item below waits on the trigger it names.
 - **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
   (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
   speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
-- **K1687** · rp=gf: the notched jag where a border starts abruptly at A_5 about (1198,469) (upper centre of
-  the K1656 bridge picture around (1186,505)). Levi 2026-12-02: 'we should fix this. The border should round
-  the corner here'. One stage in gf_look.ts's border code, after K1604 s17 (same file); current picture comes
-  from the K1656 post-merge check (.claude/probes/K1656/out/)
 - **K1694** · Hook at A_3 (1042,1527): the stroke 'cuts off too early at the gap' (Levi 2026-12-03, row 1 of
   the K1604 s17 card, before and after alike): the hook's tip ends blunt, short of the gap. First stage:
   diagnose and show a picture (gf_inherit.ts / gf_look.ts)
