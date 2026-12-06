@@ -312,6 +312,23 @@ Next free ID: K1698.
   - branch: mainline (k1395-s2 merged; worktree kept); last commit: `e119402d5`
   - evidence: .claude/probes/K1395/s2/ (sheets.ps1, counts.py, sheet.py, crop.py); sheets untracked in the k1395-s2 worktree out/sh/
   - next: Levi looks at the reveals under rp=gf. Left: comet and burn colour 0.74 to 0.85x of today's at two frames near the front (untested causes: the composite's border fade thresholds alpha; the junction cuts at the front). A third stage only if he names it
+- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
+  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
+  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
+  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
+  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
+  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
+  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
+  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
+  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
+  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
+  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
+  close K1586 and K1587? are the ring and the grey strips faults?
+  - owner: nobody since 2026-12-06 12:56: stage 1 found the causes, landed nothing (every gate also changed clean corners); waits on Levi's answer to the tiny-holes card
+  - branch: k1646-s1, worktree .claude/worktrees/k1646-s1; last commit: `38151295a`
+  - evidence: .claude/probes/K1646/s1/ (notes.md, foldcap_v5.patch, kfeet_v2.patch, pagek.py)
+  - next: ring (A_6) and specks (A_3) are tiny real holes: on Levi's 'fill tiny holes', stage 2 finds enclosed holes under a size limit at table build and buries their outline, 10-maze census; the spike (K1640, lone fold of c40) gets one more stage with a non-angle test (parallel run length), then back to Levi
+  - brief: docs/design/K1646_s1_brief.md (## Handoff on branch k1646-s1)
 
 ## In progress
 
@@ -592,23 +609,6 @@ Next free ID: K1698.
   - evidence: `.claude/probes/K1695/s1/`
   - next: stage 1 runs: a cheap test before the far solve, tables bit-identical to master on ten mazes; then the coordinator lands it
   - brief: `docs/design/K1695_s1_brief.md`
-- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
-  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
-  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
-  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
-  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
-  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
-  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
-  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
-  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
-  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
-  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
-  close K1586 and K1587? are the ring and the grey strips faults?
-  - owner: claude session 09c7a672 (stage agent k1646-s1)
-  - branch: k1646-s1, worktree .claude/worktrees/k1646-s1; last commit: none yet
-  - evidence: .claude/probes/K1646/s1/ (page untracked in out/page/)
-  - next: stage 1 runs: Levi 2026-12-06 'Fix all' (ring A_6 (2153,676), specks A_3 (875,614), spike A_4 (1838,661) = K1640); the two eye loops (K1586) are closed on his word; then the coordinator views the page and lands or shows Levi
-  - brief: `docs/design/K1646_s1_brief.md`
 - **K1697** · Diagnosis day 2026-12-06 (Levi: 'really put some effort into diagnosing the high-level issues
   around any of our largest remaining issues'): five diagnosis-only lanes, no src lands: parity (gf vs
   default, K1615), coldload (K1456/K1468), dragcost (K1369/K1643), sleepers (K1638), pulses (K1139); each
