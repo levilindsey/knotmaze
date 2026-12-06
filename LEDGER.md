@@ -618,6 +618,14 @@ Next free ID: K1698.
   - evidence: docs/design/diag_1206_<lane>.md on each branch; tools .claude/probes/diag1206/<lane>/
   - next: the lanes run (2 h cap); the coordinator lands each findings file on master, files their ledger items, puts their questions and a summary on the decision page, and starts the first recommended stage of the strongest lanes
   - brief: `docs/design/diag_1206_brief.md`
+- **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
+  (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
+  speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
+  - owner: claude session 09c7a672 (phone agent k1684-phone)
+  - branch: k1684-phone, worktree .claude/worktrees/k1684-phone; last commit: none yet
+  - evidence: .claude/probes/K1684/ (notes.md)
+  - next: the phone sitting runs (Levi put the Pixel on its charger 2026-12-06 12:20): K1369 drag baseline, K1684 4 slices vs 0, K1689 rest numbers, a cold load; the coordinator files the verdicts
+  - brief: `docs/design/K1684_phone_brief.md`
 
 ## Next, in order
 
@@ -993,9 +1001,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
-  (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
-  speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
 
 ## Residuals (known, not fixed)
 
