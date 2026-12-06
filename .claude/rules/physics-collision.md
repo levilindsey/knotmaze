@@ -222,6 +222,23 @@ only with the files it is about; `physics.md` lists the area's other files.
   the true intersection (stale anchors during separation tore pairs to
   5.9), transversality-off (no effect — it was never the pump).
 
+- *K1698 weld anneal (diag 1206 sleepers stage 1):* the graduated weld
+  reads the contact speed the limit cycle itself makes (0.03-0.07 at
+  the awake sites, weld 0-0.09), so torn-crossing standoffs pumped
+  forever (9 of 81 grid gestures and ?2gozcj never slept). weldFactor
+  now floors at an anneal rising 0 -> 1 over 2-6 sim-s after a release
+  (15-19 sim-s after a build; ANNEAL_* in particle_system.ts), cleared
+  by a grab; a K279 tug's end and a host param wake restart the release
+  ramp (a disturbance gets a release's kinetic grace, not an instant
+  weld - weld 1 from release left 8 awake). Measured: grid set 1
+  9 -> 3 awake, torn pairs 22 -> 13, median sleep unchanged (3.37 s);
+  set 2 2 -> 0 awake; ?2gozcj sleeps from load at 20.9 s; the 83-seed
+  load census has no newly awake seed and every first sleep under
+  15 s bit-identical; no golden moved (guard: test/physics/
+  weld_anneal.test.ts). The survivors (?31 R3.5 F30, ?19 R3.5 F40, ?11 R3.5 F50
+  and ?14 from load) are the same-chain collision fight - stage 2
+  (K595), beyond friction's reach.
+
 - *From P3.23 (post-play endless jiggle), the regression guard:* `test/quiescence.regression.test.ts` guards the dissipation channel.
 
 - *From P3.19/P3.20 (stuck-crossing feel), negative results:* Negative results from the same investigation: transversality

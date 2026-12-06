@@ -556,6 +556,23 @@ const CONTACT_SPEED_EMA = 0.15; // Per-substep blend into the average.
 const GRAB_FREE_RADIUS = 1.2;
 const GRAB_FREE_TAPER = 1.8;
 const GRAB_GATE_EASE = 0.05;
+// K1698 WELD ANNEAL (diag 1206 sleepers, stage 1): a floor under
+// weldFactor rising 0 -> 1 over ANNEAL_RAMP sim-s, starting
+// ANNEAL_RELEASE_DELAY after a release (ANNEAL_LOAD_DELAY after the
+// build, before any release), cleared by a grab. The graduated weld
+// reads the contact speed the limit cycle itself makes (0.03-0.07 at
+// the never-sleeping sites, weld 0-0.09), so the coupling/collision
+// standoff pumps forever; the floor closes that dissipation channel
+// once the knot has had kinetic time to relax. Measured on the Node
+// grids (docs/design/diag_1206_sleepers.md): release 2:6 takes grid
+// set 1 from 9 to 3 awake with torn pairs 22 -> 13 (set 2: 2 -> 0
+// awake, torn 3 -> 0) and load 15:19 sleeps ?2gozcj from load at
+// 20.8 s. Alternatives did worse: release 1:3 left 5 awake, 4:10
+// left 4, weld 1 from release left 8 (contacts freeze before the
+// knot relaxes); load 10:14 / 20:24 slept ?2gozcj at 16.2 / 26.2 s.
+const ANNEAL_RELEASE_DELAY = 2;
+const ANNEAL_LOAD_DELAY = 15;
+const ANNEAL_RAMP = 4;
 // Depth field: the quasi-3D crossing model. Each pass tents its thread's
 // depth to +/-amp over DEPTH_WINDOW ctrl around the binding; collision and
 // repulsion treat threads as 3D capsules (required 2D separation
@@ -2121,6 +2138,13 @@ export class ParticleSystem {
   private prevContacts: Float32Array = new Float32Array(0);
   // Per-crossing eased grab-release gate: 1 = weld allowed, 0 = released.
   private grabGate: Float32Array = new Float32Array(0);
+  // K1698 anneal state: sim time of the last release (NaN: none since
+  // the build or the last grab), and whether the build ramp still
+  // runs. A grab turns the build ramp off until the next release: a
+  // held knot stays kinetic, and at late sim times the build ramp
+  // would otherwise weld it solid mid-drag.
+  private annealReleaseT = Number.NaN;
+  private annealFromBuild = true;
   // Standing hard violations at substep end ([x, y, depth] rows), from
   // the last final-authority collision sweep. (A violation-driven local
   // weld release was tried here and REJECTED - it fed the loud
@@ -2182,6 +2206,8 @@ export class ParticleSystem {
     this.grabbed = -1;
     this.stickyContacts = false;
     this.contactSpeedEma.fill(1);
+    this.annealReleaseT = Number.NaN;
+    this.annealFromBuild = true;
     this.grabGate.fill(1);
     this.violationList.n = 0;
     this.parkedN = 0;
@@ -2251,6 +2277,11 @@ export class ParticleSystem {
     this.grabbed = p >= 0 && p < this.particleCount ? p : -1;
     if (this.grabbed >= 0) {
       this.grabX = x;
+      // K1698: a grab clears the anneal (ANNEAL_*): no weld floor
+      // while held, and none from the build ramp afterwards either -
+      // the next release starts the release ramp.
+      this.annealReleaseT = Number.NaN;
+      this.annealFromBuild = false;
       this.grabY = y;
     }
     return this.grabbed;
@@ -2266,6 +2297,9 @@ export class ParticleSystem {
   release(): { particle: number; chain: number; speed: number } | null {
     if (this.grabbed < 0) return null;
     const p = this.grabbed;
+    // K1698: the release starts the anneal's release ramp.
+    this.annealReleaseT = this.time;
+    this.annealFromBuild = false;
     this.grabbed = -1;
     const vx = this.positions[p * 2] - this.prev[p * 2];
     const vy = this.positions[p * 2 + 1] - this.prev[p * 2 + 1];
@@ -2274,6 +2308,16 @@ export class ParticleSystem {
       chain: this.particleChain[p],
       speed: Math.hypot(vx, vy) / SUBSTEP,
     };
+  }
+
+  // K1698: restart the anneal's release ramp from now. The host's
+  // wake() calls this for a disturbance that is not a grab (a physics
+  // param change; tug() records its own, below): the knot gets the
+  // same kinetic grace as after a release instead of welding at once
+  // (weld 1 from release left 8 of 81 grid gestures awake, measured).
+  restartAnneal(): void {
+    this.annealReleaseT = this.time;
+    this.annealFromBuild = false;
   }
 
   // K279 TUG: a tap-pluck's small physical kick. Displaces the chain's
@@ -2317,6 +2361,12 @@ export class ParticleSystem {
       pos[p * 2 + 1] += moves[i + 2];
       prev[p * 2] += moves[i + 1];
       prev[p * 2 + 1] += moves[i + 2];
+    }
+    // K1698: a tug that moved material restarts the release ramp,
+    // like the release it replaces (the tug's end).
+    if (moves.length > 0) {
+      this.annealReleaseT = this.time;
+      this.annealFromBuild = false;
     }
     return moves.length / 3;
   }
@@ -3707,17 +3757,42 @@ export class ParticleSystem {
   private weldFactor(ci: number, temperature: number): number {
     if (temperature > 0) return 0;
     const speed = this.contactSpeedEma[ci];
-    return (
+    const raw =
       Math.max(
         0,
         Math.min(
           1,
           (CONTACT_WELD_HI - speed) / (CONTACT_WELD_HI - CONTACT_WELD_LO)
         )
-      ) * this.grabGate[ci]
-    );
+      ) * this.grabGate[ci];
+    // K1698: the anneal floor, after the temperature test, so
+    // agitation stays frictionless.
+    return Math.max(raw, this.annealFloor());
   }
 
+  // K1698: the anneal's floor at the current sim time (ANNEAL_*):
+  // the release ramp when a release stands, else the build ramp
+  // before any grab; 0 while grabbed (a held knot stays kinetic).
+  private annealFloor(): number {
+    if (this.grabbed >= 0) return 0;
+    if (!Number.isNaN(this.annealReleaseT)) {
+      return Math.max(
+        0,
+        Math.min(
+          1,
+          (this.time - this.annealReleaseT - ANNEAL_RELEASE_DELAY) /
+            ANNEAL_RAMP
+        )
+      );
+    }
+    if (this.annealFromBuild) {
+      return Math.max(
+        0,
+        Math.min(1, (this.time - ANNEAL_LOAD_DELAY) / ANNEAL_RAMP)
+      );
+    }
+    return 0;
+  }
   // World-space floor between the two contacts of every twist pair.
   // Fires only when a fold has pulled a pair below the floor (healthy
   // rest sits at 1.03+ vs a floor of 0.72-0.81); pushes the pairs apart

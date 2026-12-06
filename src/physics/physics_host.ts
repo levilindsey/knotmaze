@@ -328,6 +328,9 @@ export class PhysicsCore {
   wake(): void {
     this.gate.reset();
     this.asleep = false;
+    // K1698: a param/UI wake restarts the weld anneal, like a release
+    // (tug() already recorded its own; this restates the same time).
+    this.ps?.restartAnneal();
   }
   sleep(): void {
     this.asleep = true;

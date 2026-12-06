@@ -1,0 +1,583 @@
+[
+    {
+        "id":  "L_1",
+        "query":  "?1\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_2",
+        "query":  "?2\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_3",
+        "query":  "?3\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_4",
+        "query":  "?4\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_5",
+        "query":  "?5\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_6",
+        "query":  "?6\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_7",
+        "query":  "?7\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_8",
+        "query":  "?8\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_9",
+        "query":  "?9\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_a",
+        "query":  "?a\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_b",
+        "query":  "?b\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_c",
+        "query":  "?c\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_d",
+        "query":  "?d\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_e",
+        "query":  "?e\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_f",
+        "query":  "?f\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_g",
+        "query":  "?g\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_h",
+        "query":  "?h\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_i",
+        "query":  "?i\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_j",
+        "query":  "?j\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_k",
+        "query":  "?k\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_l",
+        "query":  "?l\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_m",
+        "query":  "?m\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_n",
+        "query":  "?n\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_o",
+        "query":  "?o\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_p",
+        "query":  "?p\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_q",
+        "query":  "?q\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_r",
+        "query":  "?r\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_s",
+        "query":  "?s\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_t",
+        "query":  "?t\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_u",
+        "query":  "?u\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_v",
+        "query":  "?v\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_w",
+        "query":  "?w\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_x",
+        "query":  "?x\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_y",
+        "query":  "?y\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_z",
+        "query":  "?z\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_10",
+        "query":  "?10\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_11",
+        "query":  "?11\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_12",
+        "query":  "?12\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_13",
+        "query":  "?13\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_14",
+        "query":  "?14\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_15",
+        "query":  "?15\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_16",
+        "query":  "?16\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_17",
+        "query":  "?17\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_18",
+        "query":  "?18\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_19",
+        "query":  "?19\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1a",
+        "query":  "?1a\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1b",
+        "query":  "?1b\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1c",
+        "query":  "?1c\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1d",
+        "query":  "?1d\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1e",
+        "query":  "?1e\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1f",
+        "query":  "?1f\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1g",
+        "query":  "?1g\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1h",
+        "query":  "?1h\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1i",
+        "query":  "?1i\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1j",
+        "query":  "?1j\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1k",
+        "query":  "?1k\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1l",
+        "query":  "?1l\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1m",
+        "query":  "?1m\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1n",
+        "query":  "?1n\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1o",
+        "query":  "?1o\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1p",
+        "query":  "?1p\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1q",
+        "query":  "?1q\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1r",
+        "query":  "?1r\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1s",
+        "query":  "?1s\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1t",
+        "query":  "?1t\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1u",
+        "query":  "?1u\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1v",
+        "query":  "?1v\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1w",
+        "query":  "?1w\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1x",
+        "query":  "?1x\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1y",
+        "query":  "?1y\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_1z",
+        "query":  "?1z\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_20",
+        "query":  "?20\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_21",
+        "query":  "?21\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_22",
+        "query":  "?22\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_23",
+        "query":  "?23\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_24",
+        "query":  "?24\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_25",
+        "query":  "?25\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_26",
+        "query":  "?26\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_27",
+        "query":  "?27\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_28",
+        "query":  "?28\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_29",
+        "query":  "?29\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_a",
+        "query":  "?a\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    },
+    {
+        "id":  "L_2gozcj",
+        "query":  "?2gozcj\u0026am=instant",
+        "mode":  "wake",
+        "firstMax":  30,
+        "maxSim":  5
+    }
+]
