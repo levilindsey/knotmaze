@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1706.
+Next free ID: K1709.
 
 ## Waiting on Levi
 
@@ -316,6 +316,11 @@ Next free ID: K1706.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
+- **K1706** · rp=gf look questions from the parity lane (pictures in worktree diag-parity
+  `.claude/probes/diag1206/parity/out/`, on the decision page): Q1 high-contrast crossings (today cuts a wide
+  black gap, gf draws a thin grey seam; cause confirmed: high contrast never switches gf from shadow gap to
+  cut; fix is one line, Muse) ; Q3 grey patch inside the thread under the start marker in the border look
+  (cause not checked). (docs/design/diag_1206_parity.md)
 
 ## In progress
 
@@ -996,6 +1001,13 @@ Every other item below waits on the trigger it names.
   when it compiles (`__knotGfOpts.look = false`). Compare compiles only side by side in one Chrome (one
   compile swings 76-195 s with load). Pixel cold: 10.4 s to first gf composite (K1702)
   (docs/design/diag_1206_coldload.md)
+- **K1708** · Default gate, in order (parity lane, 2026-12-06: gf draws everything today's renderer draws on
+  the desktop, 22 rows / 31 loads on A_4, no fallback, recovers a context loss; hover/choice pulses not
+  measured): K1424 route bands under gf (IoU >= 0.7 vs today's; first stage, agent), K1447 pulse mask, K1523
+  home build land or drop, K1583 review page republished, cold first visit (K1456; 100 s vs 30 s bar), phone
+  drag (K1701), gate 8 fresh profile, gate 9 flip. K1389: desktop looks and colours re-checked on c5a0d7bda,
+  all match, only the Pixel run left. K1395: gf draws the burn tint now; the rainbow front differs (Q2
+  pictures in out/s2) (docs/design/diag_1206_parity.md)
 
 ## Residuals (known, not fixed)
 
@@ -2451,6 +2463,8 @@ Every other item below waits on the trigger it names.
   drag with main frames over 100 ms loses sim/wall invisibly. Also for probes.md: CDP CPU throttling reaches
   only the main thread (workers refuse it), so a 4x/6x 'phone proxy' models a slow main thread, not a slow
   phone (docs/design/diag_1206_dragcost.md)
+- **K1707** · High contrast with the border look is nearly invisible in both renderers: outlines peak at
+  42/255 (today) and 28/255 (gf) on the black page (docs/design/diag_1206_parity.md)
 
 ## Approved, to schedule (2026-10-11)
 
