@@ -708,6 +708,11 @@ export class ParticleSystem {
   // substep from pass ctrls - no incremental state, nothing to go stale.
   private passCoverSlot: Int32Array;
   private passCoverCov: Float32Array;
+  // K1704: updatePassCover's per-substep segment-length cache, keyed by the
+  // segment's start particle (positions do not move during that call, and a
+  // particle starts at most one segment, so the length is one value).
+  private segLenCache = new Float64Array(0);
+  private segLenSeen = new Uint8Array(0);
   // Junction cover (see JunctionCover in forces.ts): graded 2-slot marks
   // along each fused arm, built once at fusion time. null in knot mode,
   // so the collision pass sees undefined and behaves byte-identically.
@@ -3572,13 +3577,24 @@ export class ParticleSystem {
     // remains while it resolves.
     const reach = 2.0;
     const fade = reach * 0.35;
+    if (this.segLenCache.length < this.particleCount) {
+      this.segLenCache = new Float64Array(this.particleCount);
+      this.segLenSeen = new Uint8Array(this.particleCount);
+    }
+    this.segLenSeen.fill(0, 0, this.particleCount);
+    const segLenCache = this.segLenCache;
+    const segLenSeen = this.segLenSeen;
     const segLen = (chain: number[], k: number): number => {
       const len = chain.length;
       const a = chain[((k % len) + len) % len];
+      if (segLenSeen[a] === 1) return segLenCache[a];
       const b = chain[(((k + 1) % len) + len) % len];
       const dx = p[b * 2] - p[a * 2];
       const dy = p[b * 2 + 1] - p[a * 2 + 1];
-      return Math.sqrt(dx * dx + dy * dy);
+      const v = Math.sqrt(dx * dx + dy * dy);
+      segLenCache[a] = v;
+      segLenSeen[a] = 1;
+      return v;
     };
     const mark = (pp: number, arc: number, value: number): void => {
       const cov = Math.min(1, Math.max(0, (reach - arc) / fade));

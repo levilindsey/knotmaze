@@ -23,6 +23,10 @@ const grid = {
   cellStart: new Int32Array(0), // cells + 1 prefix sums.
   cellCursor: new Int32Array(0),
   entries: new Int32Array(0), // Particle indices, cell-contiguous.
+  // Particle -> cell, cached between buildGrid's count and fill passes. Float64
+  // so a non-finite position's NaN cell survives the round trip (an Int32 store
+  // would turn it into cell 0 and admit the particle the plain walk leaves out).
+  cellOfP: new Float64Array(0),
   cols: 0,
   rows: 0,
   minX: 0,
@@ -174,11 +178,15 @@ function buildGrid(
   if (grid.entries.length < particleCount) {
     grid.entries = new Int32Array(particleCount);
   }
+  if (grid.cellOfP.length < particleCount) {
+    grid.cellOfP = new Float64Array(particleCount);
+  }
   grid.cellStart.fill(0, 0, cells + 1);
   for (let i = 0; i < particleCount; i++) {
     const c =
       Math.floor((positions[i * 2] - minX) / cellSize) +
       Math.floor((positions[i * 2 + 1] - minY) / cellSize) * cols;
+    grid.cellOfP[i] = c;
     grid.cellStart[c + 1]++;
   }
   for (let c = 0; c < cells; c++) {
@@ -186,10 +194,88 @@ function buildGrid(
     grid.cellCursor[c] = grid.cellStart[c];
   }
   for (let i = 0; i < particleCount; i++) {
-    const c =
-      Math.floor((positions[i * 2] - minX) / cellSize) +
-      Math.floor((positions[i * 2 + 1] - minY) / cellSize) * cols;
+    const c = grid.cellOfP[i];
     grid.entries[grid.cellCursor[c]++] = i;
+  }
+  return true;
+}
+
+// K1704: the emergent collector's registered-contact dedup lookup. The
+// linear scan it replaces tests every registered contact for every
+// transversal intersection (about 67k tests a pass on link A); this grid
+// (cell = the 0.8 dedup radius) finds the same boolean: cell assignment is
+// monotone, and two points within one cell width land at most 2 cells
+// apart, so the 5x5 search covers every contact the distance test could
+// accept. Non-finite contacts are left out (their distance test is false
+// anyway); an absurd spread falls back to the scan.
+const CONTACT_CELL = 0.8;
+const contactGrid = {
+  cellStart: new Int32Array(0),
+  cellCursor: new Int32Array(0),
+  entries: new Int32Array(0), // Contact indices, cell-contiguous.
+  cols: 0,
+  rows: 0,
+  minX: 0,
+  minY: 0,
+};
+
+function buildContactGrid(contacts: Float32Array): boolean {
+  const n = contacts.length >> 1;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let finite = 0;
+  for (let cc = 0; cc < n; cc++) {
+    const x = contacts[cc * 2];
+    const y = contacts[cc * 2 + 1];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    finite++;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  if (finite === 0) return false;
+  const cols = Math.floor((maxX - minX) / CONTACT_CELL) + 1;
+  const rows = Math.floor((maxY - minY) / CONTACT_CELL) + 1;
+  const cells = cols * rows;
+  if (!(cells > 0) || cells > 1 << 20) return false;
+  contactGrid.cols = cols;
+  contactGrid.rows = rows;
+  contactGrid.minX = minX;
+  contactGrid.minY = minY;
+  if (contactGrid.cellStart.length < cells + 1) {
+    const cap = Math.ceil((cells + 1) * 1.5);
+    contactGrid.cellStart = new Int32Array(cap);
+    contactGrid.cellCursor = new Int32Array(cap);
+  }
+  if (contactGrid.entries.length < finite) {
+    contactGrid.entries = new Int32Array(finite);
+  }
+  const { cellStart, cellCursor, entries } = contactGrid;
+  cellStart.fill(0, 0, cells + 1);
+  for (let cc = 0; cc < n; cc++) {
+    const x = contacts[cc * 2];
+    const y = contacts[cc * 2 + 1];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const c =
+      Math.floor((x - minX) / CONTACT_CELL) +
+      Math.floor((y - minY) / CONTACT_CELL) * cols;
+    cellStart[c + 1]++;
+  }
+  for (let c = 0; c < cells; c++) {
+    cellStart[c + 1] += cellStart[c];
+    cellCursor[c] = cellStart[c];
+  }
+  for (let cc = 0; cc < n; cc++) {
+    const x = contacts[cc * 2];
+    const y = contacts[cc * 2 + 1];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const c =
+      Math.floor((x - minX) / CONTACT_CELL) +
+      Math.floor((y - minY) / CONTACT_CELL) * cols;
+    entries[cellCursor[c]++] = cc;
   }
   return true;
 }
@@ -399,6 +485,8 @@ export function applySegmentCollision(
     cellBox[cb + 3] = cy1;
   }
   walk.prevReady = false;
+  // K1704: the collector's dedup lookup, built once a pass (collector calls only).
+  const useContactGrid = collector !== undefined && buildContactGrid(contacts);
   // The plain walk's reject threshold, the same double.
   const gapMax = minDist + 1e-6;
   const gapMaxSq = gapMax * gapMax;
@@ -408,6 +496,11 @@ export function applySegmentCollision(
   const slack = minDist * BOX_SLACK;
   const gapBox = gapMax + slack;
   const movedLim = slack * 0.49;
+  // K1704: the cover tables, read once a pass instead of once a floor-tested pair.
+  const pcSlot = passCover?.slot;
+  const pcCov = passCover?.cov;
+  const jnId = jnCover?.id;
+  const jnCov = jnCover?.cov;
 
   for (let i = 0; i < particleCount; i++) {
     const cx = Math.floor((positions[i * 2] - minX) / cellSize);
@@ -418,8 +511,17 @@ export function applySegmentCollision(
     let iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
     let iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
     let iBox3 = Math.max(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+    // K1704: i's segment, cached across its candidate pairs; refreshed wherever
+    // a push below rewrites an endpoint, so it always holds a fresh read's values.
+    let p1x = positions[i * 2];
+    let p1y = positions[i * 2 + 1];
+    let d1x = positions[i2 * 2] - p1x;
+    let d1y = positions[i2 * 2 + 1] - p1y;
+    let segA = d1x * d1x + d1y * d1y;
     const jnI = junctionOf[i];
     const chI = chainOf[i];
+    const lenI = chainLen[i];
+    const ctrlI = ctrlOf[i];
 
     for (let ox = -1; ox <= 1; ox++) {
       const ncx = cx + ox;
@@ -435,22 +537,24 @@ export function applySegmentCollision(
         cur[cell] = k0;
         if (!(k0 < kEnd)) continue;
         const cb = cell * 4;
-        if (cellBox[cb] - iBox1 > gapBox || iBox0 - cellBox[cb + 1] > gapBox) continue;
-        if (cellBox[cb + 2] - iBox3 > gapBox || iBox2 - cellBox[cb + 3] > gapBox) continue;
+        const cb0 = cellBox[cb], cb1 = cellBox[cb + 1], cb2 = cellBox[cb + 2], cb3 = cellBox[cb + 3];
+        if (cb0 - iBox1 > gapBox || iBox0 - cb1 > gapBox) continue;
+        if (cb2 - iBox3 > gapBox || iBox2 - cb3 > gapBox) continue;
 
-        for (let k = k0; k < kEnd; k++) {
+        for (let k = k0, bk = k0 * 4; k < kEnd; k++, bk += 4) {
           // K1643: exact AABB reject. Every effect below needs the closest distance under minDist (a proper
           // intersection is distance 0), and an axis gap is a lower bound on it; the 1e-6 slack covers rounding,
           // and since s9 `slack` covers the stored box's age (gapBox).
           // (The same test as max(a, b) > g: when one term is NaN, the other is NaN or -Infinity.)
-          const bk = k * 4;
-          if (box[bk] - iBox1 > gapBox || iBox0 - box[bk + 1] > gapBox) continue;
-          if (box[bk + 2] - iBox3 > gapBox || iBox2 - box[bk + 3] > gapBox) continue;
+          // K1704: the stored box and its axis gaps are read once per candidate (bk walks with k);
+          // the gapMax test below reuses the same gap values.
+          const bx0 = box[bk], bx1 = box[bk + 1], bx2 = box[bk + 2], bx3 = box[bk + 3];
+          const gx1 = bx0 - iBox1, gx2 = iBox0 - bx1;
+          if (gx1 > gapBox || gx2 > gapBox) continue;
+          const gy1 = bx2 - iBox3, gy2 = iBox2 - bx3;
+          if (gy1 > gapBox || gy2 > gapBox) continue;
           const j = entries[k];
-          if (
-            box[bk] - iBox1 > gapMax || iBox0 - box[bk + 1] > gapMax ||
-            box[bk + 2] - iBox3 > gapMax || iBox2 - box[bk + 3] > gapMax
-          ) {
+          if (gx1 > gapMax || gx2 > gapMax || gy1 > gapMax || gy2 > gapMax) {
             // In the slack band: the stored box may be stale, so test the current one (the s8 reject).
             const jn = next[j];
             const x0 = positions[j * 2], x1 = positions[jn * 2], y0 = positions[j * 2 + 1], y1 = positions[jn * 2 + 1];
@@ -466,26 +570,21 @@ export function applySegmentCollision(
           // same-chain pairs are policed like any other - this is what
           // keeps kink loops and hairpin tips from collapsing flat.
           if (chI === chainOf[j]) {
-            const len = chainLen[i];
-            const d = Math.abs(ctrlOf[i] - ctrlOf[j]);
-            if (Math.min(d, len - d) <= 2) continue;
+            const d = Math.abs(ctrlI - ctrlOf[j]);
+            if (Math.min(d, lenI - d) <= 2) continue;
           }
 
           // Closest points between segment (i -> next[i]) and
           // (j -> next[j]).
           const j2 = next[j];
-          const p1x = positions[i * 2];
-          const p1y = positions[i * 2 + 1];
-          const d1x = positions[i2 * 2] - p1x;
-          const d1y = positions[i2 * 2 + 1] - p1y;
-          const p2x = positions[j * 2];
-          const p2y = positions[j * 2 + 1];
-          const d2x = positions[j2 * 2] - p2x;
-          const d2y = positions[j2 * 2 + 1] - p2y;
+          let p2x = positions[j * 2];
+          let p2y = positions[j * 2 + 1];
+          let d2x = positions[j2 * 2] - p2x;
+          let d2y = positions[j2 * 2 + 1] - p2y;
 
           const rx = p1x - p2x;
           const ry = p1y - p2y;
-          const a = d1x * d1x + d1y * d1y;
+          const a = segA;
           const e = d2x * d2x + d2y * d2y;
           // K1643 s8: exact separating-line reject, the AABB reject's oblique twin. When both ends of one segment
           // lie on one side of the other's line, farther than gapMax from it, every point of the two segments is
@@ -528,6 +627,7 @@ export function applySegmentCollision(
             }
           }
 
+          const lenProd = Math.sqrt(a * e);
           // Proper intersection: a real visual crossing. Register it as
           // emergent unless it belongs to a registered crossing (within
           // 0.8 of any registered contact - those already render).
@@ -537,17 +637,38 @@ export function applySegmentCollision(
             // (near-parallel threads pressed together by the collision
             // floor penetrate by solver tolerance) - those are not visual
             // crossings and gapping them would be wrong.
-            const lenProd = Math.sqrt(a * e);
             if (properU >= 0 && Math.abs(denom2) > 0.25 * lenProd) {
               const ix = p1x + d1x * properU;
               const iy = p1y + d1y * properU;
               let nearRegistered = false;
-              for (let cc = 0; cc * 2 < contacts.length; cc++) {
-                const ddx = ix - contacts[cc * 2];
-                const ddy = iy - contacts[cc * 2 + 1];
-                if (ddx * ddx + ddy * ddy < 0.64) {
-                  nearRegistered = true;
-                  break;
+              const qcx = Math.floor((ix - contactGrid.minX) / CONTACT_CELL);
+              const qcy = Math.floor((iy - contactGrid.minY) / CONTACT_CELL);
+              if (useContactGrid && Number.isFinite(qcx) && Number.isFinite(qcy)) {
+                const { cellStart: cgStart, entries: cgEntries, cols: cgCols, rows: cgRows } = contactGrid;
+                for (let gx = qcx - 2; gx <= qcx + 2 && !nearRegistered; gx++) {
+                  if (gx < 0 || gx >= cgCols) continue;
+                  for (let gy = qcy - 2; gy <= qcy + 2 && !nearRegistered; gy++) {
+                    if (gy < 0 || gy >= cgRows) continue;
+                    const cell = gx + gy * cgCols;
+                    for (let k = cgStart[cell]; k < cgStart[cell + 1]; k++) {
+                      const cc = cgEntries[k];
+                      const ddx = ix - contacts[cc * 2];
+                      const ddy = iy - contacts[cc * 2 + 1];
+                      if (ddx * ddx + ddy * ddy < 0.64) {
+                        nearRegistered = true;
+                        break;
+                      }
+                    }
+                  }
+                }
+              } else {
+                for (let cc = 0; cc * 2 < contacts.length; cc++) {
+                  const ddx = ix - contacts[cc * 2];
+                  const ddy = iy - contacts[cc * 2 + 1];
+                  if (ddx * ddx + ddy * ddy < 0.64) {
+                    nearRegistered = true;
+                    break;
+                  }
                 }
               }
               if (!nearRegistered) {
@@ -603,19 +724,20 @@ export function applySegmentCollision(
           const d2dPair = Math.sqrt(
             (q1x - q2x) * (q1x - q2x) + (q1y - q2y) * (q1y - q2y)
           );
-          const lenProd2 = Math.sqrt(a * e);
           const sinAngle =
-            lenProd2 > 1e-12 ? Math.abs(denom2) / lenProd2 : 1;
+            lenProd > 1e-12 ? Math.abs(denom2) / lenProd : 1;
           const rendersAsCrossing = properU >= 0 && sinAngle > 0.25;
           if (!rendersAsCrossing) {
             const par = Math.max(0, Math.min(1, (0.8 - sinAngle) / 0.25));
-            let px = q1x - q2x;
-            let py = q1y - q2y;
-            const d2d = Math.sqrt(px * px + py * py);
+            // The floor's distance is d2dPair itself: px, py below are q1x - q2x, q1y - q2y.
+            const d2d = d2dPair;
             if (par > 0 && d2d < minDist * par && d2d > 1e-9) {
+              let px = q1x - q2x;
+              let py = q1y - q2y;
               let cover = 0;
-              if (passCover) {
-                const { slot, cov } = passCover;
+              if (pcSlot && pcCov) {
+                const slot = pcSlot;
+                const cov = pcCov;
                 // i's ends (i, i2) against j's (j, j2), without an array a pair.
                 for (let ea = 0; ea < 2 && cover < 1; ea++) {
                   const sa = (ea === 0 ? i : i2) * 4;
@@ -639,9 +761,9 @@ export function applySegmentCollision(
               // Junction coverage: both sides near arms of one fused
               // junction - rendered as a joint by the tuck/fillet
               // joinery, so the floor stands down there (graded).
-              if (jnCover && cover < 1) {
-                const jid = jnCover.id;
-                const jcv = jnCover.cov;
+              if (jnId && jnCov && cover < 1) {
+                const jid = jnId;
+                const jcv = jnCov;
                 for (let ea = 0; ea < 2 && cover < 1; ea++) {
                   const sa = (ea === 0 ? i : i2) * 2;
                   for (let eb = 2; eb < 4 && cover < 1; eb++) {
@@ -702,6 +824,15 @@ export function applySegmentCollision(
                 iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
                 iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
                 iBox3 = Math.max(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+                p1x = positions[i * 2];
+                p1y = positions[i * 2 + 1];
+                d1x = positions[i2 * 2] - p1x;
+                d1y = positions[i2 * 2 + 1] - p1y;
+                segA = d1x * d1x + d1y * d1y;
+                p2x = positions[j * 2];
+                p2y = positions[j * 2 + 1];
+                d2x = positions[j2 * 2] - p2x;
+                d2y = positions[j2 * 2 + 1] - p2y;
               }
             }
           }
@@ -727,17 +858,19 @@ export function applySegmentCollision(
           // Projection onto the plane never lengthens a distance, so a pair
           // already apart in 2D cannot touch in 3D: skip the solve.
           if (d2dPair >= minDist) continue;
-          const a1x = positions[i * 2];
-          const a1y = positions[i * 2 + 1];
+          // K1704: the segment caches hold both segments' current endpoints
+          // (refreshed after the floor push above), so the solve reads them.
+          const a1x = p1x;
+          const a1y = p1y;
           const a1z = zPos[i];
-          const e1x = positions[i2 * 2] - a1x;
-          const e1y = positions[i2 * 2 + 1] - a1y;
+          const e1x = d1x;
+          const e1y = d1y;
           const e1z = zPos[i2] - a1z;
-          const a2x = positions[j * 2];
-          const a2y = positions[j * 2 + 1];
+          const a2x = p2x;
+          const a2y = p2y;
           const a2z = zPos[j];
-          const e2x = positions[j2 * 2] - a2x;
-          const e2y = positions[j2 * 2 + 1] - a2y;
+          const e2x = d2x;
+          const e2y = d2y;
           const e2z = zPos[j2] - a2z;
           const wx = a1x - a2x;
           const wy = a1y - a2y;
@@ -808,6 +941,11 @@ export function applySegmentCollision(
           iBox1 = Math.max(positions[i * 2], positions[i2 * 2]);
           iBox2 = Math.min(positions[i * 2 + 1], positions[i2 * 2 + 1]);
           iBox3 = Math.max(positions[i * 2 + 1], positions[i2 * 2 + 1]);
+          p1x = positions[i * 2];
+          p1y = positions[i * 2 + 1];
+          d1x = positions[i2 * 2] - p1x;
+          d1y = positions[i2 * 2 + 1] - p1y;
+          segA = d1x * d1x + d1y * d1y;
         }
       }
     }
@@ -841,8 +979,9 @@ export function applyRepulsion(
   const minDist2 = minDist * minDist;
 
   for (let i = 0; i < particleCount; i++) {
-    let pix = positions[i * 2];
-    let piy = positions[i * 2 + 1];
+    const ii = i * 2;
+    let pix = positions[ii];
+    let piy = positions[ii + 1];
     let piz = zPos[i];
     const cx = Math.floor((pix - minX) / cellSize);
     const cy = Math.floor((piy - minY) / cellSize);
@@ -866,10 +1005,11 @@ export function applyRepulsion(
 
         for (let k = k0; k < kEnd; k++) {
           const j = entries[k];
+          const jj = j * 2;
           // The planar part alone already at minDist^2 rejects (adding dz^2 >= 0 never rounds below it). It goes
           // first: the tests below have no side effects either, so their order is free, and it rejects most.
-          const dx = positions[j * 2] - pix;
-          const dy = positions[j * 2 + 1] - piy;
+          const dx = positions[jj] - pix;
+          const dy = positions[jj + 1] - piy;
           const dxy = dx * dx + dy * dy;
           if (dxy >= minDist2) continue;
           // Arms of the same merge junction meet there legitimately.
@@ -897,14 +1037,14 @@ export function applyRepulsion(
 
           const dist = Math.sqrt(distSq);
           const push = ((minDist - dist) / dist) * stiffness * 0.5;
-          positions[i * 2] -= dx * push;
-          positions[i * 2 + 1] -= dy * push;
-          positions[j * 2] += dx * push;
-          positions[j * 2 + 1] += dy * push;
+          positions[ii] -= dx * push;
+          positions[ii + 1] -= dy * push;
+          positions[jj] += dx * push;
+          positions[jj + 1] += dy * push;
           zPos[i] -= dz * push;
           zPos[j] += dz * push;
-          pix = positions[i * 2];
-          piy = positions[i * 2 + 1];
+          pix = positions[ii];
+          piy = positions[ii + 1];
           piz = zPos[i];
         }
       }
