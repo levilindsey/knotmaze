@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1700.
+Next free ID: K1701.
 
 ## Waiting on Levi
 
@@ -329,6 +329,10 @@ Next free ID: K1700.
   - evidence: .claude/probes/K1646/s1/ (notes.md, foldcap_v5.patch, kfeet_v2.patch, pagek.py)
   - next: ring (A_6) and specks (A_3) are tiny real holes: on Levi's 'fill tiny holes', stage 2 finds enclosed holes under a size limit at table build and buries their outline, 10-maze census; the spike (K1640, lone fold of c40) gets one more stage with a non-angle test (parallel run length), then back to Levi
   - brief: docs/design/K1646_s1_brief.md (## Handoff on branch k1646-s1)
+- **K1700** · Pulse looks, not asked yet (cards owed, pictures in worktree diag-pulses
+  .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
+  head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
+  after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
 
 ## In progress
 
@@ -392,15 +396,6 @@ Next free ID: K1700.
   - next: locks vs the minotaur/fire once rules leave classic (slices 3 shortcut + 4 colors done 2026-10-21, Handoffs in docs/design/K138_s4.md)
   - brief: `docs/design/K138_s4.md` (Relaunch 3 Handoff and its Remainder)
   - env: vite with `.claude/probes/K138/s4/vite.private-cache.config.ts` on port 5402
-- **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
-  across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
-  Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: nobody since 2026-11-09 23:18 (claude session c18e2f02-e64f-41ba-9af0-2dbd583358e2 (coordinator); coordinator session c18e2f02 quiet since 2026-11-08 18:06 (29 h, ledger lint dead-owner); paused 2026-11-09 by session 09c7a672, resume from next)
-  - branch: mainline (the worktrees `.claude/worktrees/agent-a90af0fe8b4cf82a5` (S4b), `agent-a023a39925efe4816` (S4) and `agent-a8280f4d14ebd8ad1` (the S3b fix) kept); last commit: `fbc1b212`
-  - evidence: `.claude/probes/K1139/` (tracked: `*_cyc.mjs`, `ridge_joint.ts`, `s5_sheet.mjs`, `pixel_passes.ps1`, `s5_cool_rerun.ps1`, `out/s4cyc/` sheets, table, bench and `pixel_batch_plan.md` (its Result: S4/S4b on the Pixel), `out/s3b/pixel_batch_plan.md` (its Result: S3b, its fix and S5 on the Pixel), `out/s5/` (20B's q3_head sheet, `s5_sheet.json`), `k307/`; untracked: `out/s4b/`, the round outputs `.claude/probes/rounds/2026-11-04-k1139s4/` and `2026-11-05-k1139s3b`, `-k1139fix`, `-k1139s5`, `-k1139s5b`); the Handoffs of `docs/design/K1139_s4_cycles.md` and `docs/design/K1139_s4b_ridge_fade.md`
-  - next: K1211 first: the light inside junctions (Levi 2026-11-05: one seamless unit; the bands may go); then Levi's look K1200 (`docs/asks/K1200.md`), K1201 (its fix (b), Run 22D, held for K1211), S6 (plan section 5) after K1140's Glimpse picks. The next pulse step's Pixel pass watches fabric 7 moves' frames over 25 ms (+14 and +15 in the fix's and S5's passes, floor 13)
-  - brief: the plan `docs/design/K1139_pulse_junctions.md` section 5 (S6); S5 was Muse batch 20's Run B (`docs/design/K1199_muse_batch20.md`)
-  - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1220** · Text forks: a disc with a round edge inside, steps where the arms' straight cuts meet it
   (22N, 655eb6a9): glyph arms under 0.15 world get no field record, so a host-axis disc draws the fork.
   S2 runs on master's fused junctions (`docs/design/K1220_s2_text_forks.md`); S1's WIP 25a5c501 is a lead; notes.
@@ -626,6 +621,15 @@ Next free ID: K1700.
   - evidence: .claude/probes/K1684/ (notes.md)
   - next: the phone sitting runs (Levi put the Pixel on its charger 2026-12-06 12:20): K1369 drag baseline, K1684 4 slices vs 0, K1689 rest numbers, a cold load; the coordinator files the verdicts
   - brief: `docs/design/K1684_phone_brief.md`
+- **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
+  across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
+  Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
+  - owner: claude session 09c7a672 (agent k1139-s1)
+  - branch: k1139-s1, worktree .claude/worktrees/k1139-s1; last commit: none yet
+  - evidence: docs/design/diag_1206_pulses.md; .claude/probes/diag1206/pulses/; .claude/probes/K1139/s1/
+  - next: stage 1 runs: the pulse light stays on across a move (clocks shifted by the run length, per-arm fade), both renderers; the coordinator views the strips before landing
+  - brief: `docs/design/K1139_s1_brief.md`
+  - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 
 ## Next, in order
 
@@ -658,9 +662,6 @@ Running agents are listed under In progress, each with its own next step.
   Since K1314 s9 (b9db678f) about 19 such ends fade in instead (`out/s9/after/spot_004.png`, `spot_011.png`); keep, or back to square.
   K1314 s10 traced muse_hash j36 (2816 px; a self-crossing 0.445 from the root leaves arm 111 empty, c11's border ends square) and g41_def_tw64 j97 (319 px) to these ends (`.claude/probes/K1314/out/s10/before4x/spot_001-002.png`).
   - next: Waits on K1362 (Levi 2026-11-12: very bullish on the GPU distance route): its renderer must meet this bar (brief lists K1315); if K1362 proves it cannot, K1314 s15 fixes the ends in rp=outline. 15 of the 17 census bar finds (census_k1314s12b: the 12 broken_ink, j78 hard edge, g41_user_tw64 j63/j64 spikes) are these ends
-- **K1201** · S4b's joint step (K1139): a two-ended arm's ridge near its joint (xR < 0.5) steps the light.
-  21F (8e0c5a1c): play meets it in every daily of a week, 2-6 arm-ends each, steps up to 0.77 after the reach
-  window (CPU, lattice spans; notes). Fix (b) crossfaded the pulse bands K1211 S6 removed (13aab452); K1218 S2's crops at its eight spots show no step (5a12c51f).
 - **K875** · K868 S1b, master's side: on Muse's link master registers only 58-80% with the oracle at
   j49/j123 and #6 finds every band end off (18/18, 19/19; cause untested: gaps or a reveal/fog state);
   its sdf and strip silhouettes differ in width; joinery.ts:1469-1471's comment is stale. s1b_oracle.md.
@@ -2865,6 +2866,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1201** · Dropped as out of date: no step at a ridge near a joint in either renderer (largest gradient 0.035 today, 0.018 gf, level with the arms; docs/design/diag_1206_pulses.md). Done in 22946b836 (branch diag-pulses) (2026-12-06).
 - **K1586** · eye loop with a border gap: the recount (K1646) no longer finds Levi's place and the two loops it listed with a short missing border (A_4 x190, A_3 x14) draw complete on master (K1696 pictures); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
 - **K1626** · A_6 J12 as master draws it: Levi 2026-12-06: close (K1696 picture). Done in 4b707b217 (2026-12-06).
 - **K1641** · softened stroke edge at A_4 (1075,1437) no longer visible on master (K1696 picture); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
