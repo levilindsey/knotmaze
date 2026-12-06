@@ -601,11 +601,11 @@ Next free ID: K1710.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: claude session 09c7a672 (agent k1139-lighton)
-  - branch: k1139-lighton, worktree .claude/worktrees/k1139-lighton; last commit: none yet
-  - evidence: docs/design/diag_1206_pulses.md; .claude/probes/diag1206/pulses/; .claude/probes/K1139/lighton/
-  - next: stage 1 runs: the pulse light stays on across a move (clocks shifted by the run length, per-arm fade), both renderers; the coordinator views the strips before landing
-  - brief: `docs/design/K1139_lighton_brief.md`
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, stage agent light-on 2 (started 2026-12-06 15:40)
+  - branch: k1139-lighton, worktree .claude/worktrees/k1139-lighton; last commit: `1ed923db5`
+  - evidence: .claude/probes/K1139/lighton/ (notes.md, run_all.ps1, rt.mjs, stills.mjs, strips.mjs)
+  - next: stage 2: stop the shift vote at load (A_4 stills 0 px), scene capture carries the pulse shift and fades, explain rt's ghost Infinity, perf, re-shoot strips; then the coordinator views the strips and lands; the flipped-arm crossfade goes to Levi with its strip
+  - brief: `docs/design/K1139_lighton2_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1704** · Cut the collision cost of a physics substep (drag-cost stage 2, Muse fix run; K1643 lever 3):
   the worker is 97% busy on link A on the desktop (11-12 ms/substep, sim/wall 0.68-0.73 under both renderers)
