@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1703.
+Next free ID: K1705.
 
 ## Waiting on Levi
 
@@ -996,6 +996,11 @@ Every other item below waits on the trigger it names.
   (phone awake, cool): `thermal_wait.mjs` then `k1684_phone.ps1 -Label cool -Cells A4:gf4,A4:today -Reps 1`
   (gf first), then lane C's `.claude/probes/diag1206/dragcost/phone/phone.ps1` (K1369;
   .claude/probes/K1684/notes.md)
+- **K1704** · Cut the collision cost of a physics substep (drag-cost stage 2, Muse fix run; K1643 lever 3):
+  the worker is 97% busy on link A on the desktop (11-12 ms/substep, sim/wall 0.68-0.73 under both renderers)
+  and the Pixel's sim/wall is set by substep cost on its fast core (13.4 ms at 2150 MHz, 32 at 921: K1701).
+  Bar: A's substep at most 0.8x master's, bit-identical goldens (docs/design/diag_1206_dragcost.md; collision
+  73%, repulsion 11% per K1643's profile)
 
 ## Residuals (known, not fixed)
 
@@ -2447,6 +2452,10 @@ Every other item below waits on the trigger it names.
   no long task, looks GPU-bound, not diagnosed); rp=gf runs 59.5 at rest and 20 in a drag on the same links.
   Cold rp=gf load there: first gf composite 10.4 s, longest block 361 ms, no KHR_parallel_shader_compile
   (K1456) (.claude/probes/K1684/notes.md)
+- **K1703** · Pixi's 100 ms frame cap drops sim time without counting it in `lagS` (`frame_loop.ts:866`): a
+  drag with main frames over 100 ms loses sim/wall invisibly. Also for probes.md: CDP CPU throttling reaches
+  only the main thread (workers refuse it), so a 4x/6x 'phone proxy' models a slow main thread, not a slow
+  phone (docs/design/diag_1206_dragcost.md)
 
 ## Approved, to schedule (2026-10-11)
 
