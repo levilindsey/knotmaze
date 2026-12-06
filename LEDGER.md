@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1705.
+Next free ID: K1706.
 
 ## Waiting on Levi
 
@@ -438,17 +438,6 @@ Next free ID: K1705.
   - evidence: .claude/probes/K1436/out/s3/ (table.md: screen finds 62 at gfh=1, 77 at gfh=0, the same finds both ways; worklist_named.tsv; sheets/), out/bar/self1/bar.txt (control PASS once)
   - next: stage 4 from Handoff K1436 s3: raise the screen scan's precision from 75% to the 85% bar (a minimum find area for the 4-5 px cuts at crossings, drop cuts that differ from today only in stroke style, tighten vdip:plain at crossings (0 of 2 real), V-shaped junction ends read as rstray:tie) and re-sample 40; make STRICT=1 the bar's default and fail a pair whose physics hashes differ; run the known-FAIL pair (17053a36 against a3a9a6b4) and a second control; capture g41_def_tw64 at gfh=1 alone; item 3 (K1460's link on c5fc87d1, --disable-gpu-watchdog and a warm pass first, and on master) on a quiet machine; residuals: vdip:ramp near white, a spots mode for def's seam notches
   - brief: `docs/design/K1436_s3_screen_bar.md`
-- **K1468** · rp=gf's cold load hangs the GPU process until Chrome kills it: on a profile without the build's
-  gf shaders, the first draw of each multi-target program burns the GPU main thread for 50-70 s (measured,
-  watchdog off: 53 to 124 s), the watchdog kills the GPU process, the context is lost, gf recompiles and
-  loops; seen on live b4e0a08e, a3a9a6b4 and b423013a, never on a warm profile. Likely Levi's "the entire maze
-  blinks in and out". Fix: one target per program, plus a no-loop guard
-  (docs/design/K1468_gf_cold_load_gpu_hang.md; probes .claude/probes/K1468/)
-  - owner: nobody since 2026-11-18 12:44 (merged; agent `ad4db178a3a26c189` of claude session 09c7a672-a414-402a-97da-b3176839a2e5)
-  - branch: mainline; last commit: `f8d5c07d`
-  - evidence: .claude/probes/K1468/s2/ (warm.ps1, interleave.ps1, summarize.mjs), rest.mjs, probe build 182fb101 (#k1468p=div|alu)
-  - next: 2026-11-20: a cold-profile load of live 1bf4c77, GPU watchdog on, watched for 245 s, lost no context (ctxEvents 0, losses 0; gf switched in at 115 s; .claude/probes/K1482/s27_live/warm3.json.txt, coordinator worktree); three more cold loads lost none in their 66 s. The kill did not show on this build in these four. Muse 26I (handoff f8d5c07d): the link A frame-time gap does not reproduce on master (interval 18.6 ms against ae2b4dfb's 24.1), no fix needed. Still owed: item 2 of the brief, the pixel A/B and its freeze recipe
-  - brief: `docs/design/K1468_s2_frame_time.md`
 - **K1472** · rp=gf on Levi's own link (`?3.FGH1HtvQeDjm6e4BII&rp=gf&gfh=1`: the trace/burn reveal plays,
   unlike every checked link). Live fc520c2d: no blink, but gf needs two programs before it composes (cold
   151-282 s under load), shows only fragments meanwhile and stray dashes and outlines after; today's reveal
@@ -515,11 +504,11 @@ Next free ID: K1705.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-11-18 10:58 (merged; agent `aca0749f26e28002e` of claude session 09c7a672-a414-402a-97da-b3176839a2e5)
-  - branch: mainline; last commit: `c6b0e770`
-  - evidence: .claude/probes/K1456/s3/ (ab.ps1, checks.ps1, nogf.mjs, out/), .claude/probes/K1456/s2/ (table.mjs, ctime.mjs, variants.mjs); the live cold and warm loads of 1bf4c77: .claude/probes/K1482/s27_live/*.json.txt (full2, border2, pages2 cold; warm3 the 240 s load; full3, border3 warm; coordinator worktree .claude/worktrees/agent-af52b1a95572b7c1a, untracked)
-  - next: Live f26a651 (K1482 stage 30: only gf_look.ts's shader text changed), first load on the kept profile, 2026-11-20 04:42: gf switched in after 33.9 s (switchedMs 33934; loadS 61.5, gfWaitS 0, no context loss), the next load after 2.5 s (.claude/probes/K1482/s30_live/full6.json.txt and full7.json.txt, coordinator worktree). 3fdf4f4 (stage 29: gf_glsl.ts changed) took 116.9 s on the same profile and 1bf4c77 115.3 s on a new one. Not tested, but it fits a cache kept per program: a change to gf_glsl.ts recompiles every program, a change to gf_look.ts the look program alone, about 34 s of the 116. A fix stage can check that first (time each program's compile on a cold profile). 2026-11-20, live 3fdf4f4 (K1482 stage 29 changed the look program's text again, so the kept profile was cold): its first load switched to gf at 116.9 s (1bf4c77: 115.3 s), its next load at 2.6 s; no context loss, no fallback (.claude/probes/K1482/s29_live/full4.json.txt, full5.json.txt, coordinator worktree). Both first loads were taken with a Muse run and a code agent working: two builds, one sample each, about 115 s on this desktop under load. 2026-11-20, live 1bf4c77 (K1482 stage 27 changed the look program's text, so every profile was cold): five new-profile loads of link A (levi.dev four, knotmaze.pages.dev one) still showed today's renderer 60-66 s after the load (the three whose output was kept: passes 0, compileWorker "compiling", switchedMs -1, no context loss, fallback empty); a kept-profile load switched at 115.3 s, its next two loads at 3.2 and 2.2 s. One sample, under load, inside stage 3's 56-123 s: whether the corner stages lengthened the compile is not measured (an interleaved cold A/B of 66ec58c against 1bf4c77d0 would say). Muse 26J landed c6b0e770 (one loop for layers()' corner faces: the gating program's compile 21.4 -> 14.4 s; the halving bar unmet, Handoff 26J in docs/design/K1464_muse_batch26.md). Next: on a quiet machine under the perf lock, cold A/B of 955de39d (compile starts 0.8 s after load) against master, merge only if the first composite comes sooner; untried: deferring today's renderer's programs the rest look does not need; gf_split's two passes as two programs
-  - brief: `docs/design/K1456_s3_first_visit.md`
+  - owner: nobody since 2026-12-06 14:00 (diagnosis lane done)
+  - branch: diag-coldload, worktree .claude/worktrees/diag-coldload; last commit: `45d4f0025`
+  - evidence: docs/design/diag_1206_coldload.md; .claude/probes/diag1206/coldload/
+  - next: S1 once K1139 light-on and K1646 s2 are out of gf_look.ts: run b4.ps1 under the perf lock (which look function dominates the D3D compile; guess lkGap), restructure it so shared helpers are emitted once; bar: idx 0 compiles in at most 50% of master's time side by side in one Chrome (ctime2.mjs), 0 px on A, L, D. Cold desktop today: gf takes over at 82-99 s (warm 2.8 s); the look program compiles 196-224 s against 25 s for the plain one
+  - brief: `docs/design/diag_1206_coldload.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -1001,6 +990,12 @@ Every other item below waits on the trigger it names.
   and the Pixel's sim/wall is set by substep cost on its fast core (13.4 ms at 2150 MHz, 32 at 921: K1701).
   Bar: A's substep at most 0.8x master's, bit-identical goldens (docs/design/diag_1206_dragcost.md; collision
   73%, repulsion 11% per K1643's profile)
+- **K1705** · Cold load after K1456 S1/S2: S3 compile the 11 later gf programs two or three at a time (over 10
+  min one by one today); S4 keep shader text stable when look constants change (each such deploy re-costs
+  every visitor the cold wait). Idea needing a picture for Levi first: draw gf's plain form, then the look
+  when it compiles (`__knotGfOpts.look = false`). Compare compiles only side by side in one Chrome (one
+  compile swings 76-195 s with load). Pixel cold: 10.4 s to first gf composite (K1702)
+  (docs/design/diag_1206_coldload.md)
 
 ## Residuals (known, not fixed)
 
@@ -2875,6 +2870,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1468** · No GPU hang, kill or context loss in four cold loads on 2026-12-06 nor four on 11-20. Done in 45d4f0025 (branch diag-coldload) (2026-12-06).
 - **K1689** · Pixel at rest under rp=gf: 59.4-59.6 fps, 23-24 gf passes/s; GPU ms/s cannot be measured there (no GPU timer extension), pulses' sleep not checked. Done in 711b21a4a (branch k1684-phone) (2026-12-06).
 - **K1684** · Pixel sitting 2026-12-06: 4 table workers against 0 on a 20 s drag differ inside the reps' spread both ways (sim/wall 0.245-0.259, installs 5.6-5.9/s), at a throttled clock: keep 4 (.claude/probes/K1684/notes.md). Done in 711b21a4a (branch k1684-phone) (2026-12-06).
 - **K1201** · Dropped as out of date: no step at a ridge near a joint in either renderer (largest gradient 0.035 today, 0.018 gf, level with the arms; docs/design/diag_1206_pulses.md). Done in 22946b836 (branch diag-pulses) (2026-12-06).
