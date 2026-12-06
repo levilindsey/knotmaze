@@ -624,11 +624,11 @@ Next free ID: K1701.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: claude session 09c7a672 (agent k1139-s1)
-  - branch: k1139-s1, worktree .claude/worktrees/k1139-s1; last commit: none yet
-  - evidence: docs/design/diag_1206_pulses.md; .claude/probes/diag1206/pulses/; .claude/probes/K1139/s1/
+  - owner: claude session 09c7a672 (agent k1139-lighton)
+  - branch: k1139-lighton, worktree .claude/worktrees/k1139-lighton; last commit: none yet
+  - evidence: docs/design/diag_1206_pulses.md; .claude/probes/diag1206/pulses/; .claude/probes/K1139/lighton/
   - next: stage 1 runs: the pulse light stays on across a move (clocks shifted by the run length, per-arm fade), both renderers; the coordinator views the strips before landing
-  - brief: `docs/design/K1139_s1_brief.md`
+  - brief: `docs/design/K1139_lighton_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 
 ## Next, in order
