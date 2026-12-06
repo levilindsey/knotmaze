@@ -44,6 +44,9 @@ export const GF_HOME: boolean = (globalThis as { process?: { env?: Record<string
 const ENV20 = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
 export const GF_KEXT: number = ENV20?.GF_KEXT !== undefined ? +ENV20.GF_KEXT : 1.5;
 export const GF_KCAP: string = ENV20?.GF_KCAP ?? "L0";
+/** K1646 s2: a retry corner at a stem's open end whose ball another thread fills is dropped (GF_KHOLE; env GF_KHOLE=0
+ * keeps it, for Node probes): see solveGfCorners' holeSliver. */
+export const GF_KHOLE: boolean = ENV20?.GF_KHOLE !== "0";
 /** K1482 s20: a retry corner of radius above GF_KRMAX h is dropped (the pass-0 result stands): its arc leaves the
  * thread's edge (t32e, t75e). Env GF_KRMAX for Node probes. */
 export const GF_KRMAX: number = ENV20?.GF_KRMAX !== undefined ? +ENV20.GF_KRMAX : 1e9;
@@ -808,6 +811,37 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
     if (cClosed[A.c]) d = ((d % cLen[A.c]) + cLen[A.c]) % cLen[A.c];
     return d;
   };
+  // K1646 s2 (GF_KHOLE): a retry corner with a foot within h of the open end its arm runs to (a stem ending on another
+  // thread), whose ball that other thread fills (a point 0.85 r from the centre toward the arc's mid lies in a third
+  // chain's tube), rounds a hole narrower than its own ball: the arc leaves a sliver of paper whose border breaks into
+  // specks (A_3 j73's k249: the hole between c64, c31 and c62). Without it the hole keeps its whole outline. A clean
+  // round at a stem (A_4 j25, j130) has paper past that point (its run beyond the arc is 0.3-0.5 r; k249's 0.08 r).
+  const stemEnd = (A: ArmT, s: number): boolean => {
+    if (cClosed[A.c]) return false;
+    const e = A.sR + A.dir * A.L0; const tol = 1e-6 * h;
+    if (!(e <= vs[cV0[A.c]] + tol || e >= vs[cV0[A.c] + cNV[A.c] - 1] - tol)) return false;
+    return armDistOf(A, s) > A.L0 - h;
+  };
+  const inThird = (x: number, y: number, ca: number, cb: number): boolean => {
+    const h2 = h * h;
+    for (let c = 0; c < cV0.length; c++) {
+      if (c === ca || c === cb) continue;
+      const v0 = cV0[c];
+      for (let i = 0; i < cNV[c] - 1; i++) {
+        const v = v0 + i; const ax = vx[v], ay = vy[v], dx = vx[v + 1] - ax, dy = vy[v + 1] - ay; const l2 = dx * dx + dy * dy;
+        const u = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+        const ex = x - ax - u * dx, ey = y - ay - u * dy;
+        if (ex * ex + ey * ey < h2) return true;
+      }
+    }
+    return false;
+  };
+  const holeSliver = (k: GfCorner, A: ArmT, B: ArmT): boolean => {
+    if (!stemEnd(A, k.sa) && !stemEnd(B, k.sb)) return false;
+    const ux = k.eax + k.ebx, uy = k.eay + k.eby; const ul = Math.sqrt(ux * ux + uy * uy);
+    if (!(ul > 1e-9)) return false;
+    return inThird(k.cx + (0.85 * k.r * ux) / ul, k.cy + (0.85 * k.r * uy) / ul, k.ca, k.cb);
+  };
   // K1482 s26 (GF_KXB): chain c's spine point at s (clamped on an open chain, wrapped on a closed one).
   const XY = new Float64Array(2);
   const chainXY = (c: number, sRaw: number): void => {
@@ -1165,7 +1199,7 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
       }
       }
       const c0 = got[0]; const c1 = got[1];
-      if (kOk(c1)) { c1.ext = 1; if (farTry) c1.far = 1; K.push(c1); if (c0) { c0.ext = 2; K.push(c0); } }
+      if (kOk(c1) && !(GF_KHOLE && holeSliver(c1, A0, B0))) { c1.ext = 1; if (farTry) c1.far = 1; K.push(c1); if (c0) { c0.ext = 2; K.push(c0); } }
       else if (c0) K.push(c0);
     }
   }
