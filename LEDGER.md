@@ -578,15 +578,6 @@ Next free ID: K1701.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
-- **K1695** · K1687's far solve costs about +1.3 ms per gf table build on A_4 and A_5 (+0.1 to 0.2 on D_1, L)
-  and on A_4 every corner it makes is thrown away: a cheap check before the far solve (can this pair make a
-  notch corner?) would win it back (numbers: .claude/probes/K1687/s2/notes.md; tables.ts solveGfCorners,
-  farNotches)
-  - owner: claude session 09c7a672 (stage agent k1695-s1)
-  - branch: k1695-s1, worktree .claude/worktrees/k1695-s1; last commit: none yet
-  - evidence: `.claude/probes/K1695/s1/`
-  - next: stage 1 runs: a cheap test before the far solve, tables bit-identical to master on ten mazes; then the coordinator lands it
-  - brief: `docs/design/K1695_s1_brief.md`
 - **K1697** · Diagnosis day 2026-12-06 (Levi: 'really put some effort into diagnosing the high-level issues
   around any of our largest remaining issues'): five diagnosis-only lanes, no src lands: parity (gf vs
   default, K1615), coldload (K1456/K1468), dragcost (K1369/K1643), sleepers (K1638), pulses (K1139); each
@@ -2445,6 +2436,15 @@ Every other item below waits on the trigger it names.
   (k1604-s17 1a5f63138, 2bf3d7118)
 - **K1693** · With the shader flow (k1649-s2, not landed) the reveal-effect particles still bake the sway and
   fabric.update still runs per flow tick (K1649 s2 handoff)
+- **K1695** · K1687's far solve costs about +1.3 ms per gf table build on A_4 and A_5 (+0.1 to 0.2 on D_1, L)
+  and on A_4 every corner it makes is thrown away: a cheap check before the far solve (can this pair make a
+  notch corner?) would win it back (numbers: .claude/probes/K1687/s2/notes.md; tables.ts solveGfCorners,
+  farNotches)
+  - owner: nobody since 2026-12-06 13:30: stage 1 hit its cap, bar missed; parked by the coordinator (on the pooled build the page runs, master is only about 0.2-0.4 ms over the pre-K1687 build, by difference)
+  - branch: k1695-s1, worktree .claude/worktrees/k1695-s1; last commit: 3408ecb13 (k3 = d8605dbeb: bit-identical tables on ten mazes, A_5 0 px, cold build still +0.54-0.95 ms over 25b91eeec)
+  - evidence: .claude/probes/K1695/s1/ (notes.md, tbuild.mts, tpool.mts, tlock.ps1, cap.ps1)
+  - next: only if table build time matters again: shrink the far try's 1 h margin by a proven bound (measured max 0.223 h), or keep the far try in the pool slices; re-run tlock, cap, tdiff
+  - brief: docs/design/K1695_s1_brief.md (## Handoff on branch k1695-s1)
 
 ## Approved, to schedule (2026-10-11)
 
