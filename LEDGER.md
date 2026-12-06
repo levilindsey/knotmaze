@@ -607,6 +607,16 @@ Next free ID: K1709.
   - evidence: .claude/probes/K1646/s1/ (branch k1646-s1), .claude/probes/K1646/s2/
   - next: Levi 2026-12-06: 'DO NOT REMOVE THE BLACK BORDERS! Instead, fix the notches in the black borders': stage 2 runs (specks hole border made whole, the nick beside the ring, the spike once more; the ring's border stays); second and last stage, leftovers go back to Levi with a picture
   - brief: `docs/design/K1646_s2_brief.md`
+- **K1698** · Weld anneal (sleepers stage 1, Muse fix run): a floor under weldFactor rising 0 to 1 over 2-6
+  sim-s after a release and 15-19 sim-s after a build, cleared by a grab. Bar: grid set 1 at most 3 of 81
+  awake, set 2 none, `?2gozcj&am=instant` sleeps from load by 25 s, no load seed newly awake, torn pairs at or
+  below control, median sleep within 0.1 s, npm test green with no golden re-frozen
+  (docs/design/diag_1206_sleepers.md; tools .claude/probes/diag1206/sleepers/)
+  - owner: muse session 65ef247d (Paseo; started 2026-12-06 14:30 by claude session 09c7a672)
+  - branch: mainline, worktree .claude/worktrees/muse-k1638 (detached); last commit: none yet
+  - evidence: docs/design/diag_1206_sleepers.md; .claude/probes/diag1206/sleepers/
+  - next: Muse lands when the brief's Done holds; then check the deploy, its Handoff section, and file stage 2 (K595 rework for ?14)
+  - brief: `docs/design/K1698_muse_brief.md`
 
 ## Next, in order
 
@@ -979,11 +989,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1698** · Weld anneal (sleepers stage 1, Muse fix run): a floor under weldFactor rising 0 to 1 over 2-6
-  sim-s after a release and 15-19 sim-s after a build, cleared by a grab. Bar: grid set 1 at most 3 of 81
-  awake, set 2 none, `?2gozcj&am=instant` sleeps from load by 25 s, no load seed newly awake, torn pairs at or
-  below control, median sleep within 0.1 s, npm test green with no golden re-frozen
-  (docs/design/diag_1206_sleepers.md; tools .claude/probes/diag1206/sleepers/)
 - **K1701** · Pixel drag physics follows the fast core's clock, not the renderer (2026-12-06 sitting, build
   8d9011d43): worker 13.4 ms/substep at 2150 MHz, about 32 at 921 MHz; hot phone: sim/wall 0.25 under both
   renderers, worker busy 95-98%. Open: does rp=gf lower the clock or did cell order and heat. Next sitting
