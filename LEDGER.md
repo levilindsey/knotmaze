@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1697.
+Next free ID: K1698.
 
 ## Waiting on Levi
 
@@ -609,6 +609,15 @@ Next free ID: K1697.
   - evidence: .claude/probes/K1646/s1/ (page untracked in out/page/)
   - next: stage 1 runs: Levi 2026-12-06 'Fix all' (ring A_6 (2153,676), specks A_3 (875,614), spike A_4 (1838,661) = K1640); the two eye loops (K1586) are closed on his word; then the coordinator views the page and lands or shows Levi
   - brief: `docs/design/K1646_s1_brief.md`
+- **K1697** · Diagnosis day 2026-12-06 (Levi: 'really put some effort into diagnosing the high-level issues
+  around any of our largest remaining issues'): five diagnosis-only lanes, no src lands: parity (gf vs
+  default, K1615), coldload (K1456/K1468), dragcost (K1369/K1643), sleepers (K1638), pulses (K1139); each
+  delivers docs/design/diag_1206_<lane>.md on branch diag-<lane>
+  - owner: claude session 09c7a672 (five diagnosis agents: diag-parity, diag-coldload, diag-dragcost, diag-sleepers, diag-pulses)
+  - branch: diag-<lane>, worktrees .claude/worktrees/diag-<lane>; last commit: none yet
+  - evidence: docs/design/diag_1206_<lane>.md on each branch; tools .claude/probes/diag1206/<lane>/
+  - next: the lanes run (2 h cap); the coordinator lands each findings file on master, files their ledger items, puts their questions and a summary on the decision page, and starts the first recommended stage of the strongest lanes
+  - brief: `docs/design/diag_1206_brief.md`
 
 ## Next, in order
 
