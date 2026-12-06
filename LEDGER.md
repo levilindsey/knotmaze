@@ -615,14 +615,6 @@ Next free ID: K1697.
   - evidence: `.claude/probes/K1695/s1/`
   - next: stage 1 runs: a cheap test before the far solve, tables bit-identical to master on ten mazes; then the coordinator lands it
   - brief: `docs/design/K1695_s1_brief.md`
-- **K1696** · The owed pictures, captured on today's master (capture only, no src): K1646's ring A_6
-  (2153,676) and speck A_3 (875,614), K1640 A_4 (1838,661), K1641 A_4 (1075,1437), K1626 A_6 J12, K1586's two
-  eye loops (A_4 x190, A_3 x14); then cards for Levi on the decision page
-  - owner: claude session 09c7a672 (capture agent k1696-pics, sonnet)
-  - branch: k1696-pics, worktree .claude/worktrees/k1696-pics; last commit: none yet
-  - evidence: .claude/probes/K1696/ (notes.md; out/ untracked)
-  - next: the agent captures the eight pictures; the coordinator views them and puts cards on the decision page
-  - brief: `docs/design/K1696_pictures_brief.md`
 
 ## Next, in order
 
@@ -2866,6 +2858,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1696** · the owed pictures captured on master 00d487145 (branch k1696-pics, tools and notes only, not merged): ring, specks and spike present; K1641's edge and K1586's two eye loops not visible; cards 2 and 3 on the decision page ask Levi. Done in 0b48b7015 (2026-12-06).
 - **K1687** · the jag's border rounds the corner (A_5 (1197,469)); far corner kept only at notches, 2 places change on ten mazes. Done in 8b7fb1eaf (2026-12-03).
 - **K1688** · crossing gaps draw as a shadow by default (look c, Levi 2026-12-03), old look behind gapLook=background; dotted edge line fixed. Done in 735584142 (2026-12-03).
 - **K1649** · stages 1 and 2 landed: pulses redraw their region, flow's sway in the shader (leftovers K1689, K1692, K1693). Done in a8b447d8f (2026-12-03).
