@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1709.
+Next free ID: K1710.
 
 ## Waiting on Levi
 
@@ -607,16 +607,16 @@ Next free ID: K1709.
   - evidence: .claude/probes/K1646/s2/ (notes.md, tools; untracked out/page/index.html)
   - next: Land the specks fix alone once its own ten-maze capture shows only A_3 (874,613) changes (viewed: the hole has a whole triangle border). The corner-cap fix (nick gone, but 1,766 re-entrant corners lose up to 1 px of cap) goes to Levi with pictures after the tight-turn and big-change sheets are viewed; spike A_4 (1838,661) unchanged, back to Levi with its picture (second stage used)
   - brief: `docs/design/K1646_s2_brief.md`
-- **K1698** · Weld anneal (sleepers stage 1, Muse fix run): a floor under weldFactor rising 0 to 1 over 2-6
-  sim-s after a release and 15-19 sim-s after a build, cleared by a grab. Bar: grid set 1 at most 3 of 81
-  awake, set 2 none, `?2gozcj&am=instant` sleeps from load by 25 s, no load seed newly awake, torn pairs at or
-  below control, median sleep within 0.1 s, npm test green with no golden re-frozen
-  (docs/design/diag_1206_sleepers.md; tools .claude/probes/diag1206/sleepers/)
-  - owner: muse session 65ef247d (Paseo; started 2026-12-06 14:30 by claude session 09c7a672)
+- **K1704** · Cut the collision cost of a physics substep (drag-cost stage 2, Muse fix run; K1643 lever 3):
+  the worker is 97% busy on link A on the desktop (11-12 ms/substep, sim/wall 0.68-0.73 under both renderers)
+  and the Pixel's sim/wall is set by substep cost on its fast core (13.4 ms at 2150 MHz, 32 at 921: K1701).
+  Bar: A's substep at most 0.8x master's, bit-identical goldens (docs/design/diag_1206_dragcost.md; collision
+  73%, repulsion 11% per K1643's profile)
+  - owner: muse session (Paseo run 31B; started 2026-12-06 15:10 by claude session 09c7a672-a414-402a-97da-b3176839a2e5)
   - branch: mainline, worktree .claude/worktrees/muse-k1638 (detached); last commit: none yet
-  - evidence: docs/design/diag_1206_sleepers.md; .claude/probes/diag1206/sleepers/
-  - next: Muse lands when the brief's Done holds; then check the deploy, its Handoff section, and file stage 2 (K595 rework for ?14)
-  - brief: `docs/design/K1698_muse_brief.md`
+  - evidence: docs/design/diag_1206_dragcost.md; .claude/probes/diag1206/dragcost/
+  - next: Muse lands when the brief's Done holds; then check the deploy and its Handoff section
+  - brief: `docs/design/K1704_muse_brief.md`
 
 ## Next, in order
 
@@ -995,11 +995,6 @@ Every other item below waits on the trigger it names.
   (phone awake, cool): `thermal_wait.mjs` then `k1684_phone.ps1 -Label cool -Cells A4:gf4,A4:today -Reps 1`
   (gf first), then lane C's `.claude/probes/diag1206/dragcost/phone/phone.ps1` (K1369;
   .claude/probes/K1684/notes.md)
-- **K1704** · Cut the collision cost of a physics substep (drag-cost stage 2, Muse fix run; K1643 lever 3):
-  the worker is 97% busy on link A on the desktop (11-12 ms/substep, sim/wall 0.68-0.73 under both renderers)
-  and the Pixel's sim/wall is set by substep cost on its fast core (13.4 ms at 2150 MHz, 32 at 921: K1701).
-  Bar: A's substep at most 0.8x master's, bit-identical goldens (docs/design/diag_1206_dragcost.md; collision
-  73%, repulsion 11% per K1643's profile)
 - **K1705** · Cold load after K1456 S1/S2: S3 compile the 11 later gf programs two or three at a time (over 10
   min one by one today); S4 keep shader text stable when look constants change (each such deploy re-costs
   every visitor the cold wait). Idea needing a picture for Levi first: draw gf's plain form, then the look
@@ -1013,6 +1008,12 @@ Every other item below waits on the trigger it names.
   drag (K1701), gate 8 fresh profile, gate 9 flip. K1389: desktop looks and colours re-checked on c5a0d7bda,
   all match, only the Pixel run left. K1395: gf draws the burn tint now; the rainbow front differs (Q2
   pictures in out/s2) (docs/design/diag_1206_parity.md)
+- **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
+  material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
+  ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
+  census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
+  (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
+  .claude/probes/diag1206/sleepers/)
 
 ## Residuals (known, not fixed)
 
@@ -2889,6 +2890,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1698** · Weld anneal landed (Muse run 31A): drags never sleeping 9 to 3 of 81 and 2 to 0 of 36, torn pairs 22 to 13, ?2gozcj asleep from load at 20.9 sim-s, no load seed newly awake, no golden re-frozen. Done in 37759ca8b (2026-12-06).
 - **K1468** · No GPU hang, kill or context loss in four cold loads on 2026-12-06 nor four on 11-20. Done in 45d4f0025 (branch diag-coldload) (2026-12-06).
 - **K1689** · Pixel at rest under rp=gf: 59.4-59.6 fps, 23-24 gf passes/s; GPU ms/s cannot be measured there (no GPU timer extension), pulses' sleep not checked. Done in 711b21a4a (branch k1684-phone) (2026-12-06).
 - **K1684** · Pixel sitting 2026-12-06: 4 table workers against 0 on a 20 s drag differ inside the reps' spread both ways (sim/wall 0.245-0.259, installs 5.6-5.9/s), at a throttled clock: keep 4 (.claude/probes/K1684/notes.md). Done in 711b21a4a (branch k1684-phone) (2026-12-06).
