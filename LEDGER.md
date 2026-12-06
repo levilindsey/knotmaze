@@ -312,29 +312,6 @@ Next free ID: K1697.
   - branch: mainline (k1395-s2 merged; worktree kept); last commit: `e119402d5`
   - evidence: .claude/probes/K1395/s2/ (sheets.ps1, counts.py, sheet.py, crop.py); sheets untracked in the k1395-s2 worktree out/sh/
   - next: Levi looks at the reveals under rp=gf. Left: comet and burn colour 0.74 to 0.85x of today's at two frames near the front (untested causes: the composite's border fade thresholds alpha; the junction cuts at the front). A third stage only if he names it
-- **K1626** · Physics lets a junction's arms and a crossing right beside the junction crowd together (Levi,
-  2026-11-25, phone picture: right side near the centre of `?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`, one arm
-  of the junction passes over another thread straight out of the junction; 'Physics isn't doing a good enough
-  job of keeping these threads apart. This is a recurring problem in other places too'). Fix in src/physics/:
-  keep a crossing a clear distance from a junction and the arms apart there. Starts when K1622's agent leaves
-  src/physics/ (one agent per file area). Picture: .claude/probes/K1626/levi_phone.png (untracked)
-  - owner: nobody since 2026-11-29: stages 6-8 landed as 6e0487a9b, the rest waits on Levi
-  - branch: mainline (kept: k1626-s7 worktree with tools and pages); last commit: `6e0487a9b`
-  - evidence: .claude/probes/K1626/ (tracked tools); pages untracked in the k1626-s7 worktree: out/s7/sheet7_A_3.png, sheet7_A_6.png (master | K1636 | K1636+law)
-  - next: Levi's look at: A_6 J12 (the one place the law visibly worsens, sheet7_A_6.png row 3), stage 5's eye tips (zz28_2x.png), J149's tip. Not done: a clear distance between a crossing and a junction (arms sit at their lattice build distance: generator work, see K1637)
-  - brief: `docs/design/K1626_s8_brief.md`
-- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
-  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
-  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
-  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
-  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
-  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
-  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
-  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
-  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
-  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
-  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
-  close K1586 and K1587? are the ring and the grey strips faults?
 
 ## In progress
 
@@ -615,6 +592,23 @@ Next free ID: K1697.
   - evidence: `.claude/probes/K1695/s1/`
   - next: stage 1 runs: a cheap test before the far solve, tables bit-identical to master on ten mazes; then the coordinator lands it
   - brief: `docs/design/K1695_s1_brief.md`
+- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
+  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
+  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
+  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
+  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
+  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
+  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
+  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
+  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
+  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
+  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
+  close K1586 and K1587? are the ring and the grey strips faults?
+  - owner: claude session 09c7a672 (stage agent k1646-s1)
+  - branch: k1646-s1, worktree .claude/worktrees/k1646-s1; last commit: none yet
+  - evidence: .claude/probes/K1646/s1/ (page untracked in out/page/)
+  - next: stage 1 runs: Levi 2026-12-06 'Fix all' (ring A_6 (2153,676), specks A_3 (875,614), spike A_4 (1838,661) = K1640); the two eye loops (K1586) are closed on his word; then the coordinator views the page and lands or shows Levi
+  - brief: `docs/design/K1646_s1_brief.md`
 
 ## Next, in order
 
@@ -638,8 +632,6 @@ Running agents are listed under In progress, each with its own next step.
   only one threads border shows where two should (Levi, Nov 23: the two threads may also sit too close, but it
   looks wrong). Located by Levi Nov 24: the junction beside crossing x305. After
   K1584 (same files)
-- **K1586** · rp=gf: A_3 b1 near the top-left, an eye loop a little larger than the balls has a gap in its
-  border on one side that should not be there (Levi, Nov 23). Located by Levi Nov 24: beside crossing x100 (it is also ball 13 of the gap page; K1601's diagnosis covers it). After K1584 (same files)
 - **K1315** · Junction under-tail ends in rp=outline: a bug, not a choice. Levi, 2026-11-12, on k1315_now.png: "Not a
   single tile in the image shows an acceptable scenario" (form B's round dots and the outline's square stubs both
   fail). Bar: no ink past the over thread's outline, no dot, no stub. K1314 group 1, 18 census finds (e.g. muse_default_tw j150, g41_user_tw64 j63/j64, x134); sheet
@@ -995,9 +987,6 @@ Every other item below waits on the trigger it names.
 - **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
   (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
   speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
-- **K1694** · Hook at A_3 (1042,1527): the stroke 'cuts off too early at the gap' (Levi 2026-12-03, row 1 of
-  the K1604 s17 card, before and after alike): the hook's tip ends blunt, short of the gap. First stage:
-  diagnose and show a picture (gf_inherit.ts / gf_look.ts)
 
 ## Residuals (known, not fixed)
 
@@ -2356,10 +2345,6 @@ Every other item below waits on the trigger it names.
 - **K1640** · rp=gf: a 1 px spike about 4 px long past a tight corner at A_4 j120 (capture pixel 1838,661;
   K1585 s1 census, .claude/probes/K1585/). Tight corners keep today's ball, so it needs Levi's look before
   anyone touches it
-- **K1641** · rp=gf, after K1632 (f8699df0d): A_4 q48 (capture pixel 1075,1437) one stroke-edge column softens
-  (20 -> 112 grey over 8 px) on the GPU only, the CPU mirror shows no change there; cause unknown
-  (.claude/probes/K1632/notes.md). And rows 12 and 17 of K1604 s7's page (the same kind) were not re-checked
-  against the rule: their mazes moved, find the like places on master
 - **K1637** · After K1636 (a547b40e0): one squeezed splice left on A_6, (4.5,6.5)|(3.5,5.5), radius 0.395
   against 0.40, not a loop mouth, cause untested; sharp outline tips at the new A_3 and A_7 spots
   (page_k1636_s1.png in the k1636-s1 worktree, asked Levi 2026-11-29); idea from K1626 s7: a generator rule
@@ -2858,6 +2843,10 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1586** · eye loop with a border gap: the recount (K1646) no longer finds Levi's place and the two loops it listed with a short missing border (A_4 x190, A_3 x14) draw complete on master (K1696 pictures); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
+- **K1626** · A_6 J12 as master draws it: Levi 2026-12-06: close (K1696 picture). Done in 4b707b217 (2026-12-06).
+- **K1641** · softened stroke edge at A_4 (1075,1437) no longer visible on master (K1696 picture); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
+- **K1694** · the hook at A_3 (1042,1527): Levi 2026-12-06 'both left and right pairs look good' (shadow default and gsh=background); nothing to change. Done in 735584142 (2026-12-06).
 - **K1696** · the owed pictures captured on master 00d487145 (branch k1696-pics, tools and notes only, not merged): ring, specks and spike present; K1641's edge and K1586's two eye loops not visible; cards 2 and 3 on the decision page ask Levi. Done in 0b48b7015 (2026-12-06).
 - **K1687** · the jag's border rounds the corner (A_5 (1197,469)); far corner kept only at notches, 2 places change on ten mazes. Done in 8b7fb1eaf (2026-12-03).
 - **K1688** · crossing gaps draw as a shadow by default (look c, Levi 2026-12-03), old look behind gapLook=background; dotted edge line fixed. Done in 735584142 (2026-12-03).
