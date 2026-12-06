@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1701.
+Next free ID: K1703.
 
 ## Waiting on Levi
 
@@ -587,14 +587,6 @@ Next free ID: K1701.
   - evidence: docs/design/diag_1206_<lane>.md on each branch; tools .claude/probes/diag1206/<lane>/
   - next: the lanes run (2 h cap); the coordinator lands each findings file on master, files their ledger items, puts their questions and a summary on the decision page, and starts the first recommended stage of the strongest lanes
   - brief: `docs/design/diag_1206_brief.md`
-- **K1684** · rp=gf on the Pixel: A/B the snapshot channel at 4 slices (K1680, ee4851e71) against 0
-  (GfOpts.chanPool) on a drag: sim/wall and installs/s. Unmeasured risk: K1369 s3 saw the phone's physics lose
-  speed to a busy gf worker. Coordinator runs it with Levi's phone; revert to 0 on the phone if physics slows
-  - owner: claude session 09c7a672 (phone agent k1684-phone)
-  - branch: k1684-phone, worktree .claude/worktrees/k1684-phone; last commit: none yet
-  - evidence: .claude/probes/K1684/ (notes.md)
-  - next: the phone sitting runs (Levi put the Pixel on its charger 2026-12-06 12:20): K1369 drag baseline, K1684 4 slices vs 0, K1689 rest numbers, a cold load; the coordinator files the verdicts
-  - brief: `docs/design/K1684_phone_brief.md`
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
@@ -998,6 +990,12 @@ Every other item below waits on the trigger it names.
   awake, set 2 none, `?2gozcj&am=instant` sleeps from load by 25 s, no load seed newly awake, torn pairs at or
   below control, median sleep within 0.1 s, npm test green with no golden re-frozen
   (docs/design/diag_1206_sleepers.md; tools .claude/probes/diag1206/sleepers/)
+- **K1701** · Pixel drag physics follows the fast core's clock, not the renderer (2026-12-06 sitting, build
+  8d9011d43): worker 13.4 ms/substep at 2150 MHz, about 32 at 921 MHz; hot phone: sim/wall 0.25 under both
+  renderers, worker busy 95-98%. Open: does rp=gf lower the clock or did cell order and heat. Next sitting
+  (phone awake, cool): `thermal_wait.mjs` then `k1684_phone.ps1 -Label cool -Cells A4:gf4,A4:today -Reps 1`
+  (gf first), then lane C's `.claude/probes/diag1206/dragcost/phone/phone.ps1` (K1369;
+  .claude/probes/K1684/notes.md)
 
 ## Residuals (known, not fixed)
 
@@ -2445,6 +2443,10 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1695/s1/ (notes.md, tbuild.mts, tpool.mts, tlock.ps1, cap.ps1)
   - next: only if table build time matters again: shrink the far try's 1 h margin by a proven bound (measured max 0.223 h), or keep the far try in the pool slices; re-run tlock, cap, tdiff
   - brief: docs/design/K1695_s1_brief.md (## Handoff on branch k1695-s1)
+- **K1702** · Today's renderer runs about 8 fps at rest and 6-8 fps in a drag on the Pixel (frames 117-150 ms,
+  no long task, looks GPU-bound, not diagnosed); rp=gf runs 59.5 at rest and 20 in a drag on the same links.
+  Cold rp=gf load there: first gf composite 10.4 s, longest block 361 ms, no KHR_parallel_shader_compile
+  (K1456) (.claude/probes/K1684/notes.md)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2856,8 +2858,6 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1685** · rp=gf channel builds: gfInheritRows' nearO scan stays serial in the gf worker, about 30 % of its
   busy time on A's drag (K1680 notes, .claude/probes/K1680/notes.md): split it across the slices or speed it
   up
-- **K1689** · Phone check of K1649 stage 1's rest numbers (GPU ms/s and fps with pulses asleep): measured on
-  the desktop only (48beeb60f). Pair it with K1684's phone A/B
 - **K1692** · Flow at rest still redraws the whole gf frame 31 times a second (D: GPU 484 ms/s on k1649-s2 vs
   69 with flow off): try a lower rate or resolution for flow-only frames (K1649 s2 handoff)
 - **K1699** · Torn-pair repair (sleepers stage 3): after the anneal 6 grid jobs sleep with a crossing's two
@@ -2866,6 +2866,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1689** · Pixel at rest under rp=gf: 59.4-59.6 fps, 23-24 gf passes/s; GPU ms/s cannot be measured there (no GPU timer extension), pulses' sleep not checked. Done in 711b21a4a (branch k1684-phone) (2026-12-06).
+- **K1684** · Pixel sitting 2026-12-06: 4 table workers against 0 on a 20 s drag differ inside the reps' spread both ways (sim/wall 0.245-0.259, installs 5.6-5.9/s), at a throttled clock: keep 4 (.claude/probes/K1684/notes.md). Done in 711b21a4a (branch k1684-phone) (2026-12-06).
 - **K1201** · Dropped as out of date: no step at a ridge near a joint in either renderer (largest gradient 0.035 today, 0.018 gf, level with the arms; docs/design/diag_1206_pulses.md). Done in 22946b836 (branch diag-pulses) (2026-12-06).
 - **K1586** · eye loop with a border gap: the recount (K1646) no longer finds Levi's place and the two loops it listed with a short missing border (A_4 x190, A_3 x14) draw complete on master (K1696 pictures); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
 - **K1626** · A_6 J12 as master draws it: Levi 2026-12-06: close (K1696 picture). Done in 4b707b217 (2026-12-06).
