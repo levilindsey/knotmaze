@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1696.
+Next free ID: K1697.
 
 ## Waiting on Levi
 
@@ -606,6 +606,23 @@ Next free ID: K1696.
   - evidence: docs/design/K1643_perf_plan.md section 'Re-measure, 2026-12-01', .claude/probes/K1643s12/, K1643s13/, K1643s14/
   - next: levers 4 and 5 wait on Levi's picks (decision page of 2026-12-02); exact follow-ups K1681, K1683; note: the L crossing difference recorded at stage 14 was frozen reveal smoke (K1682), not s14
   - brief: `docs/design/K1643_perf_plan.md`
+- **K1695** · K1687's far solve costs about +1.3 ms per gf table build on A_4 and A_5 (+0.1 to 0.2 on D_1, L)
+  and on A_4 every corner it makes is thrown away: a cheap check before the far solve (can this pair make a
+  notch corner?) would win it back (numbers: .claude/probes/K1687/s2/notes.md; tables.ts solveGfCorners,
+  farNotches)
+  - owner: claude session 09c7a672 (stage agent k1695-s1)
+  - branch: k1695-s1, worktree .claude/worktrees/k1695-s1; last commit: none yet
+  - evidence: `.claude/probes/K1695/s1/`
+  - next: stage 1 runs: a cheap test before the far solve, tables bit-identical to master on ten mazes; then the coordinator lands it
+  - brief: `docs/design/K1695_s1_brief.md`
+- **K1696** · The owed pictures, captured on today's master (capture only, no src): K1646's ring A_6
+  (2153,676) and speck A_3 (875,614), K1640 A_4 (1838,661), K1641 A_4 (1075,1437), K1626 A_6 J12, K1586's two
+  eye loops (A_4 x190, A_3 x14); then cards for Levi on the decision page
+  - owner: claude session 09c7a672 (capture agent k1696-pics, sonnet)
+  - branch: k1696-pics, worktree .claude/worktrees/k1696-pics; last commit: none yet
+  - evidence: .claude/probes/K1696/ (notes.md; out/ untracked)
+  - next: the agent captures the eight pictures; the coordinator views them and puts cards on the decision page
+  - brief: `docs/design/K1696_pictures_brief.md`
 
 ## Next, in order
 
@@ -2846,10 +2863,6 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   the desktop only (48beeb60f). Pair it with K1684's phone A/B
 - **K1692** · Flow at rest still redraws the whole gf frame 31 times a second (D: GPU 484 ms/s on k1649-s2 vs
   69 with flow off): try a lower rate or resolution for flow-only frames (K1649 s2 handoff)
-- **K1695** · K1687's far solve costs about +1.3 ms per gf table build on A_4 and A_5 (+0.1 to 0.2 on D_1, L)
-  and on A_4 every corner it makes is thrown away: a cheap check before the far solve (can this pair make a
-  notch corner?) would win it back (numbers: .claude/probes/K1687/s2/notes.md; tables.ts solveGfCorners,
-  farNotches)
 
 ## Done
 
