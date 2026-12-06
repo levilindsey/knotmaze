@@ -602,10 +602,10 @@ Next free ID: K1709.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
-  - owner: claude session 09c7a672 (agent k1646-s2)
-  - branch: k1646-s2, worktree .claude/worktrees/k1646-s2 (stage 1: k1646-s1, 38151295a); last commit: none yet
-  - evidence: .claude/probes/K1646/s1/ (branch k1646-s1), .claude/probes/K1646/s2/
-  - next: Levi 2026-12-06: 'DO NOT REMOVE THE BLACK BORDERS! Instead, fix the notches in the black borders': stage 2 runs (specks hole border made whole, the nick beside the ring, the spike once more; the ring's border stays); second and last stage, leftovers go back to Levi with a picture
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (its stage agent, on a 45 min follow-up since 2026-12-06 14:50)
+  - branch: k1646-s2, worktree .claude/worktrees/k1646-s2 (not pushed); last commit: f3fa58aae (src: 85c4dba08 specks in tables.ts, 34061c361 corner cap in gf_look.ts)
+  - evidence: .claude/probes/K1646/s2/ (notes.md, tools; untracked out/page/index.html)
+  - next: Land the specks fix alone once its own ten-maze capture shows only A_3 (874,613) changes (viewed: the hole has a whole triangle border). The corner-cap fix (nick gone, but 1,766 re-entrant corners lose up to 1 px of cap) goes to Levi with pictures after the tight-turn and big-change sheets are viewed; spike A_4 (1838,661) unchanged, back to Levi with its picture (second stage used)
   - brief: `docs/design/K1646_s2_brief.md`
 - **K1698** · Weld anneal (sleepers stage 1, Muse fix run): a floor under weldFactor rising 0 to 1 over 2-6
   sim-s after a release and 15-19 sim-s after a build, cleared by a grab. Bar: grid set 1 at most 3 of 81
