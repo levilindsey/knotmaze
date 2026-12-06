@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1698.
+Next free ID: K1700.
 
 ## Waiting on Levi
 
@@ -1001,6 +1001,11 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
+- **K1698** · Weld anneal (sleepers stage 1, Muse fix run): a floor under weldFactor rising 0 to 1 over 2-6
+  sim-s after a release and 15-19 sim-s after a build, cleared by a grab. Bar: grid set 1 at most 3 of 81
+  awake, set 2 none, `?2gozcj&am=instant` sleeps from load by 25 s, no load seed newly awake, torn pairs at or
+  below control, median sleep within 0.1 s, npm test green with no golden re-frozen
+  (docs/design/diag_1206_sleepers.md; tools .claude/probes/diag1206/sleepers/)
 
 ## Residuals (known, not fixed)
 
@@ -2854,6 +2859,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   the desktop only (48beeb60f). Pair it with K1684's phone A/B
 - **K1692** · Flow at rest still redraws the whole gf frame 31 times a second (D: GPU 484 ms/s on k1649-s2 vs
   69 with flow off): try a lower rate or resolution for flow-only frames (K1649 s2 handoff)
+- **K1699** · Torn-pair repair (sleepers stage 3): after the anneal 6 grid jobs sleep with a crossing's two
+  points 0.3-0.8 apart; needs x3/x8 crops with and without the anneal for Levi first. Stage 2 is K595's
+  same-chain skip rework (`?14&am=instant` never sleeps from load) (docs/design/diag_1206_sleepers.md)
 
 ## Done
 
