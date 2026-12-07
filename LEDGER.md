@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1712.
+Next free ID: K1713.
 
 ## Waiting on Levi
 
@@ -614,11 +614,11 @@ Next free ID: K1712.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 2 agent (opus), started 2026-12-06 17:50
-  - branch: k1424-s2, .claude/worktrees/k1424-s2; last commit: 6773330b5 (stage 1 on master)
-  - evidence: .claude/probes/K1424/s1/, .claude/probes/K1424/s2/ (notes.md)
-  - next: the agent fixes A_4's white wedge in the band, then the dull stripe; the coordinator views every sheet before landing
-  - brief: `docs/design/K1424_s2_brief.md`
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 3 agent (opus), started 2026-12-06 19:40
+  - branch: k1424-s2, .claude/worktrees/k1424-s2 (not landed: gf pass p50 7.7 to 9.0 ms); last commit: `6621aa6e8`
+  - evidence: .claude/probes/K1424/s2/ (notes.md, time_ab.ps1), .claude/probes/K1424/s3/
+  - next: the agent attributes and removes the pass-time rise (landable commit), then ji109's notch and the band's missing outer border; the coordinator views sheets and lands
+  - brief: `docs/design/K1424_s3_brief.md`
 
 ## Next, in order
 
@@ -2475,6 +2475,10 @@ Every other item below waits on the trigger it names.
   carried through a move; the ghost of a flipped arm lacks the old ridge fade; two-ended rows that are fading
   out ignore psi (already so before); the flip move shows no pulse in its crop for about 300 to 450 ms, cause
   not measured (.claude/probes/K1139/lighton/notes.md, flipscan.mjs)
+- **K1712** · gf route bands: a third arm's own colour shows in a notch on the band's inner side at seed 7
+  ji151, 152, 153, 159 (cause apart from K1424 s2's sample-index fix); stage 1's lkRoute change moved 509 px
+  outside the junction discs on A_4 with a route walked (load noise measured 0 px, so real; not located)
+  (.claude/probes/K1424/s2/notes.md)
 
 ## Approved, to schedule (2026-10-11)
 
