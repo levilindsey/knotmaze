@@ -122,7 +122,17 @@ describe("K320 stage 1: char budgets", () => {
     // quiet flag, arm-strip row mode 2): the section pair drops 379
     // (59,041 -> 58,662 and 75,503 -> 75,124) and the strips 497
     // (35,572 -> 35,075), measured here; budgets follow the measurement.
-    expect(SECTION_FRAG.length).toBeLessThanOrEqual(58_700);
+    // K1139 light-on (2026-12-06): a pulse row's fade across a move (kDotDist,
+    // kCrestBump, kPulseCrestF: born, psi and the XF/GHOST/OUT/WALK flags) adds
+    // 1,922 to the pair (58,662 -> 60,584 and 75,124 -> 77,046) and to the strips
+    // (35,075 -> 36,997), measured here; the junction field and the still pluck
+    // keep their text. One cold compile of each per player.
+    // K1139 light-on stage 2 (2026-12-06): a two-ended XF row's ghost (one
+    // train along gA, phased by psi + gA - gB past the ridge, in kPulseCrestF)
+    // adds 305 to the pair (60,584 -> 60,889 and 77,046 -> 77,351) and to the
+    // strips (36,997 -> 37,302), measured here; the junction field (37,278)
+    // and the still pluck (20,528) keep their text.
+    expect(SECTION_FRAG.length).toBeLessThanOrEqual(60_900);
     // K1139 S5 (2026-11-05): the head-carry uniform (uKHead, in the
     // shared KNOT_UNIFORMS_GLSL) and its CREST_RAMP branch in
     // kPulseCrestK bring the section-explore fragment to 75,456 and
@@ -132,13 +142,13 @@ describe("K320 stage 1: char budgets", () => {
     // K268 far-flag fix (2026-11-10): the profile's flags held in a
     // global (exProfFl) for the far branch's cover add 47 (75,456 ->
     // 75,503 measured here); the explore variants only.
-    expect(SECTION_EXPLORE_FRAG.length).toBeLessThanOrEqual(75_150);
+    expect(SECTION_EXPLORE_FRAG.length).toBeLessThanOrEqual(77_400);
     // K1220 S4 (2026-11-06): the root arm's per-side K620 paint in
     // chainMaterial (the root table read, its two foot sections and the
     // spur's, the ease blend; modes 3-8) adds 1,276 to the strips
     // (34,296 -> 35,572 measured here); budget follows the measurement.
     // One cold compile of arm-strip (and its explore variant) per player.
-    expect(STRIP_FRAG.length).toBeLessThanOrEqual(35_100);
+    expect(STRIP_FRAG.length).toBeLessThanOrEqual(37_350);
     // K797b/K798 fillets (2026-10-21): the fan look gate and stroke
     // (junction_field.ts) add 755 (26,600 -> 27,355 here).
     // K815: the fans' flank coordinate (aFlank + the fanEdge block) adds

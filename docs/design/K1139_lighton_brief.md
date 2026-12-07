@@ -70,3 +70,31 @@ Helpers on sonnet, mechanical work only.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+Stopped 2026-12-06 15:10 at the 2 h cap (claude session session_01SUPGULDxvE5gKXozfaFaFG, stage agent). Branch
+`k1139-lighton` (worktree `.claude/worktrees/k1139-lighton`), not pushed. Done does NOT hold: the A_4 stills differ.
+
+- Built: the pulse clock keeps running through a move; `uKPulse[0]` adds `pulseShift`, which `matchPulses`
+  (`src/render/ribbon/pulse_match.ts`) votes from one-ended arm pairs so crests on arms lit before and after stay
+  put; kept arms keep their fade, new arms fade in (`born`), dropped arms fade out (OUT), the walked arm rides the
+  head (`pulseDot`, WALK); flipped arms crossfade (XF + GHOST). Same in today's renderer and gf, CPU mirror
+  (paint_math.ts) and tests moved with the shader (commits 0a2acb502..6dfaead16).
+- Measured (56f5c3ce4): rt.mjs FADE min 1.000 on every arm lit before and after, 5 moves, both renderers; CREST
+  worst 0.001 world. Strips page `.claude/probes/K1139/lighton/out/page/index.html` (local, untracked): master
+  blanks every crest at the tap for 400-600 ms; the branch keeps them in all 8 frames, no pop seen at ~140 ms
+  spacing.
+- Open: the no-move stills read 0 px on L but not on A_4 (today 938 px max 16; gf 2437 px, 1329 over 24), the
+  same on 56f5c3ce4 and 6dfaead16. `pulsestate.mjs` found the cause: the same 3 settled rows on both builds, but
+  the branch's `pulseShift` is 0.842 at rest with no move made, voted during the load. Next: vote (and change the
+  shift) only when the head changed between declarations; a declaration with the same head keeps `k.shift`. Then
+  stills again, then perf (gf pass time on A_4, rest GPU ms/s; `run_all.ps1 -Steps perf` under the lock), then
+  the strips again on that HEAD.
+- Also left: flipped side branches crossfade instead of keeping their crests (deviation from the brief);
+  captureScene/restoreScene do not carry pulseShift, fadeBase, fadeEnd or pulseDot; rt's "ghost worst Infinity"
+  readout on e238/e167 unexplained; no 60 Hz frame-to-frame step audit.
+- Tests on 6dfaead16: `npm test` 262 files / 3301 tests green; `npm run build` clean.
+- Notes: `.claude/probes/K1139/lighton/notes.md`. Tools: run_all.ps1 (`-Steps stills,rt,strips,perf`), stills.mjs,
+  rt.mjs, strips.mjs, page.mjs, diffbox.mjs, pulsestate.mjs. Serve with `scripts/preview.ps1` on 5930 (branch) and
+  5931 (master 59eb2e412).

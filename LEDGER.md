@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1710.
+Next free ID: K1711.
 
 ## Waiting on Levi
 
@@ -601,10 +601,10 @@ Next free ID: K1710.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, stage agent light-on 2 (started 2026-12-06 15:40)
-  - branch: k1139-lighton, worktree .claude/worktrees/k1139-lighton; last commit: `1ed923db5`
-  - evidence: .claude/probes/K1139/lighton/ (notes.md, run_all.ps1, rt.mjs, stills.mjs, strips.mjs)
-  - next: stage 2: stop the shift vote at load (A_4 stills 0 px), scene capture carries the pulse shift and fades, explain rt's ghost Infinity, perf, re-shoot strips; then the coordinator views the strips and lands; the flipped-arm crossfade goes to Levi with its strip
+  - owner: nobody since 2026-12-06 16:25: light-on landed; the crossfade look and K1700's questions go to Levi
+  - branch: mainline (branch k1139-lighton and its worktree kept); last commit: this commit (K1139: pulses stay lit through a move)
+  - evidence: .claude/probes/K1139/lighton/ (notes.md, run_all.ps1, rt.mjs, strips.mjs)
+  - next: Levi judges the flipped-branch crossfade (dark for about 300 to 450 ms on the flip strip, cause not measured) and K1700's pulse looks on the decision page
   - brief: `docs/design/K1139_lighton2_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1704** · Cut the collision cost of a physics substep (drag-cost stage 2, Muse fix run; K1643 lever 3):
@@ -2471,6 +2471,10 @@ Every other item below waits on the trigger it names.
   phone (docs/design/diag_1206_dragcost.md)
 - **K1707** · High contrast with the border look is nearly invisible in both renderers: outlines peak at
   42/255 (today) and 28/255 (gf) on the black page (docs/design/diag_1206_parity.md)
+- **K1710** · Pulses after K1139 light-on: 3 crests on the smaller side of a two-ended row (e167) are not
+  carried through a move; the ghost of a flipped arm lacks the old ridge fade; two-ended rows that are fading
+  out ignore psi (already so before); the flip move shows no pulse in its crop for about 300 to 450 ms, cause
+  not measured (.claude/probes/K1139/lighton/notes.md, flipscan.mjs)
 
 ## Approved, to schedule (2026-10-11)
 

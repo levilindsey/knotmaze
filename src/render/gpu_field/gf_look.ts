@@ -59,7 +59,7 @@
  * at the start/exit discs, its window clipped where a junction fan's flank covers the thread.
  */
 import { kArcOfCtrl, kArcU, kBurnAge, kCA, kFxColor, kFxTail, kGlow, kIgnition, kSampleArc, kWall, kWrap, knotSection, type KChain, type KData, type KIgn } from "../paint_math";
-import { PAINT_CONST, PULSE_RIDGE_FADE } from "../paint_const";
+import { PAINT_CONST, PULSE_FLAG, PULSE_RIDGE_FADE } from "../paint_const";
 import { kStatic, knotUniformValues } from "../paint_model";
 import { EXPLORE_ASH_ALPHA, EXPLORE_ASH_RGB, EXPLORE_CHAR_ALPHA, EXPLORE_CHAR_RGB, EXPLORE_DOT_AT, EXPLORE_DOT_R, EXPLORE_DOTS_SPAN, EXPLORE_EMBER_ALPHA, EXPLORE_EMBER_CORE_RGB, EXPLORE_EMBER_RGB } from "../explore_glsl";
 import { kRimScale } from "../paint_math";
@@ -1469,10 +1469,13 @@ export function gfMarkerUniforms(r: GfMarkerSource): GfMarkerUniforms {
  * field, flags 1 inward / 2 hovered / 4 two / 8 inwardB / 16 present, endWin the far-end window.
  * Texels 1-2 (telegraph): (u, u0, u1, alpha), (gap0, gap1, fade0, fade1) in unwrapped arc; a negative
  * fade marks the end that rides uTeleAtU (gf_app reduces the spot's ctrl to this frame's arc).
- * Texel 3 (K1447): (fanD, 0, 0, 0) - the sample's arc distance from the junction end its crest
- * comes from (d, or span - d for a two-ended arm's far end); the border fan gate reads it.
+ * Texel 3 (K1447): (fanD, born, psi, pf) - fanD the sample's arc distance from the junction end its
+ * crest comes from (d, or span - d for a two-ended arm's far end); the border fan gate reads it.
+ * K1139 light-on: born the row's fade start on the fade clock (0 = none), psi a one-ended row's
+ * ghost (or OUT) raw offset, pf its PULSE_FLAG bits (XF, GHOST, GHOST_IN, OUT, WALK), as today's
+ * KPAINT row (paint_state matchPulseRows).
  */
-export interface GfPulseArm { chain: number; cJunction: number; cFar: number; inward: boolean; hovered: boolean; dist0?: number; cont?: boolean; two?: boolean; dB?: number; inwardB?: boolean }
+export interface GfPulseArm { chain: number; cJunction: number; cFar: number; inward: boolean; hovered: boolean; dist0?: number; cont?: boolean; two?: boolean; dB?: number; inwardB?: boolean; born?: number; fx?: number; psi?: number; walk?: boolean }
 export interface GfTelePiece { chain: number; c0: number; c1: number; alpha: number; j0: boolean; j1: boolean; ride?: 0 | 1 }
 export interface GfDynSource extends GfPaintSource {
   paintPulses: readonly GfPulseArm[];
@@ -1491,40 +1494,64 @@ export function dynKey(r: { paintPulses: readonly GfPulseArm[]; paintTele: reado
   let h = 2166136261;
   const mix = (v: number): void => { keyF[0] = v; h = Math.imul(h ^ keyU[0], 16777619); };
   mix(r.paintPulses.length); mix(r.paintTele?.length ?? -1); mix(r.teleGap);
-  for (const p of r.paintPulses) { mix(p.chain); mix(p.cJunction); mix(p.cFar); mix(p.dist0 ?? 0); mix(p.dB ?? 0); mix((p.inward ? 1 : 0) | (p.hovered ? 2 : 0) | (p.cont ? 4 : 0) | (p.two ? 8 : 0) | (p.inwardB ? 16 : 0)); }
+  for (const p of r.paintPulses) { mix(p.chain); mix(p.cJunction); mix(p.cFar); mix(p.dist0 ?? 0); mix(p.dB ?? 0); mix((p.inward ? 1 : 0) | (p.hovered ? 2 : 0) | (p.cont ? 4 : 0) | (p.two ? 8 : 0) | (p.inwardB ? 16 : 0)); mix(p.born ?? 0); mix(p.psi ?? 0); mix((p.fx ?? 0) | (p.walk ? PULSE_FLAG.WALK : 0)); }
   for (const t of r.paintTele ?? []) { mix(t.chain); mix(t.c0); mix(t.c1); mix(t.alpha); mix((t.j0 ? 1 : 0) | (t.j1 ? 2 : 0) | ((t.ride ?? -1) + 1) * 4); }
   return h >>> 0;
 }
 
 /** The pulse clocks reduced to numbers (paint_model knotUniformValues: uKPulse, uKReach, uKPaint.w, uKHead). */
-export interface DynUniforms { travelIn: number; travelOut: number; spacing: number; fadeIn: number; reach: number; reachFade: number; hoverBreath: number; head: number }
+export interface DynUniforms { travelIn: number; travelOut: number; spacing: number; fadeIn: number; reach: number; reachFade: number; hoverBreath: number; head: number; fadeClock?: number; dot?: number }
 
-/** CPU twin of the look shader's lkCrest (paint_math kPulseCrest, the non-prototype look). */
-export function dynPulseCrest(dG: number, inward: boolean, hovered: boolean, endWin: number, bumpK: number, U: DynUniforms): number {
-  const C = PAINT_CONST;
-  const f = Math.max(U.reachFade, 1e-4);
-  const reachWin = 1 - dynSmooth((dG - (U.reach - f)) / f);
-  if (hovered) return endWin * U.hoverBreath * reachWin;
-  const s = U.spacing;
-  const raw = inward ? dG + U.travelIn : dG - U.travelOut;
-  const ph = raw - s * Math.floor(raw / s);
-  const dist = Math.min(ph, s - ph);
-  const dC = Math.max(0, dG - (ph <= s - ph ? ph : ph - s));
-  const bump = Math.max(0, 1 - dist / C.CREST_WIDTH) * (U.head > 0.5 ? 1 : Math.min(1, dC / C.CREST_RAMP)) * bumpK;
-  const fl = (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - dG / C.PULSE_CORE_RADIUS)) * Math.max(0, 1 - dG / C.PULSE_FLOOR_REACH);
-  return Math.min(1, (fl + bump * 0.9) * endWin) * U.fadeIn * reachWin;
+/** K1139 light-on: a distance from the head as one from a move's dot (paint_math kDotDist). */
+function dynDotDist(x: number, pf: number, U: DynUniforms): number {
+  const dot = U.dot ?? 0;
+  return (pf & PULSE_FLAG.WALK) !== 0 ? Math.abs(x - dot) : (pf & PULSE_FLAG.OUT) !== 0 ? x : x + dot;
 }
 
-/** CPU twin of the look shader's lkPulse over one baked pulse texel (gA, gB, flags, endWin). */
-export function dynPulseV(gA: number, gB: number, flags: number, endWin: number, U: DynUniforms): number {
+/** One crest train's bump at raw phase raw (paint_math kCrestBump; the shader's lkBump). */
+function dynCrestBump(raw: number, dG: number, pf: number, U: DynUniforms): number {
+  const C = PAINT_CONST;
+  const s = U.spacing;
+  const ph = raw - s * Math.floor(raw / s);
+  const dist = Math.min(ph, s - ph);
+  const dC = dynDotDist(Math.max(0, dG - (ph <= s - ph ? ph : ph - s)), pf, U);
+  return Math.max(0, 1 - dist / C.CREST_WIDTH) * (U.head > 0.5 ? 1 : Math.min(1, dC / C.CREST_RAMP));
+}
+
+/** CPU twin of the look shader's lkCrest (paint_math kPulseCrest, the non-prototype look). K1139
+ * light-on: pf, born and psi are the row's fade across a move (texel 3's .w, .y, .z). */
+export function dynPulseCrest(dG: number, inward: boolean, hovered: boolean, endWin: number, bumpK: number, U: DynUniforms, pf = 0, born = 0, psi = 0): number {
+  const C = PAINT_CONST;
+  const dF = dynDotDist(dG, pf, U);
+  const rf = Math.max(U.reachFade, 1e-4);
+  const reachWin = 1 - dynSmooth((dF - (U.reach - rf)) / rf);
+  const f = born > 0.5 ? dynSmooth(((U.fadeClock ?? 0) - born) / C.PULSE_FADE_IN) : 1;
+  const isXf = (pf & PULSE_FLAG.XF) !== 0;
+  const isOut = (pf & PULSE_FLAG.OUT) !== 0;
+  const whole = isXf ? 1 : isOut ? 1 - f : f;
+  if (hovered) return endWin * U.hoverBreath * reachWin * whole;
+  let bump = dynCrestBump((inward ? dG + U.travelIn : dG - U.travelOut) + (isOut ? psi : 0), dG, pf, U) * bumpK;
+  if (isXf) {
+    const g = (pf & PULSE_FLAG.GHOST) !== 0 ? dynCrestBump(dG + ((pf & PULSE_FLAG.GHOST_IN) !== 0 ? U.travelIn : -U.travelOut) + psi, dG, pf, U) : 0;
+    bump = g + (bump - g) * f;
+  }
+  const fl = (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - dF / C.PULSE_CORE_RADIUS)) * Math.max(0, 1 - dF / C.PULSE_FLOOR_REACH);
+  return Math.min(1, (fl + bump * 0.9) * endWin) * U.fadeIn * reachWin * whole;
+}
+
+/** CPU twin of the look shader's lkPulse over one baked pulse texel (gA, gB, flags, endWin) and
+ * texel 3's light-on fields (born, psi, pf). */
+export function dynPulseV(gA: number, gB: number, flags: number, endWin: number, U: DynUniforms, born = 0, psi = 0, pf = 0): number {
   if (!(flags & 16)) return 0;
   const inward = (flags & 1) !== 0;
   const hovered = (flags & 2) !== 0;
   let v: number;
   if (flags & 4) {
     const bK = Math.min(1, Math.abs(gA - gB) * (0.5 / PULSE_RIDGE_FADE));
-    v = gA <= gB ? dynPulseCrest(gA, inward, hovered, 1, bK, U) : dynPulseCrest(gB, (flags & 8) !== 0, hovered, 1, bK, U);
-  } else v = dynPulseCrest(gA, inward, hovered, endWin, 1, U);
+    // Light-on stage 2: an XF row's ghost runs along gA (paint_math kPulseV2).
+    const xf = (pf & PULSE_FLAG.XF) !== 0;
+    v = gA <= gB ? dynPulseCrest(gA, inward, hovered, 1, bK, U, pf, born, xf ? psi : 0) : dynPulseCrest(gB, (flags & 8) !== 0, hovered, 1, bK, U, pf, born, xf ? psi + gA - gB : 0);
+  } else v = dynPulseCrest(gA, inward, hovered, endWin, 1, U, pf, born, psi);
   return v > PAINT_CONST.PULSE_MIN_V ? v : 0;
 }
 
@@ -1644,6 +1671,9 @@ export class GfDynTable {
           tmp[o + 2] = (p.inward ? 1 : 0) | (p.hovered ? 2 : 0) | (p.two ? 4 : 0) | (p.two && p.inwardB ? 8 : 0) | 16;
           tmp[o + 3] = p.cont ? 1 : Math.min(1, Math.max(0, (span - d) / PAINT_CONST.PULSE_END_WINDOW));
           tmp[o + 12] = p.two ? (gA <= (p.dB ?? 0) + span - d ? d : span - d) : d;
+          tmp[o + 13] = p.born ?? 0;
+          tmp[o + 14] = p.psi ?? 0;
+          tmp[o + 15] = (p.fx ?? 0) | (p.walk ? PULSE_FLAG.WALK : 0);
         }
         // telegraph: the strongest piece at the sample wins, as kPaintAt takes the max (paint_math TELE)
         let bestG = -1;
@@ -2585,19 +2615,31 @@ vec3 lkNearOn(int c, float s, float w, vec2 p, float aU, float sx) {
   }
   return vec3(sqrt(bd), bq);
 }
-uniform highp sampler2D uDyn; uniform vec4 uKPulseU; uniform vec4 uKReachU; uniform vec3 uPulseCol; uniform vec4 uTeleU; uniform float uTeleAtU; uniform float uTeleScale; uniform float uPulseW;
+uniform highp sampler2D uDyn; uniform vec4 uKPulseU; uniform vec4 uKReachU; uniform vec2 uKPulse2U; uniform vec3 uPulseCol; uniform vec4 uTeleU; uniform float uTeleAtU; uniform float uTeleScale; uniform float uPulseW;
 vec4 DT(int i) { return texelFetch(uDyn, ivec2(i & TWM, i >> LOG), 0); }
 float lkSmooth(float x) { return ss(0.0, 1.0, x); }
 float lkReachWin(float d) { float f = max(uKReachU.y, 1e-4); return 1.0 - lkSmooth((d - (uKReachU.x - f)) / f); }
-// paint_glsl kPulseCrestK (the non-prototype look), over the clocks gf_pass reduces to uniforms
-float lkCrest(float dG, bool inward, bool hovered, float endWin, float bumpK) {
-  if (hovered) return endWin * uKReachU.z * lkReachWin(dG);
-  float s = uKPulseU.z; float raw = inward ? dG + uKPulseU.x : dG - uKPulseU.y;
+// K1139 light-on (paint_glsl kDotDist): a distance from the head as one from a move's dot (uKPulse2U.y); pf's WALK ${PULSE_FLAG.WALK}, OUT ${PULSE_FLAG.OUT}
+float lkDot(float x, int pf) { return (pf & ${PULSE_FLAG.WALK}) != 0 ? abs(x - uKPulse2U.y) : (pf & ${PULSE_FLAG.OUT}) != 0 ? x : x + uKPulse2U.y; }
+// paint_glsl kCrestBump: one crest train's bump at raw phase raw
+float lkBump(float raw, float dG, int pf) {
+  float s = uKPulseU.z;
   float ph = raw - s * floor(raw / s); float dist = min(ph, s - ph);
-  float dC = max(0.0, dG - (ph <= s - ph ? ph : ph - s));
-  float bump = max(0.0, 1.0 - dist / ${lkF(PAINT_CONST.CREST_WIDTH)}) * (uKReachU.w > 0.5 ? 1.0 : min(1.0, dC / ${lkF(PAINT_CONST.CREST_RAMP)})) * bumpK;
-  float fl = (${lkF(PAINT_CONST.PULSE_FLOOR)} + ${lkF(PAINT_CONST.PULSE_CORE_BOOST)} * max(0.0, 1.0 - dG / ${lkF(PAINT_CONST.PULSE_CORE_RADIUS)})) * max(0.0, 1.0 - dG / ${lkF(PAINT_CONST.PULSE_FLOOR_REACH)});
-  return min(1.0, (fl + bump * 0.9) * endWin) * uKPulseU.w * lkReachWin(dG);
+  float dC = lkDot(max(0.0, dG - (ph <= s - ph ? ph : ph - s)), pf);
+  return max(0.0, 1.0 - dist / ${lkF(PAINT_CONST.CREST_WIDTH)}) * (uKReachU.w > 0.5 ? 1.0 : min(1.0, dC / ${lkF(PAINT_CONST.CREST_RAMP)}));
+}
+// paint_glsl kPulseCrestF (the non-prototype look), over the clocks gf_pass reduces to uniforms; pf, born and psi
+// are the row's fade across a move (texel 3; paint_const PULSE_FLAG: XF ${PULSE_FLAG.XF}, GHOST ${PULSE_FLAG.GHOST}, GHOST_IN ${PULSE_FLAG.GHOST_IN})
+float lkCrest(float dG, bool inward, bool hovered, float endWin, float bumpK, int pf, float born, float psi) {
+  float dF = lkDot(dG, pf);
+  float f = born > 0.5 ? lkSmooth((uKPulse2U.x - born) / ${lkF(PAINT_CONST.PULSE_FADE_IN)}) : 1.0;
+  bool isXf = (pf & ${PULSE_FLAG.XF}) != 0; bool isOut = (pf & ${PULSE_FLAG.OUT}) != 0;
+  float whole = isXf ? 1.0 : isOut ? 1.0 - f : f;
+  if (hovered) return endWin * uKReachU.z * lkReachWin(dF) * whole;
+  float bump = lkBump((inward ? dG + uKPulseU.x : dG - uKPulseU.y) + (isOut ? psi : 0.0), dG, pf) * bumpK;
+  if (isXf) { float g = (pf & ${PULSE_FLAG.GHOST}) != 0 ? lkBump(dG + ((pf & ${PULSE_FLAG.GHOST_IN}) != 0 ? uKPulseU.x : -uKPulseU.y) + psi, dG, pf) : 0.0; bump = g + (bump - g) * f; }
+  float fl = (${lkF(PAINT_CONST.PULSE_FLOOR)} + ${lkF(PAINT_CONST.PULSE_CORE_BOOST)} * max(0.0, 1.0 - dF / ${lkF(PAINT_CONST.PULSE_CORE_RADIUS)})) * max(0.0, 1.0 - dF / ${lkF(PAINT_CONST.PULSE_FLOOR_REACH)});
+  return min(1.0, (fl + bump * 0.9) * endWin) * uKPulseU.w * lkReachWin(dF) * whole;
 }
 // gf_look.ts GfDynTable at segment q (lkPaint's walk over the 3-texel groups)
 vec4 lkDyn(int c, vec2 q, int sub) {
@@ -2616,8 +2658,10 @@ float lkPulse(int c, vec2 q) {
   vec4 A = lkDyn(c, q, 0); int fl = int(A.z + 0.5);
   if (fl < 16) return 0.0;
   bool inw = (fl & 1) != 0; bool hov = (fl & 2) != 0; float v;
-  if ((fl & 4) != 0) { float bK = min(1.0, abs(A.x - A.y) * ${lkF(0.5 / PULSE_RIDGE_FADE)}); v = A.x <= A.y ? lkCrest(A.x, inw, hov, 1.0, bK) : lkCrest(A.y, (fl & 8) != 0, hov, 1.0, bK); }
-  else v = lkCrest(A.x, inw, hov, A.w, 1.0);
+  // texel 3's light-on fields from the nearer sample: bits must not blend across a row's end
+  vec4 B = lkDyn(c, vec2(q.x, step(0.5, q.y)), 3); int pf = int(B.w + 0.5);
+  if ((fl & 4) != 0) { float bK = min(1.0, abs(A.x - A.y) * ${lkF(0.5 / PULSE_RIDGE_FADE)}); float gP = (pf & ${PULSE_FLAG.XF}) != 0 ? B.z : 0.0; v = A.x <= A.y ? lkCrest(A.x, inw, hov, 1.0, bK, pf, B.y, gP) : lkCrest(A.y, (fl & 8) != 0, hov, 1.0, bK, pf, B.y, gP + ((pf & ${PULSE_FLAG.XF}) != 0 ? A.x - A.y : 0.0)); }
+  else v = lkCrest(A.x, inw, hov, A.w, 1.0, pf, B.y, B.z);
   return v > ${lkF(PAINT_CONST.PULSE_MIN_V)} ? v : 0.0;
 }
 float lkTele(int c, vec2 q) {

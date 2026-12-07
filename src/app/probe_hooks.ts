@@ -439,6 +439,8 @@ export function installProbeHooks(ctx: ProbeCtx): void {
     r.advanceClocks = () => {};
     r.paintClock = t;
     r.pulseBorn = 0;
+    // K1139 light-on: no row fades mid-pin (OUT rows go, the rest settle).
+    r.settlePulseFades(true);
     // K1530: tickPaint still advances the flow clock and the palette/appear
     // work with real dt, so two redraws of one frozen state differed on
     // every thread (the K1139 lib PIN this mirrors wraps it at dt 0).

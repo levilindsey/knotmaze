@@ -57,7 +57,10 @@ import {
 } from "../explore_glsl";
 import { FX_TAIL } from "./reveal_fx";
 import { kData, knotUniformValues } from "../paint_model";
+import { matchPulses, rowFade } from "./pulse_match";
 import {
+  kArcOfCtrl,
+  kArcU,
   kChain,
   kComposePaint,
   kCtrlNear,
@@ -98,6 +101,24 @@ function paintRangesEqual(
     }
   }
   return true;
+}
+
+/**
+ * K1139 light-on stage 2: the pulse state a scene capture carries (captureScene/restoreScene).
+ * The effective rows (born, fx, psi set by the match) and the keys the next setPaint compares,
+ * so main's identical re-declaration after a restore skips the re-match and the restored scene
+ * paints the same pulses.
+ */
+export interface PulseCapture {
+  rows: PulseArm[];
+  pulseIn: string;
+  pulseShift: number;
+  pulseFadeBase: number;
+  pulseFadeEnd: number;
+  pulseDot: number;
+  pulseHead: string;
+  pulseDeclHead: string;
+  pulseKey: string;
 }
 
 export class PaintState {
@@ -185,6 +206,23 @@ export class PaintState {
   /** @internal ribbon */ paintPulses: PulseArm[] = [];
   /** @internal ribbon */ pulseKey = "";
   /** @internal ribbon */ pulseBorn = -1e9;
+  // K1139 light-on (pulse_match.ts): paintPulses is the EFFECTIVE list
+  // (declared rows with their fades, plus rows fading out); pulseIn keys
+  // the last declared list; pulseShift rides both pulse clocks; a row's
+  // born is on paintClock - pulseFadeBase + 1 (uKHead.y), rebased only
+  // when nothing fades, and pulseFadeEnd is when the last fade ends.
+  // pulseDot is the moving dot's drawn arc left to the head (uKHead.z;
+  // the fabric renderer sets it, 0 at rest). pulseHead names where the
+  // declared rows are rooted (the fabric renderer sets it with them) and
+  // pulseDeclHead where the rows in force were: only a change votes a
+  // shift (pulse_match.ts, k.moved).
+  /** @internal ribbon */ pulseIn = "";
+  pulseShift = 0;
+  pulseFadeBase = 0;
+  pulseFadeEnd = 0;
+  pulseDot = 0;
+  pulseHead = "";
+  /** @internal ribbon */ pulseDeclHead = "";
   /** @internal ribbon */ paintCaps: PaintCap[] = [];
   // K145: the hover glow's run (setRim) and the key of the KPAINT item it
   // last wrote; the hover point rides a uniform (setRimAt).
@@ -487,8 +525,16 @@ export class PaintState {
     traveled: PaintRoute[] = []
   ): void {
     this.paintSpans = spans;
-    this.paintPulses = pulses;
     this.paintCaps = caps;
+    // K1139 light-on: match a changed pulse list against the rows in force
+    // (pulse_match.ts). Only an empty list turning non-empty restarts the
+    // global fade-in below.
+    const wasLit = this.paintPulses.some((p) => ((p.fx ?? 0) & PULSE_FLAG.OUT) === 0);
+    const pin = pulses.length > 0 ? JSON.stringify(pulses) : "";
+    if (pin !== this.pulseIn) {
+      this.pulseIn = pin;
+      this.matchPulseRows(pulses);
+    }
     const rk = JSON.stringify(routes) + "|" + JSON.stringify(traveled);
     if (rk !== this.routeKey) {
       this.routeKey = rk;
@@ -498,23 +544,94 @@ export class PaintState {
     }
     // The routes key the caps too: a routed junction drops its caps
     // (unless fully traveled, K127).
-    const declKey = JSON.stringify([spans, pulses, caps]) + "|" + rk;
+    this.syncPaintItems(rk);
+    // PULSE FADE-IN: when pulses appear where none were lit, restart the
+    // fade clock so the gradient animation breathes in instead of popping
+    // (the "appear too abruptly" report). A move no longer restarts it
+    // (K1139 light-on: the rows fade one by one, pulse_match.ts).
+    const lit = pulses.length > 0;
+    if (lit && !wasLit) this.pulseBorn = this.paintClock;
+    this.pulseKey = lit ? "lit" : "";
+  }
+
+  // The declaration's key over what writePaintItems writes (the effective
+  // pulse rows included); rewrites KPAINT when it changed.
+  private syncPaintItems(rk: string = this.routeKey): void {
+    const declKey = JSON.stringify([this.paintSpans, this.paintPulses, this.paintCaps]) + "|" + rk;
     if (declKey !== this.paintKey && this.style.paletteMode) {
       this.paintKey = declKey;
       this.writePaintItems();
     }
-    // PULSE FADE-IN: pulses live around the current head junction; when
-    // that junction changes, restart the fade clock so the gradient
-    // animation breathes in instead of popping (the "appear too
-    // abruptly" report). Keyed by the inbound arm's junction ctrl.
-    const key =
-      pulses.length > 0
-        ? pulses[0].chain + ":" + Math.round(pulses[0].cJunction * 4)
-        : "";
-    if (key !== this.pulseKey) {
-      this.pulseKey = key;
-      this.pulseBorn = this.paintClock;
+  }
+
+  // K1139 light-on: the pulse clocks now, unshifted (tickPaintPalette's).
+  private pulseClocks(): { cIn: number; cOut: number; spacing: number } {
+    const spacing = Math.max(0.5, this.pulseSpacing);
+    const c = this.paintClock * PAINT_CONST.PULSE_SPEED;
+    const cOut = pulseHeadPass ? c : (this.paintClock + PAINT_CONST.PULSE_OUT_LEAD) * PAINT_CONST.PULSE_SPEED;
+    return { cIn: c, cOut, spacing };
+  }
+
+  // A row's drawn length (fabric_maze_renderer pulseSpan's measure).
+  private pulseRowSpan(p: PulseArm): number {
+    const D = kData();
+    if (D.geom.length === 0 || p.chain < 0) return NaN;
+    const c = kChain(D, p.chain);
+    if (!(c.total > 0)) return NaN;
+    const s = c.closed
+      ? Math.abs(kArcU(D, c, p.cFar) - kArcU(D, c, p.cJunction))
+      : Math.abs(kArcOfCtrl(D, c, p.cFar) - kArcOfCtrl(D, c, p.cJunction));
+    return Number.isFinite(s) ? s : NaN;
+  }
+
+  private matchPulseRows(pulses: PulseArm[]): void {
+    if (pulses.length === 0) {
+      // No pulses (a finish, a mode without them): gone at once, as before.
+      this.paintPulses = [];
+      this.pulseFadeEnd = 0;
+      this.pulseDeclHead = this.pulseHead;
+      return;
     }
+    if (this.pulseFadeEnd === 0) this.pulseFadeBase = this.paintClock;
+    const ck = this.pulseClocks();
+    const rel = this.paintClock - this.pulseFadeBase + 1;
+    const moved = this.pulseHead !== this.pulseDeclHead;
+    this.pulseDeclHead = this.pulseHead;
+    const m = matchPulses(this.paintPulses, pulses, { ...ck, shift: this.pulseShift, rel, moved }, (p) => this.pulseRowSpan(p));
+    this.paintPulses = m.rows;
+    this.pulseShift = m.shift;
+    this.pulseFadeEnd = m.fading ? this.paintClock + PAINT_CONST.PULSE_FADE_IN + 1e-3 : 0;
+    if (m.fading) {
+      // Later fades inherited from older rows end sooner; the latest wins.
+      let end = 0;
+      for (const p of m.rows) if ((p.born ?? 0) > 0.5) end = Math.max(end, p.born as number);
+      this.pulseFadeEnd = end > 0 ? this.pulseFadeBase - 1 + end + PAINT_CONST.PULSE_FADE_IN + 1e-3 : 0;
+    }
+  }
+
+  // Ends every finished row fade: OUT rows go, the rest settle (born 0, no
+  // ghost), so a still is master's rows exactly. all = every fade now
+  // (the probes' pinned clocks).
+  settlePulseFades(all = false): void {
+    if (this.pulseFadeEnd === 0 && !all) return;
+    if (!all && this.paintClock < this.pulseFadeEnd) return;
+    const rel = this.paintClock - this.pulseFadeBase + 1;
+    const rows: PulseArm[] = [];
+    for (const p of this.paintPulses) {
+      if (!all && (p.born ?? 0) > 0.5 && rowFade(p, rel) < 1) {
+        rows.push(p);
+        continue;
+      }
+      if ((p.fx ?? 0) & PULSE_FLAG.OUT) continue;
+      const q: PulseArm = { ...p };
+      delete q.born;
+      delete q.fx;
+      delete q.psi;
+      rows.push(q);
+    }
+    this.paintPulses = rows;
+    this.pulseFadeEnd = 0;
+    this.syncPaintItems();
   }
 
   // K145: declare the hover glow's run (null = none). KPAINT is rewritten
@@ -773,6 +890,8 @@ export class PaintState {
     if (pulses.length > 0) {
       need |= 2;
       if (this.paintClock - this.pulseBorn < PAINT_CONST.PULSE_FADE_IN) need |= 1;
+      // K1139 light-on: a row's fade, or the floor riding a moving dot.
+      if (this.pulseFadeEnd > 0 || this.pulseDot > 0) need |= 1;
       for (const p of pulses) {
         if (p.hovered) {
           need |= 1;
@@ -830,6 +949,54 @@ export class PaintState {
     }
   }
 
+  // K1139 light-on stage 2: the pulse rows' uniforms at paintClock, from
+  // the rows in force (uKPulse.x, .y: the two clocks with the shift;
+  // uKHead.x, .y, .z: the head pass, the fade clock, the dot). Together
+  // with KPAINT (the rows) they are all a pulse pixel reads that the
+  // tick moves; a restored scene must give the same (pulse_capture.test).
+  pulseUniforms(): [number, number, number, number, number] {
+    const clock = this.paintClock;
+    const spacing = Math.max(0.5, this.pulseSpacing);
+    const modS = (x: number): number => x - spacing * Math.floor(x / spacing);
+    const sh = this.pulseShift;
+    const cIn = modS(clock * PAINT_CONST.PULSE_SPEED + sh);
+    const cOut = pulseHeadPass ? modS(clock * PAINT_CONST.PULSE_SPEED + sh) : modS((clock + PAINT_CONST.PULSE_OUT_LEAD) * PAINT_CONST.PULSE_SPEED + sh);
+    const head = pulseHeadPass && this.paintPulses.some((p) => p.inward && (p.dist0 ?? 0) === 0 && ((p.fx ?? 0) & PULSE_FLAG.OUT) === 0) ? 1 : 0;
+    const rel = this.pulseFadeEnd > 0 ? clock - this.pulseFadeBase + 1 : 0;
+    return [cIn, cOut, head, rel, this.pulseDot];
+  }
+
+  // K1139 light-on stage 2: the pulse state a captured scene carries
+  // (ribbon_renderer captureScene): the rows in force with their fades,
+  // the shift, the fade clock's base and end, the dot, and the keys that
+  // let main's re-declare of the same list skip the re-match.
+  capturePulse(): PulseCapture {
+    return {
+      rows: JSON.parse(JSON.stringify(this.paintPulses)) as PulseArm[],
+      pulseIn: this.pulseIn,
+      pulseShift: this.pulseShift,
+      pulseFadeBase: this.pulseFadeBase,
+      pulseFadeEnd: this.pulseFadeEnd,
+      pulseDot: this.pulseDot,
+      pulseHead: this.pulseHead,
+      pulseDeclHead: this.pulseDeclHead,
+      pulseKey: this.pulseKey,
+    };
+  }
+
+  restorePulse(c: PulseCapture): void {
+    this.paintPulses = JSON.parse(JSON.stringify(c.rows)) as PulseArm[];
+    this.pulseIn = c.pulseIn;
+    this.pulseShift = c.pulseShift;
+    this.pulseFadeBase = c.pulseFadeBase;
+    this.pulseFadeEnd = c.pulseFadeEnd;
+    this.pulseDot = c.pulseDot;
+    this.pulseHead = c.pulseHead;
+    this.pulseDeclHead = c.pulseDeclHead;
+    this.pulseKey = c.pulseKey;
+    this.syncPaintItems();
+  }
+
   /** @internal ribbon */ tickPaintPalette(_dt: number): void {
     if (!this.style.paletteMode) return;
     // GAMEPLAY PAINT (G2.3): every pixel evaluates the declaration (KPAINT,
@@ -839,10 +1006,17 @@ export class PaintState {
     const U = knotUniformValues();
     const clock = this.paintClock;
     const spacing = Math.max(0.5, this.pulseSpacing);
-    const modS = (x: number): number => x - spacing * Math.floor(x / spacing);
-    U.uKPulse[0] = modS(clock * PAINT_CONST.PULSE_SPEED);
-    U.uKPulse[1] = pulseHeadPass ? modS(clock * PAINT_CONST.PULSE_SPEED) : modS((clock + PAINT_CONST.PULSE_OUT_LEAD) * PAINT_CONST.PULSE_SPEED);
-    if (U.uKHead) U.uKHead[0] = pulseHeadPass && this.paintPulses.some((p) => p.inward && (p.dist0 ?? 0) === 0) ? 1 : 0;
+    // K1139 light-on: settle finished row fades, then both clocks carry
+    // the shift that holds the crests in place across moves.
+    this.settlePulseFades();
+    const pu = this.pulseUniforms();
+    U.uKPulse[0] = pu[0];
+    U.uKPulse[1] = pu[1];
+    if (U.uKHead) {
+      U.uKHead[0] = pu[2];
+      U.uKHead[1] = pu[3];
+      U.uKHead[2] = pu[4];
+    }
     U.uKPulse[2] = spacing;
     const fi = Math.min(1, Math.max(0, (clock - this.pulseBorn) / PAINT_CONST.PULSE_FADE_IN));
     U.uKPulse[3] = fi * fi * (3 - 2 * fi);
@@ -1098,8 +1272,13 @@ export class PaintState {
         (p.inward ? ITEM_FLAG.INWARD : 0) |
         (p.hovered ? ITEM_FLAG.HOVER : 0) |
         (p.two ? PULSE_FLAG.TWO : 0) |
-        (p.two && p.inwardB ? PULSE_FLAG.INWARD_B : 0);
-      items.push(PAINT_ITEM.PULSE, p.cJunction, p.cFar, p.dist0 ?? 0, 0, flags, p.cont ? 1 : 0, p.two ? (p.dB ?? 0) : 0);
+        (p.two && p.inwardB ? PULSE_FLAG.INWARD_B : 0) |
+        (p.walk ? PULSE_FLAG.WALK : 0) |
+        (p.fx ?? 0);
+      // K1139 light-on: T1.x the row's fade start, T1.w a one-ended row's
+      // ghost (or OUT) raw offset; a two-ended row's ghost offset rides
+      // T1.z, which only a one-ended row reads as cont (stage 2).
+      items.push(PAINT_ITEM.PULSE, p.cJunction, p.cFar, p.dist0 ?? 0, p.born ?? 0, flags, p.two ? (p.psi ?? 0) : p.cont ? 1 : 0, p.two ? (p.dB ?? 0) : (p.psi ?? 0));
       touch(p.chain, Math.min(p.cJunction, p.cFar), Math.max(p.cJunction, p.cFar), i);
     }
     // K76: the thread reveal's visibility pieces (explore_glsl.ts), but

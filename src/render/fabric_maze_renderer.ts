@@ -3990,10 +3990,15 @@ export class FabricMazeRenderer {
     this.syncExplore(); // K76: the dot uncovers its run.
     this.syncYarn(controller);
     this.ribbons.setRim(this.rimDecl());
+    // K1139 light-on: the light stays on mid-move. The tree is the new
+    // head's (the controller's head already is), and its floor and reach
+    // read from the moving dot: pulseDot is the dot's drawn arc left to
+    // the new head.
+    const pulses = this.buildPulses(controller, a.e.id);
+    this.ribbons.pulseDot = this.pulseArcBetween(a.e, a.cur, a.to);
     if (this.pathViz === "string") {
-      // The yarn is the record: no gold spans or caps; pulses stay quiet
-      // mid-move exactly like the other modes.
-      this.ribbons.setPaint([], [], [], this.turnstileBands(controller));
+      // The yarn is the record: no gold spans or caps; the pulses stay.
+      this.ribbons.setPaint([], pulses, [], this.turnstileBands(controller));
       this.drawMarkers(controller, a.e.chain, a.cur, false);
       this.drawYarn();
       this.renderFog();
@@ -4003,7 +4008,7 @@ export class FabricMazeRenderer {
       const trail = this.buildTrail(controller, a);
       this.ribbons.setPaint(
         trail.spans,
-        [],
+        pulses,
         trail.caps,
         [...this.turnstileBands(controller), ...trail.routes],
         trail.traveled
@@ -4020,7 +4025,7 @@ export class FabricMazeRenderer {
     this.paintRouteDecl = [...this.turnstileBands(controller), ...passes.routes];
     this.ribbons.setPaint(
       [...gold.spans, ...this.mudSpans(controller, gold.walked)],
-      [],
+      pulses,
       this.buildCaps(controller, gold),
       this.paintRouteDecl,
       passes.traveled
@@ -4035,6 +4040,23 @@ export class FabricMazeRenderer {
   // worker that is the mirror's positions, baked by the ribbon update
   // that runs before this one). The lattice length stands in until the
   // paint data exists.
+  // K1139 light-on: the drawn arc between two ctrls of one run (the
+  // moving dot's distance to the new head), as pulseSpan measures.
+  private pulseArcBetween(e: WalkEdge, c0: number, c1: number): number {
+    const span = this.pulseSpan(e);
+    const dc = Math.abs(e.ctrlB - e.ctrlA);
+    const frac = dc > 0 ? Math.min(1, Math.abs(c1 - c0) / dc) : 0;
+    if (e.chain < 0) return span * frac;
+    const D = kData();
+    if (D.geom.length === 0) return span * frac;
+    const c = kChain(D, e.chain);
+    if (!(c.total > 0)) return span * frac;
+    const s = c.closed
+      ? Math.abs(kArcU(D, c, c1) - kArcU(D, c, c0))
+      : Math.abs(kArcOfCtrl(D, c, c1) - kArcOfCtrl(D, c, c0));
+    return Number.isFinite(s) ? Math.min(span, s) : span * frac;
+  }
+
   private pulseSpan(e: WalkEdge): number {
     if (e.chain < 0) return e.length;
     const D = kData();
@@ -4045,6 +4067,155 @@ export class FabricMazeRenderer {
       ? Math.abs(kArcU(D, c, e.ctrlB) - kArcU(D, c, e.ctrlA))
       : Math.abs(kArcOfCtrl(D, c, e.ctrlB) - kArcOfCtrl(D, c, e.ctrlA));
     return Number.isFinite(s) && s > 0 ? s : e.length;
+  }
+
+  // K1139 light-on: the pulse declaration (the lit tree's arms), at rest
+  // and mid-move alike (update() and emitAnimFrame). walkE is the run a
+  // move's dot is on (-1 at rest).
+  private buildPulses(controller: FabricMazeController, walkE = -1): PulseArm[] {
+    const pulses: PulseArm[] = [];
+    // K1139 S2: the lit tree (pulse_path.ts) - one light field over the
+    // walk graph, dist0 summed from the drawn spans, behind you inward.
+    // Arms on hidden or burnt thread stay dark (K480 decision 3), and a
+    // broken or cut run neither lights nor carries light (K137/K114).
+    let pulseItems: PulseItem[] = [];
+    if (!controller.solved) {
+      const gate = (eid: number, atA: boolean): boolean => {
+        const e = this.walk.edges[eid];
+        if (!this.shownAt(e.chain, atA ? e.ctrlA : e.ctrlB)) return false;
+        if (
+          controller.fire &&
+          runBurnAt(this.walk, controller.fire, eid, controller.fireL).state === "burnt"
+        ) {
+          return false;
+        }
+        return true;
+      };
+      const blocked =
+        controller.fragileOn || controller.cutOn
+          ? (eid: number) => controller.broken(eid)
+          : undefined;
+      // K1139 light-on stage 2: the rows' root; only a change votes a shift.
+      this.ribbons.pulseHead = `${controller.head}|${controller.arrivalEdge}`;
+      const freshTree = pulseTree(
+        this.walk,
+        controller.head,
+        controller.arrivalEdge,
+        this.ribbons.pulseReach,
+        (eid) => this.pulseSpan(this.walk.edges[eid]),
+        gate,
+        blocked
+      );
+      const fresh = freshTree.items;
+      // Re-declare only when a span or dist0 drifts past 1e-3 (P9): the
+      // kept declaration leaves setPaint's key - and pulseBorn - alone.
+      const kept =
+        fresh.length === this.pulseDecl.length &&
+        fresh.every((f, i) => {
+          const o = this.pulseDecl[i];
+          return (
+            f.edge === o.edge &&
+            f.near === o.near &&
+            f.cont === o.cont &&
+            f.inward === o.inward &&
+            f.two === o.two &&
+            f.inwardB === o.inwardB &&
+            f.atA === o.atA &&
+            Math.abs(f.dist0 - o.dist0) <= 1e-3 &&
+            Math.abs(f.dB - o.dB) <= 1e-3 &&
+            Math.abs(f.span - o.span) <= 1e-3
+          );
+        });
+      if (!kept) {
+        this.pulseDecl = fresh;
+      }
+      pulseItems = this.pulseDecl;
+    } else {
+      this.pulseDecl = [];
+    }
+    const pulseByEdge = new Map(pulseItems.map((i) => [i.edge, i]));
+    // K1139 light-on: mid-move, the walked run's row and every row the
+    // tree reaches through it measure the floor from the moving dot.
+    const walkSet = new Set<number>();
+    if (walkE >= 0) {
+      walkSet.add(walkE);
+      for (const it of pulseItems) if (it.parent >= 0 && walkSet.has(it.parent)) walkSet.add(it.edge);
+    }
+    if (!controller.solved) {
+      const last =
+        controller.pathEdges.length > 0
+          ? controller.pathEdges[controller.pathEdges.length - 1]
+          : -1;
+      for (const eid of controller.choices()) {
+        const e = this.walk.edges[eid];
+        if (e.chain < 0) continue; // K137 tunnels (4.13)
+        const hovered =
+          eid === this.hoverEdge || (this.hoverRoute?.includes(eid) ?? false);
+        const inward = eid === last;
+        const arm = (cJunction: number, cFar: number): void => {
+          const item = pulseByEdge.get(eid);
+          pulses.push({
+            chain: e.chain,
+            cJunction,
+            cFar,
+            inward,
+            hovered,
+            dist0: item?.dist0 ?? 0,
+            cont: item?.cont ?? false,
+            // K1139 S4: a cycle arm lit from its far end too.
+            two: item?.two ?? false,
+            dB: item?.dB ?? 0,
+            inwardB: item?.inwardB ?? false,
+          });
+          if (walkSet.has(eid) && !(item?.two ?? false)) pulses[pulses.length - 1].walk = true;
+        };
+        if (e.va === e.vb) {
+          // K1139 S4: a self-loop run returns to the branch point: one arm
+          // lit from both ends (master declared one arm per end, and the
+          // two trains overlapped along the whole loop).
+          pulses.push({
+            chain: e.chain,
+            cJunction: e.ctrlA,
+            cFar: e.ctrlB,
+            inward,
+            hovered,
+            dist0: 0,
+            cont: true,
+            two: true,
+            dB: 0,
+            inwardB: inward,
+          });
+        } else if (e.va === controller.head) {
+          arm(e.ctrlA, e.ctrlB);
+        } else {
+          arm(e.ctrlB, e.ctrlA);
+        }
+      }
+    }
+    // Beyond the choices, the tree's arms (a hovered tap's route arms
+    // light steadily, as a hovered choice does).
+    if (!controller.solved) {
+      for (const item of pulseItems) {
+        if (item.near === controller.head) continue; // The choices above lit these.
+        const e = this.walk.edges[item.edge];
+        if (e.chain < 0) continue; // K137 tunnels (4.13)
+        pulses.push({
+          chain: e.chain,
+          cJunction: item.atA ? e.ctrlA : e.ctrlB,
+          cFar: item.atA ? e.ctrlB : e.ctrlA,
+          inward: item.inward,
+          hovered:
+            item.edge === this.hoverEdge || (this.hoverRoute?.includes(item.edge) ?? false),
+          dist0: item.dist0,
+          cont: item.cont,
+          two: item.two,
+          dB: item.dB,
+          inwardB: item.inwardB,
+        });
+        if (walkSet.has(item.edge) && !item.two) pulses[pulses.length - 1].walk = true;
+      }
+    }
+    return pulses;
   }
 
   // K1139 S2: the declared lit tree, for the __knotPulses probe hook.
@@ -4096,137 +4267,8 @@ export class FabricMazeRenderer {
         ? trail
         : { routes: gold!.routes, traveled: gold!.traveled };
 
-    const pulses: PulseArm[] = [];
-    // K1139 S2: the lit tree (pulse_path.ts) - one light field over the
-    // walk graph, dist0 summed from the drawn spans, behind you inward.
-    // Arms on hidden or burnt thread stay dark (K480 decision 3), and a
-    // broken or cut run neither lights nor carries light (K137/K114).
-    let pulseItems: PulseItem[] = [];
-    if (!controller.solved) {
-      const gate = (eid: number, atA: boolean): boolean => {
-        const e = this.walk.edges[eid];
-        if (!this.shownAt(e.chain, atA ? e.ctrlA : e.ctrlB)) return false;
-        if (
-          controller.fire &&
-          runBurnAt(this.walk, controller.fire, eid, controller.fireL).state === "burnt"
-        ) {
-          return false;
-        }
-        return true;
-      };
-      const blocked =
-        controller.fragileOn || controller.cutOn
-          ? (eid: number) => controller.broken(eid)
-          : undefined;
-      const freshTree = pulseTree(
-        this.walk,
-        controller.head,
-        controller.arrivalEdge,
-        this.ribbons.pulseReach,
-        (eid) => this.pulseSpan(this.walk.edges[eid]),
-        gate,
-        blocked
-      );
-      const fresh = freshTree.items;
-      // Re-declare only when a span or dist0 drifts past 1e-3 (P9): the
-      // kept declaration leaves setPaint's key - and pulseBorn - alone.
-      const kept =
-        fresh.length === this.pulseDecl.length &&
-        fresh.every((f, i) => {
-          const o = this.pulseDecl[i];
-          return (
-            f.edge === o.edge &&
-            f.near === o.near &&
-            f.cont === o.cont &&
-            f.inward === o.inward &&
-            f.two === o.two &&
-            f.inwardB === o.inwardB &&
-            f.atA === o.atA &&
-            Math.abs(f.dist0 - o.dist0) <= 1e-3 &&
-            Math.abs(f.dB - o.dB) <= 1e-3 &&
-            Math.abs(f.span - o.span) <= 1e-3
-          );
-        });
-      if (!kept) {
-        this.pulseDecl = fresh;
-      }
-      pulseItems = this.pulseDecl;
-    } else {
-      this.pulseDecl = [];
-    }
-    const pulseByEdge = new Map(pulseItems.map((i) => [i.edge, i]));
-    if (!controller.solved) {
-      const last =
-        controller.pathEdges.length > 0
-          ? controller.pathEdges[controller.pathEdges.length - 1]
-          : -1;
-      for (const eid of controller.choices()) {
-        const e = this.walk.edges[eid];
-        if (e.chain < 0) continue; // K137 tunnels (4.13)
-        const hovered =
-          eid === this.hoverEdge || (this.hoverRoute?.includes(eid) ?? false);
-        const inward = eid === last;
-        const arm = (cJunction: number, cFar: number): void => {
-          const item = pulseByEdge.get(eid);
-          pulses.push({
-            chain: e.chain,
-            cJunction,
-            cFar,
-            inward,
-            hovered,
-            dist0: item?.dist0 ?? 0,
-            cont: item?.cont ?? false,
-            // K1139 S4: a cycle arm lit from its far end too.
-            two: item?.two ?? false,
-            dB: item?.dB ?? 0,
-            inwardB: item?.inwardB ?? false,
-          });
-        };
-        if (e.va === e.vb) {
-          // K1139 S4: a self-loop run returns to the branch point: one arm
-          // lit from both ends (master declared one arm per end, and the
-          // two trains overlapped along the whole loop).
-          pulses.push({
-            chain: e.chain,
-            cJunction: e.ctrlA,
-            cFar: e.ctrlB,
-            inward,
-            hovered,
-            dist0: 0,
-            cont: true,
-            two: true,
-            dB: 0,
-            inwardB: inward,
-          });
-        } else if (e.va === controller.head) {
-          arm(e.ctrlA, e.ctrlB);
-        } else {
-          arm(e.ctrlB, e.ctrlA);
-        }
-      }
-    }
-    // Beyond the choices, the tree's arms (a hovered tap's route arms
-    // light steadily, as a hovered choice does).
-    if (!controller.solved) {
-      for (const item of pulseItems) {
-        if (item.near === controller.head) continue; // The choices above lit these.
-        const e = this.walk.edges[item.edge];
-        if (e.chain < 0) continue; // K137 tunnels (4.13)
-        pulses.push({
-          chain: e.chain,
-          cJunction: item.atA ? e.ctrlA : e.ctrlB,
-          cFar: item.atA ? e.ctrlB : e.ctrlA,
-          inward: item.inward,
-          hovered:
-            item.edge === this.hoverEdge || (this.hoverRoute?.includes(item.edge) ?? false),
-          dist0: item.dist0,
-          cont: item.cont,
-          two: item.two,
-          dB: item.dB,
-          inwardB: item.inwardB,
-        });
-      }
-    }
+    const pulses = this.buildPulses(controller);
+    this.ribbons.pulseDot = 0; // K1139 light-on: no move, the dot is the head.
     this.paintRouteDecl = [...this.turnstileBands(controller), ...passes.routes];
     this.ribbons.setPaint(spans, pulses, caps, this.paintRouteDecl, passes.traveled);
     this.ribbons.setRim(this.rimDecl());

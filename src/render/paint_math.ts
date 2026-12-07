@@ -1517,26 +1517,54 @@ export let pulseHeadPass = true;
 export function setPulseHeadPass(on: boolean): void {
   pulseHeadPass = on;
 }
+// GLSL twin: kDotDist - a distance from the head as one from a move's dot.
+function kDotDist(U: KUniforms, x: number, pf: number): number {
+  const dot = U.uKHead ? U.uKHead[2] : 0;
+  return (pf & PULSE_FLAG.WALK) !== 0 ? Math.abs(x - dot) : (pf & PULSE_FLAG.OUT) !== 0 ? x : x + dot;
+}
+// GLSL twin: kCrestBump - one crest train's bump at raw phase raw.
+function kCrestBump(U: KUniforms, raw: number, dG: number, pf: number): number {
+  const C = PAINT_CONST;
+  const s = U.uKPulse[2];
+  const ph = raw - s * Math.floor(raw / s);
+  const dist = Math.min(ph, s - ph);
+  const dC = kDotDist(U, Math.max(0, dG - (ph <= s - ph ? ph : ph - s)), pf);
+  return Math.max(0, 1 - dist / C.CREST_WIDTH) * (U.uKHead && U.uKHead[0] > 0.5 ? 1 : Math.min(1, dC / C.CREST_RAMP));
+}
+// K1139 light-on (GLSL twin kPulseCrestF): pf, born and psi are the row's
+// fade across a move (paint_const PULSE_FLAG; KPAINT T1.y, T1.x, T1.w).
 export function kPulseCrest(
   U: KUniforms,
   dG: number,
   inward: boolean,
   hovered: boolean,
   endWin: number,
-  bumpScale = 1
+  bumpScale = 1,
+  pf = 0,
+  born = 0,
+  psi = 0
 ): number {
   const C = PAINT_CONST;
-  if (hovered) return endWin * U.uKPaint[3] * kReachWin(U, dG);
-  const s = U.uKPulse[2];
-  const raw = inward ? dG + U.uKPulse[0] : dG - U.uKPulse[1];
-  const ph = raw - s * Math.floor(raw / s);
-  const dist = Math.min(ph, s - ph);
-  const dC = Math.max(0, dG - (ph <= s - ph ? ph : ph - s));
-  const bump = Math.max(0, 1 - dist / C.CREST_WIDTH) * (U.uKHead && U.uKHead[0] > 0.5 ? 1 : Math.min(1, dC / C.CREST_RAMP)) * bumpScale;
+  const H = U.uKHead;
+  const dF = kDotDist(U, dG, pf);
+  const f = born > 0.5 ? smooth01(((H ? H[1] : 0) - born) / C.PULSE_FADE_IN) : 1;
+  const isXf = (pf & PULSE_FLAG.XF) !== 0;
+  const isOut = (pf & PULSE_FLAG.OUT) !== 0;
+  const whole = isXf ? 1 : isOut ? 1 - f : f;
+  if (hovered) return endWin * U.uKPaint[3] * kReachWin(U, dF) * whole;
+  // bumpScale (a ridge's fade) dims the new train only: a ghost is the old one.
+  let bump = kCrestBump(U, (inward ? dG + U.uKPulse[0] : dG - U.uKPulse[1]) + (isOut ? psi : 0), dG, pf) * bumpScale;
+  if (isXf) {
+    const g =
+      (pf & PULSE_FLAG.GHOST) !== 0
+        ? kCrestBump(U, dG + ((pf & PULSE_FLAG.GHOST_IN) !== 0 ? U.uKPulse[0] : -U.uKPulse[1]) + psi, dG, pf)
+        : 0;
+    bump = g + (bump - g) * f;
+  }
   const floor =
-    (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - dG / C.PULSE_CORE_RADIUS)) *
-    Math.max(0, 1 - dG / C.PULSE_FLOOR_REACH);
-  return Math.min(1, (floor + bump * 0.9) * endWin) * U.uKPulse[3] * kReachWin(U, dG);
+    (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - dF / C.PULSE_CORE_RADIUS)) *
+    Math.max(0, 1 - dF / C.PULSE_FLOOR_REACH);
+  return Math.min(1, (floor + bump * 0.9) * endWin) * U.uKPulse[3] * kReachWin(U, dF) * whole;
 }
 
 // kPulseV (GLSL twin in paint_glsl.ts): the field at distance d along
@@ -1548,13 +1576,16 @@ export function kPulseV(
   inward: boolean,
   hovered: boolean,
   dist0 = 0,
-  cont = false
+  cont = false,
+  pf = 0,
+  born = 0,
+  psi = 0
 ): number {
   const C = PAINT_CONST;
   if (d < 0 || d > span) return 0;
   const dG = dist0 + d;
   const endWin = cont ? 1 : Math.min(1, Math.max(0, (span - d) / C.PULSE_END_WINDOW));
-  return kPulseCrest(U, dG, inward, hovered, endWin);
+  return kPulseCrest(U, dG, inward, hovered, endWin, 1, pf, born, psi);
 }
 
 // K1139 S4 (GLSL twin in paint_glsl.ts): the field on an arm lit from
@@ -1564,6 +1595,9 @@ export function kPulseV(
 // either side of the ridge, where the two sides meet (|gA - gB| / 2 is
 // the distance from it), so the field is continuous there whichever way
 // each side runs. bumpScale scales the crest trains (the ridge fade).
+// Light-on stage 2: an XF row's ghost (offset psi, the item's T1.z) runs
+// along gA over the whole run: the old train it crossfades from is one
+// train, whichever kind of row carried it.
 export function kPulseV2(
   U: KUniforms,
   d: number,
@@ -1573,13 +1607,19 @@ export function kPulseV2(
   inwA: boolean,
   inwB: boolean,
   hovered: boolean,
-  bumpScale = 1
+  bumpScale = 1,
+  pf = 0,
+  born = 0,
+  psi = 0
 ): number {
   if (d < 0 || d > span) return 0;
   const gA = dA + d;
   const gB = dB + span - d;
   const rK = Math.min(1, (Math.abs(gA - gB) * 0.5) / PULSE_RIDGE_FADE) * bumpScale;
-  return gA <= gB ? kPulseCrest(U, gA, inwA, hovered, 1, rK) : kPulseCrest(U, gB, inwB, hovered, 1, rK);
+  const xf = (pf & PULSE_FLAG.XF) !== 0;
+  return gA <= gB
+    ? kPulseCrest(U, gA, inwA, hovered, 1, rK, pf, born, xf ? psi : 0)
+    : kPulseCrest(U, gB, inwB, hovered, 1, rK, pf, born, xf ? psi + gA - gB : 0);
 }
 
 // Paint state at a point: the gold ramp amount p (the thread's own paint),
@@ -1709,11 +1749,12 @@ export function kPaintAt(
       const inward = (flags & ITEM_FLAG.INWARD) !== 0;
       const hovered = (flags & ITEM_FLAG.HOVER) !== 0;
       const cont = P[o + 6] > 0.5;
-      // K1139 S4: a two-ended arm (its far end's distance in T1.w).
+      // K1139 S4: a two-ended arm (its far end's distance in T1.w, its
+      // ghost's offset in T1.z).
       const v =
         (flags & PULSE_FLAG.TWO) !== 0
-          ? kPulseV2(U, d, span, P[o + 3], P[o + 7], inward, (flags & PULSE_FLAG.INWARD_B) !== 0, hovered)
-          : kPulseV(U, d, span, inward, hovered, P[o + 3], cont);
+          ? kPulseV2(U, d, span, P[o + 3], P[o + 7], inward, (flags & PULSE_FLAG.INWARD_B) !== 0, hovered, 1, flags, P[o + 4], P[o + 6])
+          : kPulseV(U, d, span, inward, hovered, P[o + 3], cont, flags, P[o + 4], P[o + 7]);
       if (v > PAINT_CONST.PULSE_MIN_V) {
         out.band = true;
         out.v = v;

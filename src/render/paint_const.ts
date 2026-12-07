@@ -145,7 +145,16 @@ export const ITEM_FLAG = { INWARD: 1, HOVER: 4 } as const;
 // crests running inward. Kept out of ITEM_FLAG and PAINT_CONST, which
 // glslConstBlock emits into every paint program: kPaintAt's own chunk
 // inlines them, so the junction and pluck programs keep their text (K307).
-export const PULSE_FLAG = { TWO: 8, INWARD_B: 16 } as const;
+export const PULSE_FLAG = { TWO: 8, INWARD_B: 16, XF: 32, GHOST: 64, GHOST_IN: 128, OUT: 256, WALK: 512 } as const;
+// K1139 light-on: a PULSE row's fade across a move (paint_state
+// matchPulses). T1.x is its fade start on the uKHead.y clock (0 = none).
+// A plain row fades in whole (it joined the lit tree); OUT fades out
+// whole (it left: a ghost row, kept PULSE_FADE_IN); XF fades its crest
+// train in over the floor, crossfading from the old train (GHOST, running
+// inward if GHOST_IN, at raw offset T1.w) where the crests changed. WALK
+// (the fabric renderer's): the row is the run the dot walks or lies past
+// it, so the floor's distance from the moving dot is |dG - dot|
+// (dG + dot elsewhere; uKHead.z, 0 at rest).
 // K1139 S4: a two-ended arm's crest trains fade to the floor over this
 // drawn distance either side of the ridge, where its two ends' fields
 // meet (plan 2.1), so the field is continuous there.

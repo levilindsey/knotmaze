@@ -1372,6 +1372,26 @@ describe("kPulseV2 (K1139 S4)", () => {
     }
   });
 
+  // Light-on stage 2: an XF row's ghost is the old train, one train along gA
+  // on both sides of the ridge (before, side B phased it by gB, and a
+  // two-ended pair's old crests vanished at the tap).
+  it("draws an XF row's ghost as one train along gA on both sides", () => {
+    const U = uniforms({ clock: 100.31, pulseBorn: 0, spacing: 2.5 });
+    // born 1 past the head clock (none set: 0), so f = 0 and only the ghost
+    // shows; every g >= 3, so the floor is 0 and the crest ramp 1 both sides.
+    const [dA, dB, span] = [3, 3.5, 4];
+    const base = PULSE_FLAG.TWO | PULSE_FLAG.XF | PULSE_FLAG.GHOST;
+    for (const pf of [base, base | PULSE_FLAG.GHOST_IN]) {
+      for (const psi of [0, 0.37, 1.9]) {
+        for (let i = 0; i <= 200; i++) {
+          const d = Math.min(span, (span * i) / 200);
+          const v = kPulseV2(U, d, span, dA, dB, true, false, false, 1, pf, 1, psi);
+          expect(v).toBeCloseTo(kPulseV(U, d, span, true, false, dA, true, pf & ~PULSE_FLAG.TWO, 1, psi), 12);
+        }
+      }
+    }
+  });
+
   it("is what kPaintAt reads from a TWO item (dA in T0.w, dB in T1.w, the far end's direction in the flags)", () => {
     const U = uniforms({ clock: 100.31, pulseBorn: 0, spacing: 2.5 });
     const r = rng(1139);
@@ -1497,16 +1517,17 @@ describe("kPulseCrest head carry (K1139 S5)", () => {
   });
 
   it("the GLSL twin carries the same head-carry branch (a branch in only one twin cannot pass)", () => {
-    const i = PULSE_CREST_GLSL.indexOf("kPulseCrestK");
+    // K1139 light-on: the crest bump and its ramp live in kCrestBump now
+    const i = PULSE_CREST_GLSL.indexOf("kCrestBump(");
     expect(i).toBeGreaterThanOrEqual(0);
-    const slice = PULSE_CREST_GLSL.slice(i, PULSE_CREST_GLSL.indexOf("kPulseCrest(", i));
+    const slice = PULSE_CREST_GLSL.slice(i, PULSE_CREST_GLSL.indexOf("kPulseCrestF(", i));
     expect(slice).toContain("uKHead.x > 0.5 ? 1.0 : min(1.0, dC / CREST_RAMP)");
     // The tick (paint_state.ts) writes the carry and the lead 0 only
     // under the flag, from an inward arm at dist0 0.
     const src = readFileSync(new URL("../../src/render/ribbon/paint_state.ts", import.meta.url), "utf8");
     const tick = src.slice(src.indexOf("tickPaintPalette"), src.indexOf("tickWebFade"));
-    expect(tick).toContain("pulseHeadPass ? modS(clock * PAINT_CONST.PULSE_SPEED)");
-    expect(tick).toContain("pulseHeadPass && this.paintPulses.some((p) => p.inward && (p.dist0 ?? 0) === 0) ? 1 : 0");
+    expect(tick).toContain("pulseHeadPass ? modS(clock * PAINT_CONST.PULSE_SPEED + sh)");
+    expect(tick).toContain("pulseHeadPass && this.paintPulses.some((p) => p.inward && (p.dist0 ?? 0) === 0 && ((p.fx ?? 0) & PULSE_FLAG.OUT) === 0) ? 1 : 0");
   });
 });
 

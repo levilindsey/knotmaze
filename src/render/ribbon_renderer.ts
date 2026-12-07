@@ -107,7 +107,7 @@ import {
 } from "./ribbon/crossing_gaps";
 import { ExploreGaps } from "./ribbon/explore_gaps";
 import { RevealFx } from "./ribbon/reveal_fx";
-import { PaintState } from "./ribbon/paint_state";
+import { PaintState, type PulseCapture } from "./ribbon/paint_state";
 import { PluckHostPart } from "./ribbon/pluck_host";
 import { SdfPass } from "./ribbon/ribbon_sdf";
 import { StripPass } from "./ribbon/strip_pass";
@@ -135,6 +135,8 @@ export interface SceneCapture {
   gateCache: string;
   uniforms: Record<string, string>;
   explore: ExplorePiece[] | null;
+  /** K1139 light-on stage 2: the pulses' effective rows, phase shift, fades and dot. */
+  pulse?: PulseCapture;
 }
 // The appearance reveal's clock (RevealAnimator keeps `t` private).
 interface RevealClock {
@@ -285,6 +287,15 @@ export interface PulseArm {
   two?: boolean; // K1139 S4: lit from both ends (pulse_path.ts PulseItem.two).
   dB?: number; // K1139 S4: arc from the head to the far end (two-ended arms).
   inwardB?: boolean; // K1139 S4: the far end's crests run inward (two-ended arms).
+  // K1139 light-on, set by paint_state (never by a declarer): the row's
+  // fade start on the uKHead.y clock (0 = none), its flags (paint_const
+  // PULSE_FLAG XF, GHOST, GHOST_IN, OUT) and the ghost train's raw offset.
+  born?: number;
+  fx?: number;
+  psi?: number;
+  // K1139 light-on: the row is the run a move's dot walks, or the tree
+  // reaches it through that run (paint_const PULSE_FLAG.WALK).
+  walk?: boolean;
 }
 // A small gold disc of thread around one occurrence of a traversed
 // junction. At a fusion several ribbons overlap; painting every arm's
@@ -666,6 +677,28 @@ export class RibbonRenderer {
   }
   set pulseBorn(v: number) {
     this.paintState.pulseBorn = v;
+  }
+  // K1139 light-on: a move's dot, its drawn arc left to the new head
+  // (uKHead.z; 0 at rest). The fabric renderer sets it every anim frame.
+  get pulseDot(): number {
+    return this.paintState.pulseDot;
+  }
+  set pulseDot(v: number) {
+    this.paintState.pulseDot = v;
+  }
+  // K1139 light-on stage 2: where the pulse rows the next setPaint declares
+  // are rooted (the fabric renderer sets it with them). Only a change of it
+  // between declarations votes a pulse shift.
+  get pulseHead(): string {
+    return this.paintState.pulseHead;
+  }
+  set pulseHead(v: string) {
+    this.paintState.pulseHead = v;
+  }
+  // K1139 light-on: end every pulse row fade now (all) or the finished
+  // ones; the probes' clock pin calls it with all.
+  settlePulseFades(all = false): void {
+    this.paintState.settlePulseFades(all);
   }
   get rimAt(): number {
     return this.paintState.rimAt;
@@ -2747,9 +2780,14 @@ export class RibbonRenderer {
   // crossing's pass ctrl and displayF, the emergent rows - what K7's
   // snapshot carries), the renderer's clocks, gate latches and gate cache,
   // the appearance reveal's clock, the thread reveal's pieces, and every
-  // paint uniform. restoreScene ends with an update(). Not captured: the
-  // paint declaration and hover (main re-declares them from the fabric
-  // every frame), plucks (none at rest), the camera (main's). The restoring
+  // paint uniform. restoreScene ends with an update(). The pulses' matched
+  // state (K1139 light-on stage 2: the effective rows with born, fx and psi,
+  // the phase shift, the fade base and end, the dot, and the keys the next
+  // setPaint compares) is captured too, so main's identical re-declaration
+  // skips the re-match and the restored page paints the same pulses. Not
+  // captured: the rest of the paint declaration and the hover (main
+  // re-declares them from the fabric every frame), plucks (none at rest),
+  // the camera (main's). The restoring
   // page must keep its physics frozen (a probe no-ops ps.step): velocities
   // are not restored, and the emergent list stays pinned to the captured
   // rows until the page reloads.
@@ -2803,6 +2841,7 @@ export class RibbonRenderer {
       explore: this.explorePieces
         ? (JSON.parse(JSON.stringify(this.explorePieces)) as ExplorePiece[])
         : null,
+      pulse: this.paintState.capturePulse(),
     };
   }
 
@@ -2874,6 +2913,7 @@ export class RibbonRenderer {
     const U = knotUniformValues() as unknown as Record<string, Float32Array>;
     const E = b64ToF32(s.uniforms.uKExplore ?? "");
     this.setExplore(s.explore, E.length > 2 ? E[1] : 0, E.length > 2 ? E[2] : 1);
+    if (s.pulse) this.paintState.restorePulse(s.pulse);
     for (const k of Object.keys(s.uniforms)) {
       const v = b64ToF32(s.uniforms[k]);
       if (U[k] && U[k].length === v.length) U[k].set(v);

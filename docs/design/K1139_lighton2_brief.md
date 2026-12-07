@@ -58,3 +58,41 @@ Helpers on sonnet, mechanical work only.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here (copy this file into your
 branch first), commit, and report as under Done report.
+
+## Handoff
+
+2026-12-06 16:20, claude session session_01SUPGULDxvE5gKXozfaFaFG (stage 2 agent). **Done holds (tasks 1 to 6);
+not pushed.** Branch `k1139-lighton` (`.claude/worktrees/k1139-lighton`), base 59eb2e412 (17 behind origin/master
+at stop; no pre-K1493 history). Stage 2 commits: 29673b781 (a shift is voted only when the head changed),
+f3d29d8c3 (a pair with a two-ended row keeps its old crests: the XF ghost on TWO rows, kPulseV2 extras, GfDynTable
+texels 13 to 15, dynPulseV mirror), 13aeab1a4 (captureScene/restoreScene carry the pulses' matched state),
+dd67cb385 (K320 budgets, paint_gameplay text), then probe tools and notes only (src identical to dd67cb385).
+
+1. Stills: 0 px against 59eb2e412 on A_4 and L, today and gf, pulses pinned. rt.mjs passes on both renderers:
+   fade min 1.000 on all 5 moves, crest worst 0.001 world (none over 0.05), XF ghost worst 0.0000.
+2. Scene capture: 13aeab1a4, `test/render/pulse_capture.test.ts`.
+3. "ghost worst Infinity": f3d29d8c3 (rt now reads 0.0000).
+4. Perf (A_4, rp=gf, under the perf lock), master / branch: gfFirstPass 1716 / 1697 ms; settle GPU 517.1 /
+   520.2 ms/s, pass mean 9.12 / 9.20 ms, p95 20.56 / 21.04; rest GPU 89.1 / 90.1 ms/s, pass mean 3.18 / 3.17 ms,
+   p95 3.38 / 3.37, rebuilds 0 / 0, rafBusy 2.5 / 2.4%. Region (`region.mjs`, 6 s at rest): 141 / 142 passes,
+   all region, 0 misses, physics asleep, loop flags PAINT_AMBIENT + GEOM 22 on both; regionCheck x3 diff 0 px on
+   both. K1649 and the rest cost are level.
+5. Strips: shot on dd67cb385, page `.claude/probes/K1139/lighton/out/page/index.html` (the same frames at
+   360x240 in `out/grid/<stand>_<rp>.png`, before rows above after rows). fork3 and x4, both renderers: master's
+   pulses go dark for f1 to f3 of the move and come back by f4; the branch stays lit through the move with no
+   pop, step or dark frame. x4flip (edge 120 from node_378, 8 XF rows): master shows no pulses from f1 to f7; the
+   branch keeps the old crests as a fading glow on the top-right teal arc for f1 and f2, then shows NO pulse in
+   the crop at f3 and f4 (about 300 to 450 ms; gf f3 to f5), and the new arms (lower left) light from f5 (gf f6).
+   Not measured: whether that interval is the ghost fading out before the new rows reach the crop, or crest phase
+   or rows outside the crop. That strip goes to Levi as the crossfade look, as built. The head marker hides under
+   a crossing at gf f3 in both builds (not new).
+6. `npm test` (263 files, 3312 tests) and `npm run build` green on dd67cb385. Pins moved by the shader change:
+   `test/render/k320_slim.test.ts` char budgets (stage 1 +1,922, stage 2 +305: 60_900 / 77_400 / 37_350);
+   `gf_dyn.test.ts` (new two-ended XF ghost test); `gf_pulse_region.test.ts` (1 line); `paint_gameplay.test.ts`
+   (head-carry text). New: `pulse_match.test.ts`, `pulse_capture.test.ts`. No golden re-frozen.
+
+Left (residuals, not fixed): e167 has 3 crests on a TWO row's smaller side that are not carried; the old ridge
+fade is not in the ghost; OUT TWO rows ignore psi (pre-existing); the flip move's dark interval above, if Levi
+reads it as one. Next: the coordinator views the strips, lands the branch and takes the flip strip to Levi.
+Cleanup done: servers on 5930 to 5932 and my Chromes stopped, `$env:TEMP\k1139lo-*` deleted (preview worktrees
+pruned after their junctions were unlinked).

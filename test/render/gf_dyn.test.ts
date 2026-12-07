@@ -16,6 +16,8 @@ import {
 } from "../../src/render/gpu_field/gf_look";
 import { cornerPlan, GF_TIERS } from "../../src/render/gpu_field/gf_pass";
 import { kPaintAt, kPulseV, kPulseV2, type KChain, type KData, type KPaintState, type KUniforms } from "../../src/render/paint_math";
+import { PAINT_CONST } from "../../src/render/paint_const";
+const PULSE_MIN_V = PAINT_CONST.PULSE_MIN_V;
 
 describe("K1414 part 2 gf dyn table", () => {
   // As gf_paint.test: chain 0 an open line (5 samples, controls at arcs
@@ -40,7 +42,7 @@ describe("K1414 part 2 gf dyn table", () => {
     uKPaint: new Float32Array([1, 0, 0, U.hoverBreath]),
     uKPulse: new Float32Array([U.travelIn, U.travelOut, U.spacing, U.fadeIn]),
     uKReach: new Float32Array([U.reach, U.reachFade, 0, 0]),
-    uKHead: new Float32Array([U.head]),
+    uKHead: new Float32Array([U.head, 0, 0, 0]),
     uKTeleAt: new Float32Array([0]),
   } as unknown as KUniforms;
 
@@ -68,6 +70,20 @@ describe("K1414 part 2 gf dyn table", () => {
       expect(V[o + 2]).toBe(16 | 1 | 4);
       expect(dynPulseV(V[o], V[o + 1], V[o + 2], V[o + 3], U)).toBeCloseTo(kPulseV2(kU, k, 4, 0.25, 1.5, true, false, false), 6);
       expect(V[o + 12]).toBe(0.25 + k <= 1.5 + 4 - k ? k : 4 - k); // K1447: from the crest's own end
+    }
+  });
+
+  it("bakes a two-ended XF row's ghost; dynPulseV matches kPulseV2 on both sides (light-on stage 2)", () => {
+    // fx XF | GHOST | GHOST_IN (32 | 64 | 128), born 1 past the fade clock (0): only the ghost shows,
+    // one train along gA. Samples 3 and 4 lie past the ridge (2.625), where psi + gA - gB phases it.
+    const pf = 32 | 64 | 128;
+    const T = new GfDynTable();
+    const V = T.values(src({ paintPulses: [{ chain: 0, cJunction: 0, cFar: 4, inward: true, hovered: false, dist0: 0.25, two: true, dB: 1.5, inwardB: false, born: 1, psi: 0.37, fx: pf }] }));
+    for (let k = 0; k < 5; k++) {
+      const o = k * 16;
+      expect([V[o + 13], V[o + 14], V[o + 15]]).toEqual([1, Math.fround(0.37), pf]);
+      const want = kPulseV2(kU, k, 4, 0.25, 1.5, true, false, false, 1, pf, 1, Math.fround(0.37));
+      expect(dynPulseV(V[o], V[o + 1], V[o + 2], V[o + 3], U, V[o + 13], V[o + 14], V[o + 15])).toBeCloseTo(want > PULSE_MIN_V ? want : 0, 6);
     }
   });
 
