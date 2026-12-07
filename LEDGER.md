@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1711.
+Next free ID: K1712.
 
 ## Waiting on Levi
 
@@ -607,16 +607,6 @@ Next free ID: K1711.
   - next: Levi judges the flipped-branch crossfade (dark for about 300 to 450 ms on the flip strip, cause not measured) and K1700's pulse looks on the decision page
   - brief: `docs/design/K1139_lighton2_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
-- **K1704** · Cut the collision cost of a physics substep (drag-cost stage 2, Muse fix run; K1643 lever 3):
-  the worker is 97% busy on link A on the desktop (11-12 ms/substep, sim/wall 0.68-0.73 under both renderers)
-  and the Pixel's sim/wall is set by substep cost on its fast core (13.4 ms at 2150 MHz, 32 at 921: K1701).
-  Bar: A's substep at most 0.8x master's, bit-identical goldens (docs/design/diag_1206_dragcost.md; collision
-  73%, repulsion 11% per K1643's profile)
-  - owner: muse session (Paseo run 31B; started 2026-12-06 15:10 by claude session 09c7a672-a414-402a-97da-b3176839a2e5)
-  - branch: mainline, worktree .claude/worktrees/muse-k1638 (detached); last commit: none yet
-  - evidence: docs/design/diag_1206_dragcost.md; .claude/probes/diag1206/dragcost/
-  - next: Muse lands when the brief's Done holds; then check the deploy and its Handoff section
-  - brief: `docs/design/K1704_muse_brief.md`
 
 ## Next, in order
 
@@ -1014,6 +1004,11 @@ Every other item below waits on the trigger it names.
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
+- **K1711** · Drag physics on dense links, the next lever after K1704's exact pass gave 1 %: a WASM narrow
+  phase for applySegmentCollision (IEEE doubles, same pair order, so it can stay bit-identical; 74.7 % of A's
+  drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
+  brief first (docs/design/K1704_muse_brief.md Handoff, docs/design/diag_1206_dragcost.md,
+  .claude/probes/K1704/)
 
 ## Residuals (known, not fixed)
 
@@ -2894,6 +2889,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1704** · Collision cost, exact means (Muse run 31B): bit-identical, about 1 % faster on A (bar 0.8 missed: at a fixed resolve order exact means cannot cut the candidate count); profile: applySegmentCollision 74.7 %, applyRepulsion 11.8 %. Done in fa03b96d5 (2026-12-06).
 - **K1698** · Weld anneal landed (Muse run 31A): drags never sleeping 9 to 3 of 81 and 2 to 0 of 36, torn pairs 22 to 13, ?2gozcj asleep from load at 20.9 sim-s, no load seed newly awake, no golden re-frozen. Done in 37759ca8b (2026-12-06).
 - **K1468** · No GPU hang, kill or context loss in four cold loads on 2026-12-06 nor four on 11-20. Done in 45d4f0025 (branch diag-coldload) (2026-12-06).
 - **K1689** · Pixel at rest under rp=gf: 59.4-59.6 fps, 23-24 gf passes/s; GPU ms/s cannot be measured there (no GPU timer extension), pulses' sleep not checked. Done in 711b21a4a (branch k1684-phone) (2026-12-06).
