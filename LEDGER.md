@@ -504,11 +504,11 @@ Next free ID: K1717.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its S1 agent (started 2026-12-07 07:25, 2 h cap)
-  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: none yet (from origin/master)
-  - evidence: docs/design/diag_1206_coldload.md; .claude/probes/diag1206/coldload/; .claude/probes/K1456/s1/
-  - next: S1: b4.ps1 names the look function that dominates the D3D compile; restructure it; bar idx 0 at most 50% of master's compile time (ctime2.mjs), 0 px on A_4, L, D_1 with warm profiles
-  - brief: `docs/design/K1456_S1_brief.md`
+  - owner: claude K1456 s1b agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: `6f6959fa6`
+  - evidence: .claude/probes/K1456/s1/ (notes.md: S1 found no one function holds a third of the cold link; lkGap 26-32%)
+  - next: S1b: cut helper copies across the look (F 528, pieceD 17, lkFoot 10, lookQs 9); bar 50% of master's link, 0 px
+  - brief: `docs/design/K1456_S1b_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
