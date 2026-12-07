@@ -614,6 +614,17 @@ Next free ID: K1714.
   - evidence: .claude/probes/K1646/s2/ (notes.md, Spike), .claude/probes/K1646/s3/
   - next: Levi said 'spike again': the agent finds what draws the A_4 (1838,661) spike and fixes it by rule with a ten-maze census; the coordinator views the sheets before landing
   - brief: `docs/design/K1646_s3_brief.md`
+- **K1701** · Pixel drag physics follows the fast core's clock, not the renderer (2026-12-06 sitting, build
+  8d9011d43): worker 13.4 ms/substep at 2150 MHz, about 32 at 921 MHz; hot phone: sim/wall 0.25 under both
+  renderers, worker busy 95-98%. Open: does rp=gf lower the clock or did cell order and heat. Next sitting
+  (phone awake, cool): `thermal_wait.mjs` then `k1684_phone.ps1 -Label cool -Cells A4:gf4,A4:today -Reps 1`
+  (gf first), then lane C's `.claude/probes/diag1206/dragcost/phone/phone.ps1` (K1369;
+  .claude/probes/K1684/notes.md)
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, phone sitting agent (sonnet), started 2026-12-06 21:15
+  - branch: k1701-sit2, .claude/worktrees/k1701-sit2; last commit: none yet
+  - evidence: .claude/probes/K1684/ (notes.md, tools), .claude/probes/K1701/notes.md
+  - next: the agent runs the cool-phone cells in both orders and lane C's drag-cost script; the coordinator files the answer
+  - brief: `docs/design/K1701_sitting2_brief.md`
 
 ## Next, in order
 
@@ -986,12 +997,6 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1653/ (livewhy.mjs first)
   - next: the doubled update costs about 1 ms a frame of 32 on the daily's design (13-15 ms a note). Stage 1's skip never fires live: flowTime moves between the note and the frame's update. Routes: run the site test in the frame's update at the same flowTime, or narrow leanFresh to the tested chain. Check live skips with livewhy.mjs before exactness. Small gain: after K1643
   - brief: docs/design/K1653_s1_brief.md (## Handoff)
-- **K1701** · Pixel drag physics follows the fast core's clock, not the renderer (2026-12-06 sitting, build
-  8d9011d43): worker 13.4 ms/substep at 2150 MHz, about 32 at 921 MHz; hot phone: sim/wall 0.25 under both
-  renderers, worker busy 95-98%. Open: does rp=gf lower the clock or did cell order and heat. Next sitting
-  (phone awake, cool): `thermal_wait.mjs` then `k1684_phone.ps1 -Label cool -Cells A4:gf4,A4:today -Reps 1`
-  (gf first), then lane C's `.claude/probes/diag1206/dragcost/phone/phone.ps1` (K1369;
-  .claude/probes/K1684/notes.md)
 - **K1705** · Cold load after K1456 S1/S2: S3 compile the 11 later gf programs two or three at a time (over 10
   min one by one today); S4 keep shader text stable when look constants change (each such deploy re-costs
   every visitor the cold wait). Idea needing a picture for Levi first: draw gf's plain form, then the look
