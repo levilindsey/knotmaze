@@ -550,7 +550,7 @@ export function wirePanel(deps: PanelWiringDeps, scene: SceneRef): PanelWiring {
       params.pulseColor, params.pulseWidth, params.hoverColor,
       params.telegraphWidth, params.frayColor, params.frayWidth,
       params.cornerRoundShare, // K830
-      params.gapLook, // K1688 s1
+      look("gapLook"), // K1688 s1; K1706: high contrast wears the cut
     ];
     if (lookCache !== null && lookCache.r === scene.renderer) {
       let same = true;
@@ -559,7 +559,7 @@ export function wirePanel(deps: PanelWiringDeps, scene: SceneRef): PanelWiring {
     }
     lookCache = { r: scene.renderer, v };
     scene.renderer.fadeLength = fadeLength;
-    scene.renderer.gapLook = params.gapLook === "shadow" ? 1 : 0; // K1688 s1
+    scene.renderer.gapLook = look("gapLook") === "shadow" ? 1 : 0; // K1688 s1
     scene.renderer.flowStrength = flowStrength;
     scene.renderer.flowSpeed = flowSpeed;
     scene.renderer.cuspRadius = params.cuspRadius;

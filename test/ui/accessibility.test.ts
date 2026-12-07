@@ -331,6 +331,7 @@ describe("effectiveParams", () => {
     expect(e.pathColor).toBe("#ffff00");
     expect(e.fadeLength).toBe(0);
     expect(e.gap).toBe(HIGH_CONTRAST_GAP_MIN);
+    expect(e.gapLook).toBe("background");
     expect(e.markerSize).toBe(HIGH_CONTRAST_MARKER_MIN);
     // The flow is Reduced motion's.
     expect(e.flowStrength).toBe(viewer.flowStrength);

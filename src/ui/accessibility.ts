@@ -198,6 +198,7 @@ export interface A11yTargets {
   pathColor: string;
   fadeLength: number;
   gap: number;
+  gapLook: string;
   markerSize: number;
   pluckRipple: string;
 }
@@ -235,6 +236,9 @@ export const HIGH_CONTRAST_OVERRIDES: Readonly<OverrideTable> = {
   pathColor: () => HIGH_CONTRAST_PATH,
   fadeLength: () => 0,
   gap: (v) => Math.max(v, HIGH_CONTRAST_GAP_MIN),
+  // K1706 (Levi, 2026-12-06: "use the black cut in high contrast"): a
+  // shadow gap barely parts light threads on a black page.
+  gapLook: () => "background",
   markerSize: (v) => Math.max(v, HIGH_CONTRAST_MARKER_MIN),
   // K368: a viewer who turned the ripple off keeps it off; every other
   // look wears the ring, because the glint has little room on light
