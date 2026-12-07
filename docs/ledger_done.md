@@ -4631,3 +4631,19 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1622 (Done 2026-11-26)
 
 - **K1622** · Kinks cluster on junction arms 1 to 1.5 world from a chain's end (36.5 sharp turns per 1000 samples against 3.5 elsewhere, K1619): test whether the junction cover causes it (change the cover grading on the frozen state, re-measure with .claude/probes/kink/analyze.py); if so spread the arm's turn over particles 2 to 4 in particle_system.ts; sleep tests and goldens move (docs/design/kink_diag.md). Dropped: Levi 2026-11-26: his spot looks the same with it and the second place looks worse (more kinked); on the landed joint eyes it also closes J28 by 0.60 widths. Branch k1622-s1 (494d62c50) not landed (2026-11-26).
+
+## K1636 (Done 2026-11-29)
+
+- **K1636** · Generator makes splice bridges about one thread width long whose junctions sit under a width from a crossing, so three passes draw as one fat blob (Levi 2026-11-29 on A_3 (1042,1527): 'It's too fat'; diagnosis: bridge chain 23 is 37 px for a 34 px thread, junctions 54 px apart, self-crossing 31 px from one; picture .claude/probes/K1604/s16/out/hook/hook_diag.png in the k1604-s16 worktree, untracked). Done in a547b40e0 (2026-11-29).
+
+## K1633 (Done 2026-11-29)
+
+- **K1633** · 28B cut the per-build bake: fixA + exact last-build memos (rows in the worker, finish/pack on main, drag hold) and miss-path cuts in gf_inherit + GfGapTable.values. Rest Done passes: gwMs 19.6 vs pre 19.3, builds 879-880 vs 895 (x2 alternated SEC30); drag 18.5/252 vs master 19.7/251; rest pixels 0/0 A_3 A_4 A_6 both looks. First draws (K1634, draw13, n=1 each): master 0.0/22.6/51.1 ms, fixed 0.0/2.5/87.6 ms - one early slow draw each, no added stall. Mid-drag closed 2026-11-29 by deterministic capture (dragcap28c: parity-aligned freeze to c4e98293, fixed particle 137, StepUntil drags): master-vs-master floor and fixed both 0 px / max 0 at drag1/2/3 and settle, state hashes identical. Done in 8d06b4155 (2026-11-29).
+
+## K1585 (Done 2026-11-29)
+
+- **K1585** · rp=gf: stubs at 3-way junctions - part of the fused threads border runs on too far and sticks into the junction (Levi, Nov 23: at least 5 on review tile A_3 b1). Dropped: the class is already gone on master fd553cee2 (census, k1585-s1 6c4cc546e: 6 flags over 0.15 w on A_3/A_4/A_6, 1 real, against 22 before K1588's rule); no fix needed (2026-11-29).
+
+## K1632 (Done 2026-11-29)
+
+- **K1632** · rp=gf converging borders beside a junction: where an under thread's border runs alongside another border into the junction the two merge into a hook or wedge (K1604 rows 7 top and 12; no gap switch-off changes them, so it is joinery, not the gap). Done in f8699df0d (2026-11-29).
