@@ -3370,6 +3370,9 @@ const SITES: [string | RegExp, string, number][] = [
   // K1407 23A: band (the tangent terms' ramp) widens with band2
   ["float band(float D) { return 1.0 - ss(uW - uAA, uW + uAA, D); }",
     "float band(float D) { return 1.0 - ss(uW - max(3.0 * uAA, 0.02 * uH), uW, D); }", 1],
+  // K1646 s2: the vertex cap (vtx, K1407 c3) bounds the band at a re-entrant outline vertex and takes the same
+  // profile; with form B's reach (W + aa) it stood up to a pixel past both side bands' inner edges (A_6's nick)
+  ["float fV = 1.0 - ss(vW - va, vW + va, dV);", "float fV = 1.0 - ss(vW - max(3.0 * va, 0.02 * vh), vW, dV);", 1],
   // layers(), LABRUN: a piece label, then a corner's
   ["labE = e; labC = PC(j); }", "labE = e; labC = PC(j); lkJ = j; lkK = pkey[j]; }", 1],
   ["labC = nearerA ? int(K3.x) : int(K3.y); }", "labC = nearerA ? int(K3.x) : int(K3.y); lkJ = -1; lkS = nearerA ? K3.z : K3.w; lkK = key; lkKi = k; }", 1],
