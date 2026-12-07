@@ -504,11 +504,11 @@ Next free ID: K1717.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-06 14:00 (diagnosis lane done)
-  - branch: diag-coldload, worktree .claude/worktrees/diag-coldload; last commit: `45d4f0025`
-  - evidence: docs/design/diag_1206_coldload.md; .claude/probes/diag1206/coldload/
-  - next: S1 once K1139 light-on and K1646 s2 are out of gf_look.ts: run b4.ps1 under the perf lock (which look function dominates the D3D compile; guess lkGap), restructure it so shared helpers are emitted once; bar: idx 0 compiles in at most 50% of master's time side by side in one Chrome (ctime2.mjs), 0 px on A, L, D. Cold desktop today: gf takes over at 82-99 s (warm 2.8 s); the look program compiles 196-224 s against 25 s for the plain one
-  - brief: `docs/design/diag_1206_coldload.md`
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its S1 agent (started 2026-12-07 07:25, 2 h cap)
+  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: none yet (from origin/master)
+  - evidence: docs/design/diag_1206_coldload.md; .claude/probes/diag1206/coldload/; .claude/probes/K1456/s1/
+  - next: S1: b4.ps1 names the look function that dominates the D3D compile; restructure it; bar idx 0 at most 50% of master's compile time (ctime2.mjs), 0 px on A_4, L, D_1 with warm profiles
+  - brief: `docs/design/K1456_S1_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
