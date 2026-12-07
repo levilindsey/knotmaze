@@ -29,6 +29,7 @@ import {
   PAINT_ITEM_FRAY,
   PAINT_ITEM_TELE,
   PULSE_FLAG,
+  PULSE_MAP,
   PULSE_RIDGE_FADE,
   glslConstBlock,
 } from "./paint_const";
@@ -876,23 +877,34 @@ highp float kHcPx;
 // ribbons) narrows and desaturates on it; other programs ignore it.
 highp float kFrayHere = 0.0;
 @TELE_DECL@
+// K1139 flip: paint_math kPulseXF (old light at xO into the new at dG)
+highp float kFl(highp float x) { return (PULSE_FLOOR + PULSE_CORE_BOOST * max(0.0, 1.0 - x / PULSE_CORE_RADIUS)) * max(0.0, 1.0 - x / PULSE_FLOOR_REACH); }
+highp float kPulseXF(highp float dG, bool inward, bool hovered, highp float endWin, highp float bumpK, int pf, highp float born, highp float psi, highp float xO) {
+  if ((pf & ${PULSE_FLAG.MAP | PULSE_FLAG.XF}) != ${PULSE_FLAG.MAP | PULSE_FLAG.XF} || kHcLook() != 0) return kPulseCrestF(dG, inward, hovered, endWin, bumpK, pf, born, psi);
+  highp float f = born > 0.5 ? kSmooth((uKHead.y - born) / PULSE_FADE_IN) : 1.0;
+  highp float wO = kReachWin(xO), wN = kReachWin(dG);
+  if (hovered) return endWin * uKPaint.w * mix(wO, wN, f);
+  highp float g = (pf & ${PULSE_FLAG.GHOST}) != 0 ? kCrestBump(dG + ((pf & ${PULSE_FLAG.GHOST_IN}) != 0 ? uKPulse.x : -uKPulse.y) + psi, xO, ${PULSE_FLAG.OUT}) : 0.0;
+  highp float n = kCrestBump(inward ? dG + uKPulse.x : dG - uKPulse.y, dG, pf) * bumpK;
+  return mix(min(1.0, (kFl(xO) + g * 0.9) * endWin) * wO, min(1.0, (kFl(kDotDist(dG, pf)) + n * 0.9) * endWin) * wN, f) * uKPulse.w;
+}
 // K1139 light-on: pf, born, psi are the row's fade (kPulseCrestF).
-highp float kPulseV(highp float d, highp float span, bool inward, bool hovered, highp float dist0, bool cont, int pf, highp float born, highp float psi) {
+highp float kPulseV(highp float d, highp float span, bool inward, bool hovered, highp float dist0, bool cont, int pf, highp float born, highp float psi, highp float mapE) {
   if (d < 0.0 || d > span) return 0.0;
   highp float endWin = cont ? 1.0 : clamp((span - d) / PULSE_END_WINDOW, 0.0, 1.0);
-  return kPulseCrestF(dist0 + d, inward, hovered, endWin, 1.0, pf, born, psi);
+  return kPulseXF(dist0 + d, inward, hovered, endWin, 1.0, pf, born, psi, mapE + ((pf & ${PULSE_FLAG.MAP_NEG}) != 0 ? -d : d));
 }
 // K1139 S4: lit from both ends; trains fade to the floor at the ridge.
 // Light-on stage 2: an XF row's ghost (offset psi, T1.z) runs along gA over
 // the whole run, the old train it crossfades from being one-ended.
-highp float kPulseV2(highp float d, highp float span, highp float dA, highp float dB, bool inA, bool inB, bool hov, highp float bK, int pf, highp float born, highp float psi) {
+highp float kPulseV2(highp float d, highp float span, highp float dA, highp float dB, bool inA, bool inB, bool hov, highp float bK, int pf, highp float born, highp float psi, highp float mapE) {
   if (d < 0.0 || d > span) return 0.0;
   highp float gA = dA + d;
   highp float gB = dB + span - d;
   bK *= min(1.0, abs(gA - gB) * ${(0.5 / PULSE_RIDGE_FADE).toFixed(4)});
   bool sA = gA <= gB;
   highp float gP = (pf & ${PULSE_FLAG.XF}) != 0 ? psi + (sA ? 0.0 : gA - gB) : 0.0;
-  return kPulseCrestF(sA ? gA : gB, sA ? inA : inB, hov, 1.0, bK, pf, born, gP);
+  return kPulseXF(sA ? gA : gB, sA ? inA : inB, hov, 1.0, bK, pf, born, gP, mapE + ((pf & ${PULSE_FLAG.MAP_NEG}) != 0 ? -d : d));
 }
 
 highp float kRingDist(highp float a, highp float b, highp float total, bool closed) {
@@ -970,6 +982,9 @@ highp vec4 kPaintAt(KChain c, highp float ctrl, highp float arc, highp float px)
       st.x += (pc - st.x) * cov;
     } else if (type == PI_PULSE) {
       int flags = int(T1.y + 0.5);
+      // K1139 flip: PULSE_MAP
+      highp float mapE = float(flags >> ${PULSE_MAP.SHIFT}) * ${(1 / PULSE_MAP.RES).toFixed(4)} + ${PULSE_MAP.LO.toFixed(1)};
+      flags &= ${PULSE_MAP.UNIT - 1};
       highp float aJ = kArcOfCtrl(c, T0.y);
       highp float aF = kArcOfCtrl(c, T0.z);
       bool dirPos;
@@ -994,8 +1009,8 @@ highp vec4 kPaintAt(KChain c, highp float ctrl, highp float arc, highp float px)
       bool inwP = (flags & IF_INWARD) != 0;
       bool hovP = (flags & IF_HOVER) != 0;
       highp float v = (flags & ${PULSE_FLAG.TWO}) != 0
-        ? kPulseV2(d, span, T0.w, T1.w, inwP, (flags & ${PULSE_FLAG.INWARD_B}) != 0, hovP, 1.0, flags, T1.x, T1.z)
-        : kPulseV(d, span, inwP, hovP, T0.w, T1.z > 0.5, flags, T1.x, T1.w);
+        ? kPulseV2(d, span, T0.w, T1.w, inwP, (flags & ${PULSE_FLAG.INWARD_B}) != 0, hovP, 1.0, flags, T1.x, T1.z, mapE)
+        : kPulseV(d, span, inwP, hovP, T0.w, T1.z > 0.5, flags, T1.x, T1.w, mapE);
       if (v > PULSE_MIN_V) {
         // 2 = a hovered choice under a High contrast prototype (K111 stage
         // 4), which the looks draw apart; anything over 0.5 is a band.

@@ -132,7 +132,12 @@ describe("K320 stage 1: char budgets", () => {
     // adds 305 to the pair (60,584 -> 60,889 and 77,046 -> 77,351) and to the
     // strips (36,997 -> 37,302), measured here; the junction field (37,278)
     // and the still pluck (20,528) keep their text.
-    expect(SECTION_FRAG.length).toBeLessThanOrEqual(60_900);
+    // K1139 flip gap (2026-12-06): a mapped XF row's crossfade (kFl,
+    // kPulseXF, the item's PULSE_MAP decode and the mapE argument) adds
+    // 1,269 to the pair (60,889 -> 62,158 and 77,351 -> 78,620) and to the
+    // strips (37,302 -> 38,571), measured here; the junction field (37,278)
+    // and the still pluck (20,528) keep their text.
+    expect(SECTION_FRAG.length).toBeLessThanOrEqual(62_200);
     // K1139 S5 (2026-11-05): the head-carry uniform (uKHead, in the
     // shared KNOT_UNIFORMS_GLSL) and its CREST_RAMP branch in
     // kPulseCrestK bring the section-explore fragment to 75,456 and
@@ -142,13 +147,13 @@ describe("K320 stage 1: char budgets", () => {
     // K268 far-flag fix (2026-11-10): the profile's flags held in a
     // global (exProfFl) for the far branch's cover add 47 (75,456 ->
     // 75,503 measured here); the explore variants only.
-    expect(SECTION_EXPLORE_FRAG.length).toBeLessThanOrEqual(77_400);
+    expect(SECTION_EXPLORE_FRAG.length).toBeLessThanOrEqual(78_650);
     // K1220 S4 (2026-11-06): the root arm's per-side K620 paint in
     // chainMaterial (the root table read, its two foot sections and the
     // spur's, the ease blend; modes 3-8) adds 1,276 to the strips
     // (34,296 -> 35,572 measured here); budget follows the measurement.
     // One cold compile of arm-strip (and its explore variant) per player.
-    expect(STRIP_FRAG.length).toBeLessThanOrEqual(37_350);
+    expect(STRIP_FRAG.length).toBeLessThanOrEqual(38_600);
     // K797b/K798 fillets (2026-10-21): the fan look gate and stroke
     // (junction_field.ts) add 755 (26,600 -> 27,355 here).
     // K815: the fans' flank coordinate (aFlank + the fanEdge block) adds

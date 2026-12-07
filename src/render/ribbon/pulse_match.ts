@@ -95,6 +95,8 @@ function settled(p: PulseArm): PulseArm {
   delete q.born;
   delete q.fx;
   delete q.psi;
+  delete q.gc;
+  delete q.ga;
   return q;
 }
 
@@ -167,6 +169,26 @@ export function matchPulses(
   // of drawn length S.
   const trainK = (a: number, S: number, d0: number, dir: number, psi: number, shift: number): number =>
     a * (d0 + (a < 0 ? S : 0)) + a * dir * (clk(dir) + shift) + a * psi;
+  // K1139 flip: where the light a ghost carries was lit, as its distance
+  // from the old head along the new row, x = gc + ga * gA (gA the new
+  // row's dist0 + d): the ghost keeps the reach it had (kPulseCrest), as an
+  // OUT row does. src picks the old light: o's own ghost (its map, or none),
+  // o's main train or side A (x = its gA), or a two-ended o's side B
+  // (x = its gB). A point's gA on o is m0 + a * its gA on n.
+  const ghostMap = (o: PulseArm, n: PulseArm, a: number, S: number, src: "ghost" | "A" | "B"): { gc?: number; ga?: number } => {
+    let bc = 0;
+    let ba = 1;
+    if (src === "ghost") {
+      if (o.gc === undefined || o.ga === undefined) return {};
+      bc = o.gc;
+      ba = o.ga;
+    } else if (src === "B") {
+      bc = (o.dB ?? 0) + S + (o.dist0 ?? 0);
+      ba = -1;
+    }
+    const m0 = a > 0 ? (o.dist0 ?? 0) - (n.dist0 ?? 0) : (o.dist0 ?? 0) + S + (n.dist0 ?? 0);
+    return { gc: bc + ba * m0, ga: ba * a };
+  };
   // The offset a new train of direction dir needs to land on phase K.
   const psiFor = (K: number, d0n: number, dir: number, shift: number): number =>
     wrapS(K - d0n - dir * (clk(dir) + shift), s);
@@ -234,7 +256,9 @@ export function matchPulses(
     if (p.implied !== null && cdist(p.implied, shift, s) < MATCH_TOL) {
       // Kept: inherit the old row's fade, its ghost carried over.
       const q = settled(n);
-      if ((o.born ?? 0) > 0.5 && rowFade(o, k.rel) < 1) {
+      // K1139 flip: a mapped row stays as it is past its fade until the
+      // move's dot lands (paint_state settlePulseFades holds it).
+      if ((o.born ?? 0) > 0.5 && (rowFade(o, k.rel) < 1 || o.gc !== undefined)) {
         q.born = o.born;
         if (oFx & F.GHOST) {
           const gO = oFx & F.GHOST_IN ? 1 : -1;
@@ -242,6 +266,7 @@ export function matchPulses(
           const gN = a * gO;
           q.fx = F.XF | F.GHOST | (gN > 0 ? F.GHOST_IN : 0);
           q.psi = psiFor(K, n.dist0 ?? 0, gN, shift);
+          Object.assign(q, ghostMap(o, n, a, S, "ghost"));
         } else if (oFx & F.XF) q.fx = F.XF;
         fading = true;
       }
@@ -266,10 +291,10 @@ export function matchPulses(
         !!o.inwardB === !!n.inwardB;
       if (same) {
         const q = settled(n);
-        if ((o.born ?? 0) > 0.5 && rowFade(o, k.rel) < 1) {
+        if ((o.born ?? 0) > 0.5 && (rowFade(o, k.rel) < 1 || o.gc !== undefined)) {
           q.born = o.born;
           q.fx = oFx & (F.XF | F.GHOST | F.GHOST_IN);
-          if (oFx & F.GHOST) q.psi = o.psi ?? 0;
+          if (oFx & F.GHOST) Object.assign(q, { psi: o.psi ?? 0 }, ghostMap(o, n, a, S, "ghost"));
           fading = true;
         }
         rows.push(q);
@@ -277,26 +302,31 @@ export function matchPulses(
         const useGhost = (oFx & F.GHOST) !== 0 && rowFade(o, k.rel) < 0.5;
         let K: number;
         let gN: number;
+        let src: "ghost" | "A" | "B";
         if (useGhost || !o.two) {
           const gO = useGhost ? (oFx & F.GHOST_IN ? 1 : -1) : o.inward ? 1 : -1;
           K = trainK(a, S, o.dist0 ?? 0, gO, useGhost ? o.psi ?? 0 : 0, k.shift);
           gN = a * gO;
+          src = useGhost ? "ghost" : "A";
         } else if (((o.dB ?? 0) + S - (o.dist0 ?? 0)) / 2 >= S / 2) {
           // Side A held more of the run (the old ridge at or past its middle).
           const gO = o.inward ? 1 : -1;
           K = trainK(a, S, o.dist0 ?? 0, gO, 0, k.shift);
           gN = a * gO;
+          src = "A";
         } else {
           // Side B: a train from the far end, so reversed against the row.
           const gO = o.inwardB ? 1 : -1;
           K = trainK(-a, S, o.dB ?? 0, gO, 0, k.shift);
           gN = -a * gO;
+          src = "B";
         }
         rows.push({
           ...settled(n),
           born: k.rel,
           fx: F.XF | F.GHOST | (gN > 0 ? F.GHOST_IN : 0),
           psi: psiFor(K, n.dist0 ?? 0, gN, shift),
+          ...ghostMap(o, n, a, S, src),
         });
         fading = true;
       } else {
@@ -316,6 +346,7 @@ export function matchPulses(
       born: k.rel,
       fx: F.XF | F.GHOST | (gN > 0 ? F.GHOST_IN : 0),
       psi: psiFor(K, n.dist0 ?? 0, gN, shift),
+      ...ghostMap(o, n, a, S, useGhost ? "ghost" : "A"),
     });
     fading = true;
   }
@@ -327,6 +358,8 @@ export function matchPulses(
     if (!isOut && used.has(o)) continue;
     if (isOut && rowFade(o, k.rel) >= 1) continue;
     const q: PulseArm = { ...o };
+    delete q.gc;
+    delete q.ga;
     if (!isOut) {
       q.born = k.rel;
       q.fx = F.OUT;

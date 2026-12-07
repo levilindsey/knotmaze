@@ -59,7 +59,7 @@
  * at the start/exit discs, its window clipped where a junction fan's flank covers the thread.
  */
 import { kArcOfCtrl, kArcU, kBurnAge, kCA, kFxColor, kFxTail, kGlow, kIgnition, kSampleArc, kWall, kWrap, knotSection, type KChain, type KData, type KIgn } from "../paint_math";
-import { PAINT_CONST, PULSE_FLAG, PULSE_RIDGE_FADE } from "../paint_const";
+import { PAINT_CONST, PULSE_FLAG, PULSE_MAP, PULSE_RIDGE_FADE } from "../paint_const";
 import { kStatic, knotUniformValues } from "../paint_model";
 import { EXPLORE_ASH_ALPHA, EXPLORE_ASH_RGB, EXPLORE_CHAR_ALPHA, EXPLORE_CHAR_RGB, EXPLORE_DOT_AT, EXPLORE_DOT_R, EXPLORE_DOTS_SPAN, EXPLORE_EMBER_ALPHA, EXPLORE_EMBER_CORE_RGB, EXPLORE_EMBER_RGB } from "../explore_glsl";
 import { kRimScale } from "../paint_math";
@@ -1474,8 +1474,15 @@ export function gfMarkerUniforms(r: GfMarkerSource): GfMarkerUniforms {
  * K1139 light-on: born the row's fade start on the fade clock (0 = none), psi a one-ended row's
  * ghost (or OUT) raw offset, pf its PULSE_FLAG bits (XF, GHOST, GHOST_IN, OUT, WALK), as today's
  * KPAINT row (paint_state matchPulseRows).
+ * K1139 flip gap: a row with a ghost map (gc, ga: its old distance is gc + ga gA) sets pf's MAP
+ * (and MAP_NEG for ga -1) and carries gc above pf's bit 11: pf + 4096 round((gc - GF_MAP_LO) 8).
  */
-export interface GfPulseArm { chain: number; cJunction: number; cFar: number; inward: boolean; hovered: boolean; dist0?: number; cont?: boolean; two?: boolean; dB?: number; inwardB?: boolean; born?: number; fx?: number; psi?: number; walk?: boolean }
+export interface GfPulseArm { chain: number; cJunction: number; cFar: number; inward: boolean; hovered: boolean; dist0?: number; cont?: boolean; two?: boolean; dB?: number; inwardB?: boolean; born?: number; fx?: number; psi?: number; walk?: boolean; gc?: number; ga?: number }
+// K1139 flip gap: gc's packing in the pulse texel's pf (12 bits above PULSE_MAP.UNIT, 1/8 world,
+// so pf stays under 2^24 and int(pf + 0.5) is exact).
+const GF_MAP_LO = -256;
+const GF_MAP_RES = 8;
+const GF_MAP_MAX = 4095;
 export interface GfTelePiece { chain: number; c0: number; c1: number; alpha: number; j0: boolean; j1: boolean; ride?: 0 | 1 }
 export interface GfDynSource extends GfPaintSource {
   paintPulses: readonly GfPulseArm[];
@@ -1494,7 +1501,7 @@ export function dynKey(r: { paintPulses: readonly GfPulseArm[]; paintTele: reado
   let h = 2166136261;
   const mix = (v: number): void => { keyF[0] = v; h = Math.imul(h ^ keyU[0], 16777619); };
   mix(r.paintPulses.length); mix(r.paintTele?.length ?? -1); mix(r.teleGap);
-  for (const p of r.paintPulses) { mix(p.chain); mix(p.cJunction); mix(p.cFar); mix(p.dist0 ?? 0); mix(p.dB ?? 0); mix((p.inward ? 1 : 0) | (p.hovered ? 2 : 0) | (p.cont ? 4 : 0) | (p.two ? 8 : 0) | (p.inwardB ? 16 : 0)); mix(p.born ?? 0); mix(p.psi ?? 0); mix((p.fx ?? 0) | (p.walk ? PULSE_FLAG.WALK : 0)); }
+  for (const p of r.paintPulses) { mix(p.chain); mix(p.cJunction); mix(p.cFar); mix(p.dist0 ?? 0); mix(p.dB ?? 0); mix((p.inward ? 1 : 0) | (p.hovered ? 2 : 0) | (p.cont ? 4 : 0) | (p.two ? 8 : 0) | (p.inwardB ? 16 : 0)); mix(p.born ?? 0); mix(p.psi ?? 0); mix((p.fx ?? 0) | (p.walk ? PULSE_FLAG.WALK : 0)); if (p.gc !== undefined) { mix(p.gc); mix(p.ga ?? 1); } }
   for (const t of r.paintTele ?? []) { mix(t.chain); mix(t.c0); mix(t.c1); mix(t.alpha); mix((t.j0 ? 1 : 0) | (t.j1 ? 2 : 0) | ((t.ride ?? -1) + 1) * 4); }
   return h >>> 0;
 }
@@ -1539,19 +1546,43 @@ export function dynPulseCrest(dG: number, inward: boolean, hovered: boolean, end
   return Math.min(1, (fl + bump * 0.9) * endWin) * U.fadeIn * reachWin * whole;
 }
 
+const dynReach = (x: number, U: DynUniforms): number => { const rf = Math.max(U.reachFade, 1e-4); return 1 - dynSmooth((x - (U.reach - rf)) / rf); };
+const dynFloor = (x: number): number => { const C = PAINT_CONST; return (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - x / C.PULSE_CORE_RADIUS)) * Math.max(0, 1 - x / C.PULSE_FLOOR_REACH); };
+
+/** K1139 flip gap: CPU twin of the look shader's lkXF (paint_math kPulseXF). A MAPPED XF row
+ * crossfades the old light at its old distance xO with the new one windowed at dG, its floor
+ * following the dot; any other row is dynPulseCrest's. */
+export function dynPulseXF(dG: number, inward: boolean, hovered: boolean, endWin: number, bumpK: number, U: DynUniforms, pf: number, born: number, psi: number, xO: number): number {
+  if ((pf & PULSE_FLAG.MAP) === 0 || (pf & PULSE_FLAG.XF) === 0) return dynPulseCrest(dG, inward, hovered, endWin, bumpK, U, pf, born, psi);
+  const f = born > 0.5 ? dynSmooth(((U.fadeClock ?? 0) - born) / PAINT_CONST.PULSE_FADE_IN) : 1;
+  const dF = dynDotDist(dG, pf, U);
+  const wO = dynReach(xO, U);
+  const wN = dynReach(dG, U);
+  if (hovered) return endWin * U.hoverBreath * (wO + (wN - wO) * f);
+  const g = (pf & PULSE_FLAG.GHOST) !== 0 ? dynCrestBump(dG + ((pf & PULSE_FLAG.GHOST_IN) !== 0 ? U.travelIn : -U.travelOut) + psi, xO, PULSE_FLAG.OUT, U) : 0;
+  const n = dynCrestBump(inward ? dG + U.travelIn : dG - U.travelOut, dG, pf, U) * bumpK;
+  const tO = Math.min(1, (dynFloor(xO) + g * 0.9) * endWin) * wO;
+  const tN = Math.min(1, (dynFloor(dF) + n * 0.9) * endWin) * wN;
+  return (tO + (tN - tO) * f) * U.fadeIn;
+}
+
 /** CPU twin of the look shader's lkPulse over one baked pulse texel (gA, gB, flags, endWin) and
- * texel 3's light-on fields (born, psi, pf). */
-export function dynPulseV(gA: number, gB: number, flags: number, endWin: number, U: DynUniforms, born = 0, psi = 0, pf = 0): number {
+ * texel 3's light-on fields (born, psi, pf; pf as baked, gc above its bit 11). */
+export function dynPulseV(gA: number, gB: number, flags: number, endWin: number, U: DynUniforms, born = 0, psi = 0, pfRaw = 0): number {
   if (!(flags & 16)) return 0;
   const inward = (flags & 1) !== 0;
   const hovered = (flags & 2) !== 0;
+  const pq = Math.round(pfRaw);
+  const pf = pq & (PULSE_MAP.UNIT - 1);
+  const gc = Math.floor(pq / PULSE_MAP.UNIT) / GF_MAP_RES + GF_MAP_LO;
+  const xO = (pf & PULSE_FLAG.MAP_NEG) !== 0 ? gc - gA : gc + gA;
   let v: number;
   if (flags & 4) {
     const bK = Math.min(1, Math.abs(gA - gB) * (0.5 / PULSE_RIDGE_FADE));
     // Light-on stage 2: an XF row's ghost runs along gA (paint_math kPulseV2).
     const xf = (pf & PULSE_FLAG.XF) !== 0;
-    v = gA <= gB ? dynPulseCrest(gA, inward, hovered, 1, bK, U, pf, born, xf ? psi : 0) : dynPulseCrest(gB, (flags & 8) !== 0, hovered, 1, bK, U, pf, born, xf ? psi + gA - gB : 0);
-  } else v = dynPulseCrest(gA, inward, hovered, endWin, 1, U, pf, born, psi);
+    v = gA <= gB ? dynPulseXF(gA, inward, hovered, 1, bK, U, pf, born, xf ? psi : 0, xO) : dynPulseXF(gB, (flags & 8) !== 0, hovered, 1, bK, U, pf, born, xf ? psi + gA - gB : 0, xO);
+  } else v = dynPulseXF(gA, inward, hovered, endWin, 1, U, pf, born, psi, xO);
   return v > PAINT_CONST.PULSE_MIN_V ? v : 0;
 }
 
@@ -1674,6 +1705,11 @@ export class GfDynTable {
           tmp[o + 13] = p.born ?? 0;
           tmp[o + 14] = p.psi ?? 0;
           tmp[o + 15] = (p.fx ?? 0) | (p.walk ? PULSE_FLAG.WALK : 0);
+          // K1139 flip gap: the ghost map (old distance gc + ga gA) rides pf's MAP bits and gc above bit 11
+          if (p.gc !== undefined) {
+            const gq = Math.min(GF_MAP_MAX, Math.max(0, Math.round((p.gc - GF_MAP_LO) * GF_MAP_RES)));
+            tmp[o + 15] += PULSE_FLAG.MAP + ((p.ga ?? 1) < 0 ? PULSE_FLAG.MAP_NEG : 0) + PULSE_MAP.UNIT * gq;
+          }
         }
         // telegraph: the strongest piece at the sample wins, as kPaintAt takes the max (paint_math TELE)
         let bestG = -1;
@@ -2665,6 +2701,20 @@ float lkCrest(float dG, bool inward, bool hovered, float endWin, float bumpK, in
   float fl = (${lkF(PAINT_CONST.PULSE_FLOOR)} + ${lkF(PAINT_CONST.PULSE_CORE_BOOST)} * max(0.0, 1.0 - dF / ${lkF(PAINT_CONST.PULSE_CORE_RADIUS)})) * max(0.0, 1.0 - dF / ${lkF(PAINT_CONST.PULSE_FLOOR_REACH)});
   return min(1.0, (fl + bump * 0.9) * endWin) * uKPulseU.w * lkReachWin(dF) * whole;
 }
+// K1139 flip gap (paint_glsl kPulseXF): a MAPPED XF row (MAP ${PULSE_FLAG.MAP}) crossfades the old light at its
+// old distance xO with the new one windowed at dG, its floor following the dot; any other row is lkCrest's
+float lkFl(float x) { return (${lkF(PAINT_CONST.PULSE_FLOOR)} + ${lkF(PAINT_CONST.PULSE_CORE_BOOST)} * max(0.0, 1.0 - x / ${lkF(PAINT_CONST.PULSE_CORE_RADIUS)})) * max(0.0, 1.0 - x / ${lkF(PAINT_CONST.PULSE_FLOOR_REACH)}); }
+float lkXF(float dG, bool inward, bool hovered, float endWin, float bumpK, int pf, float born, float psi, float xO) {
+  if ((pf & ${PULSE_FLAG.MAP}) == 0 || (pf & ${PULSE_FLAG.XF}) == 0) return lkCrest(dG, inward, hovered, endWin, bumpK, pf, born, psi);
+  float f = born > 0.5 ? lkSmooth((uKPulse2U.x - born) / ${lkF(PAINT_CONST.PULSE_FADE_IN)}) : 1.0;
+  float wO = lkReachWin(xO); float wN = lkReachWin(dG);
+  if (hovered) return endWin * uKReachU.z * (wO + (wN - wO) * f);
+  float g = (pf & ${PULSE_FLAG.GHOST}) != 0 ? lkBump(dG + ((pf & ${PULSE_FLAG.GHOST_IN}) != 0 ? uKPulseU.x : -uKPulseU.y) + psi, xO, ${PULSE_FLAG.OUT}) : 0.0;
+  float n = lkBump(inward ? dG + uKPulseU.x : dG - uKPulseU.y, dG, pf) * bumpK;
+  float tO = min(1.0, (lkFl(xO) + g * 0.9) * endWin) * wO;
+  float tN = min(1.0, (lkFl(lkDot(dG, pf)) + n * 0.9) * endWin) * wN;
+  return (tO + (tN - tO) * f) * uKPulseU.w;
+}
 // gf_look.ts GfDynTable at segment q (lkPaint's walk over the 3-texel groups)
 vec4 lkDyn(int c, vec2 q, int sub) {
   vec4 H = LKT(c);
@@ -2684,8 +2734,10 @@ float lkPulse(int c, vec2 q) {
   bool inw = (fl & 1) != 0; bool hov = (fl & 2) != 0; float v;
   // texel 3's light-on fields from the nearer sample: bits must not blend across a row's end
   vec4 B = lkDyn(c, vec2(q.x, step(0.5, q.y)), 3); int pf = int(B.w + 0.5);
-  if ((fl & 4) != 0) { float bK = min(1.0, abs(A.x - A.y) * ${lkF(0.5 / PULSE_RIDGE_FADE)}); float gP = (pf & ${PULSE_FLAG.XF}) != 0 ? B.z : 0.0; v = A.x <= A.y ? lkCrest(A.x, inw, hov, 1.0, bK, pf, B.y, gP) : lkCrest(A.y, (fl & 8) != 0, hov, 1.0, bK, pf, B.y, gP + ((pf & ${PULSE_FLAG.XF}) != 0 ? A.x - A.y : 0.0)); }
-  else v = lkCrest(A.x, inw, hov, A.w, 1.0, pf, B.y, B.z);
+  // K1139 flip gap: the ghost map's gc above pf's bit 11; the old distance is gc +- gA
+  float xO = float(pf >> ${Math.log2(PULSE_MAP.UNIT)}) * ${lkF(1 / GF_MAP_RES)} + ${lkF(GF_MAP_LO)}; pf &= ${PULSE_MAP.UNIT - 1}; xO += (pf & ${PULSE_FLAG.MAP_NEG}) != 0 ? -A.x : A.x;
+  if ((fl & 4) != 0) { float bK = min(1.0, abs(A.x - A.y) * ${lkF(0.5 / PULSE_RIDGE_FADE)}); float gP = (pf & ${PULSE_FLAG.XF}) != 0 ? B.z : 0.0; v = A.x <= A.y ? lkXF(A.x, inw, hov, 1.0, bK, pf, B.y, gP, xO) : lkXF(A.y, (fl & 8) != 0, hov, 1.0, bK, pf, B.y, gP + ((pf & ${PULSE_FLAG.XF}) != 0 ? A.x - A.y : 0.0), xO); }
+  else v = lkXF(A.x, inw, hov, A.w, 1.0, pf, B.y, B.z, xO);
   return v > ${lkF(PAINT_CONST.PULSE_MIN_V)} ? v : 0.0;
 }
 float lkTele(int c, vec2 q) {

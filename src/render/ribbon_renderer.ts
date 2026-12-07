@@ -293,6 +293,12 @@ export interface PulseArm {
   born?: number;
   fx?: number;
   psi?: number;
+  // K1139 flip: an XF ghost's old distance from the old head, gc + ga * gA
+  // (gA = dist0 + d); set only on a crossfade from a flipped or two-ended
+  // row (pulse_match ghostMap). The ghost keeps the reach it had and the
+  // new train its after-move reach until the dot lands.
+  gc?: number;
+  ga?: number;
   // K1139 light-on: the row is the run a move's dot walks, or the tree
   // reaches it through that run (paint_const PULSE_FLAG.WALK).
   walk?: boolean;

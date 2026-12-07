@@ -18,7 +18,7 @@ const [, , outDir, profileDir, ...builds] = process.argv;
 if (!outDir || !profileDir || builds.length < 1) { console.error("usage: stills.mjs <outDir> <profileDir> tag=base ..."); process.exit(2); }
 const B = builds.map((s) => { const i = s.indexOf("="); return { tag: s.slice(0, i), base: s.slice(i + 1) }; });
 const SIMT = +(process.env.SIMT ?? 20), DSF = +(process.env.DSF ?? 2);
-const LINKQ = { A_4: "4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1", L: "3.FCBQ1H6L4-6NPbeg8HHN09w&am=instant" };
+const LINKQ = { A_4: "4.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1", L: "3.FCBQ1H6L4-6NPbeg8HHN09w&am=instant", D_1: "1&xp=off&am=instant&gfh=1&tlk=border" };
 const LINKS = (process.env.LINKS ?? "A_4,L").split(",").filter(Boolean);
 const RENDERERS = (process.env.RENDERERS ?? "today,gf").split(",").filter(Boolean);
 mkdirSync(outDir, { recursive: true });

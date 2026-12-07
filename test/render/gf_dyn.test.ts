@@ -87,6 +87,24 @@ describe("K1414 part 2 gf dyn table", () => {
     }
   });
 
+  it("bakes a mapped XF row's old distance (K1139 flip); dynPulseV matches kPulseV", () => {
+    // fx XF | GHOST (32 | 64), born 1 past the fade clock: only the ghost shows, at the OLD row's distance
+    // xO = gc + ga * gA (gc 2.5, ga -1: the old row ran the other way). gf packs gc per sample into slot 15
+    // above bit 11 with MAP | MAP_NEG (1024 | 2048); today's renderer passes mapE = gc + ga * dist0.
+    const fx = 32 | 64, gc = 2.5, ga = -1, dist0 = 0.5;
+    const T = new GfDynTable();
+    const V = T.values(src({ paintPulses: [{ chain: 0, cJunction: 0, cFar: 4, inward: false, hovered: false, dist0, born: 1, psi: 0.37, fx, gc, ga }] }));
+    let lit = 0;
+    for (let k = 0; k < 5; k++) {
+      const o = k * 16;
+      expect(V[o + 15] % 4096).toBe(fx | 1024 | 2048);
+      const want = kPulseV(kU, k, 4, false, false, dist0, false, fx | 1024 | 2048, 1, Math.fround(0.37), gc + ga * dist0);
+      if (want > PULSE_MIN_V) lit++;
+      expect(dynPulseV(V[o], V[o + 1], V[o + 2], V[o + 3], U, V[o + 13], V[o + 14], V[o + 15])).toBeCloseTo(want > PULSE_MIN_V ? want : 0, 6);
+    }
+    expect(lit).toBeGreaterThan(0);
+  });
+
   it("bakes the telegraph's strongest piece; dynTeleG matches kPaintAt's TELE branch", () => {
     const T = new GfDynTable();
     const V = T.values(src({ paintTele: [{ chain: 0, c0: 1, c1: 3, alpha: 0.8, j0: true, j1: true }] }));

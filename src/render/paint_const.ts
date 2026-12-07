@@ -145,7 +145,13 @@ export const ITEM_FLAG = { INWARD: 1, HOVER: 4 } as const;
 // crests running inward. Kept out of ITEM_FLAG and PAINT_CONST, which
 // glslConstBlock emits into every paint program: kPaintAt's own chunk
 // inlines them, so the junction and pluck programs keep their text (K307).
-export const PULSE_FLAG = { TWO: 8, INWARD_B: 16, XF: 32, GHOST: 64, GHOST_IN: 128, OUT: 256, WALK: 512 } as const;
+export const PULSE_FLAG = { TWO: 8, INWARD_B: 16, XF: 32, GHOST: 64, GHOST_IN: 128, OUT: 256, WALK: 512, MAP: 1024, MAP_NEG: 2048 } as const;
+// K1139 flip: a mapped ghost's old distance at the row's near end (d = 0),
+// e = gc + ga * dist0, rides a PULSE item's flags above bit 11:
+// flags + MAP_UNIT * round((e - MAP_LO) * MAP_RES), clamped to 11 bits, so
+// the flags stay under 2^23 (int(x + 0.5) exact). MAP_NEG: ga = -1. The
+// gf table carries the old distance per sample instead (gf_look).
+export const PULSE_MAP = { UNIT: 4096, SHIFT: 12, LO: -16, RES: 8, MAX: 2047 } as const;
 // K1139 light-on: a PULSE row's fade across a move (paint_state
 // matchPulses). T1.x is its fade start on the uKHead.y clock (0 = none).
 // A plain row fades in whole (it joined the lit tree); OUT fades out

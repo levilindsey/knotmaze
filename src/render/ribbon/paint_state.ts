@@ -41,6 +41,7 @@ import {
   PAINT_ITEM_FRAY,
   PAINT_ITEM_TELE,
   PULSE_FLAG,
+  PULSE_MAP,
 } from "../paint_const";
 import {
   EXPLORE_ITEM_CHAR,
@@ -617,17 +618,37 @@ export class PaintState {
     if (!all && this.paintClock < this.pulseFadeEnd) return;
     const rel = this.paintClock - this.pulseFadeBase + 1;
     const rows: PulseArm[] = [];
+    // K1139 flip: a mapped row (pulse_match ghostMap) keeps its after-move
+    // reach until the dot lands; settling it then is seamless (dot 0).
+    let held = false;
+    let changed = false;
     for (const p of this.paintPulses) {
       if (!all && (p.born ?? 0) > 0.5 && rowFade(p, rel) < 1) {
         rows.push(p);
         continue;
       }
+      if (!all && p.gc !== undefined && this.pulseDot > 0) {
+        rows.push(p);
+        held = true;
+        continue;
+      }
+      changed = true;
       if ((p.fx ?? 0) & PULSE_FLAG.OUT) continue;
       const q: PulseArm = { ...p };
       delete q.born;
       delete q.fx;
       delete q.psi;
+      delete q.gc;
+      delete q.ga;
       rows.push(q);
+    }
+    if (held) {
+      // Look again next frame; the fade base stays (born is relative to it).
+      this.pulseFadeEnd = this.paintClock;
+      if (!changed) return;
+      this.paintPulses = rows;
+      this.syncPaintItems();
+      return;
     }
     this.paintPulses = rows;
     this.pulseFadeEnd = 0;
@@ -1274,11 +1295,17 @@ export class PaintState {
         (p.two ? PULSE_FLAG.TWO : 0) |
         (p.two && p.inwardB ? PULSE_FLAG.INWARD_B : 0) |
         (p.walk ? PULSE_FLAG.WALK : 0) |
-        (p.fx ?? 0);
+        (p.fx ?? 0) |
+        (p.gc !== undefined ? PULSE_FLAG.MAP | ((p.ga ?? 1) < 0 ? PULSE_FLAG.MAP_NEG : 0) : 0);
+      // K1139 flip: the ghost's old distance at d = 0 above the flag bits.
+      const mapQ =
+        p.gc !== undefined
+          ? Math.min(PULSE_MAP.MAX, Math.max(0, Math.round((p.gc + (p.ga ?? 1) * (p.dist0 ?? 0) - PULSE_MAP.LO) * PULSE_MAP.RES)))
+          : 0;
       // K1139 light-on: T1.x the row's fade start, T1.w a one-ended row's
       // ghost (or OUT) raw offset; a two-ended row's ghost offset rides
       // T1.z, which only a one-ended row reads as cont (stage 2).
-      items.push(PAINT_ITEM.PULSE, p.cJunction, p.cFar, p.dist0 ?? 0, p.born ?? 0, flags, p.two ? (p.psi ?? 0) : p.cont ? 1 : 0, p.two ? (p.dB ?? 0) : (p.psi ?? 0));
+      items.push(PAINT_ITEM.PULSE, p.cJunction, p.cFar, p.dist0 ?? 0, p.born ?? 0, flags + PULSE_MAP.UNIT * mapQ, p.two ? (p.psi ?? 0) : p.cont ? 1 : 0, p.two ? (p.dB ?? 0) : (p.psi ?? 0));
       touch(p.chain, Math.min(p.cJunction, p.cFar), Math.max(p.cJunction, p.cFar), i);
     }
     // K76: the thread reveal's visibility pieces (explore_glsl.ts), but

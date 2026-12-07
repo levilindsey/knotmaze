@@ -18,6 +18,7 @@ import {
   PAINT_ITEM,
   PAINT_ITEM_TELE,
   PULSE_FLAG,
+  PULSE_MAP,
   PULSE_RIDGE_FADE,
   RUN_FLAG,
 } from "./paint_const";
@@ -1567,6 +1568,48 @@ export function kPulseCrest(
   return Math.min(1, (floor + bump * 0.9) * endWin) * U.uKPulse[3] * kReachWin(U, dF) * whole;
 }
 
+// K1139 flip gap (GLSL twin kPulseXF): an XF row whose old train is
+// MAPPED (pulse_match ghostMap; paint_const PULSE_MAP) crossfades two whole
+// lights: the old one at its old distance xO from the old head (dot 0, as
+// it was lit before the tap) and the new one windowed at its after-move
+// distance dG, its floor following the dot (dF). (1 - f) old + f new, so
+// the branch stays between its before and after levels; the row is held
+// (paint_state settlePulseFades) until the dot lands, where dF = dG. Any
+// other row is kPulseCrest's.
+export function kPulseXF(
+  U: KUniforms,
+  dG: number,
+  inward: boolean,
+  hovered: boolean,
+  endWin: number,
+  bumpScale: number,
+  pf: number,
+  born: number,
+  psi: number,
+  xO: number
+): number {
+  if ((pf & PULSE_FLAG.MAP) === 0 || (pf & PULSE_FLAG.XF) === 0) {
+    return kPulseCrest(U, dG, inward, hovered, endWin, bumpScale, pf, born, psi);
+  }
+  const C = PAINT_CONST;
+  const H = U.uKHead;
+  const f = born > 0.5 ? smooth01(((H ? H[1] : 0) - born) / C.PULSE_FADE_IN) : 1;
+  const dF = kDotDist(U, dG, pf);
+  const wO = kReachWin(U, xO);
+  const wN = kReachWin(U, dG);
+  if (hovered) return endWin * U.uKPaint[3] * (wO + (wN - wO) * f);
+  const g =
+    (pf & PULSE_FLAG.GHOST) !== 0
+      ? kCrestBump(U, dG + ((pf & PULSE_FLAG.GHOST_IN) !== 0 ? U.uKPulse[0] : -U.uKPulse[1]) + psi, xO, PULSE_FLAG.OUT)
+      : 0;
+  const n = kCrestBump(U, inward ? dG + U.uKPulse[0] : dG - U.uKPulse[1], dG, pf) * bumpScale;
+  const flO = (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - xO / C.PULSE_CORE_RADIUS)) * Math.max(0, 1 - xO / C.PULSE_FLOOR_REACH);
+  const flN = (C.PULSE_FLOOR + C.PULSE_CORE_BOOST * Math.max(0, 1 - dF / C.PULSE_CORE_RADIUS)) * Math.max(0, 1 - dF / C.PULSE_FLOOR_REACH);
+  const tO = Math.min(1, (flO + g * 0.9) * endWin) * wO;
+  const tN = Math.min(1, (flN + n * 0.9) * endWin) * wN;
+  return (tO + (tN - tO) * f) * U.uKPulse[3];
+}
+
 // kPulseV (GLSL twin in paint_glsl.ts): the field at distance d along
 // an arm; see the K480 note above kPulseCrest.
 export function kPulseV(
@@ -1579,13 +1622,19 @@ export function kPulseV(
   cont = false,
   pf = 0,
   born = 0,
-  psi = 0
+  psi = 0,
+  mapE = 0
 ): number {
   const C = PAINT_CONST;
   if (d < 0 || d > span) return 0;
   const dG = dist0 + d;
   const endWin = cont ? 1 : Math.min(1, Math.max(0, (span - d) / C.PULSE_END_WINDOW));
-  return kPulseCrest(U, dG, inward, hovered, endWin, 1, pf, born, psi);
+  return kPulseXF(U, dG, inward, hovered, endWin, 1, pf, born, psi, kMapOld(pf, mapE, d));
+}
+
+// K1139 flip: a mapped row's old distance at d (paint_const PULSE_MAP).
+function kMapOld(pf: number, mapE: number, d: number): number {
+  return mapE + ((pf & PULSE_FLAG.MAP_NEG) !== 0 ? -d : d);
 }
 
 // K1139 S4 (GLSL twin in paint_glsl.ts): the field on an arm lit from
@@ -1610,16 +1659,18 @@ export function kPulseV2(
   bumpScale = 1,
   pf = 0,
   born = 0,
-  psi = 0
+  psi = 0,
+  mapE = 0
 ): number {
   if (d < 0 || d > span) return 0;
   const gA = dA + d;
   const gB = dB + span - d;
   const rK = Math.min(1, (Math.abs(gA - gB) * 0.5) / PULSE_RIDGE_FADE) * bumpScale;
   const xf = (pf & PULSE_FLAG.XF) !== 0;
+  const xO = kMapOld(pf, mapE, d);
   return gA <= gB
-    ? kPulseCrest(U, gA, inwA, hovered, 1, rK, pf, born, xf ? psi : 0)
-    : kPulseCrest(U, gB, inwB, hovered, 1, rK, pf, born, xf ? psi + gA - gB : 0);
+    ? kPulseXF(U, gA, inwA, hovered, 1, rK, pf, born, xf ? psi : 0, xO)
+    : kPulseXF(U, gB, inwB, hovered, 1, rK, pf, born, xf ? psi + gA - gB : 0, xO);
 }
 
 // Paint state at a point: the gold ramp amount p (the thread's own paint),
@@ -1724,7 +1775,10 @@ export function kPaintAt(
       if (cov <= 0) continue;
       out.p += (pc - out.p) * cov;
     } else if (type === PAINT_ITEM.PULSE) {
-      const flags = Math.round(P[o + 5]);
+      const flagsRaw = Math.round(P[o + 5]);
+      const flags = flagsRaw & (PULSE_MAP.UNIT - 1);
+      // K1139 flip: a mapped ghost's old distance at d = 0 (paint_const PULSE_MAP).
+      const mapE = (flagsRaw >> PULSE_MAP.SHIFT) / PULSE_MAP.RES + PULSE_MAP.LO;
       const aJ = kArcOfCtrl(D, c, cA);
       const aF = kArcOfCtrl(D, c, cB);
       let dirPos: boolean;
@@ -1753,8 +1807,8 @@ export function kPaintAt(
       // ghost's offset in T1.z).
       const v =
         (flags & PULSE_FLAG.TWO) !== 0
-          ? kPulseV2(U, d, span, P[o + 3], P[o + 7], inward, (flags & PULSE_FLAG.INWARD_B) !== 0, hovered, 1, flags, P[o + 4], P[o + 6])
-          : kPulseV(U, d, span, inward, hovered, P[o + 3], cont, flags, P[o + 4], P[o + 7]);
+          ? kPulseV2(U, d, span, P[o + 3], P[o + 7], inward, (flags & PULSE_FLAG.INWARD_B) !== 0, hovered, 1, flags, P[o + 4], P[o + 6], mapE)
+          : kPulseV(U, d, span, inward, hovered, P[o + 3], cont, flags, P[o + 4], P[o + 7], mapE);
       if (v > PAINT_CONST.PULSE_MIN_V) {
         out.band = true;
         out.v = v;

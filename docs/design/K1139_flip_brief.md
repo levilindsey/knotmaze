@@ -53,3 +53,25 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (ready to show Levi, yes or no), cause (observed apart from inferred), the change, what you saw
 on the strips with their paths, what is left; then `Ledger items` and the handle fields.
+
+## Handoff (2026-12-06 23:16, claude session session_01SUPGULDxvE5gKXozfaFaFG, stopped at the 2 h cap)
+
+Branch k1139-flip (worktree .claude/worktrees/k1139-flip), not pushed. Fix c24b535ee; numbers and tools after it;
+notes and every number in `.claude/probes/K1139/flip/notes.md`.
+
+- Cause (observed, step 1): a flipped row's new distance dG + dot (13.93 at x4flip) is past reach 8, so reachWin cut
+  the new row whole, and the ghost shared that cut: XF rows read 0 from the tap to ~500 ms in both renderers.
+- Change: mapped XF|GHOST rows carry the old distance (gc + ga dG, `ghostMap` in pulse_match, MAP/MAP_NEG flags,
+  PULSE_MAP) and draw (1 - f) old + f new, each with its own reach and end windows (kPulseXF / lkXF), in today's
+  shader, its CPU mirror and gf (slot-15 packing in gf_look). K320 budgets moved (SECTION_FRAG, SECTION_EXPLORE,
+  STRIP); no golden re-frozen.
+- Step 2 bar (CPU mirror): choice:1, choice:2 and fork3's strip move (3 XF rows) hold every class; x4flip holds
+  far, but near (min .192 vs before .322 / after .227) and so region fail: the near-junction FLOOR glow follows the
+  dot, by the light-on design, and the new-only light dips the same way. Option (a), a static floor crossfade on XF
+  rows, would close it but lights the new head's floor before the dot arrives: a look for Levi, not built.
+- Step 3: rt equal on both renderers; stills 0 px but A_4 gf (2462 px, 1 level, dark thread pixels, same hash);
+  x4flip strips60 both renderers viewed (branch keeps glints, no flash); x4 strips within master-vs-master spread;
+  perf level (rest gpuGf 3.18 vs 3.18-3.19 ms); npm test 3315 passed, build green on c142a932e (later commits
+  touch probes only).
+- Next: show Levi x4flip's sheets and ask option (a); then explain A_4 gf's 1-level still diff (shader rounding,
+  untested) before merging. K1710's ghost ridge fade not started.
