@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1713.
+Next free ID: K1714.
 
 ## Waiting on Levi
 
@@ -316,11 +316,6 @@ Next free ID: K1713.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
-- **K1706** · rp=gf look questions from the parity lane (pictures in worktree diag-parity
-  `.claude/probes/diag1206/parity/out/`, on the decision page): Q1 high-contrast crossings (today cuts a wide
-  black gap, gf draws a thin grey seam; cause confirmed: high contrast never switches gf from shadow gap to
-  cut; fix is one line, Muse) ; Q3 grey patch inside the thread under the start marker in the border look
-  (cause not checked). (docs/design/diag_1206_parity.md)
 
 ## In progress
 
@@ -584,10 +579,10 @@ Next free ID: K1713.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: nobody since 2026-12-06 16:25: light-on landed; the crossfade look and K1700's questions go to Levi
+  - owner: nobody since 2026-12-06 16:25: light-on landed; Levi 21:00: 'Fix flip gap'
   - branch: mainline (branch k1139-lighton and its worktree kept); last commit: this commit (K1139: pulses stay lit through a move)
   - evidence: .claude/probes/K1139/lighton/ (notes.md, run_all.ps1, rt.mjs, strips.mjs)
-  - next: Levi judges the flipped-branch crossfade (dark for about 300 to 450 ms on the flip strip, cause not measured) and K1700's pulse looks on the decision page
+  - next: an agent measures why a flipped branch goes dark for about 300 to 450 ms on the flip strip (.claude/probes/K1139/lighton/ strips.mjs) and fixes it so the pulse stays lit through the flip; starts when a gf lane frees; K1700's pulse looks still go to Levi
   - brief: `docs/design/K1139_lighton2_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
@@ -1021,6 +1016,10 @@ Every other item below waits on the trigger it names.
   drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
   brief first (docs/design/K1704_muse_brief.md Handoff, docs/design/diag_1206_dragcost.md,
   .claude/probes/K1704/)
+- **K1713** · rp=gf, border look: remove the grey patch inside the thread under the start marker (Levi
+  2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
+  .claude/worktrees/diag-parity/.claude/probes/diag1206/parity/out/, docs/design/diag_1206_parity.md). Starts
+  when a gf lane frees (K1424 s3 or K1646 s3)
 
 ## Residuals (known, not fixed)
 
@@ -2898,6 +2897,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1706** · high contrast wears the black cut (Levi: 'use the black cut in high contrast'); the grey patch moved to its own item. Done in c0a9787b1 (2026-12-06).
 - **K1704** · Collision cost, exact means (Muse run 31B): bit-identical, about 1 % faster on A (bar 0.8 missed: at a fixed resolve order exact means cannot cut the candidate count); profile: applySegmentCollision 74.7 %, applyRepulsion 11.8 %. Done in fa03b96d5 (2026-12-06).
 - **K1698** · Weld anneal landed (Muse run 31A): drags never sleeping 9 to 3 of 81 and 2 to 0 of 36, torn pairs 22 to 13, ?2gozcj asleep from load at 20.9 sim-s, no load seed newly awake, no golden re-frozen. Done in 37759ca8b (2026-12-06).
 - **K1468** · No GPU hang, kill or context loss in four cold loads on 2026-12-06 nor four on 11-20. Done in 45d4f0025 (branch diag-coldload) (2026-12-06).
