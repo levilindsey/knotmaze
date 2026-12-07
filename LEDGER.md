@@ -609,10 +609,10 @@ Next free ID: K1715.
   whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
   build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
   close K1586 and K1587? are the ring and the grey strips faults?
-  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 3 agent (opus), started 2026-12-06 20:50
-  - branch: k1646-s3, .claude/worktrees/k1646-s3; last commit: f338118d4 (nick fix on master, Levi: take nick fix)
-  - evidence: .claude/probes/K1646/s2/ (notes.md, Spike), .claude/probes/K1646/s3/
-  - next: Levi said 'spike again': the agent finds what draws the A_4 (1838,661) spike and fixes it by rule with a ten-maze census; the coordinator views the sheets before landing
+  - owner: nobody since 2026-12-06 22:20: stage 3 done, not landed
+  - branch: k1646-s3, .claude/worktrees/k1646-s3; last commit: `d22a910c3`
+  - evidence: .claude/probes/K1646/s3/ (notes.md, census.ps1, timing.ps1, crops.py)
+  - next: Levi picks the corner's end at the A_4 spike: the whole pointed mitre (built: foldPair, 8 px on ten mazes, +0.06 ms pass) or a rounded tip (no rule without a threshold yet; out/mir_spike.png); then squash-merge k1646-s3, re-freezing the two gf source pins
   - brief: `docs/design/K1646_s3_brief.md`
 - **K1713** · rp=gf, border look: remove the grey patch inside the thread under the start marker (Levi
   2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
