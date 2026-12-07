@@ -592,10 +592,10 @@ Next free ID: K1714.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 3 agent (opus), started 2026-12-06 19:40
-  - branch: k1424-s2, .claude/worktrees/k1424-s2 (not landed: gf pass p50 7.7 to 9.0 ms); last commit: `6621aa6e8`
-  - evidence: .claude/probes/K1424/s2/ (notes.md, time_ab.ps1), .claude/probes/K1424/s3/
-  - next: the agent attributes and removes the pass-time rise (landable commit), then ji109's notch and the band's missing outer border; the coordinator views sheets and lands
+  - owner: nobody since 2026-12-06 21:24: stage 3 stopped at its cap and landed
+  - branch: mainline (branch k1424-s2 and its worktree kept); last commit: `0fdca8771`
+  - evidence: .claude/probes/K1424/s3/ (notes.md, pxdiff.py, analyze.py, zoom.py, page.py)
+  - next: three stages done: Levi sees A_4 ji109 (a pale wedge and a hard gold edge where the band's tube runs over a neighbouring junction's fan) and says whether to go on; causes of the 8 % shortfall and K1712's notch are in the s3 notes
   - brief: `docs/design/K1424_s3_brief.md`
 - **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
   .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
