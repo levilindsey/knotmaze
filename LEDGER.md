@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1715.
+Next free ID: K1716.
 
 ## Waiting on Levi
 
@@ -579,10 +579,10 @@ Next free ID: K1715.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its flip agent (resumed 23:20 for the A_4 gf still difference, 40 min)
-  - branch: k1139-flip, worktree .claude/worktrees/k1139-flip; last commit: `2de775951`
-  - evidence: .claude/probes/K1139/flip/ (notes.md, measure.mjs, strips60.mjs, sheet60.mjs, run_flip.ps1)
-  - next: fix c24b535ee holds the pulse through a flip (sheets viewed, both renderers); explain or zero the A_4 gf rest difference (2,462 px at 1 level), then squash-merge; then ask Levi about the near-junction dip on x4flip (floor glow follows the dot; option: crossfade the floor in place)
+  - owner: nobody since 2026-12-06 23:40: the flip gap landed, the rest waits on Levi
+  - branch: mainline (k1139-flip merged; its worktree kept); last commit: `3fe63da09`
+  - evidence: .claude/probes/K1139/flip/ (notes.md, measure.mjs, strips60.mjs, sheet60.mjs, run_flip.ps1, ctl.ps1)
+  - next: ask Levi, with the x4flip sheets (k1139-flip worktree, out/sheets/x4flip_*): keep the near-junction dip on a flip move (floor glow follows the dot; 0.19 against 0.32 before, 0.23 after) or crossfade the floor in place (the new head's floor lights before the dot arrives)
   - brief: `docs/design/K1139_flip_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
@@ -2477,6 +2477,9 @@ Every other item below waits on the trigger it names.
   ji151, 152, 153, 159 (cause apart from K1424 s2's sample-index fix); stage 1's lkRoute change moved 509 px
   outside the junction discs on A_4 with a route walked (load noise measured 0 px, so real; not located)
   (.claude/probes/K1424/s2/notes.md)
+- **K1715** · gf draws A_4 differently after a cold shader load than after a warm one (master against itself:
+  2,462 px, most at 1 level, max 7, spread over the maze, same physics hash; D_1 0 px); the term is not found.
+  Until then gf still A/Bs warm the profile on every build first (.claude/probes/K1139/flip/notes.md, ctl.ps1)
 
 ## Approved, to schedule (2026-10-11)
 
