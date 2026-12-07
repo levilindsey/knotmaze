@@ -607,6 +607,18 @@ Next free ID: K1712.
   - next: Levi judges the flipped-branch crossfade (dark for about 300 to 450 ms on the flip strip, cause not measured) and K1700's pulse looks on the decision page
   - brief: `docs/design/K1139_lighton2_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
+- **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
+  (e820cadd), bars still unmet on the seed 7 walk: gf 721 px vs today 747 (ratio 0.965), IoU 0.366 against
+  0.7, Done 2 fails at every junction. Coordinator's read of .claude/probes/K1414/out/26C/crop_ji*.png
+  (today | master gf | new gf): ji80 closer to today, ji156 unchanged (a hard seam breaks the band), ji0 and
+  ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
+  blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
+  at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 1 agent (opus), started 2026-12-06 16:45
+  - branch: k1424-s1, .claude/worktrees/k1424-s1; last commit: none yet (base origin/master)
+  - evidence: .claude/probes/K1424/s1/ (notes.md), .claude/probes/K1414/
+  - next: the agent re-measures the route bands per junction on three walks, then fixes gf to IoU 0.7; the coordinator views every crop sheet before landing
+  - brief: `docs/design/K1424_s1_brief.md`
 
 ## Next, in order
 
@@ -2098,13 +2110,6 @@ Every other item below waits on the trigger it names.
   / 2,398 pass; 2830d103 0.14): dashes gone, outline faint; centre-sampled field ink speckles against today's
   MSAA mesh coverage, so 0.5 likely needs area-averaged sampling (wider outline sample, MSAA chain), not
   another threshold (.claude/probes/K1417/out/24A/)
-- **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
-  (e820cadd), bars still unmet on the seed 7 walk: gf 721 px vs today 747 (ratio 0.965), IoU 0.366 against
-  0.7, Done 2 fails at every junction. Coordinator's read of .claude/probes/K1414/out/26C/crop_ji*.png
-  (today | master gf | new gf): ji80 closer to today, ji156 unchanged (a hard seam breaks the band), ji0 and
-  ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
-  blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
-  at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
 - **K1425** · rp=gf in the border look (tlk=border) does not draw the pulse/telegraph indications in the
   cleared interior: today's border branch composes them over an empty base with their own coverage
   (ribbon_shader hiRgb/hiA), while gf's LOOK_COMP_FS border draws only the stroke over form B ink, and o1
