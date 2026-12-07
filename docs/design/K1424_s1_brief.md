@@ -68,3 +68,35 @@ LEDGER.md, never touch the phone. Helpers on sonnet, mechanical work only.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff (s1, 2026-12-06, stopped 17:4x of an 18:22 cap; Done does NOT hold)
+
+Branch `k1424-s1`: the fix is b5040c09f (gf_look.ts `lkRoute` only, 14+/3-); tools and notes in
+`.claude/probes/K1424/s1/` (`notes.md` has every number; the page is the untracked
+`out/page/index.html`).
+
+- Fix: (1) a web pixel inside a band's fan draws the band whatever arm labels it (a third arm's flank was a
+  hard seam beside the band); (2) an arm's band read never lerps across its joint sample (the span ends at
+  the slot, so tau 0 read a half-ungilded sample: a purple stripe across the band). Today floors its band
+  read at strip texel 1 the same way.
+- Union totals today | before | after: s7 3306 | 3044 | 3217 (0.973), IoU min .805 -> .854;
+  L 8113 | 7963 | 8093 (0.998), min .752 -> .752; A_4 against today's fill look 18938 | 16526 | 16526
+  (0.873, unchanged: the fix never reaches A_4). 0 of 24 junctions under 0.7 before or after.
+- Step 4: A_4 and D_1 at rest 0 px in the scene (524 px = the panel header's SHA text). L at rest is not
+  load-deterministic (master vs master 7621 px, after vs after 6243, master vs after 8695); the changed
+  lines run only inside `for bi < nB`, after the no-route early return.
+- Pass time (A_4 walked, 480 passes): master p50 9.034 / 9.015, after 9.012 / 9.021. Level.
+- npm test (264 files) and build green; no golden or shader pin moved.
+
+Left (why Done fails):
+1. A_4 (gfh=1): the dbg mode 1 build draws no debug colour on A_4, so `lkRoute`'s bands never draw under
+   gfh=1 (observed); inferred, untested: the route table is empty there or another look path draws. Each
+   junction shows paper-white wedges in the band's inner corner, and the band total is 13 % short of the
+   fill look's. Next: read what gfh=1 selects (gf_app.ts `gfHome`, `pass.lookable`, `rtSnap`) and print
+   `GfRouteTable.nBands` on A_4.
+2. Today's border look draws A_4 broken, so A_4 has no border-look bar: Levi or the coordinator to say
+   whether the fill look is the bar there.
+3. A dull orange-pink stripe across the band where a third arm's stem meets it: s7 ji0, L (an_aL sheet1
+   row 2), before and after. Mode 2: those band pixels read arm B's material with gold 0, and the A->B mix
+   carries it in. Why B's baked samples there are ungilded is not attributed.
+4. s7 ji153: a sharper inner corner with a purple notch at the bend (IoU .854).

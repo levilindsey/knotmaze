@@ -2903,7 +2903,9 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
     float alongA = H1.w != 0.0 ? (ls - H1.y) / H1.w : -1.0;
     float alongB = H4.x != 0.0 ? (ls - H1.z) / H4.x : -1.0;
     bool armPixel = (lab == cA && alongA > -0.25) || (cB >= 0 && lab == cB && alongB > -0.25);
-    if (cov > 0.0 && ((web && armPixel) || (!web && inFan && inT))) {
+    // K1424 s1: a web pixel in this band's fan draws whatever arm labels it (today's
+    // band covers every field pixel within cov; a third arm's flank was a hard seam)
+    if (cov > 0.0 && ((web && (armPixel || inFan)) || (!web && inFan && inT))) {
       float wB = nearA ? 0.0 : 1.0;
       if (inT) { float da = sqrt(bA.x); float db = sqrt(bB.x); float s = max(0.5 * min(da, db), 1e-6); wB = ss(-s, s, da - db); }
       vec3 bm = vec3(0.0); float wsum = 0.0;
@@ -2919,8 +2921,17 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
         // K1424: a fan pixel takes the band's material by tau alone (its label may
         // be a third arm, whose sample float cannot be compared to the band's)
         if (!inFan && (!(stp > 0.0) || ad / stp > 1.25)) continue;
-        vec3 sm = lkMat(cA, H1.y + H1.w * max(-tau, 0.0));
-        if (cB >= 0) sm = mix(sm, lkMat(cB, H1.z + H4.x * max(tau, 0.0)), ss(-H1.x, H1.x, tau));
+        // K1424 s1: an arm's read never lerps across its joint (the sample interval holding
+        // sA/sB): the span ends at the slot, so the joint's far sample put an ungilded stripe
+        // across the band at tau 0. Today floors its band read at strip texel 1 likewise.
+        float mA = H1.y + H1.w * max(-tau, 0.0);
+        mA = H1.w < 0.0 ? min(mA, floor(H1.y)) : max(mA, ceil(H1.y));
+        vec3 sm = lkMat(cA, mA);
+        if (cB >= 0) {
+          float mB = H1.z + H4.x * max(tau, 0.0);
+          mB = H4.x < 0.0 ? min(mB, floor(H1.z)) : max(mB, ceil(H1.z));
+          sm = mix(sm, lkMat(cB, mB), ss(-H1.x, H1.x, tau));
+        }
         bm += ws * sm; wsum += ws;
       }
       if (wsum > 0.0) outc = mix(outc, bm / wsum, cov);
