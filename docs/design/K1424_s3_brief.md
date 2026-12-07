@@ -63,3 +63,29 @@ LEDGER.md, never touch the phone. Helpers on sonnet, mechanical work only.
 Stop when Done holds and step 2 is finished, or after 2 h of wall clock, whichever first. A compaction is
 not a stop: re-read this brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here
 (copy this file into your branch first), commit, and report as under Done report.
+
+## Handoff
+
+Stopped 2026-12-06 21:24 at the 2 h cap (started 19:31). Branch k1424-s2, worktree
+`.claude/worktrees/k1424-s2`. Notes: `.claude/probes/K1424/s3/notes.md`. Commits, oldest first:
+
+- cf5261b95 step 1: lkMat reads kept samples directly (no per-arm extension fetches). 0 px against stage 2
+  on s7, A_4, L, A_4f; pass time level with master (t1, t2); rest 0 px. **Landable on its own.**
+- 317d08e7b (b) the band's own border stroke and edge fade round the turn.
+- d7c9c01bd (a) within the turn, an arm pixel outside the band's tube loses the arm's gold (H5.y = turn arc d).
+- d29c8e989 (b) a disc arm's mouth under the tube past the fan disc joins the band.
+- 0fe1b61d0 (b) no band stroke inside the turn's sector (the inner wedge).
+- 324172ba8 (b) no band stroke on the band polyline's end cap (b4 drew one across the gold at A_4 ji108).
+  Checked at 324172ba8: A_4 better than stage 2 (borders whole on the outer sides; ji108's stroke and
+  glint gone), s7 0 px in the scene, rest 0 px on A_4 and D_1, t3 level with master, npm test and build
+  green, no golden or budget pin moved. **Not done: L quietly** (its capture ran under npm test load).
+
+Left:
+1. Re-shoot L at 324172ba8 under the lock (batch_m.ps1 -Mazes L) and pxdiff against `fix`: 0 px outside
+   the bands, the band edges viewed. If clean, cf5261b95..324172ba8 lands as one.
+2. (a) ji109's wedge: its pixels are labelled with a chain that is none of the disc's arms and sit in a
+   NEIGHBOURING disc's fan (debug colours, `out/z/A4f_ji109_dbg*.png`), so the gate rejects them and the
+   gold stops on a hard vertical edge. Decide whether gold may cover another disc's fan under the tube.
+3. (c) causes (no fix): the 8 % shortfall is the tube (half-width uH round the polyline) against today's
+   fill to the junction's outer outline; s7 151-153 / 159's stem notch is the third arm's pixels between
+   the tube's inner edge and the outline keeping their colour (same family as 2).

@@ -1980,6 +1980,27 @@ interface GfArmLite {
   chain: number; slot: number; dir: number; ok: boolean;
   arc0: number; total: number; closed: boolean; dx: number; dy: number;
   domain: number; toEnd: number; sample0: number; step: number;
+  /** K1424 s2: sample0 counted in KEPT samples (the look tables' layout), which the band's lkMat reads take */
+  kept0: number;
+}
+
+/**
+ * K1424 s2: a raw sample position (arc / arcPer) in the look tables' kept samples: positions()'s compaction drops
+ * a repeat of the last kept sample (open chains carry runs of them at their ends, 5 to 12 on A_4), so a raw index
+ * past one reads a later kept sample (A_4 72:6, 5 samples past its slot: past the span's end, no gold).
+ */
+function keptAt(S: SplineSamples, raw: number): number {
+  const n = S.count; const xy = S.positions;
+  const k0 = Math.max(0, Math.min(n - 1, Math.floor(raw)));
+  const f = Math.max(0, Math.min(1, raw - k0));
+  let kv = 0; let l = -1; let at = 0; let moves = false;
+  for (let k = 0; k <= Math.min(n - 1, k0 + 1); k++) {
+    const dup = l >= 0 && xy[2 * k] === xy[2 * l] && xy[2 * k + 1] === xy[2 * l + 1];
+    if (!dup) { kv++; l = k; }
+    if (k === k0) at = kv - 1;
+    else if (k === k0 + 1) moves = !dup;
+  }
+  return at + (moves ? f : 0);
 }
 
 /**
@@ -2034,6 +2055,7 @@ export class GfRouteTable {
       // (o is always 0 here: S then holds the point and the outward tangent)
     };
     const heads: number[] = [];
+    const turnD: number[] = []; // K1424 s3: the turn's arc d (0 without one), H5.y
     const discs: { x: number; y: number; r: number; full: number; arms: { chain: number; sample: number; step: number }[] }[] = [];
     const vertsAll: number[] = [];
     const bands: GfRouteBandInfo[] = [];
@@ -2048,13 +2070,13 @@ export class GfRouteTable {
       for (const a of jn.arms) {
         const smp = r.chainSamples[a.chain] as unknown as SplineSamples | null;
         const kc = r.kcv[a.chain];
-        if (!smp || !kc) { lites.push({ chain: a.chain, slot: a.slot, dir: a.dir, ok: false, arc0: 0, total: 0, closed: false, dx: 1, dy: 0, domain: 0, toEnd: 0, sample0: 0, step: 0 }); continue; }
+        if (!smp || !kc) { lites.push({ chain: a.chain, slot: a.slot, dir: a.dir, ok: false, arc0: 0, total: 0, closed: false, dx: 1, dy: 0, domain: 0, toEnd: 0, sample0: 0, step: 0, kept0: 0 }); continue; }
         const closed = kc.closed;
         const total = smp.totalLength;
         const arc0 = paintArcAt(smp, a.slot, closed);
         sampleAtSafe(smp, normArc(arc0, total, closed), closed, S, 0);
         jx += S[0]; jy += S[1]; nP++;
-        lites.push({ chain: a.chain, slot: a.slot, dir: a.dir, ok: true, arc0, total, closed, dx: 1, dy: 0, domain: 0, toEnd: 0, sample0: 0, step: 0 });
+        lites.push({ chain: a.chain, slot: a.slot, dir: a.dir, ok: true, arc0, total, closed, dx: 1, dy: 0, domain: 0, toEnd: 0, sample0: 0, step: 0, kept0: 0 });
       }
       if (nP === 0) continue;
       jx /= nP; jy /= nP;
@@ -2082,9 +2104,10 @@ export class GfRouteTable {
         const arcPer = Math.max(1e-9, r.kd.geom[r.kcv[a.chain].geom * 4 + 1]);
         arm.sample0 = arm.arc0 / arcPer;
         arm.step = a.dir / arcPer;
+        arm.kept0 = keptAt(smp, arm.sample0);
       }
       const discArms: { chain: number; sample: number; step: number }[] = [];
-      for (let i = 0; i < jn.arms.length; i++) if (lites[i].ok) discArms.push({ chain: jn.arms[i].chain, sample: lites[i].sample0, step: Math.abs(lites[i].step) });
+      for (let i = 0; i < jn.arms.length; i++) if (lites[i].ok) discArms.push({ chain: jn.arms[i].chain, sample: lites[i].kept0, step: Math.abs(lites[i].step) });
       discs.push({ x: jx, y: jy, r: webR, full: r.fullJn.has(ji) ? 1 : 0, arms: discArms });
       // K1424: every arm of this routed junction marks its samples as fan of this disc
       for (let i = 0; i < jn.arms.length; i++) {
@@ -2197,9 +2220,10 @@ export class GfRouteTable {
         }
         let boundR = webR;
         for (const v of verts) boundR = Math.max(boundR, Math.hypot(v[0] - jx, v[1] - jy) + fh);
-        heads.push(verts.length, A.chain, B ? B.chain : -1, m, A.sample0, B ? B.sample0 : 0, A.step, B ? B.step : 0, jx, jy, webR, boundR, A.dx, A.dy, B ? B.dx : 0, B ? B.dy : 0, mdx, mdy, inT);
+        heads.push(verts.length, A.chain, B ? B.chain : -1, m, A.kept0, B ? B.kept0 : 0, A.step, B ? B.step : 0, jx, jy, webR, boundR, A.dx, A.dy, B ? B.dx : 0, B ? B.dy : 0, mdx, mdy, inT);
         bands.push({ chainA: A.chain, chainB: B ? B.chain : -1, nv: verts.length, tau0: verts[0][2], tau1: verts[verts.length - 1][2], disc: discs.length - 1, verts });
         for (const v of verts) vertsAll.push(v[0], v[1], v[2], 0);
+        turnD.push(B ? d : 0);
       }
     }
     this.bands = bands;
@@ -2264,8 +2288,8 @@ export class GfRouteTable {
       data[o + 12] = h[12]; data[o + 13] = h[13]; data[o + 14] = h[14]; data[o + 15] = h[15];
       // H4 = (stepB, mid dir x, mid dir y, inside-turn flag)
       data[o + 16] = h[7]; data[o + 17] = h[16]; data[o + 18] = h[17]; data[o + 19] = h[18];
-      // H5 = (disc ordinal, 0, 0, 0)
-      data[o + 20] = bands[bi].disc; data[o + 21] = 0; data[o + 22] = 0; data[o + 23] = 0;
+      // H5 = (disc ordinal, turn arc d, 0, 0)
+      data[o + 20] = bands[bi].disc; data[o + 21] = turnD[bi]; data[o + 22] = 0; data[o + 23] = 0;
       vo += bands[bi].nv;
     }
     for (let di = 0; di < discs.length; di++) {
@@ -2776,14 +2800,21 @@ float lkExploreLook(int look, float v, float u, float s, float lf, float la, flo
 }
 vec4 RT(int i) { return texelFetch(uRt, ivec2(i & TWM, i >> LOG), 0); }
 // K1414: a band arm's material at sample sf (a segment+fraction position): its section colour mixed to gold
-vec3 lkMat(int c, float sf) {
+// (K1424 s2: and in .a that gold, which the border look's interior paints). sf counts KEPT samples
+// (GfRouteTable.keptAt), the look tables' own index, so it reads them directly: lkColour and lkPaint count the
+// chain's vertices and take a leading extension off with two dependent fetches each (K1424 s3: the pass time).
+vec4 lkMat(int c, float sf) {
   vec4 H = LKT(c);
-  if (H.z < 1.0) return vec3(0.0);
+  if (H.z < 1.0) return vec4(0.0);
   bool closed = H.w > 0.5;
   float s = closed ? mod(sf, H.z) : clamp(sf, 0.0, max(H.z - 1.0, 0.0));
-  vec2 q = vec2(floor(s), fract(s));
-  vec4 col = lkColour(c, q);
-  return mix(col.rgb, uGold, lkPaint(c, q));
+  int k = int(floor(s)); float u = fract(s);
+  int last = closed ? int(H.z) : int(H.z) - 1;
+  if (k >= last) { k = last; u = 0.0; }
+  int k1 = min(k + 1, last); int O = int(H.x); int b = int(H.y);
+  vec3 col = mix(lkAt(O, LKP(b + k)), lkAt(O, LKP(b + k1)), u);
+  float g = mix(PT(b + k), PT(b + k1), u);
+  return vec4(mix(col, uGold, g), g);
 }
 // K1627 s2: arm c's s where the pixel p projects onto the arm's segment at s (its tangent point T's s): s plus p's run
 // along that segment from T, in the segment's s per length (cornerArmS's twin)
@@ -2835,7 +2866,14 @@ int lkFan(int c, vec2 q) {
 // a routed junction's web outside its bands reads the untraveled material (its disc), inside a band
 // the two arms' composed material blended over tau in [-m, m], oldest band first. ROUTE_BAND_RAMP
 // 2.5 px centred on the thread half-width (uH); inside the turn the whole wedge takes the band.
-vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
+// K1424 s2: gp is the label's gold, which the border look paints (o2, not o1): it takes the
+// band's gold and the web's suppression with the colour, or that look's junction kept neither.
+// K1424 s3: the band is a thread, so it carries its own border round the turn: lkRI is form B's stroke
+// (band2) at the band's tube edge, lkRE the border look's edge fade measured from the band, lkRT its
+// weight (the tube's coverage). The label site takes the stroke into ink and the fade into lkE.
+float lkRI = 0.0; float lkRT = 0.0; float lkRE = 0.0;
+vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web, inout float gp) {
+  lkRI = 0.0; lkRT = 0.0; lkRE = 0.0;
   vec4 hd = RT(0);
   int nB = int(hd.x + 0.5); int nD = int(hd.y + 0.5); int dBase = int(hd.z + 0.5);
   if (nB <= 0 && nD <= 0) return col;
@@ -2847,7 +2885,7 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
   int fanD = lkFan(lab, lq);
   if (fanD >= 0 && fanD < nD) {
     vec4 D0 = RT(dBase + 4 * fanD);
-    if (length(p - D0.xy) < D0.z && !(D0.w > 0.5)) outc = lkColour(lab, lq).rgb;
+    if (length(p - D0.xy) < D0.z && !(D0.w > 0.5)) { outc = lkColour(lab, lq).rgb; gp = 0.0; }
   }
   // (26C: the former arc-based disc loop is the fanD test above)
   float rw = 1.25 * 2.0 * uAA;
@@ -2858,7 +2896,7 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
     if (length(p - H2.xy) > H2.w) continue;
     int nv = int(H0.y + 0.5); int cA = int(H0.z + 0.5); int cB = int(H0.w + 0.5); int vo = int(H0.x + 0.5);
     vec2 bA = vec2(1e20, 0.0); vec2 bB = vec2(1e20, 0.0);
-    vec4 q0 = RT(vo);
+    vec4 q0 = RT(vo); vec4 q0s = q0;
     for (int k = 0; k < 63; k++) {
       if (k + 1 >= nv) break;
       vec4 q1 = RT(vo + 1 + k);
@@ -2884,6 +2922,9 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
     }
     bool nearA = bA.x <= bB.x;
     float bd = sqrt(nearA ? bA.x : bB.x);
+    // K1424 s3 (b): the nearest point is the polyline's end vertex (its round cap), where the band's tube
+    // ends inside the arm's gold, not on the thread's edge: no band stroke there (A_4 ji108).
+    bool atEnd = nv > 1 && abs((nearA ? bA.y : bB.y) - (nearA ? q0s.z : q0.z)) < 1e-4;
     float cov = 1.0 - ss(uH - rw, uH + rw, bd);
     bool inT = false;
     if (inFan && H4.w > 0.5 && cB >= 0) {
@@ -2903,12 +2944,29 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
     float alongA = H1.w != 0.0 ? (ls - H1.y) / H1.w : -1.0;
     float alongB = H4.x != 0.0 ? (ls - H1.z) / H4.x : -1.0;
     bool armPixel = (lab == cA && alongA > -0.25) || (cB >= 0 && lab == cB && alongB > -0.25);
+    // K1424 s3 (a): within the turn (an arm's own pixel nearer the junction than the turn's arc d, H5.y)
+    // the band is its tube, so an arm pixel outside it loses the arm's gold, as a fan pixel does inside
+    // the disc: a disc smaller than d left that gold outside the tube, a step ending at the disc's rim
+    // with paper beyond (ji109's notch). The gold only: the fill look's colour is untouched.
+    if (cB >= 0 && !inT && ((lab == cA && alongA > -0.25 && alongA < H5.y) || (lab == cB && alongB > -0.25 && alongB < H5.y))) gp *= 1.0 - ss(uH - uAA, uH + uAA, bd);
+    // K1424 s3 (b): past the fan disc the tube can still cover a junction arm's mouth (the third arm, or
+    // an arm's far side); such a pixel joins the band as a fan pixel does, so the gold runs to the tube's
+    // edge, where the band's border runs, instead of stopping on the label seam with no stroke (A_4 ji109).
+    if (web && cB >= 0 && cov > 0.0 && !armPixel && !inFan && bDisc >= 0 && bDisc < nD) {
+      int dq = dBase + 4 * bDisc; vec4 Da = RT(dq + 1); vec4 Db = RT(dq + 2); vec4 Ds = RT(dq + 3);
+      for (int ai = 0; ai < 4; ai++) {
+        float ch = ai == 0 ? Da.x : ai == 1 ? Da.z : ai == 2 ? Db.x : Db.z;
+        float s0 = ai == 0 ? Da.y : ai == 1 ? Da.w : ai == 2 ? Db.y : Db.w;
+        float st = ai == 0 ? Ds.x : ai == 1 ? Ds.y : ai == 2 ? Ds.z : Ds.w;
+        if (ch >= 0.0 && int(ch + 0.5) == lab && st > 0.0 && abs(ls - s0) / st < H1.x) inFan = true;
+      }
+    }
     // K1424 s1: a web pixel in this band's fan draws whatever arm labels it (today's
     // band covers every field pixel within cov; a third arm's flank was a hard seam)
     if (cov > 0.0 && ((web && (armPixel || inFan)) || (!web && inFan && inT))) {
       float wB = nearA ? 0.0 : 1.0;
       if (inT) { float da = sqrt(bA.x); float db = sqrt(bB.x); float s = max(0.5 * min(da, db), 1e-6); wB = ss(-s, s, da - db); }
-      vec3 bm = vec3(0.0); float wsum = 0.0;
+      vec4 bm = vec4(0.0); float wsum = 0.0;
       for (int sd = 0; sd < 2; sd++) {
         float ws = sd == 0 ? 1.0 - wB : wB;
         if (ws <= 0.0) continue;
@@ -2926,7 +2984,7 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
         // across the band at tau 0. Today floors its band read at strip texel 1 likewise.
         float mA = H1.y + H1.w * max(-tau, 0.0);
         mA = H1.w < 0.0 ? min(mA, floor(H1.y)) : max(mA, ceil(H1.y));
-        vec3 sm = lkMat(cA, mA);
+        vec4 sm = lkMat(cA, mA);
         if (cB >= 0) {
           float mB = H1.z + H4.x * max(tau, 0.0);
           mB = H4.x < 0.0 ? min(mB, floor(H1.z)) : max(mB, ceil(H1.z));
@@ -2934,7 +2992,28 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web) {
         }
         bm += ws * sm; wsum += ws;
       }
-      if (wsum > 0.0) outc = mix(outc, bm / wsum, cov);
+      if (wsum > 0.0) {
+        outc = mix(outc, bm.rgb / wsum, cov); gp = mix(gp, bm.a / wsum, cov);
+        // K1424 s3: along the arms the tube's edge is the thread's own (the stroke and the fade are the
+        // field's); at the turn, across a third arm's mouth or the junction's bulge the field draws no
+        // outline, so the band's own runs on. Not on the turn's inner side (the sector between the arms
+        // through the mid direction), where the inner wedge fills the band to the outline: there the tube's
+        // edge lies inside gold (A_4 ji16).
+        bool inSec = false;
+        if (H4.w > 0.5 && cB >= 0) {
+          vec2 v = p - H2.xy; float lv = length(v);
+          if (lv > 1e-6) {
+            vec2 vn = v / lv; vec2 md = H4.yz;
+            inSec = (H3.x * md.y - H3.y * md.x) * (H3.x * vn.y - H3.y * vn.x) >= -1e-4 && (md.x * H3.w - md.y * H3.z) * (vn.x * H3.w - vn.y * H3.z) >= -1e-4;
+          }
+        }
+        if (!inT && !inSec && !atEnd) {
+          float x = uH - bd;
+          lkRI = max(lkRI, (1.0 - ss(uW - uAA, uW + uAA, x)) * ss(-uAA, uAA, x));
+          float t = 1.0 - ss(uH - uAA, uH + uAA, bd);
+          if (t > lkRT) { lkRT = t; lkRE = 0.7 * ss(0.62, 0.85, clamp(bd / uH, 0.0, 1.0)); }
+        }
+      }
     }
   }
   return outc;
@@ -3387,7 +3466,7 @@ const SITES: [string | RegExp, string, number][] = [
   ["if (lab < 0 && ink > 0.0) { lab = own;", "if (lab < 0 && ink > 0.0) { lab = own; lkJb = -1; lkSb = K3.z; lkKb = BIG; lkKib = -1;", 1],
   // the output: the gap cut and the colour
   ["    oInk = min(1.0, ink); oCov = min(1.0, cov);",
-    "    lkCo = vec4(0.0); lkHiC = vec3(0.0); lkHiA = 0.0;\n    vec2 lq = vec2(0.0); vec2 lkg2 = vec2(0.0); vec2 lkCq = vec2(0.0); float lkCk = 0.0; int lkCc = -1; int lkFj = -1; bool lkGo = false;\n    if (lab >= 0) { lq = lkJb >= 0 ? lookQ(lkJb, p) : lookQs(lab, lkSb); lkCo = lkColour(lab, lq); float lkgp = lkPaint(lab, lq); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp); if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p); lkCo.rgb = lkCm.rgb; lkgp = lkCm.a; } lkCo.rgb = lkRoute(lkCo.rgb, lab, lq, p, lkJb >= 0); float lkRimV = lkRimF(lab, lq, p); lkCo.rgb = lkRim(lkCo.rgb, lab, lq, p); float lkD = length(p - lkFoot(lab, lq)); float lke = clamp(lkD / uH, 0.0, 1.0); lkE = 0.7 * ss(0.62, 0.85, lke); float lkv = lkPulse(lab, lq); if (lkv > 0.0) { if (uPulseW < 1.0) lkv *= clamp((uPulseW - lke) / max(3.0 * uAA / uH, 0.02) + 0.5, 0.0, 1.0); lkCo.rgb += (uPulseCol - lkCo.rgb) * (0.9315315315315316 * clamp(lkv, 0.0, 1.0)); } float lkt = lkTele(lab, lq); if (lkt > 0.0) lkCo.rgb += (uTeleU.rgb - lkCo.rgb) * clamp(lkt * lkTeleAcross(lke) * uTeleU.w, 0.0, 1.0); lkHiC = uGold * lkgp; float lkPulseHi = lkJb >= 0 ? lkv * lkFanWin(lab, lq) : 0.0; if (lkPulseHi > 0.0) lkHiC += (uPulseCol - lkHiC) * (0.9315315315315316 * clamp(lkPulseHi, 0.0, 1.0)); float lkTeleHi = lkt * uTeleU.w; if (lkTeleHi > 0.0) lkHiC += (uTeleU.rgb - lkHiC) * clamp(lkTeleHi, 0.0, 1.0); if (lkRimV > 0.0) lkHiC += (uHov - lkHiC) * (uRimC.y * clamp(lkRimV, 0.0, 1.0)); lkHiA = clamp(max(max(lkgp, lkPulseHi), max(lkRimV, lkTeleHi)), 0.0, 1.0); if (uFxLive > 0.5) { vec4 f0 = lkFx(lab, lq, 0); vec4 f1 = lkFx(lab, lq, 1); if (uFxStyle > 3.5) lkCo.rgb = lkBurn(lkCo.rgb, f0.z, f1.x, uFxStyle > 4.5); else if (uFxStyle > 0.5 && uFxStyle < 1.5 && f0.x > 0.0) { vec2 tn = lkTan(lab, lq.x); float sd = clamp(dot(p - lkFoot(lab, lq), vec2(-tn.y, tn.x)) / uH, -1.0, 1.0); lkCo.rgb = lkRainbow(lkCo.rgb, f0.x, 0.5 - 0.5 * sd); } if (f1.y > 0.0) lkCo.rgb += (vec3(1.0) - lkCo.rgb) * (0.9315315315315316 * clamp(f1.y, 0.0, 1.0)); ink *= f0.y; cov *= f0.y; lkHi = f0.w * lkJCut(lab, lq, p, f1); } if (lkKb < BIG) { lkCq = lq; lkCk = lkKb; lkCc = lab; if (lkKib >= 0 && lkJb < 0) lkCc = lkCornerArm(lab, p, lkCq, lkCk); lkGo = true; } } else if (ink > 0.0 || cov > 0.0) { lkFj = lkFringeSel(p, lkCk); if (lkFj >= 0) { lkCq = lookQ(lkFj, p); lkCc = PC(lkFj); lkGo = true; } }\n    if (lkGo) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK }\n    if (lab >= 0 && uGapSh > 0.0) { lkSh = uGapSh * lkg2.y; lkShB = lkSh; if (lkKb < BIG) lkShE = lkOverEdge(lkKb, lkg2.y); lkg2 = vec2(0.0); }\n    if (lab >= 0) { float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y; lkHiA *= 1.0 - lkg2.y; if (lkCo.a > 0.0) lkCo.a = max(1.0 - lkg, 1.0 / 255.0); if (uExLive > 0.5) { vec4 exs = exAt(lab, lkArc(lab, lq)); float evv = exs.x; if (exs.y >= 0.0 && uExLook > 1) { vec2 etn = lkTan(lab, lq.x); float elat = dot(p - lkFoot(lab, lq), vec2(-etn.y, etn.x)); if (uExLook == 2) { float eg = lkSmooth(exs.y / 0.3) * (1.0 - lkSmooth((exs.y - 0.55) / 0.45)); lkCo.rgb = mix(lkCo.rgb, vec3(0.78, 0.94, 1.0), 0.85 * eg * uExBr); } evv = lkExploreLook(uExLook, exs.x, exs.y, exs.y * exs.z, exs.z, elat, (2.0 * uAA) / max(uExTw, 1e-6), 2.0 * uAA); if (uExOn > 1.5) lkCo.rgb = mix(lkCo.rgb, vec3(1.0), lkExDot); } vec3 exb = exBurnAt(lab, lkArc(lab, lq)); if (exb.x > 0.0 || exb.y > 0.0 || exb.z > 0.0) { vec2 btn = lkTan(lab, lq.x); float blat = dot(p - lkFoot(lab, lq), vec2(-btn.y, btn.x)); float bacr = abs(blat) / max(uExTw, 1e-6); float bsfw = max((2.0 * uAA) / max(uExTw, 1e-6), 1e-4); if (exb.x > 0.0) lkCo.rgb = lkCharLook(lkCo.rgb, exb.x, clamp((0.15000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.y > 0.0) lkCo.rgb = lkEmberLook(lkCo.rgb, exb.y, clamp((0.22000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.z > 0.0) lkCo.rgb = mix(lkCo.rgb, vec3(1.0, 0.23137, 0.12157), 0.9 * exb.z * clamp((0.22500 - bacr) / bsfw + 0.5, 0.0, 1.0)); } ink *= evv; cov *= evv; lkHiA *= evv; } } else if (lkFj >= 0) { lkFringeCut(lkFj, lkCk, lkCq, lkg2, p, ink, cov); }\n    oInk = min(1.0, ink); oCov = min(1.0, cov);", 1],
+    "    lkCo = vec4(0.0); lkHiC = vec3(0.0); lkHiA = 0.0;\n    vec2 lq = vec2(0.0); vec2 lkg2 = vec2(0.0); vec2 lkCq = vec2(0.0); float lkCk = 0.0; int lkCc = -1; int lkFj = -1; bool lkGo = false;\n    if (lab >= 0) { lq = lkJb >= 0 ? lookQ(lkJb, p) : lookQs(lab, lkSb); lkCo = lkColour(lab, lq); float lkgp = lkPaint(lab, lq); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp); if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p); lkCo.rgb = lkCm.rgb; lkgp = lkCm.a; } lkCo.rgb = lkRoute(lkCo.rgb, lab, lq, p, lkJb >= 0, lkgp); float lkRimV = lkRimF(lab, lq, p); lkCo.rgb = lkRim(lkCo.rgb, lab, lq, p); float lkD = length(p - lkFoot(lab, lq)); float lke = clamp(lkD / uH, 0.0, 1.0); lkE = 0.7 * ss(0.62, 0.85, lke); lkE = mix(lkE, lkRE, lkRT); ink = max(ink, lkRI); float lkv = lkPulse(lab, lq); if (lkv > 0.0) { if (uPulseW < 1.0) lkv *= clamp((uPulseW - lke) / max(3.0 * uAA / uH, 0.02) + 0.5, 0.0, 1.0); lkCo.rgb += (uPulseCol - lkCo.rgb) * (0.9315315315315316 * clamp(lkv, 0.0, 1.0)); } float lkt = lkTele(lab, lq); if (lkt > 0.0) lkCo.rgb += (uTeleU.rgb - lkCo.rgb) * clamp(lkt * lkTeleAcross(lke) * uTeleU.w, 0.0, 1.0); lkHiC = uGold * lkgp; float lkPulseHi = lkJb >= 0 ? lkv * lkFanWin(lab, lq) : 0.0; if (lkPulseHi > 0.0) lkHiC += (uPulseCol - lkHiC) * (0.9315315315315316 * clamp(lkPulseHi, 0.0, 1.0)); float lkTeleHi = lkt * uTeleU.w; if (lkTeleHi > 0.0) lkHiC += (uTeleU.rgb - lkHiC) * clamp(lkTeleHi, 0.0, 1.0); if (lkRimV > 0.0) lkHiC += (uHov - lkHiC) * (uRimC.y * clamp(lkRimV, 0.0, 1.0)); lkHiA = clamp(max(max(lkgp, lkPulseHi), max(lkRimV, lkTeleHi)), 0.0, 1.0); if (uFxLive > 0.5) { vec4 f0 = lkFx(lab, lq, 0); vec4 f1 = lkFx(lab, lq, 1); if (uFxStyle > 3.5) lkCo.rgb = lkBurn(lkCo.rgb, f0.z, f1.x, uFxStyle > 4.5); else if (uFxStyle > 0.5 && uFxStyle < 1.5 && f0.x > 0.0) { vec2 tn = lkTan(lab, lq.x); float sd = clamp(dot(p - lkFoot(lab, lq), vec2(-tn.y, tn.x)) / uH, -1.0, 1.0); lkCo.rgb = lkRainbow(lkCo.rgb, f0.x, 0.5 - 0.5 * sd); } if (f1.y > 0.0) lkCo.rgb += (vec3(1.0) - lkCo.rgb) * (0.9315315315315316 * clamp(f1.y, 0.0, 1.0)); ink *= f0.y; cov *= f0.y; lkHi = f0.w * lkJCut(lab, lq, p, f1); } if (lkKb < BIG) { lkCq = lq; lkCk = lkKb; lkCc = lab; if (lkKib >= 0 && lkJb < 0) lkCc = lkCornerArm(lab, p, lkCq, lkCk); lkGo = true; } } else if (ink > 0.0 || cov > 0.0) { lkFj = lkFringeSel(p, lkCk); if (lkFj >= 0) { lkCq = lookQ(lkFj, p); lkCc = PC(lkFj); lkGo = true; } }\n    if (lkGo) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK }\n    if (lab >= 0 && uGapSh > 0.0) { lkSh = uGapSh * lkg2.y; lkShB = lkSh; if (lkKb < BIG) lkShE = lkOverEdge(lkKb, lkg2.y); lkg2 = vec2(0.0); }\n    if (lab >= 0) { float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y; lkHiA *= 1.0 - lkg2.y; if (lkCo.a > 0.0) lkCo.a = max(1.0 - lkg, 1.0 / 255.0); if (uExLive > 0.5) { vec4 exs = exAt(lab, lkArc(lab, lq)); float evv = exs.x; if (exs.y >= 0.0 && uExLook > 1) { vec2 etn = lkTan(lab, lq.x); float elat = dot(p - lkFoot(lab, lq), vec2(-etn.y, etn.x)); if (uExLook == 2) { float eg = lkSmooth(exs.y / 0.3) * (1.0 - lkSmooth((exs.y - 0.55) / 0.45)); lkCo.rgb = mix(lkCo.rgb, vec3(0.78, 0.94, 1.0), 0.85 * eg * uExBr); } evv = lkExploreLook(uExLook, exs.x, exs.y, exs.y * exs.z, exs.z, elat, (2.0 * uAA) / max(uExTw, 1e-6), 2.0 * uAA); if (uExOn > 1.5) lkCo.rgb = mix(lkCo.rgb, vec3(1.0), lkExDot); } vec3 exb = exBurnAt(lab, lkArc(lab, lq)); if (exb.x > 0.0 || exb.y > 0.0 || exb.z > 0.0) { vec2 btn = lkTan(lab, lq.x); float blat = dot(p - lkFoot(lab, lq), vec2(-btn.y, btn.x)); float bacr = abs(blat) / max(uExTw, 1e-6); float bsfw = max((2.0 * uAA) / max(uExTw, 1e-6), 1e-4); if (exb.x > 0.0) lkCo.rgb = lkCharLook(lkCo.rgb, exb.x, clamp((0.15000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.y > 0.0) lkCo.rgb = lkEmberLook(lkCo.rgb, exb.y, clamp((0.22000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.z > 0.0) lkCo.rgb = mix(lkCo.rgb, vec3(1.0, 0.23137, 0.12157), 0.9 * exb.z * clamp((0.22500 - bacr) / bsfw + 0.5, 0.0, 1.0)); } ink *= evv; cov *= evv; lkHiA *= evv; } } else if (lkFj >= 0) { lkFringeCut(lkFj, lkCk, lkCq, lkg2, p, ink, cov); }\n    oInk = min(1.0, ink); oCov = min(1.0, cov);", 1],
   ["  o0 = vec4(oInk, oCov, 0.0, 1.0);\n#endif", "  o0 = vec4(oInk, oCov, lkHi, lkE); o1 = lkCo; o2 = vec4(lkHiC, lkHiA);\n#ifdef GF_PACKED\n  oSh = vec4(lkSh, lkShB, lkShE, 0.0); // K1688\n#endif\n#endif", 1],
 ];
 

@@ -72,3 +72,30 @@ LEDGER.md, never touch the phone. Helpers on sonnet, mechanical work only.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+Stopped 2026-12-06 19:30 at the 2 h cap, Done not met. Branch k1424-s2 (worktree
+`.claude/worktrees/k1424-s2`), commits a60879da0 (lkRoute writes the border look's interior gold, o2) and
+e9112a3ed (route bands read KEPT samples). Notes and numbers: `.claude/probes/K1424/s2/notes.md`; page
+`out/page/index.html` (untracked).
+
+- Cause found (items 1 and 2): the band's sA/sB and the disc samples were raw sample indices (arc / arcPer),
+  but the look tables count kept samples (exact repeats dropped; open chains carry 5-12 at their ends) plus an
+  open chain's leading extension vertex. A_4 72:6 read 5 samples past its slot, beyond the span: no gold at the
+  corner. `GfRouteTable` now maps raw to kept (`keptAt`) for heads and discs (the fan bake keeps raw), and
+  `lkMat` adds the extension. A_4's paper wedges are gone at 1, 15, 16, 107, 108, 163; the dull stripes on
+  s7 are gone.
+- Left: (a) A_4 109 keeps a paper notch on the outer side of the turn, and every junction loses 338-535 px of
+  gold beside the turn where today's band is filled by its corner (`lossmap.py`, `out/zN.png`): A_4 band px
+  17611 = 0.918 of today's fill-look band (target 0.97); gf's own fill look 18134. (b) s7 151/152/153/159:
+  the third arm's stem colour shows in a notch at the band's inner side (ji153's notch; was the dull stripe
+  at three of them). (c) Pass time not level (``time_ab.ps1``: master, fix2, master again under the lock, 481
+  frames each): p50 7.64 / 7.71 -> 9.01 ms, mean 11.48 / 11.49 -> 11.94, p95 19.7 / 19.5 -> 18.9. Not
+  attributed between a60879da0 (o2 gold) and e9112a3ed (lkMat's extension test, two dependent fetches per
+  arm): time a build of a60879da0 alone first; if it is e9112a3ed, put the offset in H5.y/H5.z on the CPU. (d) s7 and L totals 0.4-0.6 % lower, 4 junction IoUs dip
+  <= 0.009.
+- Checks that hold: npm test and build green, no golden or pin moved; no route walked 0 px in the scene on
+  A_4 and D_1 (572 px, all in the header SHA); load noise 0 px (two loads of master with the route walked,
+  whole frame), so stage 1's 509 px are outside the noise, a real change (not re-shot against a pre-stage-1
+  build, ab987303e); master vs fix2 0 px outside the discs.

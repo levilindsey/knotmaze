@@ -126,7 +126,7 @@ describe("K1414 gf route bands", () => {
     for (const s of programs) {
       for (const f of [lookForm(s), lookForm(revealForm(s))]) {
         expect(f).toContain("uniform highp sampler2D uRt;");
-        expect(f).toContain("lkRoute(lkCo.rgb, lab, lq, p, lkJb >= 0)");
+        expect(f).toContain("lkRoute(lkCo.rgb, lab, lq, p, lkJb >= 0, lkgp)");
         expect(f).toContain("int lkFan(int c, vec2 q)");
         expect(f).toContain("bool inFan = fanD == bDisc");
         expect(f).toContain("if (!inFan && (!(stp > 0.0) || ad / stp > 1.25)) continue;");
