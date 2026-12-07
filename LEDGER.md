@@ -614,6 +614,25 @@ Next free ID: K1717.
   - evidence: .claude/probes/K1646/s3/ (notes.md, census.ps1, timing.ps1, crops.py)
   - next: Levi picks the corner's end at the A_4 spike: the whole pointed mitre (built: foldPair, 8 px on ten mazes, +0.06 ms pass) or a rounded tip (no rule without a threshold yet; out/mir_spike.png); then squash-merge k1646-s3, re-freezing the two gf source pins
   - brief: `docs/design/K1646_s3_brief.md`
+- **K1715** · gf draws A_4 differently after a cold shader load than after a warm one (master against itself:
+  2,462 px, most at 1 level, max 7, spread over the maze, same physics hash; D_1 0 px); the term is not found.
+  Until then gf still A/Bs warm the profile on every build first (.claude/probes/K1139/flip/notes.md, ctl.ps1)
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its K1715 agent (started 2026-12-07 07:45, 2 h cap)
+  - branch: k1715-diag, worktree .claude/worktrees/k1715-diag; last commit: none yet (from origin/master)
+  - evidence: .claude/probes/K1139/flip/notes.md, ctl.ps1; .claude/probes/K1715/
+  - next: diagnosis only: name the gf term that differs between a cold and a warm load on A_4, class it defect or capture noise
+  - brief: `docs/design/K1715_diag_brief.md`
+- **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
+  material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
+  ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
+  census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
+  (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
+  .claude/probes/diag1206/sleepers/)
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its K1709 agent (started 2026-12-07 07:45, 2 h cap)
+  - branch: k1709-s2, worktree .claude/worktrees/k1709-s2; last commit: none yet (from origin/master)
+  - evidence: docs/design/diag_1206_sleepers.md; .claude/probes/K1698/; .claude/probes/K1709/
+  - next: stage 2 by the brief's numeric bar; the goldens stay red on the branch; numbers and settled before/after pictures go to Levi before anything lands
+  - brief: `docs/design/K1709_s2_brief.md`
 
 ## Next, in order
 
@@ -999,12 +1018,6 @@ Every other item below waits on the trigger it names.
   drag (K1701), gate 8 fresh profile, gate 9 flip. K1389: desktop looks and colours re-checked on c5a0d7bda,
   all match, only the Pixel run left. K1395: gf draws the burn tint now; the rainbow front differs (Q2
   pictures in out/s2) (docs/design/diag_1206_parity.md)
-- **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
-  material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
-  ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
-  census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
-  (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
-  .claude/probes/diag1206/sleepers/)
 - **K1711** · Drag physics on dense links, the next lever after K1704's exact pass gave 1 %: a WASM narrow
   phase for applySegmentCollision (IEEE doubles, same pair order, so it can stay bit-identical; 74.7 % of A's
   drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
@@ -2468,9 +2481,6 @@ Every other item below waits on the trigger it names.
   ji151, 152, 153, 159 (cause apart from K1424 s2's sample-index fix); stage 1's lkRoute change moved 509 px
   outside the junction discs on A_4 with a route walked (load noise measured 0 px, so real; not located)
   (.claude/probes/K1424/s2/notes.md)
-- **K1715** · gf draws A_4 differently after a cold shader load than after a warm one (master against itself:
-  2,462 px, most at 1 level, max 7, spread over the maze, same physics hash; D_1 0 px); the term is not found.
-  Until then gf still A/Bs warm the profile on every build first (.claude/probes/K1139/flip/notes.md, ctl.ps1)
 - **K1716** · K1713's junction-cut re-bake costs A_4's load settle about 2 % under gf's border look with a
   pulse lit (asleep 27.7 s against 26.7 s; FX_JC_DUTY in gf_app.ts; a lower duty lags the cut while the knot
   moves, unmeasured; .claude/probes/K1713/notes.md, ab3.ps1)
