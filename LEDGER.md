@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1714.
+Next free ID: K1715.
 
 ## Waiting on Levi
 
@@ -614,17 +614,6 @@ Next free ID: K1714.
   - evidence: .claude/probes/K1646/s2/ (notes.md, Spike), .claude/probes/K1646/s3/
   - next: Levi said 'spike again': the agent finds what draws the A_4 (1838,661) spike and fixes it by rule with a ten-maze census; the coordinator views the sheets before landing
   - brief: `docs/design/K1646_s3_brief.md`
-- **K1701** · Pixel drag physics follows the fast core's clock, not the renderer (2026-12-06 sitting, build
-  8d9011d43): worker 13.4 ms/substep at 2150 MHz, about 32 at 921 MHz; hot phone: sim/wall 0.25 under both
-  renderers, worker busy 95-98%. Open: does rp=gf lower the clock or did cell order and heat. Next sitting
-  (phone awake, cool): `thermal_wait.mjs` then `k1684_phone.ps1 -Label cool -Cells A4:gf4,A4:today -Reps 1`
-  (gf first), then lane C's `.claude/probes/diag1206/dragcost/phone/phone.ps1` (K1369;
-  .claude/probes/K1684/notes.md)
-  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, phone sitting agent (sonnet), started 2026-12-06 21:15
-  - branch: k1701-sit2, .claude/worktrees/k1701-sit2; last commit: none yet
-  - evidence: .claude/probes/K1684/ (notes.md, tools), .claude/probes/K1701/notes.md
-  - next: the agent runs the cool-phone cells in both orders and lane C's drag-cost script; the coordinator files the answer
-  - brief: `docs/design/K1701_sitting2_brief.md`
 - **K1713** · rp=gf, border look: remove the grey patch inside the thread under the start marker (Levi
   2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
   .claude/worktrees/diag-parity/.claude/probes/diag1206/parity/out/, docs/design/diag_1206_parity.md). Starts
@@ -2904,9 +2893,12 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1699** · Torn-pair repair (sleepers stage 3): after the anneal 6 grid jobs sleep with a crossing's two
   points 0.3-0.8 apart; needs x3/x8 crops with and without the anneal for Levi first. Stage 2 is K595's
   same-chain skip rework (`?14&am=instant` never sleeps from load) (docs/design/diag_1206_sleepers.md)
+- **K1714** · thermal_wait.mjs finds its adb config itself (the K1701 sitting had to pass K1387's old pass
+  config.json by hand; .claude/probes/K1684/thermal_wait.mjs)
 
 ## Done
 
+- **K1701** · cool Pixel, both orders, A_4: rp=gf does not lower the core clock or sim/wall (gf 0.85-0.89, today 0.82; 22 fps against 8.5); last sitting's 0.25 was a hot phone (inferred: 38-44 C then, 29-37 C now); .claude/probes/K1701/notes.md. Done in 0acf41b46 (2026-12-06).
 - **K1706** · high contrast wears the black cut (Levi: 'use the black cut in high contrast'); the grey patch moved to its own item. Done in c0a9787b1 (2026-12-06).
 - **K1704** · Collision cost, exact means (Muse run 31B): bit-identical, about 1 % faster on A (bar 0.8 missed: at a fixed resolve order exact means cannot cut the candidate count); profile: applySegmentCollision 74.7 %, applyRepulsion 11.8 %. Done in fa03b96d5 (2026-12-06).
 - **K1698** · Weld anneal landed (Muse run 31A): drags never sleeping 9 to 3 of 81 and 2 to 0 of 36, torn pairs 22 to 13, ?2gozcj asleep from load at 20.9 sim-s, no load seed newly awake, no golden re-frozen. Done in 37759ca8b (2026-12-06).
