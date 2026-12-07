@@ -48,3 +48,7 @@ or `Remove-Item -Recurse` a folder that holds a `node_modules` junction.
 Stop when the runs are done or after 1 h 30 of wall clock, whichever first; a compaction is not a stop
 (re-read this brief and your notes). On stopping: release every lock, close your probe tabs on the phone
 while Chrome is in front, commit, append `## Handoff` here, report.
+
+## Handoff (measurement agent, 2026-12-06 22:15)
+Runs 1-5 done on 9ad732ca0 (cool, cool2, lane C d1206, cool3, cool4); notes in `.claude/probes/K1701/notes.md`; outputs untracked
+under `.claude/probes/K1684/out/` and `.claude/probes/diag1206/dragcost/phone/out/`. No locks held, no servers left.
