@@ -614,11 +614,11 @@ Next free ID: K1712.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: nobody since 2026-12-06 17:45: stage 1 landed its lkRoute fix, Done not met (A_4)
-  - branch: mainline (branch k1424-s1 and its worktree kept); last commit: this commit (K1424: route bands, seam and stripe)
-  - evidence: .claude/probes/K1424/s1/ (notes.md, cap.mjs, analyze.py, dbg_patch.mjs)
-  - next: stage 2: on A_4 (border look, gfh=1) the paper cuts a white wedge into the gold band at every route junction and the band total is 12.7 % short; find why (print GfRouteTable.nBands; gfHome, pass.lookable, rtSnap in gf_app.ts), then the dull stripe where a third arm's stem meets the band (seed 7 ji0, L) and the notch at seed 7 ji153
-  - brief: docs/design/K1424_s1_brief.md (Handoff)
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 2 agent (opus), started 2026-12-06 17:50
+  - branch: k1424-s2, .claude/worktrees/k1424-s2; last commit: 6773330b5 (stage 1 on master)
+  - evidence: .claude/probes/K1424/s1/, .claude/probes/K1424/s2/ (notes.md)
+  - next: the agent fixes A_4's white wedge in the band, then the dull stripe; the coordinator views every sheet before landing
+  - brief: `docs/design/K1424_s2_brief.md`
 
 ## Next, in order
 
