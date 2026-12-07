@@ -579,10 +579,10 @@ Next free ID: K1715.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, flip gap agent (opus), started 2026-12-06 21:50
-  - branch: k1139-flip, .claude/worktrees/k1139-flip; last commit: none yet
-  - evidence: .claude/probes/K1139/lighton/, .claude/probes/K1139/flip/
-  - next: the agent measures the flip crossfade's dark interval and fixes it; the coordinator views the strip before landing; K1700's pulse looks still go to Levi
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its flip agent (resumed 23:20 for the A_4 gf still difference, 40 min)
+  - branch: k1139-flip, worktree .claude/worktrees/k1139-flip; last commit: `2de775951`
+  - evidence: .claude/probes/K1139/flip/ (notes.md, measure.mjs, strips60.mjs, sheet60.mjs, run_flip.ps1)
+  - next: fix c24b535ee holds the pulse through a flip (sheets viewed, both renderers); explain or zero the A_4 gf rest difference (2,462 px at 1 level), then squash-merge; then ask Levi about the near-junction dip on x4flip (floor glow follows the dot; option: crossfade the floor in place)
   - brief: `docs/design/K1139_flip_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
@@ -618,10 +618,10 @@ Next free ID: K1715.
   2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
   .claude/worktrees/diag-parity/.claude/probes/diag1206/parity/out/, docs/design/diag_1206_parity.md). Starts
   when a gf lane frees (K1424 s3 or K1646 s3)
-  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 1 agent (opus), started 2026-12-06 21:50
-  - branch: k1713-s1, .claude/worktrees/k1713-s1; last commit: none yet
-  - evidence: `.claude/probes/K1713/`
-  - next: the agent finds what draws the patch and fixes it by rule; the coordinator views its sheets before landing
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its K1713 agent (resumed 23:22 to cut the per-build cost, 1 h)
+  - branch: k1713-s1, worktree .claude/worktrees/k1713-s1; last commit: `d00b767c6`
+  - evidence: .claude/probes/K1713/ (notes.md, cap.ps1, wdiff.py, ab.ps1, ab2.ps1)
+  - next: fix e3722edf6 removes the patch (the choice pulse past today's junction cut; A_4 and A_5 starts change, 0 px elsewhere; viewed); A_4 settles later after load (306 builds by 17 s against 434): cut the border look's per-build re-bake, re-run ab2.ps1 and the census, then squash-merge after K1139's flip (both touch gf_look.ts)
   - brief: `docs/design/K1713_s1_brief.md`
 
 ## Next, in order
