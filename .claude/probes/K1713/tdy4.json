@@ -1,0 +1,1 @@
+[["if (gk * lookA * frayA <= 0.002) discard;","{ float jc = kJunctionCut(kc.closed, kc.total, kpt.x, g3ChainAt(kc.ch, 0), pxW); float js = kJunctionSideCut(kc.ch, kpt.x, kc.total, kc.closed, vUV.y < 0.5 ? -1.0 : 1.0, pxW); finalColor = vec4(jc, js, clamp(lookA * 4.0, 0.0, 1.0), 1.0); return; }"]]

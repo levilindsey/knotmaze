@@ -1,0 +1,1 @@
+[["if (uLook == 1 && sb > 0.0) o += (1.0 - o.a) * vec4(0.0, 0.0, 0.0, sb * cov);", "if (uLook == 1 && sb > 0.0) o += (1.0 - o.a) * vec4(0.0, 0.0, 0.0, sb * cov); if (hh.a > 0.002) o = (q.x % 2 == 0) ? vec4(hh.rgb, 1.0) : vec4(hh.a, c.w, cov, 1.0);"]]

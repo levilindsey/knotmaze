@@ -117,8 +117,12 @@ describe("K1395 gf FX table", () => {
     expect(rf).toContain("sd < 0.0 ? f1.z : f1.w");
     // K1395 s2: gf's attach() hides the fillet layer, so the cut entries are rebuilt into it on each baking frame
     const app0 = readFileSync(new URL("../../src/render/gpu_field/gf_app.ts", import.meta.url), "utf8");
-    expect(app0).toContain("if (rvDrawn) jnEntries(r);");
+    // (K1713: and in the border look at rest, whose highlight lane takes the same cuts)
+    expect(app0).toContain("if (rvDrawn || (r as unknown as { threadLook: number }).threadLook === 1) jnEntries(r);");
     expect(rf).toContain("lkHi = f0.w * lkJCut(lab, lq, p, f1);");
+    // K1713: a piece's border-look pulse highlight takes today's junction cuts at all times, as today's
+    // ribbon cuts its border-look lookA (the A_4 start stub's grey pulse patch)
+    expect(rf).toContain("float lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lab, lq) * lkJCut(lab, lq, p, lkFx(lab, lq, 1)) : 0.0;");
   });
   it("the reveal table's width is the mask times the rainbow swell; its mask is untouched", () => {
     setU(1, 1.2, 1.2);

@@ -44,6 +44,10 @@ import { statRing } from "../../util/stat_ring";
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
 const GAP_SHADOW = 0.45;
+// K1713: while a pulse is lit and the knot moves, the border look's junction cut re-bakes (the hidden fans'
+// rebuild plus the FX table) take at most this share of the wall clock; a layout held still this long re-bakes at once
+const FX_JC_DUTY = 0.02;
+const FX_JC_STILL_MS = 120;
 
 interface GfReply {
   hello?: boolean;
@@ -176,6 +180,13 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let fxTab: GfFxTable | null = null;
   let fxP: Float32Array | null = null;
   let fxVer = 0;
+  // K1713: the look layout (lkPVer) the border look's junction cut margins were last baked for (-2 = none), when
+  // (performance.now) and what the bake cost, and when the layout last moved
+  let fxJcKey = -2;
+  let fxJcAt = -1e9;
+  let fxJcMs = 0;
+  let lkMovedAt = 0;
+  let lkSeen = -1;
   const fxPool: Float32Array[] = [];
   let rimKeyV = -1;
   const stats = {
@@ -196,6 +207,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     ptMs: [] as number[],
     // K1423: the gap window table's CPU bakes per snapshot (ms)
     gwMs: [] as number[],
+    // K1713: the FX table's bakes (fxSnap, ms) and the fillet rebuilds inside them (jnEntries, ms)
+    fxMs: statRing(GF_STAT_RING), jnMs: statRing(GF_STAT_RING),
     /** K1604 s12: gap window bakes whose inherited rows came with the tables (worker) / were baked on main. */
     inhRows: { tables: 0, main: 0 },
     // K1396 (24E): the explore table's CPU builds per declaration change (ms, knots)
@@ -817,17 +830,20 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const jnEntries = (r: NonNullable<typeof ctx.scene.renderer>): void => {
     if (!filletsOff || filletsOff.r !== r || r.filletLayer !== null) return;
     r.filletLayer = filletsOff.layer;
+    const t0 = performance.now();
     try {
       r.rebuildFillets();
     } finally {
       r.filletLayer = null;
+      stats.jnMs.push(performance.now() - t0);
     }
   };
   // K1395 (24D): this frame's baked reveal FX (gf_look.ts GfFxTable), in the look positions' layout
   const fxSnap = (): Float32Array | null => {
     const r = ctx.scene.renderer;
     if (!r || !fxTab || lkKey < 0 || !pass?.lookable || opts().look === false) return null;
-    if (rvDrawn) jnEntries(r);
+    // K1713: the border look's pulse highlight reads the side cuts at rest too (gf_look.ts lkPulseHi)
+    if (rvDrawn || (r as unknown as { threadLook: number }).threadLook === 1) jnEntries(r);
     const src = r as unknown as GfPaintSource;
     // K1459: today's junction cuts for the FX bake (paint_state's reach formula over the
     // renderer's live style; the caps and side entries ride the same renderer)
@@ -835,7 +851,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const jfh = xr.style.threadWidth / 2;
     const jL = jfh * xr.FILLET_REACH_PER_HALF * xr.cuspRadius;
     const jn = xr.cuspRadius > 0.05 && jL > jfh * 0.97 * 0.3 ? { L: jL, caps: xr.g3Caps ?? null, entries: xr.junctionCutEntries ?? null } : null;
-    return fxTab.values({ kd: src.kd, kcv: src.kcv, chainSamples: src.chainSamples }, fxPool.pop(), jn);
+    const t1 = performance.now();
+    const fx = fxTab.values({ kd: src.kd, kcv: src.kcv, chainSamples: src.chainSamples }, fxPool.pop(), jn);
+    stats.fxMs.push(performance.now() - t1);
+    return fx;
   };
   const fxShow = (P: Float32Array | null): void => {
     if (!P) return;
@@ -1330,7 +1349,24 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           if (pass.looking) { pass.setLook(null); dirty = true; }
         } else {
           const up = pass.lkPMs;
-          if (rvDrawn) fxShow(fxSnap());
+          // K1713: today's junction cuts take the border look's pulse highlight at rest as well (gf_look.ts
+          // lkPulseHi). Outside the reveal nothing else reads the cut margins, so they re-bake only while a pulse
+          // is lit and the look layout moved since their bake. A bake rebuilds the hidden fans (jnEntries, ~7 ms
+          // a desktop build), so while the layout keeps moving it takes at most FX_JC_DUTY of the wall clock;
+          // once the layout holds still for FX_JC_STILL_MS it re-bakes at once.
+          if (lkPVer !== lkSeen) { lkSeen = lkPVer; lkMovedAt = performance.now(); }
+          const jk = (r as unknown as { threadLook: number }).threadLook === 1 && pulsing ? lkPVer : -1;
+          if (rvDrawn) { fxShow(fxSnap()); fxJcKey = -2; }
+          else if (jk >= 0 && jk !== fxJcKey) {
+            const now = performance.now();
+            if (now - lkMovedAt >= FX_JC_STILL_MS || now - fxJcAt >= fxJcMs / FX_JC_DUTY) {
+              fxShow(fxSnap());
+              fxJcAt = performance.now();
+              fxJcMs = fxJcAt - now;
+              fxJcKey = jk;
+              dirty = true;
+            }
+          }
           pass.setLook(lkTab, gap, lkP, lkPVer, ptP, ptVer, fade, dynP, dynVer, teleAtU, fxP, fxVer, rvDrawn, rimUniforms(rimSrc(r)), gwP, gwVer, rtCur, rtVer, mkU);
           if (pass.lkPMs !== up) stats.lkUpMs.push(pass.lkPMs);
         }

@@ -1,0 +1,24 @@
+[
+  [
+    "float lkSh = 0.0; float lkShB = 0.0; float lkShE = 0.0;",
+    "float lkSh = 0.0; float lkShB = 0.0; float lkShE = 0.0; float lkSrc = 0.0;"
+  ],
+  [
+    "if (lab >= 0 && uGapSh > 0.0) { lkSh = uGapSh * lkg2.y; lkShB = lkSh;",
+    "if (lab >= 0 && uGapSh > 0.0) { lkSh = uGapSh * lkg2.y; lkShB = lkSh; if (lkg2.y > 0.0) lkSrc = 1.0;"
+  ],
+  [
+    "lkSh = uGapSh * g.y * (1.0 - aS); lkShB = uGapSh * g.y;",
+    "lkSh = uGapSh * g.y * (1.0 - aS); lkShB = uGapSh * g.y; if (g.y > 0.0) lkSrc = 2.0;"
+  ],
+  [
+    "oSh = vec4(lkSh, lkShB, lkShE, 0.0);",
+    "oSh = vec4(lkSh, lkShB, lkShE, lkSrc * 0.25);"
+  ],
+  [
+    "    if (uLook == 1 && sb > 0.0) o += (1.0 - o.a) * vec4(0.0, 0.0, 0.0, sb * cov);",
+    "    if (uLook == 1 && sb > 0.0) o += (1.0 - o.a) * vec4(0.0, 0.0, 0.0, sb * cov);",
+    "\n",
+    "    if (sb > 0.0 || sw.x > 0.0) { float sv = max(0.35, max(sb, sw.x) / 0.45); vec3 dc = sw.w > 0.6 ? vec3(0.0, 0.3, 1.0) : sw.w > 0.1 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.8, 0.0); o = vec4(dc * sv, 1.0); }"
+  ]
+]
