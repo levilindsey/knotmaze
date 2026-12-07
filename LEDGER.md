@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1716.
+Next free ID: K1717.
 
 ## Waiting on Levi
 
@@ -614,15 +614,6 @@ Next free ID: K1716.
   - evidence: .claude/probes/K1646/s3/ (notes.md, census.ps1, timing.ps1, crops.py)
   - next: Levi picks the corner's end at the A_4 spike: the whole pointed mitre (built: foldPair, 8 px on ten mazes, +0.06 ms pass) or a rounded tip (no rule without a threshold yet; out/mir_spike.png); then squash-merge k1646-s3, re-freezing the two gf source pins
   - brief: `docs/design/K1646_s3_brief.md`
-- **K1713** · rp=gf, border look: remove the grey patch inside the thread under the start marker (Levi
-  2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
-  .claude/worktrees/diag-parity/.claude/probes/diag1206/parity/out/, docs/design/diag_1206_parity.md). Starts
-  when a gf lane frees (K1424 s3 or K1646 s3)
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its K1713 agent (resumed 23:22 to cut the per-build cost, 1 h)
-  - branch: k1713-s1, worktree .claude/worktrees/k1713-s1; last commit: `d00b767c6`
-  - evidence: .claude/probes/K1713/ (notes.md, cap.ps1, wdiff.py, ab.ps1, ab2.ps1)
-  - next: fix e3722edf6 removes the patch (the choice pulse past today's junction cut; A_4 and A_5 starts change, 0 px elsewhere; viewed); A_4 settles later after load (306 builds by 17 s against 434): cut the border look's per-build re-bake, re-run ab2.ps1 and the census, then squash-merge after K1139's flip (both touch gf_look.ts)
-  - brief: `docs/design/K1713_s1_brief.md`
 
 ## Next, in order
 
@@ -2480,6 +2471,9 @@ Every other item below waits on the trigger it names.
 - **K1715** · gf draws A_4 differently after a cold shader load than after a warm one (master against itself:
   2,462 px, most at 1 level, max 7, spread over the maze, same physics hash; D_1 0 px); the term is not found.
   Until then gf still A/Bs warm the profile on every build first (.claude/probes/K1139/flip/notes.md, ctl.ps1)
+- **K1716** · K1713's junction-cut re-bake costs A_4's load settle about 2 % under gf's border look with a
+  pulse lit (asleep 27.7 s against 26.7 s; FX_JC_DUTY in gf_app.ts; a lower duty lags the cut while the knot
+  moves, unmeasured; .claude/probes/K1713/notes.md, ab3.ps1)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2901,6 +2895,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1713** · gf border look: the grey patch under the start marker (the choice pulse past the junction cut) is gone. Done in ddbfaf35f (2026-12-06).
 - **K1701** · cool Pixel, both orders, A_4: rp=gf does not lower the core clock or sim/wall (gf 0.85-0.89, today 0.82; 22 fps against 8.5); last sitting's 0.25 was a hot phone (inferred: 38-44 C then, 29-37 C now); .claude/probes/K1701/notes.md. Done in 0acf41b46 (2026-12-06).
 - **K1706** · high contrast wears the black cut (Levi: 'use the black cut in high contrast'); the grey patch moved to its own item. Done in c0a9787b1 (2026-12-06).
 - **K1704** · Collision cost, exact means (Muse run 31B): bit-identical, about 1 % faster on A (bar 0.8 missed: at a fixed resolve order exact means cannot cut the candidate count); profile: applySegmentCollision 74.7 %, applyRepulsion 11.8 %. Done in fa03b96d5 (2026-12-06).
