@@ -321,23 +321,6 @@ Next free ID: K1713.
   black gap, gf draws a thin grey seam; cause confirmed: high contrast never switches gf from shadow gap to
   cut; fix is one line, Muse) ; Q3 grey patch inside the thread under the start marker in the border look
   (cause not checked). (docs/design/diag_1206_parity.md)
-- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
-  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
-  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
-  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
-  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
-  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
-  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
-  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
-  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
-  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
-  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
-  close K1586 and K1587? are the ring and the grey strips faults?
-  - owner: nobody since 2026-12-06 15:00: stage 2 and its follow-up done; the cap fix and the spike wait on Levi (decision page cards 1 and 2)
-  - branch: k1646-s2, worktree .claude/worktrees/k1646-s2; last commit: 7d0b00fe4 (specks landed on master as 4b78d1c23)
-  - evidence: .claude/probes/K1646/s2/ (notes.md, Follow-up section)
-  - next: on 'take nick fix': cherry-pick 34061c361 (corner cap, gf_look.ts), tests, build, ten-maze capture, land; on 'show corners': publish the 354 sheets as a review page; on 'spike again': a third stage on A_4 (1838,661); on 'keep nick' and 'leave spike': close
-  - brief: `docs/design/K1646_s2_brief.md`
 
 ## In progress
 
@@ -619,6 +602,23 @@ Next free ID: K1713.
   - evidence: .claude/probes/K1424/s2/ (notes.md, time_ab.ps1), .claude/probes/K1424/s3/
   - next: the agent attributes and removes the pass-time rise (landable commit), then ji109's notch and the band's missing outer border; the coordinator views sheets and lands
   - brief: `docs/design/K1424_s3_brief.md`
+- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
+  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
+  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
+  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
+  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
+  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
+  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
+  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
+  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
+  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
+  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
+  close K1586 and K1587? are the ring and the grey strips faults?
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 3 agent (opus), started 2026-12-06 20:50
+  - branch: k1646-s3, .claude/worktrees/k1646-s3; last commit: f338118d4 (nick fix on master, Levi: take nick fix)
+  - evidence: .claude/probes/K1646/s2/ (notes.md, Spike), .claude/probes/K1646/s3/
+  - next: Levi said 'spike again': the agent finds what draws the A_4 (1838,661) spike and fixes it by rule with a ten-maze census; the coordinator views the sheets before landing
+  - brief: `docs/design/K1646_s3_brief.md`
 
 ## Next, in order
 
