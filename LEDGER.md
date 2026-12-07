@@ -579,11 +579,11 @@ Next free ID: K1714.
 - **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
   across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
   Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: nobody since 2026-12-06 16:25: light-on landed; Levi 21:00: 'Fix flip gap'
-  - branch: mainline (branch k1139-lighton and its worktree kept); last commit: this commit (K1139: pulses stay lit through a move)
-  - evidence: .claude/probes/K1139/lighton/ (notes.md, run_all.ps1, rt.mjs, strips.mjs)
-  - next: an agent measures why a flipped branch goes dark for about 300 to 450 ms on the flip strip (.claude/probes/K1139/lighton/ strips.mjs) and fixes it so the pulse stays lit through the flip; starts when a gf lane frees; K1700's pulse looks still go to Levi
-  - brief: `docs/design/K1139_lighton2_brief.md`
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, flip gap agent (opus), started 2026-12-06 21:50
+  - branch: k1139-flip, .claude/worktrees/k1139-flip; last commit: none yet
+  - evidence: .claude/probes/K1139/lighton/, .claude/probes/K1139/flip/
+  - next: the agent measures the flip crossfade's dark interval and fixes it; the coordinator views the strip before landing; K1700's pulse looks still go to Levi
+  - brief: `docs/design/K1139_flip_brief.md`
   - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
   (e820cadd), bars still unmet on the seed 7 walk: gf 721 px vs today 747 (ratio 0.965), IoU 0.366 against
@@ -625,6 +625,15 @@ Next free ID: K1714.
   - evidence: .claude/probes/K1684/ (notes.md, tools), .claude/probes/K1701/notes.md
   - next: the agent runs the cool-phone cells in both orders and lane C's drag-cost script; the coordinator files the answer
   - brief: `docs/design/K1701_sitting2_brief.md`
+- **K1713** · rp=gf, border look: remove the grey patch inside the thread under the start marker (Levi
+  2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
+  .claude/worktrees/diag-parity/.claude/probes/diag1206/parity/out/, docs/design/diag_1206_parity.md). Starts
+  when a gf lane frees (K1424 s3 or K1646 s3)
+  - owner: claude session session_01SUPGULDxvE5gKXozfaFaFG, stage 1 agent (opus), started 2026-12-06 21:50
+  - branch: k1713-s1, .claude/worktrees/k1713-s1; last commit: none yet
+  - evidence: `.claude/probes/K1713/`
+  - next: the agent finds what draws the patch and fixes it by rule; the coordinator views its sheets before landing
+  - brief: `docs/design/K1713_s1_brief.md`
 
 ## Next, in order
 
@@ -1021,10 +1030,6 @@ Every other item below waits on the trigger it names.
   drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
   brief first (docs/design/K1704_muse_brief.md Handoff, docs/design/diag_1206_dragcost.md,
   .claude/probes/K1704/)
-- **K1713** · rp=gf, border look: remove the grey patch inside the thread under the start marker (Levi
-  2026-12-06: 'Remove patch'; was K1706 Q3; cause not checked; picture
-  .claude/worktrees/diag-parity/.claude/probes/diag1206/parity/out/, docs/design/diag_1206_parity.md). Starts
-  when a gf lane frees (K1424 s3 or K1646 s3)
 
 ## Residuals (known, not fixed)
 
