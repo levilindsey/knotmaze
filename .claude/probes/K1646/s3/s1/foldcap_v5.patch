@@ -1,0 +1,93 @@
+diff --git a/src/render/gpu_field/eval.ts b/src/render/gpu_field/eval.ts
+index 89055842d..c1c06f0da 100644
+--- a/src/render/gpu_field/eval.ts
++++ b/src/render/gpu_field/eval.ts
+@@ -28,6 +28,12 @@ export const MAXK = 6; // corners per pixel
+ export const GF_FADE_LENGTH = 0.14;
+ const TANGENT_TERMS = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GF_TANG !== "0";
+ const SELF_BURIAL =(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GF_SELFBUR === "1";
++// K1646 s1: the lone fold's round cap fires where the mitre would outrun GF_CAP_ML * W (gf_glsl.ts CAP_ML; env
++// GF_CAPML is probe-only, 0 turns the cap off). CAP_DBG collects (x, y, sin b, r, dq2, cos) per capped pixel (GF_CAPDBG=1).
++const CAP_ENV = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
++export const GF_CAP_ML = CAP_ENV?.GF_CAPML !== undefined ? +CAP_ENV.GF_CAPML : 2;
++const CAP_NS = 24; // gf_glsl.ts foldCap's sample cap
++export const CAP_DBG: number[][] | null = CAP_ENV?.GF_CAPDBG === "1" ? [] : null;
+ // K1588 s2, probe-only screening switches (the GLSL draws the defaults): GF_S2P / GF_S2B = 0 give stage 1's mirror.
+ // S2P (the face loop's full fold): 2 = footprint-only pieces (the rule), 1 = every piece (specks in fills, rejected).
+ // S2B (the tangent disc's burial): 2 = in a footprint-only piece's fill (the rule), 1 = in its whole tube (pinholes).
+@@ -321,6 +327,67 @@ export class GfEval {
+     return d2;
+   }
+ 
++  // K1646 s1 (the spike, A_4 (1838,661)): a lone hairpin folded into ONE piece (no other piece of its surface holds p,
++  // so foldD's s7 fold does not apply) inks its inner band right up the fold: where its two legs run nearly parallel
++  // with their outlines overlapping, p lies within W of both outlines and a sliver of band runs on past the hole's tip
++  // X (W / sin(a/2) long for legs meeting at a). There the band's outline point q sits inside the other leg's tube:
++  // its nearest segment turned back past 120 degrees from p's lies within h of q. The band then keeps only the pixels
++  // within W of X (a round cap, the band's own reach around the hole's tip). X: the own outline (through q along the
++  // tangent at p) meets the other leg's outline (h off that segment, on p's side). Only where the mitre outruns
++  // CAP_ML * W (sin(a/2) < 1 / CAP_ML): a clean V keeps its point. gf_glsl.ts foldCap, in both layers.
++  private foldCap(j: number, S: number, x: number, y: number, qx: number, qy: number): number {
++    if (!(this.phi[j] - this.plo[j] > 1)) return 0;
++    const T = this.T; const h = T.h; const W = T.W; const aa = T.aa;
++    for (let m = 0; m < this.np; m++) if (m !== j && this.psurf[m] === S && this.pd[m] < h) return 0;
++    const c = this.pc[j]; const v0 = T.cV0[c]; const nseg = T.cNV[c] - 1; const closed = T.cClosed[c] === 1;
++    let tx = 0; let ty = 0; let dp = Infinity; let d2 = Infinity; let sax = 0; let say = 0; let sdx = 0; let sdy = 0;
++    for (let kk = this.plo[j]; kk <= this.phi[j]; kk++) { // p's tangent, and q's nearest reach of the piece
++      let k = kk; if (closed) k = ((k % nseg) + nseg) % nseg; else if (k < 0 || k >= nseg) continue;
++      const v = v0 + k; const ax = T.vx[v]; const ay = T.vy[v]; const dx = T.vx[v + 1] - ax; const dy = T.vy[v + 1] - ay;
++      const l2 = dx * dx + dy * dy;
++      let u = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
++      let ex = x - ax - dx * u; let ey = y - ay - dy * u; let e2 = ex * ex + ey * ey;
++      if (e2 < dp) { dp = e2; tx = dx; ty = dy; }
++      u = l2 > 0 ? Math.min(1, Math.max(0, ((qx - ax) * dx + (qy - ay) * dy) / l2)) : 0;
++      ex = qx - ax - dx * u; ey = qy - ay - dy * u; e2 = ex * ex + ey * ey;
++      if (e2 < d2) d2 = e2;
++    }
++    if (!(d2 < 0.999 * h * h)) return 0; // q on its own outline only: no fold reaches it (most pixels stop here)
++    const tl = Math.sqrt(tx * tx + ty * ty); d2 = Infinity; let fc = 1;
++    for (let kk = this.plo[j]; kk <= this.phi[j]; kk++) {
++      let k = kk; if (closed) k = ((k % nseg) + nseg) % nseg; else if (k < 0 || k >= nseg) continue;
++      const v = v0 + k; const ax = T.vx[v]; const ay = T.vy[v]; const dx = T.vx[v + 1] - ax; const dy = T.vy[v + 1] - ay;
++      const l2 = dx * dx + dy * dy; if (!(dx * tx + dy * ty < -0.5 * Math.sqrt(l2) * tl)) continue;
++      const u = l2 > 0 ? Math.min(1, Math.max(0, ((qx - ax) * dx + (qy - ay) * dy) / l2)) : 0;
++      const ex = qx - ax - dx * u; const ey = qy - ay - dy * u; const e2 = ex * ex + ey * ey;
++      if (e2 < d2) { d2 = e2; fc = -(dx * tx + dy * ty) / (Math.sqrt(l2) * tl); sax = ax; say = ay; sdx = dx; sdy = dy; }
++    }
++    if (!(d2 < h * h)) return 0;
++    const ll = Math.sqrt(sdx * sdx + sdy * sdy);
++    const sb = Math.sqrt(Math.max(0, 0.5 * (1 - fc))); if (!(sb * GF_CAP_ML < 1)) return 0;
++    let nx = -sdy / ll; let ny = sdx / ll; if ((x - sax) * nx + (y - say) * ny < 0) { nx = -nx; ny = -ny; }
++    const ox = sax + h * nx; const oy = say + h * ny; const cr = tx * sdy - ty * sdx;
++    if (!(Math.abs(cr) > 1e-9 * tl * ll)) return 0;
++    const a = ((ox - qx) * sdy - (oy - qy) * sdx) / cr; const Xx = qx + a * tx; const Xy = qy + a * ty;
++    const r = Math.sqrt((x - Xx) * (x - Xx) + (y - Xy) * (y - Xy));
++    if (!(r > W - aa)) return 0;
++    // the legs' half-angle at X: the own leg's and the other leg's segments nearest X. Straight legs draw their mitre
++    // to W / sin(a/2) from X; band past that is the sliver legs bending toward parallel drew on past the mitre's tip.
++    let e1 = Infinity; let e2b = Infinity; let u1x = 0; let u1y = 0; let u2x = 0; let u2y = 0;
++    for (let kk = this.plo[j]; kk <= this.phi[j]; kk++) {
++      let k = kk; if (closed) k = ((k % nseg) + nseg) % nseg; else if (k < 0 || k >= nseg) continue;
++      const v = v0 + k; const ax = T.vx[v]; const ay = T.vy[v]; const dx = T.vx[v + 1] - ax; const dy = T.vy[v + 1] - ay;
++      const l2 = dx * dx + dy * dy; const back = dx * tx + dy * ty < 0;
++      const u = l2 > 0 ? Math.min(1, Math.max(0, ((Xx - ax) * dx + (Xy - ay) * dy) / l2)) : 0;
++      const ex = Xx - ax - dx * u; const ey = Xy - ay - dy * u; const ee = ex * ex + ey * ey;
++      if (back) { if (ee < e2b) { e2b = ee; u2x = dx; u2y = dy; } } else if (ee < e1) { e1 = ee; u1x = dx; u1y = dy; }
++    }
++    const cX = -(u1x * u2x + u1y * u2y) / (Math.sqrt(u1x * u1x + u1y * u1y) * Math.sqrt(u2x * u2x + u2y * u2y));
++    const sX = Math.sqrt(Math.max(0, 0.5 * (1 - cX))); const L = sX > 0 ? W / sX : Infinity;
++    if (CAP_DBG) CAP_DBG.push([x, y, sb, r, d2, sX, Xx, Xy, L]);
++    return (1 - ss(h - 2 * aa, h, Math.sqrt(d2))) * ss(L - aa, L + aa, r);
++  }
++
+   private pieceD(j: number, x: number, y: number): number {
+     const T = this.T; const c = this.pc[j]; const v0 = T.cV0[c]; const nseg = T.cNV[c] - 1; const closed = T.cClosed[c] === 1;
+     let d2 = Infinity;
+@@ -761,6 +828,7 @@ export class GfEval {
+           if (rq > T.kR[k] && rq < T.kRmax[k] && this.inSector(k, qx, qy) && this.outsideArms(k, this.pc[j], qx, qy)) bur = 1;
+         }
+         if (bur < 1) { const wb2 = 1 - ss(h - 2 * aa, h, Math.sqrt(this.foldD(j, S, x, y, qx, qy))); if (wb2 > bur) bur = wb2; } // K1482 s7: a hairpin's own fold
++        if (GF_CAP_ML > 0 && bur < 1) { const wb2 = this.foldCap(j, S, x, y, qx, qy); if (wb2 > bur) bur = wb2; } // K1646 s1: the lone fold's round cap
+         // K1482 s28 (with the retry): a piece outside every group (S < 0) that is heading into group B (its ramp's
+         // group, or its arm's home group while too deep in z to join) inks no deeper inside B's tubes of other chains
+         // than their own band (p within h - W of one): its outline meets theirs in a mitred corner instead of running

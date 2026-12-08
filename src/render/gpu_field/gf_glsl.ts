@@ -593,8 +593,9 @@ function zClass(src: string): string {
  */
 const ZB_MARGIN = "(0.25 * uAA)";
 const ZB_LOOPS: [RegExp, (m: string) => string][] = [
-  // K1482 s27: the piece faces' loop with its fold shift (fo only lowers the burial, so P0's bound stays exact)
-  [/for \(int m = 0; m < np && bur < 1\.0; m\+\+\) \{\s*if \(m == j \|\| PSURF\(m\) != S\) continue;\s*float dm = sqrt\(pieceD\(m, q\)\); if \(!\(dm < h\)\) continue;\s*if \(fo < 0\.0\) \{ float f0 = max\(0\.0, h - sqrt\(pieceD\(j, q\)\)\); fo = f0 \* \(1\.0 - ss\(2\.0 \* aa, 4\.0 \* aa, f0\)\); \}\s*float wb2 = 1\.0 - ss\(h - 2\.0 \* aa, h, dm \+ fo\);\s*if \(wb2 > bur\) bur = wb2;\s*\}/,
+  // K1482 s27: the piece faces' loop with its fold shift (fo only lowers the burial, so P0's bound stays exact);
+  // K1646 s3: foldPair's fill test only lowers it too
+  [/for \(int m = 0; m < np && bur < 1\.0; m\+\+\) \{\s*if \(m == j \|\| PSURF\(m\) != S\) continue;\s*float dm = sqrt\(pieceD\(m, q\)\); if \(!\(dm < h\)\) continue;\s*if \(fo < 0\.0\) \{ float f0 = max\(0\.0, h - sqrt\(pieceD\(j, q\)\)\); fo = f0 \* \(1\.0 - ss\(2\.0 \* aa, 4\.0 \* aa, f0\)\); \}\s*float wb2 = 1\.0 - ss\(h - 2\.0 \* aa, h, dm \+ fo\);\s*(?:if \(wb2 > bur && PC\(m\) == PC\(j\) && foldPair\(j, m, p\)\)[^\n]*\s*)?if \(wb2 > bur\) bur = wb2;\s*\}/,
     () => `for (int m = 0; m < np; m++) { if (m == j || PSURF(m) != S) continue; if (!(pd[m] - (abs(h - X) + ${ZB_MARGIN}) >= h)) { zbR = true; break; } } // K1362 s15 zb`],
   [/for \(int i = 0; i < nk && bur < 1\.0; i\+\+\) \{\s*(int k = kk\[i\]; vec4 K0 = F\(uOK \+ 6 \* k\); vec4 K1 = F\(uOK \+ 6 \* k \+ 1\); if \(int\(K1\.z\) != S\) continue;)\s*float rq = length\(q - K0\.xy\);\s*if \(rq > K0\.z && rq < K0\.w && inSector\(k, q\) && outsideArms\(k, PC\(j\), q\)\) bur = 1\.0;\s*\}/,
     (m) => `for (int i = 0; i < nk; i++) { ${/\{\s*(int k[^\n]*continue;)/.exec(m)![1]} float rp = length(p - K0.xy); float zr = abs(h - X) + ${ZB_MARGIN}; if (rp + zr > K0.z && rp - zr < K0.w) { zbR = true; break; } } // K1362 s15 zb`],
@@ -763,7 +764,7 @@ function thruScalars(src: string): string {
  * the pieces' wb2 and the corners' 1.0, each loop leaving at 1.0, so the order cannot change it; a corner that
  * buries the face skips every pieceD.
  */
-const KO_PIECES = "      for (int m = 0; m < np && bur < 1.0; m++) {\n        if (m == j || PSURF(m) != S) continue;\n        float dm = sqrt(pieceD(m, q)); if (!(dm < h)) continue;\n        if (fo < 0.0) { float f0 = max(0.0, h - sqrt(pieceD(j, q))); fo = f0 * (1.0 - ss(2.0 * aa, 4.0 * aa, f0)); }\n        float wb2 = 1.0 - ss(h - 2.0 * aa, h, dm + fo);\n        if (wb2 > bur) bur = wb2;\n      }\n";
+const KO_PIECES = "      for (int m = 0; m < np && bur < 1.0; m++) {\n        if (m == j || PSURF(m) != S) continue;\n        float dm = sqrt(pieceD(m, q)); if (!(dm < h)) continue;\n        if (fo < 0.0) { float f0 = max(0.0, h - sqrt(pieceD(j, q))); fo = f0 * (1.0 - ss(2.0 * aa, 4.0 * aa, f0)); }\n        float wb2 = 1.0 - ss(h - 2.0 * aa, h, dm + fo);\n        if (wb2 > bur && PC(m) == PC(j) && foldPair(j, m, p)) wb2 = min(wb2, ss(W - aa, W + aa, h - pd[m])); // K1646 s3: a fold cut by sigma\n        if (wb2 > bur) bur = wb2;\n      }\n";
 const KO_CORNERS = "      for (int i = 0; i < nk && bur < 1.0; i++) {\n        int k = kk[i]; vec4 K0 = F(uOK + 6 * k); vec4 K1 = F(uOK + 6 * k + 1); if (int(K1.z) != S) continue;\n        float rq = length(q - K0.xy);\n        if (rq > K0.z && rq < K0.w && inSector(k, q) && outsideArms(k, PC(j), q)) bur = 1.0;\n      }\n";
 function burialOrder(src: string): string {
   const parts = src.split(KO_PIECES + KO_CORNERS);
@@ -1348,6 +1349,69 @@ float foldD(int j, int S, vec2 p, vec2 q) {
   }
   return d2;
 }
+// K1646 s3: the nearest point to p on chain (v0, nseg, closed, L)'s segments k0..k1 (unwrapped) whose foot's arc is
+// nearer sa than sb (one leg of a fold); its squared distance, the foot f and its arc s (eval.ts footNear)
+float footNear(int v0, int nseg, bool closed, float L, int k0, int k1, vec2 p, float sa, float sb, out vec2 f, out float s) {
+  float dp = BIG; f = vec2(0.0); s = 0.0;
+  for (int r = k0; r <= k1; r++) {
+    int k = r; if (closed) k = pmod(k, nseg); else if (k < 0 || k >= nseg) continue;
+    vec4 A = F(uOV + v0 + k); vec4 B = F(uOV + v0 + k + 1);
+    vec2 a = A.xy; vec2 dd = B.xy - a;
+    float l2 = dot(dd, dd); float u = l2 > 0.0 ? clamp(dot(p - a, dd) / l2, 0.0, 1.0) : 0.0;
+    float sk = A.z + u * (B.z - A.z);
+    float da = abs(sk - sa); float db = abs(sk - sb); if (closed) { da = min(da, L - da); db = min(db, L - db); }
+    if (!(da < db)) continue;
+    vec2 e = p - a - dd * u; float e2 = dot(e, e);
+    if (e2 < dp) { dp = e2; f = a + dd * u; s = sk; }
+  }
+  return dp;
+}
+// K1646 s3: p within the corner of a fold of chain c (segments k0..k1, p's feet on its legs at arcs s1, s2): the
+// hole's tip X by Newton from p, and p within the corner's mitre length W / cos(phi) of X (eval.ts foldCorner)
+bool foldCorner(int c, int k0, int k1, vec2 p, float s1, float s2) {
+  vec4 C0 = F(uOCh + 3 * c); int v0 = int(C0.x); int nseg = int(C0.y) - 1; bool closed = C0.z > 0.5; float L = C0.w;
+  float h = uH; vec2 X = p;
+  for (int it = 0; it < 5; it++) {
+    vec2 f1; float r1; vec2 f2; float r2;
+    float e1 = footNear(v0, nseg, closed, L, k0, k1, X, s1, s2, f1, r1);
+    float e2 = footNear(v0, nseg, closed, L, k0, k1, X, s2, s1, f2, r2);
+    if (!(e1 < BIG && e2 < BIG)) return false;
+    s1 = r1; s2 = r2; float d1 = sqrt(e1); float d2 = sqrt(e2); if (!(d1 > 1e-12 && d2 > 1e-12)) return false;
+    vec2 n1 = (X - f1) / d1; vec2 n2 = (X - f2) / d2;
+    if (it == 4) {
+      if (!(abs(d1 - h) < uAA && abs(d2 - h) < uAA)) return false;
+      float c2 = (1.0 + dot(n1, n2)) / 2.0; if (!(c2 > 1e-9)) return false;
+      float lim = uW / sqrt(c2) + uAA; vec2 g = X - p; return dot(g, g) < lim * lim;
+    }
+    float det = n1.x * n2.y - n1.y * n2.x; if (!(abs(det) > 1e-6)) return false;
+    float a1 = h - d1; float a2 = h - d2;
+    X += vec2(a1 * n2.y - a2 * n1.y, a2 * n1.x - a1 * n2.x) / det;
+    vec2 g = X - p; if (!(dot(g, g) < 64.0 * h * h)) return false;
+  }
+  return false;
+}
+float arcAt(int v0, int nseg, bool closed, float L, int k) {
+  if (!closed) return F(uOV + v0 + clamp(k, 0, nseg)).z;
+  int kk = pmod(k, nseg); return F(uOV + v0 + kk).z + float((k - kk) / nseg) * L;
+}
+// K1646 s3: pieces j and m are one run of chain c cut in two by the sigma folding (segment arc ranges within sigma)
+// and p sits in their fold's corner: m buries j's band only by its fill there, as the one piece would (eval.ts foldPair)
+bool foldPair(int j, int m, vec2 p) {
+  int c = PC(j); vec4 C0 = F(uOCh + 3 * c); int v0 = int(C0.x); int nseg = int(C0.y) - 1; bool closed = C0.z > 0.5; float L = C0.w;
+#ifdef PLH
+  int jlo = PLO(j); int jhi = PHI(j); int mlo = PLO(m); int mhi = PHI(m);
+#else
+  int jlo = plo[j]; int jhi = phi[j]; int mlo = plo[m]; int mhi = phi[m];
+#endif
+  // integer laps only (no rounded quotient): m's range moves to j's lap by the nearest whole number of laps
+  if (closed) { int dk = jlo - mlo; int r = pmod(dk, nseg); int sh = dk - r + (2 * r >= nseg ? nseg : 0); mlo += sh; mhi += sh; }
+  float a0 = arcAt(v0, nseg, closed, L, jlo); float a1 = arcAt(v0, nseg, closed, L, jhi + 1);
+  float b0 = arcAt(v0, nseg, closed, L, mlo); float b1 = arcAt(v0, nseg, closed, L, mhi + 1);
+  float gap = max(0.0, max(b0 - a1, a0 - b1));
+  if (closed) gap = min(gap, min(max(0.0, max(b0 + L - a1, a0 - b1 - L)), max(0.0, max(b0 - L - a1, a0 - b1 + L))));
+  if (!(gap < uSigma)) return false;
+  return foldCorner(c, min(jlo, mlo) - 2, max(jhi, mhi) + 2, p, ps[j], ps[m]);
+}
 #ifdef PKQ
 // K1362 s10: piece j's foot point, rebuilt from its nearest segment (pkq) by the scan's own lines (as stage 7's
 // pass 2 rebuilds it), in place of the scan's pfx / pfy arrays
@@ -1713,6 +1777,7 @@ void layers(vec2 p) {
         float dm = sqrt(pieceD(m, q)); if (!(dm < h)) continue;
         if (fo < 0.0) { float f0 = max(0.0, h - sqrt(pieceD(j, q))); fo = f0 * (1.0 - ss(2.0 * aa, 4.0 * aa, f0)); }
         float wb2 = 1.0 - ss(h - 2.0 * aa, h, dm + fo);
+        if (wb2 > bur && PC(m) == PC(j) && foldPair(j, m, p)) wb2 = min(wb2, ss(W - aa, W + aa, h - pd[m])); // K1646 s3: a fold cut by sigma
         if (wb2 > bur) bur = wb2;
       }
       for (int i = 0; i < nk && bur < 1.0; i++) {

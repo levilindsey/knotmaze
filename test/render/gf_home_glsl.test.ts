@@ -78,9 +78,11 @@ describe("K1439 flag off: master's programs and tables", () => {
     // K1572 s41 re-froze both pins: a tight turn's own arms bury nothing (armBur reads texel 5's w), and the cut
     // joint (cutJoin, winKind 7) rides before the vertex cap in layers() and fj
     // K1649 s2 re-froze both pins: main() warps its world point through the flow (GF_FLOW_GLSL, gfFlowWarp)
-    expect(sha(...[...new Set(app.srcs)].sort())).toBe("5bcd82f9df65779475e76b8590f4a21c4d1067691a46df7740d5b24d4f166060");
+    // K1646 s3 re-froze both pins: the piece faces' loop buries a fold cut in two by sigma only by fill in its
+    // corner (foldPair, foldCorner, footNear, arcAt; the zb route's first regex)
+    expect(sha(...[...new Set(app.srcs)].sort())).toBe("461bd8c86b6c683fba20ad8067dc939b9bb67b6c2df0e17bf4174648369f3b7b");
     expect(probe.srcs.length).toBe(4);
-    expect(sha(...probe.srcs)).toBe("45379550907983df0fda7862c4838d004d0164f796b92410a2ee3f0ef2c5de69");
+    expect(sha(...probe.srcs)).toBe("440371b50a84dcef6055558224c9fe32c2e1a93a9f30a73bf44f66210d367ac6");
     // { home: false } is the default
     expect(sha(...sources(false, false).srcs)).toBe(sha(...app.srcs));
     expect(app.pass.home).toBe(false);

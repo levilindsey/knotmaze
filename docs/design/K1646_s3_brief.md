@@ -75,3 +75,38 @@ LEDGER.md, never touch the phone. Helpers on sonnet, mechanical work only.
 Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report as
 under Done report.
+
+## Handoff
+
+(K1646 s3 agent, 2026-12-06 22:20; stopped with Done met: ready to show Levi. Branch `k1646-s3`, worktree
+`.claude/worktrees/k1646-s3`; notes, tools and untracked outputs in `.claude/probes/K1646/s3/`.)
+
+**What the spike is (observed, mirror and GPU agree).** Every ink pixel there is chain 40's own band (no corner
+record nearby). Chain 40 makes a hairpin round the small hole; the s27 piece split cuts it by the sigma window
+(|ds| 1.27 > sigma 1.257): the right leg's run past the window (segs 948-949) is a second piece of the same chain
+and surface, and its tube buries part of the first piece's mitre (the paper notch at 1837-1839, 664-666) while
+the mitre's far end, still one piece, stands as the thin spike up to y 660. A_3's clean Vs fold inside ONE piece,
+so their mitres stand whole. The difference a rule stands on: the fold is split by sigma, not by geometry.
+
+**The rule (foldPair).** In the s27 piece-face loop, where the burying piece m is a piece of j's own chain,
+contiguous with it (segment arc ranges within sigma, integer laps on closed chains) and the pixel sits in the
+corner of the fold they make (foldCorner: the hole tip X by Newton from p, p within the mitre length
+W / cos(phi) + aa of X), m buries j's band only by its fill (`ss(W - aa, W + aa, h - pd[m])`), as one piece would.
+It only lowers burial, so it only adds ink. Changed functions: `eval.ts` static `K1646` (env GF_K1646=0 turns it
+off), `footNear`, `foldCorner`, `foldPair`, the s27 line in `layers()`; `gf_glsl.ts` `footNear`, `foldCorner`,
+`arcAt`, `foldPair`, the s27 line in `layers()` and in `KO_PIECES`, and `ZB_LOOPS[0]`'s regex (zb's P0 bound
+stays exact: the line only lowers burial). Nothing in lkRoute, lkMat, the route table or GfRouteTable.
+
+**Results.** The notch is filled and the corner is one whole pointed mitre to the spike's old tip (about 2.3 W
+past the hole tip, under SVG's default mitre limit 4), both borders whole: the same kind of mitre A_3's clean Vs
+draw. Census (10 mazes, pinned hashes, 0 context losses): 8 px at 1 place (A_4, the spike), 0 px on the other
+nine. npm test green (264 files), npm run build green. Pins moved: `gf_home_glsl.test.ts`'s two source pins
+(app 461bd8c8, probe 440371b5), shader text only; no golden re-frozen. Timing (perf lock): gf pass p50 +0.06 ms
+(7.99 -> 8.05, 0.75%, every pair), means level; table build level.
+
+**Crops (untracked):** `out/spike_before_x8.png`, `out/spike_after_x8.png`, `out/spike_x8.png` (the census sheet:
+before, after, diff), `out/spike_vs_cleanV_x8.png` (before | after | A_3's clean V at (1696,231)).
+
+**Left.** A look question for Levi: the tip is a pointed mitre like the maze's other clean Vs, not a round. A
+round tip has no threshold-free gate (the spike's arc gap at X is 1.13 against a clean V's ~1.22; mirror picture
+`out/mir_spike.png`). Not measured on the Pixel (one extra line in the s27 loop of every program).

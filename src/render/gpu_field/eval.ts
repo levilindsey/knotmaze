@@ -58,6 +58,8 @@ export class GfEval {
   /** K1482 s34 (probes): "0" turns the end-arm burial off (the retry programs keep it: gf_glsl.ts T34); a probe may
    * set it between evals. Env GF_S34 at load. */
   static S34 = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GF_S34 ?? "";
+  /** K1646 s3 (probes): "0" turns the split fold's corner off (the s27 loop's foldPair). Env GF_K1646 at load. */
+  static K1646 = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GF_K1646 ?? "";
   /** K1482 s37/s40 (probes): "0" restores K1407 c1's burial of a corner's arc and tangent points (its own two arms
    * bury neither), "37" stage 37's (its own arms bury both faces in full; the tangent point's own arm cT never); ""
    * is stage 40's (an own arm buries a face only as far as outlineBur). The shader has no such switch. A probe may set
@@ -319,6 +321,72 @@ export class GfEval {
       return hi && this.pg[j] >= 0 && this.pg[j] !== this.mg ? d2 : Infinity;
     }
     return d2;
+  }
+
+  private ffx = 0; private ffy = 0; private ffs = 0;
+  /** K1646 s3: the nearest point to (x, y) on chain c's segments k0..k1 (unwrapped) whose foot's arc is nearer sa than
+   * sb (one leg of a fold); its squared distance, the foot in ffx/ffy/ffs. gf_glsl.ts footNear. */
+  private footNear(c: number, k0: number, k1: number, x: number, y: number, sa: number, sb: number): number {
+    const T = this.T; const v0 = T.cV0[c]; const nseg = T.cNV[c] - 1; const closed = T.cClosed[c] === 1; const L = T.cLen[c];
+    let dp = Infinity;
+    for (let kk = k0; kk <= k1; kk++) {
+      let k = kk; if (closed) k = ((k % nseg) + nseg) % nseg; else if (k < 0 || k >= nseg) continue;
+      const v = v0 + k; const ax = T.vx[v]; const ay = T.vy[v]; const dx = T.vx[v + 1] - ax; const dy = T.vy[v + 1] - ay;
+      const l2 = dx * dx + dy * dy; const u = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+      const s = T.vs[v] + u * (T.vs[v + 1] - T.vs[v]);
+      let da = Math.abs(s - sa); let db = Math.abs(s - sb); if (closed) { da = Math.min(da, L - da); db = Math.min(db, L - db); }
+      if (!(da < db)) continue;
+      const ex = x - ax - dx * u; const ey = y - ay - dy * u; const e2 = ex * ex + ey * ey;
+      if (e2 < dp) { dp = e2; this.ffx = ax + dx * u; this.ffy = ay + dy * u; this.ffs = s; }
+    }
+    return dp;
+  }
+
+  /** K1646 s3: p within the corner of a fold of chain c (segments k0..k1, p's feet on its two legs at arcs s1, s2):
+   * the hole's tip X, where the legs' outlines cross, by Newton from p (each step n_i . dX = h - d_i on the current
+   * feet, then the feet again, each leg the segments nearer its own arc), and p within the corner's mitre length
+   * W / cos(phi) of X (cos(phi)^2 = (1 + n1 . n2) / 2 at X), as the fold drawn as one piece inks its corner.
+   * False where the legs' outlines do not cross (legs alongside, or a Newton step runs off). gf_glsl.ts foldCorner. */
+  private foldCorner(c: number, k0: number, k1: number, x: number, y: number, s1: number, s2: number): boolean {
+    const T = this.T; const h = T.h; let X = x; let Y = y;
+    for (let it = 0; it < 5; it++) {
+      const e1 = this.footNear(c, k0, k1, X, Y, s1, s2); const f1x = this.ffx; const f1y = this.ffy; const r1 = this.ffs;
+      const e2 = this.footNear(c, k0, k1, X, Y, s2, s1); const f2x = this.ffx; const f2y = this.ffy; const r2 = this.ffs;
+      if (!(e1 < Infinity && e2 < Infinity)) return false;
+      s1 = r1; s2 = r2; const d1 = Math.sqrt(e1); const d2 = Math.sqrt(e2); if (!(d1 > 1e-12 && d2 > 1e-12)) return false;
+      const n1x = (X - f1x) / d1; const n1y = (Y - f1y) / d1; const n2x = (X - f2x) / d2; const n2y = (Y - f2y) / d2;
+      if (it === 4) {
+        if (!(Math.abs(d1 - h) < T.aa && Math.abs(d2 - h) < T.aa)) return false;
+        const c2 = (1 + n1x * n2x + n1y * n2y) / 2; if (!(c2 > 1e-9)) return false;
+        const lim = T.W / Math.sqrt(c2) + T.aa; return (X - x) ** 2 + (Y - y) ** 2 < lim * lim;
+      }
+      const det = n1x * n2y - n1y * n2x; if (!(Math.abs(det) > 1e-6)) return false;
+      const a1 = h - d1; const a2 = h - d2;
+      X += (a1 * n2y - a2 * n1y) / det; Y += (a2 * n1x - a1 * n2x) / det;
+      if (!((X - x) ** 2 + (Y - y) ** 2 < 64 * h * h)) return false;
+    }
+    return false;
+  }
+
+  /** K1646 s3: pieces j and m are one run of chain c cut in two by the nearest-s folding (their segment ranges within
+   * sigma of arc), and p sits in the corner of the fold they make (foldCorner). m then buries j's band the way the
+   * one piece would (the s27 loop): only by its fill. Where the fold's corner straddles the sigma cut, the s27
+   * burial (j's outline point inside m's tube) cut a notch near the tip while the corner's far end, still one piece,
+   * kept its mitre: the spike past the small hole's tip at A_4 (1838,661). gf_glsl.ts foldPair. */
+  private foldPair(j: number, m: number, x: number, y: number): boolean {
+    const T = this.T; const c = this.pc[j]; const v0 = T.cV0[c]; const nseg = T.cNV[c] - 1; const closed = T.cClosed[c] === 1; const L = T.cLen[c];
+    // integer laps only (no rounded quotient): m's range moves to j's lap by the nearest whole number of laps
+    const sAt = (k: number): number => {
+      if (!closed) return T.vs[v0 + Math.min(Math.max(k, 0), nseg)];
+      const kk = ((k % nseg) + nseg) % nseg; return T.vs[v0 + kk] + ((k - kk) / nseg) * L;
+    };
+    let m0 = this.plo[m]; let m1 = this.phi[m];
+    if (closed) { const dk = this.plo[j] - m0; const r = ((dk % nseg) + nseg) % nseg; const sh = dk - r + (2 * r >= nseg ? nseg : 0); m0 += sh; m1 += sh; }
+    const a0 = sAt(this.plo[j]); const a1 = sAt(this.phi[j] + 1); const b0 = sAt(m0); const b1 = sAt(m1 + 1);
+    let gap = Math.max(0, b0 - a1, a0 - b1);
+    if (closed) gap = Math.min(gap, Math.max(0, b0 + L - a1, a0 - b1 - L), Math.max(0, b0 - L - a1, a0 - b1 + L));
+    if (!(gap < T.sigma)) return false;
+    return this.foldCorner(c, Math.min(this.plo[j], m0) - 2, Math.max(this.phi[j], m1) + 2, x, y, this.ps[j], this.ps[m]);
   }
 
   private pieceD(j: number, x: number, y: number): number {
@@ -735,7 +803,9 @@ export class GfEval {
           // fill, and for every other piece, the s27 fade holds (j58). Applied to every piece it put specks in fills
           // (A_3 x182, x62), so it stays with the pieces stage 1's footprint made members.
           const fm = S2P && kxh && (S2P === 1 || this.pjm[j]) ? fo + (f0 - fo) * ss(h - W - aa, h - W + aa, this.pd[m]) : fo;
-          const wb2 = 1 - ss(h - 2 * aa, h, dm + fm);
+          let wb2 = 1 - ss(h - 2 * aa, h, dm + fm);
+          // K1646 s3: the other piece of a fold cut in two by sigma buries its corner only by its fill (foldPair)
+          if (wb2 > bur && this.pc[m] === this.pc[j] && GfEval.K1646 !== "0" && this.foldPair(j, m, x, y)) wb2 = Math.min(wb2, ss(W - aa, W + aa, h - this.pd[m]));
           if (wb2 > bur) bur = wb2;
         }
         // the piece's own tube elsewhere along its fold (a tight bend folded into one piece): OFF, form B never
@@ -760,7 +830,7 @@ export class GfEval {
           const rq = Math.hypot(qx - T.kCx[k], qy - T.kCy[k]);
           if (rq > T.kR[k] && rq < T.kRmax[k] && this.inSector(k, qx, qy) && this.outsideArms(k, this.pc[j], qx, qy)) bur = 1;
         }
-        if (bur < 1) { const wb2 = 1 - ss(h - 2 * aa, h, Math.sqrt(this.foldD(j, S, x, y, qx, qy))); if (wb2 > bur) bur = wb2; } // K1482 s7: a hairpin's own fold
+        if (bur < 1) { const fd = this.foldD(j, S, x, y, qx, qy); const wb2 = 1 - ss(h - 2 * aa, h, Math.sqrt(fd)); if (wb2 > bur) bur = wb2; } // K1482 s7: a hairpin's own fold
         // K1482 s28 (with the retry): a piece outside every group (S < 0) that is heading into group B (its ramp's
         // group, or its arm's home group while too deep in z to join) inks no deeper inside B's tubes of other chains
         // than their own band (p within h - W of one): its outline meets theirs in a mitred corner instead of running
