@@ -607,14 +607,6 @@ Next free ID: K1738.
   - evidence: .claude/probes/K1729/ (cap.mjs, scan.mts, ends.py, zsheet.py, run_caps.ps1)
   - next: Levi checks the &gfh=1 link (sent 2026-12-07) at his named spots; then decide whether rp=gf implies gfh=1 (gf pass +0.3 to +1.5 ms: A_4 3.86 -> 5.32). Cause: bare rp=gf runs the pre-K1438 membership, an ending arm's side border is not buried across surfaces; the coordinator's A_n test links lacked gfh=1
   - brief: `docs/design/K1729_s1_brief.md`
-- **K1733** · rp=gf gfh=1: a crossing's gap shadow is half wide, half skinny with a square step (Levi's
-  desktop screenshot 2026-12-08, A_4 right side a quarter from the top; 'recurs around the maze'). s1: census,
-  cause, fix (docs/design/K1733_s1_brief.md)
-  - owner: claude agent (sonnet, L's census) of claude session 09c7a672-a414-402a-97da-b3176839a2e5; s1 stopped 2026-12-08 02:31 at the cap
-  - branch: k1733-s1, worktree .claude/worktrees/k1733-s1; last commit: `1cc5baf25`
-  - evidence: .claude/probes/K1733/ (notes.md, cap.mjs, run_all.ps1, census.py)
-  - next: fix = c0c988316 (lkGap: both halves take the wider coverage scale, shadow look only; A_4 44 crossings, seed 7 37, pass time level). Before landing: L's census, the coordinator views every sheet (A_4 3, 5-8; S7 2-7; L), then squash-merge
-  - brief: `docs/design/K1733_s1_brief.md`
 - **K1734** · rp=gf gfh=1: Levi 2026-12-08 'The traveled-path highlight should not have it's own border'. s1:
   find the band's own edge, remove it, thread borders and gaps untouched (docs/design/K1734_s1_brief.md)
   - owner: nobody since 2026-12-08 02:38 (2 h cap); waits on Levi's look at the sheets
@@ -2936,6 +2928,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1733** · gap shadow one width along a crossing (lkGap takes the wider of the two borders' coverage scales in the shadow look; A_4 44 crossings, seed 7 37, L 0). Done in 2fc081af7 (2026-12-08).
 - **K1732** · under rp=gf the loader holds (trefoil, counting line, old-renderer button) until gf's first picture; today's renderer is never shown meanwhile. Done in ec4bc921a (2026-12-08).
 - **K1725** · rp=gf says which renderer draws and why (panel + stamp line); Levi 2026-12-07: the Claude app on the phone shows the new renderer on and whole borders, so the broken look there was the cold compile (K1456). Done in a054cce7b (2026-12-07).
 - **K1139** · flip gap fixed; Levi keeps the small near-junction dip (2026-12-07). Done in 3fe63da09 (2026-12-07).
