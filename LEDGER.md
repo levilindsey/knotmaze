@@ -504,11 +504,11 @@ Next free ID: K1738.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent S4 of claude session 09c7a672-a414-402a-97da-b3176839a2e5 (S3 stopped 2026-12-08 02:27: layers() is 93% of FXC's time; without the corner faces' loop i0 compiles in 54 s against 212 s)
-  - branch: k1456-s3, worktree .claude/worktrees/k1456-s3; last commit: `9d0103cfe`
-  - evidence: .claude/probes/K1456/s3/ (notes.md, fxcbatch.ps1, layervar.mjs, splitvar.mjs)
-  - next: S4: rewrite the corner faces' loop in layers() (gf_glsl.ts), 0 px, cold at most half; else size the two-program split
-  - brief: `docs/design/K1456_S4_brief.md`
+  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG, agent K1456 s5
+  - branch: k1456-s5, worktree .claude/worktrees/k1456-s5 (S3/S4 tools and handoffs on k1456-s3, last 057a51754); last commit: none yet (S4: nothing landed; alone, the corner faces' loop is 28% of FXC's bill, no exact rewrite beats noise)
+  - evidence: .claude/probes/K1456/s4/ on k1456-s3; docs/design/K1456_S4_brief.md Handoff there
+  - next: S5: compile the first picture's program first (A_4 cold 171-186 s, 85-93 s with am=instant: two compiles in a row); then the two-program split if still too long
+  - brief: `docs/design/K1456_S5_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
