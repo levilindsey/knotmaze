@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1735.
+Next free ID: K1737.
 
 ## Waiting on Levi
 
@@ -504,11 +504,11 @@ Next free ID: K1735.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent K1456 S3 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1456-s3, worktree .claude/worktrees/k1456-s3 (S2's stopped work: k1456-s2, c3e15064e); last commit: none yet
-  - evidence: .claude/probes/K1456/s3/, S2's in .claude/probes/K1456/s2/ on k1456-s2
-  - next: the agent's report: cold table, 0 px checks; land by squash if Done holds
-  - brief: `docs/design/K1456_S3_brief.md`
+  - owner: claude agent S4 of claude session 09c7a672-a414-402a-97da-b3176839a2e5 (S3 stopped 2026-12-08 02:27: layers() is 93% of FXC's time; without the corner faces' loop i0 compiles in 54 s against 212 s)
+  - branch: k1456-s3, worktree .claude/worktrees/k1456-s3; last commit: `9d0103cfe`
+  - evidence: .claude/probes/K1456/s3/ (notes.md, fxcbatch.ps1, layervar.mjs, splitvar.mjs)
+  - next: S4: rewrite the corner faces' loop in layers() (gf_glsl.ts), 0 px, cold at most half; else size the two-program split
+  - brief: `docs/design/K1456_S4_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -610,10 +610,10 @@ Next free ID: K1735.
 - **K1732** · Under rp=gf the page draws today's renderer (broken link-look borders) while gf compiles; Levi
   2026-12-08: 'It should not do that!'. s1: hold the trefoil + a counting line until gf's first picture, a
   button to show the old renderer (docs/design/K1732_s1_brief.md)
-  - owner: claude agent K1732 s1 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1732-s1, worktree .claude/worktrees/k1732-s1; last commit: none yet
-  - evidence: `.claude/probes/K1732/`
-  - next: the agent's report: view each case's screenshot, land by squash
+  - owner: claude agent (sonnet, the 0 px stills) of claude session 09c7a672-a414-402a-97da-b3176839a2e5; s1 stopped 2026-12-08 02:20 at the cap, every check but the stills passed
+  - branch: k1732-s1, worktree .claude/worktrees/k1732-s1; last commit: `782bbacc4`
+  - evidence: .claude/probes/K1732/ (notes.md, run_stills.ps1, stills_a4.mjs, hold_shots.mjs)
+  - next: at 0 px (master vs 204a546e4, A_4 gfh=1): squash-merge to master; file the residuals (no hold on a regenerate, the button waits 22 s for today's cold compile, note over the trefoil in a wide window)
   - brief: `docs/design/K1732_s1_brief.md`
 - **K1733** · rp=gf gfh=1: a crossing's gap shadow is half wide, half skinny with a square step (Levi's
   desktop screenshot 2026-12-08, A_4 right side a quarter from the top; 'recurs around the maze'). s1: census,
@@ -2509,6 +2509,11 @@ Every other item below waits on the trigger it names.
 - **K1730** · rendererIsGf (src/ui/renderer_toggle.ts:29) ticks the panel's New renderer box for an rp=gf link
   without gfh=1, so the box claims the approved look while the page draws the pre-K1438 one (found by K1729
   s1); goes away if rp=gf implies gfh=1
+- **K1735** · FXC compiles run side by side slow each other 3 to 4 times even pinned to separate cores (K1456
+  S3, 2026-12-08): any plan that compiles gf programs in parallel must allow for it
+  (.claude/probes/K1456/s3/notes.md on k1456-s3)
+- **K1736** · scripts/perf_lock.ps1 takes a lock older than 30 min as stale while its owner still measures
+  (twice on 2026-12-08, K1733's lock taken by K1456 S3): let the owner refresh it, or check the owner is alive
 
 ## Approved, to schedule (2026-10-11)
 
