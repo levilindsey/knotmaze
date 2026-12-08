@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1719.
+Next free ID: K1721.
 
 ## Waiting on Levi
 
@@ -620,10 +620,10 @@ Next free ID: K1719.
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
-  - owner: claude K1709 s2b agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1709-s2, worktree .claude/worktrees/k1709-s2; last commit: `aa1acddba`
-  - evidence: .claude/probes/K1709/ (notes.md: stage 2's gate fixes ?14 and the 3 survivors, wakes ?27; ?13, ?31 R3 F40, ?37 R3.5 F40 are existing pump states)
-  - next: S2b: narrow the gate off ?27, class every awake case by the switch test; goldens stay red until Levi sees the table and sheets
+  - owner: nobody since 2026-12-07 09:30: S2b's rule waits on Levi's yes to re-freeze the fat golden (decision page card 6)
+  - branch: k1709-s2, worktree .claude/worktrees/k1709-s2; last commit: `38478f1c0`
+  - evidence: .claude/probes/K1709/ (notes.md; sheets out/shots_s2b/, untracked); rule SHORT_CHAIN_FLOORS = 8 in b4f0a0397: ?14 sleeps 5.3 s, 83-seed census 1 -> 0, grid1 3 -> 2, ?7 golden bit-identical, fat golden moves (max 1.94 widths)
+  - next: on Levi's yes: re-freeze the fat golden, squash-merge, test, build, push; then stage 3 on ?31 R3.5 F30 (torn pair + riders on c0) and ?19 R3.5 F40 (three-thread squeeze)
   - brief: `docs/design/K1709_s2b_brief.md`
 
 ## Next, in order
@@ -2476,9 +2476,12 @@ Every other item below waits on the trigger it names.
 - **K1716** · K1713's junction-cut re-bake costs A_4's load settle about 2 % under gf's border look with a
   pulse lit (asleep 27.7 s against 26.7 s; FX_JC_DUTY in gf_app.ts; a lower duty lags the cut while the knot
   moves, unmeasured; .claude/probes/K1713/notes.md, ab3.ps1)
-- **K1717** · KINK EYES census on master measures worst eye 0.495 with 12 eyes under 0.8 at tw .64 (K1709
-  stage 2's tool) against the physics rules' published min 0.91: tool difference or stale figure, not looked
-  into (.claude/probes/K1709/notes.md on k1709-s2; K1709 S2b reports on it)
+- **K1719** · one in-thread USER_RECT_LINK browser load (K1709 S2b build) sat at 4.1 sim s after 42 s of wall
+  time, still moving; 4 of 4 later loads slept at 6.2 s; cause unknown (.claude/probes/K1709/notes.md on
+  k1709-s2, out/shots_s2b/gur_short8_awake_x1.png)
+- **K1720** · scripts/preview.ps1: two previews sharing one -Root and started together break: each sweeps
+  leftover builds and one unlinks the other's node_modules junction (K1709 S2b; shots_s2b.ps1 starts them one
+  at a time)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2900,6 +2903,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1717** · KINK EYES 0.91 at tw .64 in the rules is stale (written a253ca112, 2026-10-12; designs and physics moved since), today's worst eye 0.495 on 3zz2a1: same measurement. Rules figure still to correct when physics.md is next edited. Done in 38478f1c0 (2026-12-07).
 - **K1718** · fit camera rests exactly on its target (cold vs warm A_4 0 px); capture tools gate on __knotView(); not checked: follow-camera mode, phone. Done in ff4ba7874 (2026-12-07).
 - **K1715** · diagnosed: capture noise, the fit camera stops 2e-4 px short after a slow cold settle (docs/design/K1715_diag_brief.md Handoff on k1715-diag); fix and capture rule are K1718. Done in 35a1a2654 (2026-12-07).
 - **K1713** · gf border look: the grey patch under the start marker (the choice pulse past the junction cut) is gone. Done in ddbfaf35f (2026-12-06).
