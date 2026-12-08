@@ -583,22 +583,22 @@ Next free ID: K1721.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: nobody since 2026-12-06 21:24: stage 3 stopped at its cap and landed
-  - branch: mainline (branch k1424-s2 and its worktree kept); last commit: `0fdca8771`
-  - evidence: .claude/probes/K1424/s3/ (notes.md, pxdiff.py, analyze.py, zoom.py, page.py)
-  - next: three stages done: Levi sees A_4 ji109 (a pale wedge and a hard gold edge where the band's tube runs over a neighbouring junction's fan) and says whether to go on; causes of the 8 % shortfall and K1712's notch are in the s3 notes
-  - brief: `docs/design/K1424_s3_brief.md`
+  - owner: claude K1424 s4 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: none yet
+  - evidence: .claude/probes/K1424/s3/ (notes.md)
+  - next: Levi 2026-12-07: fix 109. The band covers a neighbour's fan under its own width at A_4 ji109
+  - brief: `docs/design/K1424_s4_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
   ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
-  - owner: nobody since 2026-12-07 10:15: stage 2b landed, stage 3 not started
-  - branch: mainline; last commit: `96d8eea97`
+  - owner: claude K1709 s3 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1709-s3, worktree .claude/worktrees/k1709-s3; last commit: none yet
   - evidence: .claude/probes/K1709/ (notes.md: sites of the two survivors)
-  - next: stage 3 brief: ?31&gs=6 R3.5 F30 (torn crossings X6, X20 + riders on c0) and ?19&gs=6 R3.5 F40 (three-thread squeeze, no torn crossing)
-  - brief: `docs/design/K1709_s2b_brief.md`
+  - next: stage 3: mechanism then fix for ?31&gs=6 R3.5 F30 and ?19&gs=6 R3.5 F40
+  - brief: `docs/design/K1709_s3_brief.md`
 
 ## Next, in order
 
