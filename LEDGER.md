@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1732.
+Next free ID: K1733.
 
 ## Waiting on Levi
 
@@ -504,11 +504,11 @@ Next free ID: K1732.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-07 21:03: S2 stopped at its cap, not landable
-  - branch: k1456-s2, worktree .claude/worktrees/k1456-s2; last commit: `c3e15064e`
-  - evidence: .claude/probes/K1456/s2/ (notes.md, step3_lite_vs_full.jpg, cold.mjs, batch_c.ps1, px.ps1)
-  - next: S3 after K1729 s1 leaves gf's shader: cut FXC's cost of the full fragment program itself (one D3DCompile of 131k chars = the whole wait; layers 46k, lkGap 38k, lkPulse 13k). The lite first program is closed: it reaches 45% only by dropping the crossing gaps (Levi's rule: no thread contact without a dark line) and slows warm loads 0.5 s. Measure on a quiet machine (Levi's game loaded it: master cold 235-292 s)
-  - brief: `docs/design/K1456_S2_brief.md`
+  - owner: claude agent K1456 S3 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1456-s3, worktree .claude/worktrees/k1456-s3 (S2's stopped work: k1456-s2, c3e15064e); last commit: none yet
+  - evidence: .claude/probes/K1456/s3/, S2's in .claude/probes/K1456/s2/ on k1456-s2
+  - next: the agent's report: cold table, 0 px checks; land by squash if Done holds
+  - brief: `docs/design/K1456_S3_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -607,6 +607,14 @@ Next free ID: K1732.
   - evidence: .claude/probes/K1729/ (cap.mjs, scan.mts, ends.py, zsheet.py, run_caps.ps1)
   - next: Levi checks the &gfh=1 link (sent 2026-12-07) at his named spots; then decide whether rp=gf implies gfh=1 (gf pass +0.3 to +1.5 ms: A_4 3.86 -> 5.32). Cause: bare rp=gf runs the pre-K1438 membership, an ending arm's side border is not buried across surfaces; the coordinator's A_n test links lacked gfh=1
   - brief: `docs/design/K1729_s1_brief.md`
+- **K1732** · Under rp=gf the page draws today's renderer (broken link-look borders) while gf compiles; Levi
+  2026-12-08: 'It should not do that!'. s1: hold the trefoil + a counting line until gf's first picture, a
+  button to show the old renderer (docs/design/K1732_s1_brief.md)
+  - owner: claude agent K1732 s1 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1732-s1, worktree .claude/worktrees/k1732-s1; last commit: none yet
+  - evidence: `.claude/probes/K1732/`
+  - next: the agent's report: view each case's screenshot, land by squash
+  - brief: `docs/design/K1732_s1_brief.md`
 
 ## Next, in order
 
