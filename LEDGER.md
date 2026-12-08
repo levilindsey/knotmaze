@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1718.
+Next free ID: K1719.
 
 ## Waiting on Levi
 
@@ -614,14 +614,6 @@ Next free ID: K1718.
   - evidence: .claude/probes/K1646/s3/ (notes.md, census.ps1, timing.ps1, crops.py)
   - next: Levi picks the corner's end at the A_4 spike: the whole pointed mitre (built: foldPair, 8 px on ten mazes, +0.06 ms pass) or a rounded tip (no rule without a threshold yet; out/mir_spike.png); then squash-merge k1646-s3, re-freezing the two gf source pins
   - brief: `docs/design/K1646_s3_brief.md`
-- **K1715** · gf draws A_4 differently after a cold shader load than after a warm one (master against itself:
-  2,462 px, most at 1 level, max 7, spread over the maze, same physics hash; D_1 0 px); the term is not found.
-  Until then gf still A/Bs warm the profile on every build first (.claude/probes/K1139/flip/notes.md, ctl.ps1)
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its K1715 agent (started 2026-12-07 07:45, 2 h cap)
-  - branch: k1715-diag, worktree .claude/worktrees/k1715-diag; last commit: none yet (from origin/master)
-  - evidence: .claude/probes/K1139/flip/notes.md, ctl.ps1; .claude/probes/K1715/
-  - next: diagnosis only: name the gf term that differs between a cold and a warm load on A_4, class it defect or capture noise
-  - brief: `docs/design/K1715_diag_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
   ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
@@ -633,6 +625,14 @@ Next free ID: K1718.
   - evidence: .claude/probes/K1709/ (notes.md: stage 2's gate fixes ?14 and the 3 survivors, wakes ?27; ?13, ?31 R3 F40, ?37 R3.5 F40 are existing pump states)
   - next: S2b: narrow the gate off ?27, class every awake case by the switch test; goldens stay red until Levi sees the table and sheets
   - brief: `docs/design/K1709_s2b_brief.md`
+- **K1718** · fit camera rests exactly on its target (converged() passes on a fresh target while the snap
+  tested a stale one); pixel-exact capture tools refuse loads whose __knotView() differs; probes.md line
+  (K1715's finding)
+  - owner: claude K1718 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1718-cam, worktree .claude/worktrees/k1718-cam; last commit: none yet
+  - evidence: .claude/probes/K1715/ on k1715-diag (shots.mjs, cmp.mjs, camdebug.patch)
+  - next: the camera.ts fix, cold vs warm 0 px on A_4 without the resize
+  - brief: `docs/design/K1718_camera_rest_brief.md`
 
 ## Next, in order
 
@@ -2908,6 +2908,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1715** · diagnosed: capture noise, the fit camera stops 2e-4 px short after a slow cold settle (docs/design/K1715_diag_brief.md Handoff on k1715-diag); fix and capture rule are K1718. Done in 35a1a2654 (2026-12-07).
 - **K1713** · gf border look: the grey patch under the start marker (the choice pulse past the junction cut) is gone. Done in ddbfaf35f (2026-12-06).
 - **K1701** · cool Pixel, both orders, A_4: rp=gf does not lower the core clock or sim/wall (gf 0.85-0.89, today 0.82; 22 fps against 8.5); last sitting's 0.25 was a hot phone (inferred: 38-44 C then, 29-37 C now); .claude/probes/K1701/notes.md. Done in 0acf41b46 (2026-12-06).
 - **K1706** · high contrast wears the black cut (Levi: 'use the black cut in high contrast'); the grey patch moved to its own item. Done in c0a9787b1 (2026-12-06).
