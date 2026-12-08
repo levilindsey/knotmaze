@@ -504,10 +504,10 @@ Next free ID: K1725.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude K1456 S1f agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: `b18e569ff`
-  - evidence: .claude/probes/K1456/s1/ (notes.md S1e: c2 0 px on seven comparisons with PRELOAD=1, floors level, cold link 0.853, same-day control 0.855)
-  - next: S1f: is c2's program kept across Chrome restarts (S1e saw master warm 2 s, c2 cold 79-86 s on a shared profile); land c2 only if warm on return visits
+  - owner: nobody since 2026-12-07 15:25: S1 (c2) landed
+  - branch: mainline; last commit: `c5ff00c23`
+  - evidence: .claude/probes/K1456/s1/ (notes.md S1..S1f; visits.mjs, b5.ps1)
+  - next: cold first pass is still 84-89 s on the desktop: pick the next stage (what the remaining compile time is spent on) or close S1 and file the rest
   - brief: `docs/design/K1456_S1f_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
