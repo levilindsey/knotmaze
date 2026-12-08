@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1738.
+Next free ID: K1740.
 
 ## Waiting on Levi
 
@@ -504,10 +504,10 @@ Next free ID: K1738.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG, agent K1456 s5
-  - branch: k1456-s5, worktree .claude/worktrees/k1456-s5 (S3/S4 tools and handoffs on k1456-s3, last 057a51754); last commit: none yet (S4: nothing landed; alone, the corner faces' loop is 28% of FXC's bill, no exact rewrite beats noise)
-  - evidence: .claude/probes/K1456/s4/ on k1456-s3; docs/design/K1456_S4_brief.md Handoff there
-  - next: S5: compile the first picture's program first (A_4 cold 171-186 s, 85-93 s with am=instant: two compiles in a row); then the two-program split if still too long
+  - owner: nobody since 2026-12-08 06:00: S5 landed in 40ef4aae3, the next cut not started
+  - branch: mainline (S3/S4 tools on k1456-s3, S5's on master .claude/probes/K1456/s5/); last commit: `40ef4aae3`
+  - evidence: .claude/probes/K1456/s5/; docs/design/K1456_S5_brief.md Handoff; docs/design/K1456_S4_brief.md Handoff on k1456-s3 (split sizing)
+  - next: the wait is now one 85-120 s compile: the two-program split (S4 sized it: 35.7 s in series vs 63.4 s offline; needs two attachments, check ANGLE's D3D11 link), and K-new worker at page load; the phone's cold wait is unmeasured
   - brief: `docs/design/K1456_S5_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
@@ -1004,6 +1004,9 @@ Every other item below waits on the trigger it names.
   drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
   brief first (docs/design/K1704_muse_brief.md Handoff, docs/design/diag_1206_dragcost.md,
   .claude/probes/K1704/)
+- **K1738** · start the gf compile worker at page load, not after the loading phase and today's renderer's 6
+  cold programs (8-10 s before the worker exists; saving inferred, not measured)
+  (docs/design/K1456_S5_brief.md Handoff step 3)
 
 ## Residuals (known, not fixed)
 
@@ -2502,6 +2505,9 @@ Every other item below waits on the trigger it names.
   the Show-it-with-the-old-renderer button waits about 22 s for today's renderer's own cold compile (idea:
   compile it in the background during the hold); the note can sit over the trefoil in a wide window;
   gfTakesReveal stays on for the whole page load (src/render/gpu_field/gf_status.ts, src/ui/gf_hold_note.ts)
+- **K1739** · rp=gf: one 150 ms frame when look first draws after the post-reveal fallback (master 67 ms
+  mid-reveal), picture unchanged; perhaps draw look once off-screen when it links. Also a page program from
+  load keeps drawing beside gf about 4 s after the first pass (master too) (K1456 S5 Handoff)
 
 ## Approved, to schedule (2026-10-11)
 
