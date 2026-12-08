@@ -504,11 +504,11 @@ Next free ID: K1724.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude K1456 S1d agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: `d5d7b05bc`
-  - evidence: .claude/probes/K1456/s1/ (notes.md S1c: v1, v2 cost pass time; c2 = v9 without them, cold link 0.768, border level)
-  - next: S1d: 5 pins back, fill alternations, 0 px checks on c2; land if Done holds
-  - brief: `docs/design/K1456_S1d_brief.md`
+  - owner: claude K1456 S1e agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: `ebf64b8b4`
+  - evidence: .claude/probes/K1456/s1/ (notes.md S1d: c2 floors level 7.90 vs 8.00 ms, A_4 move 0 px, A_4 fill at rest 12 px max 1 reproduced)
+  - next: S1e: find the fold behind the 12 px, restore or drop; L border, D_1, cold link; land if Done holds
+  - brief: `docs/design/K1456_S1e_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
