@@ -599,15 +599,6 @@ Next free ID: K1729.
   - evidence: .claude/probes/K1709/ (notes.md; out/s3b/crops/ untracked in worktree k1709-s3)
   - next: ?1w&am=instant first sleep 9.1 s (7.8 before stage 3): the ownership rule covers chain 53's end across chain 40 within 0.8 of X171's contact (c40:33 x c53:0, 344 substeps); fix there, then close
   - brief: `docs/design/K1709_s3b_brief.md`
-- **K1725** · rp=gf in the Claude Android app's in-app browser draws today's renderer (broken borders) on the
-  A_4 link (Levi's screenshot 2026-12-07); the view is not in Chrome's DevTools, so the reason is unread.
-  Stage 1: the page says which renderer draws and why (compiling, or fell back: reason), in the panel and the
-  bottom-left stamp
-  - owner: nobody since 2026-12-07 20:10: stage 1 landed, waits on Levi's read
-  - branch: mainline; last commit: `a054cce7b`
-  - evidence: .claude/probes/K1725/ (status_shots.mjs, stills_a4.mjs)
-  - next: Levi reopens ?4.FGH1HtvQeDjm6e4BII&rp=gf in the Claude Android app, opens the panel and reads the 'New renderer' line under the build line; act on what it says
-  - brief: `docs/design/K1725_s1_brief.md`
 
 ## Next, in order
 
@@ -2907,6 +2898,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1725** · rp=gf says which renderer draws and why (panel + stamp line); Levi 2026-12-07: the Claude app on the phone shows the new renderer on and whole borders, so the broken look there was the cold compile (K1456). Done in a054cce7b (2026-12-07).
 - **K1139** · flip gap fixed; Levi keeps the small near-junction dip (2026-12-07). Done in 3fe63da09 (2026-12-07).
 - **K1646** · spike at a fold corner ends in a clean point (Levi: pointed). Done in 93a24245f (2026-12-07).
 - **K1717** · KINK EYES 0.91 at tw .64 in the rules is stale (written a253ca112, 2026-10-12; designs and physics moved since), today's worst eye 0.495 on 3zz2a1: same measurement. Rules figure still to correct when physics.md is next edited. Done in 38478f1c0 (2026-12-07).
