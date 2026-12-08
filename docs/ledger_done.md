@@ -4647,3 +4647,23 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1632 (Done 2026-11-29)
 
 - **K1632** · rp=gf converging borders beside a junction: where an under thread's border runs alongside another border into the junction the two merge into a hook or wedge (K1604 rows 7 top and 12; no gap switch-off changes them, so it is joinery, not the gap). Done in f8699df0d (2026-11-29).
+
+## K1631 (Done 2026-11-30)
+
+- **K1631** · 36 small paper islands on the 21 test mazes under rp=gf (fork crotches, pinholes in thin crossing gaps on A_6/A_8/A_b/A_c, inside marker rings): another cause than K1627's corner specks, untouched, cause not found. Dropped: Levi 2026-11-30 on look_isl_1/2.png: the thin slivers between two near-touching borders are fine; the rest is K1642 (2026-11-30).
+
+## K1639 (Done 2026-11-30)
+
+- **K1639** · The A test mazes (A_3, A_4, A_6, A_9, A_c) do not sleep within 90 s wall in the page: in Node to sim 60 none slept on master - all sat under QUIET_EPS from ~sim 3, held awake by 1-7 standing anti-riding violation rows beside fused joints. Done in 7535b5236 (2026-11-30): parked riders stop counting in ridersPending; all five sleep at sim 6.8-7.2 in Node. Page re-check at Levi's next look.
+
+## K1538 (Done 2026-11-30)
+
+- **K1538** · rp=gf: while a pluck lives, the plucked thread's outline strokes turn dull red (42, 29, 32) against gf's near black (18, 20, 26); the pale pink blur matches today's render. Done in fa145296c (2026-11-30).
+
+## K1648 (Done 2026-11-30)
+
+- **K1648** · rp=gf perf: a live pluck (the song, default sound mode) turns the renderer's lean update off, about 18 ms a frame on main; the daily at rest runs 19 fps against 29-33 with snd=none (K1643 plan lever 11). Done in b1d989e88 (2026-11-30).
+
+## K1635 (Done 2026-11-30)
+
+- **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61, A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Dropped: Levi 2026-11-30: the hairline 'doesn't look great, but I think it's mostly doing the right thing': kept. His remaining worry, the abrupt step from the faded part of a border to the unfaded part beside it, is the new item filed with this commit (2026-11-30).
