@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1733.
+Next free ID: K1734.
 
 ## Waiting on Levi
 
@@ -615,6 +615,14 @@ Next free ID: K1733.
   - evidence: `.claude/probes/K1732/`
   - next: the agent's report: view each case's screenshot, land by squash
   - brief: `docs/design/K1732_s1_brief.md`
+- **K1733** · rp=gf gfh=1: a crossing's gap shadow is half wide, half skinny with a square step (Levi's
+  desktop screenshot 2026-12-08, A_4 right side a quarter from the top; 'recurs around the maze'). s1: census,
+  cause, fix (docs/design/K1733_s1_brief.md)
+  - owner: claude agent K1733 s1 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1733-s1, worktree .claude/worktrees/k1733-s1; last commit: none yet
+  - evidence: `.claude/probes/K1733/`
+  - next: the agent's report: view the named crossing and every changed one, land by squash
+  - brief: `docs/design/K1733_s1_brief.md`
 
 ## Next, in order
 
