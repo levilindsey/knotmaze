@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1722.
+Next free ID: K1724.
 
 ## Waiting on Levi
 
@@ -594,10 +594,10 @@ Next free ID: K1722.
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
-  - owner: claude K1709 s3b agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1709-s3b, worktree .claude/worktrees/k1709-s3; last commit: `5d1ef225d`
-  - evidence: .claude/probes/K1709/ (notes.md: Stage 3, The fourth; e64.ts, s3.ts, torn.ts, checks.ps1)
-  - next: stage 3b: eyes row ?1q2w3e.J tw .64 sleeps 18.27 s (was 5.03); grid 2 torn rests 0 -> 4; ?1w first sleep 7.8 -> 9.1 s
+  - owner: nobody since 2026-12-07 12:30: stages 3 and 3b landed
+  - branch: mainline; last commit: `0b7053a0a`
+  - evidence: .claude/probes/K1709/ (notes.md; out/s3b/crops/ untracked in worktree k1709-s3)
+  - next: ?1w&am=instant first sleep 9.1 s (7.8 before stage 3): the ownership rule covers chain 53's end across chain 40 within 0.8 of X171's contact (c40:33 x c53:0, 344 substeps); fix there, then close
   - brief: `docs/design/K1709_s3b_brief.md`
 
 ## Next, in order
@@ -2459,6 +2459,11 @@ Every other item below waits on the trigger it names.
 - **K1721** · gf look debug colours written before the look's shading read back distorted (K1424 s4: a 'nearer
   which junction' reading came out opposite to the measured gate); a diagnostic colour has to be written after
   the shading
+- **K1722** · torn crossings left visible at rest after hard drags: grid 2 ?41&gs=6 F30 X4, ?47 F40 X4 X8 X9,
+  ?47 F50 X18 (separations 0.33 to 0.74; each also reached before K1709 s3 at a nearby gesture); crops in
+  worktree k1709-s3 .claude/probes/K1709/out/s3b/crops/
+- **K1723** · L_2gozcj first sleep 21.3 -> 22.7 s after K1709 s3/s3b, not examined; atPass / ownedByCrossing
+  measure ctrl distance cyclically on open chains too (no case seen)
 
 ## Approved, to schedule (2026-10-11)
 
