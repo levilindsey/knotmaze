@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1724.
+Next free ID: K1725.
 
 ## Waiting on Levi
 
@@ -504,11 +504,11 @@ Next free ID: K1724.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude K1456 S1e agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: `ebf64b8b4`
-  - evidence: .claude/probes/K1456/s1/ (notes.md S1d: c2 floors level 7.90 vs 8.00 ms, A_4 move 0 px, A_4 fill at rest 12 px max 1 reproduced)
-  - next: S1e: find the fold behind the 12 px, restore or drop; L border, D_1, cold link; land if Done holds
-  - brief: `docs/design/K1456_S1e_brief.md`
+  - owner: claude K1456 S1f agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1456-s1, worktree .claude/worktrees/k1456-s1; last commit: `b18e569ff`
+  - evidence: .claude/probes/K1456/s1/ (notes.md S1e: c2 0 px on seven comparisons with PRELOAD=1, floors level, cold link 0.853, same-day control 0.855)
+  - next: S1f: is c2's program kept across Chrome restarts (S1e saw master warm 2 s, c2 cold 79-86 s on a shared profile); land c2 only if warm on return visits
+  - brief: `docs/design/K1456_S1f_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2464,6 +2464,10 @@ Every other item below waits on the trigger it names.
   worktree k1709-s3 .claude/probes/K1709/out/s3b/crops/
 - **K1723** · L_2gozcj first sleep 21.3 -> 22.7 s after K1709 s3/s3b, not examined; atPass / ownedByCrossing
   measure ctrl distance cyclically on open chains too (no case seen)
+- **K1724** · rp=gf keeps load state outside the physics hash: a shot whose first gf pass followed a cold
+  compile draws A_4 fill's stripe at (865-877, 219-239) of 3200x1800 differently from a warm load (12 px, max
+  1, master against master); cause not found; pixel probes preload (PRELOAD=1) and should mask the page
+  chrome, whose text antialiasing changes between shots (K1456 S1e notes)
 
 ## Approved, to schedule (2026-10-11)
 
