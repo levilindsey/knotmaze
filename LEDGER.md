@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1721.
+Next free ID: K1722.
 
 ## Waiting on Levi
 
@@ -583,11 +583,11 @@ Next free ID: K1721.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: claude K1424 s4 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: none yet
-  - evidence: .claude/probes/K1424/s3/ (notes.md)
-  - next: Levi 2026-12-07: fix 109. The band covers a neighbour's fan under its own width at A_4 ji109
-  - brief: `docs/design/K1424_s4_brief.md`
+  - owner: claude K1424 s5 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: `f77a42ad9`
+  - evidence: .claude/probes/K1424/s4/ (notes.md; tries c1..c4: c1 abc8f4fc4 fixes ji109, paints a gold block beside ji15)
+  - next: s5 (last stage on this fix): unshaded per-pixel cause of ji109 vs ji15, gate the cover on it; else back to Levi with the pictures
+  - brief: `docs/design/K1424_s5_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
   ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
@@ -2456,6 +2456,9 @@ Every other item below waits on the trigger it names.
 - **K1720** · scripts/preview.ps1: two previews sharing one -Root and started together break: each sweeps
   leftover builds and one unlinks the other's node_modules junction (K1709 S2b; shots_s2b.ps1 starts them one
   at a time)
+- **K1721** · gf look debug colours written before the look's shading read back distorted (K1424 s4: a 'nearer
+  which junction' reading came out opposite to the measured gate); a diagnostic colour has to be written after
+  the shading
 
 ## Approved, to schedule (2026-10-11)
 
