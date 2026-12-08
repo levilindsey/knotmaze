@@ -625,14 +625,6 @@ Next free ID: K1719.
   - evidence: .claude/probes/K1709/ (notes.md: stage 2's gate fixes ?14 and the 3 survivors, wakes ?27; ?13, ?31 R3 F40, ?37 R3.5 F40 are existing pump states)
   - next: S2b: narrow the gate off ?27, class every awake case by the switch test; goldens stay red until Levi sees the table and sheets
   - brief: `docs/design/K1709_s2b_brief.md`
-- **K1718** · fit camera rests exactly on its target (converged() passes on a fresh target while the snap
-  tested a stale one); pixel-exact capture tools refuse loads whose __knotView() differs; probes.md line
-  (K1715's finding)
-  - owner: claude K1718 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1718-cam, worktree .claude/worktrees/k1718-cam; last commit: none yet
-  - evidence: .claude/probes/K1715/ on k1715-diag (shots.mjs, cmp.mjs, camdebug.patch)
-  - next: the camera.ts fix, cold vs warm 0 px on A_4 without the resize
-  - brief: `docs/design/K1718_camera_rest_brief.md`
 
 ## Next, in order
 
@@ -2908,6 +2900,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1718** · fit camera rests exactly on its target (cold vs warm A_4 0 px); capture tools gate on __knotView(); not checked: follow-camera mode, phone. Done in ff4ba7874 (2026-12-07).
 - **K1715** · diagnosed: capture noise, the fit camera stops 2e-4 px short after a slow cold settle (docs/design/K1715_diag_brief.md Handoff on k1715-diag); fix and capture rule are K1718. Done in 35a1a2654 (2026-12-07).
 - **K1713** · gf border look: the grey patch under the start marker (the choice pulse past the junction cut) is gone. Done in ddbfaf35f (2026-12-06).
 - **K1701** · cool Pixel, both orders, A_4: rp=gf does not lower the core clock or sim/wall (gf 0.85-0.89, today 0.82; 22 fps against 8.5); last sitting's 0.25 was a hot phone (inferred: 38-44 C then, 29-37 C now); .claude/probes/K1701/notes.md. Done in 0acf41b46 (2026-12-06).
