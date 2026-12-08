@@ -18,7 +18,7 @@ if ($On) {
       "                px /= d2d;$nl                py /= d2d;$nl                if (__h !== undefined) { if (__h.skip !== undefined && __h.skip(i, j, 0)) push2 = 0; if (__h.log !== undefined) __h.log(i, i2, j, j2, 0, px * push2, py * push2, s, t, hardDef, d2d); } // S3HOOK$nl"),
     @("          const push = (minDist - dist) * stiffness * 0.5;$nl",
       "          let push = (minDist - dist) * stiffness * 0.5; // S3HOOK const$nl          if (__h !== undefined) { if (__h.skip !== undefined && __h.skip(i, j, 1)) push = 0; if (__h.log !== undefined) __h.log(i, i2, j, j2, 1, nx * push, ny * push, s, t, minDist - dist, dist); } // S3HOOK$nl"),
-    @("  if (cp === undefined || cc * 4 + 3 >= cp.length) return 3;$nl",
+    @("  if (cp === undefined || cc * 6 + 5 >= cp.length) return 3;$nl",
       "  if (cp === undefined || cc * 4 + 3 >= cp.length) return 3;$nl  if ((globalThis as any).__s3own === false || ((globalThis as any).__s3own === undefined && process.env.OWN0E)) return 3; // S3HOOK$nl")
   )
   foreach ($r in $reps) {
@@ -58,5 +58,14 @@ $hplain = "      if (age > EMERGENT_HOLD) continue;$nl"
 $hhooked = "      if (age > ((globalThis as any).__s3hold ?? ((process.env.HOLDOFF !== undefined && this.simTime >= +process.env.HOLDOFF) || (process.env.HOLDON !== undefined && this.simTime < +process.env.HOLDON) ? 0 : EMERGENT_HOLD))) continue; // S3HOOK$nl"
 if ($On) { $u = $u.Replace($hplain, $hhooked) }
 if ($Off) { $u = $u.Replace($hhooked, $hplain) }
+# K1709 s3b: a per-row cover switch (__s3row(ca, ka, cb, kb, simTime, ps) true = that emergent or held row adds no PassCover windows)
+$rplain = "      addWindow(ca, ka, (eBase + k) * 2);$nl      addWindow(cb, kb, (eBase + k) * 2 + 1);$nl"
+$rhooked = "      if (!(globalThis as any).__s3row?.(ca, ka, cb, kb, this.simTime, this)) { addWindow(ca, ka, (eBase + k) * 2); addWindow(cb, kb, (eBase + k) * 2 + 1); } // S3HOOK$nl"
+$hrplain = "      addWindow(ca, ka, id * 2);$nl      addWindow(cb, kb, id * 2 + 1);$nl"
+$hrhooked = "      if (!(globalThis as any).__s3row?.(ca, ka, cb, kb, this.simTime, this)) { addWindow(ca, ka, id * 2); addWindow(cb, kb, id * 2 + 1); } // S3HOOK$nl"
+if ($On) { $u = $u.Replace($rplain, $rhooked).Replace($hrplain, $hrhooked) }
+if ($Off) { $u = $u.Replace($rhooked, $rplain).Replace($hrhooked, $hrplain) }
+# K1709 s3b: the clamp-lag reach switch (__s3lag false = reach CONTACT_OWN_CTRL alone; LAGONAT in e64.ts). -On never adds it (it was hand-placed after the contactPass fill); -Off drops it.
+if ($Off) { $u = (($u -split "`r`n") | Where-Object { $_ -notmatch '__s3lag' }) -join "`r`n" }
 [IO.File]::WriteAllText($g, $u)
 "S3HOOK lines now: $(([regex]::Matches($t, 'S3HOOK')).Count) + $(([regex]::Matches($u, 'S3HOOK')).Count)"

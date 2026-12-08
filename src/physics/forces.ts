@@ -351,22 +351,25 @@ export interface SegmentTopology {
   sameChainRest?: number;
   // K1709 s3: each registered crossing's two passes, written beside its
   // contact point each substep: over chain, over ctrl, under chain, under
-  // ctrl. The emergent collector reads it to tell the registered threads'
-  // own intersections near a contact from a crossing of some other part of
-  // a thread there (absent: any proper intersection near a contact counts
-  // as registered).
+  // ctrl, over clamp lag, under clamp lag (6 per crossing). The emergent
+  // collector reads it to tell the registered threads' own intersections
+  // near a contact from a crossing of some other part of a thread there
+  // (absent: any proper intersection near a contact counts as registered).
   contactPass?: Float32Array;
 }
 
 // K1709 s3: how far (ctrl) a segment may sit from a registered pass and
 // still be that pass's thread at the crossing. A pass rides within its
 // clamp lag of the true intersection (torn ones measured at 1.27), so 3
-// covers it with room.
-const CONTACT_OWN_CTRL = 3;
+// covers it with room. K1709 s3b: each pass's reach adds its own clamp
+// lag (contactPass): a kink's under pass that the eye ratchet holds back
+// lagged 3.05 (`?1q2w3e.J&tw=.64` X356), and its own row read as foreign.
+export const CONTACT_OWN_CTRL = 3;
 
 // K1709 s3: which of registered crossing cc's passes segment p (p -> next)
-// is at - on the pass's chain, within CONTACT_OWN_CTRL of it: bit 1 the
-// over pass, bit 2 the under (3 when no contactPass: the radius alone).
+// is at - on the pass's chain, within CONTACT_OWN_CTRL plus that pass's
+// clamp lag: bit 1 the over pass, bit 2 the under (3 when no contactPass:
+// the radius alone).
 //
 // The emergent collector drops a proper intersection within 0.8 of
 // registered contacts only when the registered threads there make it:
@@ -386,16 +389,16 @@ function atPass(
   topology: SegmentTopology,
   p: number
 ): number {
-  if (cp === undefined || cc * 4 + 3 >= cp.length) return 3;
+  if (cp === undefined || cc * 6 + 5 >= cp.length) return 3;
   const ch = topology.chainOf[p];
   const len = topology.chainLen[p];
   const at = topology.ctrlOf[p] + 0.5;
-  const o = cc * 4;
+  const o = cc * 6;
   let mask = 0;
   for (let k = 0; k < 2; k++) {
     if (ch !== cp[o + k * 2]) continue;
     const d = Math.abs(at - cp[o + k * 2 + 1]);
-    if (Math.min(d, len - d) <= CONTACT_OWN_CTRL) mask |= 1 << k;
+    if (Math.min(d, len - d) <= CONTACT_OWN_CTRL + cp[o + 4 + k]) mask |= 1 << k;
   }
   return mask;
 }

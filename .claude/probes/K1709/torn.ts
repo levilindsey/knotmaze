@@ -4,6 +4,8 @@
 // up to 400 frames). OWN0 needs the throwaway `__s3own` line in forces.ts ownsIntersection.
 import { InThreadHost } from "../../../src/physics/physics_host";
 import { fabricScene, fabricGraph } from "../../../test/physics/fabric_scene";
+import { dumpOf } from "../../../src/physics/probe_dump";
+import { writeFileSync } from "node:fs";
 
 const [, , query, gest, own0] = process.argv;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,3 +56,36 @@ const out: string[] = [];
 });
 console.log(JSON.stringify({ query, gest, own0: !!own0, slept, emergent: (ps.emergentCrossings as unknown[]).length, torn: out.filter((l) => l.startsWith("X")).length }));
 for (const l of out.slice(0, 30)) console.log(l);
+// K1709 s3b: env DUMPTO=<file.json> - the rested state (positions + the pass ctrls and displayFs the render
+// reads, dumpOf's layout) and the torn crossings' world points, for tornshot.mjs to draw on a page.
+if (process.env.DUMPTO) {
+  const d = dumpOf(ps, 0);
+  const pts = (ps.crossings as Array<{ over: Pass; under: Pass }>).flatMap((X, c) => {
+    const a = bp(X.over), b = bp(X.under); const dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    return dd > 0.3 ? [{ c, d: +dd.toFixed(3), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, oa: a, ub: b }] : [];
+  });
+  writeFileSync(process.env.DUMPTO, JSON.stringify({ query, gest, n: ps.particleCount, crossings: ps.crossings.length, positions: Array.from(d.positions), prev: Array.from(d.prev), zPos: Array.from(d.zPos), passes: Array.from(d.passes), torn: pts }));
+}// K1709 s3b: env RESTSW=<s>[;<s>] - from the rested state, apply switches (own0 | slot4 | hold0 | rowoff |
+// none), wake the host and run up to 400 frames: does the torn rest hold under them (a same-state switch)?
+if (process.env.RESTSW) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const g = globalThis as any;
+  for (const s of process.env.RESTSW.split(";")) {
+    if (s === "own0") g.__s3own = false;
+    if (s === "slot4") g.__s3lim = 4;
+    if (s === "hold0") g.__s3hold = 0;
+    if (s === "rowoff") g.__s3row = () => true;
+  }
+  host.wake();
+  let s2: number | null = null;
+  const t1 = ps.simTime;
+  for (let f = 0; f < 400; f++) { frame(); if (host.asleep) { s2 = +(ps.simTime - t1).toFixed(2); break; } }
+  const torn2: string[] = [];
+  (ps.crossings as Array<{ over: Pass; under: Pass }>).forEach((X, c) => {
+    const a = bp(X.over), b = bp(X.under); const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pl = (P: any): string => `int ${P.intersected} lag ${(P.clampLag ?? 0).toFixed(2)} jn ${P.jnPrevCtrl?.toFixed(1)}/${P.jnNextCtrl?.toFixed(1)}`;
+    if (d > 0.3) torn2.push(`X${c} d ${d.toFixed(2)} o ${X.over.chain}:${X.over.ctrl.toFixed(2)} ${pl(X.over)} u ${X.under.chain}:${X.under.ctrl.toFixed(2)} ${pl(X.under)}`);
+  });
+  console.log(JSON.stringify({ restsw: process.env.RESTSW, slept2: s2, torn2 }));
+}

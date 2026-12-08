@@ -223,4 +223,26 @@ if (mode === "pairs") {
   }
   const s2 = run(T2);
   console.log(JSON.stringify({ query, gest: process.env.GEST ?? null, mode, T1: +t1a, sleptAt: s2, sim: +(ps.simTime - base).toFixed(2), mvEnd: +ps.maxMove.toFixed(4), riders: ps.ridersPending }));
+  // K1709 s3b: env LOUD=1 - an awake run's loudest particles over 25 more frames (mean per-substep move),
+  // with the emergent / held rows and the registered crossings near the loudest (substeps present).
+  if (process.env.LOUD && s2 === null) {
+    const NP = ps.positions.length / 2; const acc = new Float64Array(NP); const pre = new Float64Array(NP * 2); let ns = 0;
+    const rows = new Map<string, number>();
+    const w = (p: number): string => `c${ps.topology.chainOf[p]}:${ps.topology.ctrlOf[p]}`;
+    const orig2 = ps.substep.bind(ps);
+    ps.substep = function (t: unknown): void {
+      pre.set(ps.positions.subarray(0, NP * 2)); orig2(t); ns++;
+      for (let p = 0; p < NP; p++) acc[p] += Math.hypot(ps.positions[p * 2] - pre[p * 2], ps.positions[p * 2 + 1] - pre[p * 2 + 1]);
+      const col = ps.emergentCollector;
+      for (let k = 0; k < col.n; k++) { const pi = col.data[k * 4] | 0, pj = col.data[k * 4 + 2] | 0; const key = `E ${w(pi)} x ${w(pj)}`; rows.set(key, (rows.get(key) ?? 0) + 1); }
+      for (let h = 0; h < ps.heldN; h++) { const o = h * 5; const r = ps.heldRows; const key = `H c${r[o]}:${Math.round(r[o + 1])} x c${r[o + 2]}:${Math.round(r[o + 3])}`; rows.set(key, (rows.get(key) ?? 0) + 1); }
+    };
+    for (let f = 0; f < 25; f++) frame();
+    const idx = [...acc.keys()].sort((a, b) => acc[b] - acc[a]).slice(0, 4);
+    for (const p of idx) console.log(`  M ${w(p)} ${(acc[p] / ns).toExponential(2)} at ${ps.positions[p * 2].toFixed(2)},${ps.positions[p * 2 + 1].toFixed(2)}`);
+    const tx = ps.positions[idx[0] * 2], ty = ps.positions[idx[0] * 2 + 1];
+    const near = (c: number, k: number): boolean => { const ch = ps.chains[c]; const p = ch[((Math.round(k) % ch.length) + ch.length) % ch.length]; return Math.hypot(ps.positions[p * 2] - tx, ps.positions[p * 2 + 1] - ty) < 2.5; };
+    for (const [k, v] of rows) { const m = k.match(/c(\d+):(\d+) x c(\d+):(\d+)/); if (m && (near(+m[1], +m[2]) || near(+m[3], +m[4]))) console.log(`  ${k} ${v}/${ns}`); }
+    (ps.crossings as Array<any>).forEach((X, c) => { const cx = ps.contacts[c * 2], cy = ps.contacts[c * 2 + 1]; if (Math.hypot(cx - tx, cy - ty) < 2) console.log(`  X${c} o c${X.over.chain}:${X.over.ctrl.toFixed(2)} lag ${(X.over.clampLag ?? 0).toFixed(2)} u c${X.under.chain}:${X.under.ctrl.toFixed(2)} lag ${(X.under.clampLag ?? 0).toFixed(2)} int ${X.over.intersected} c (${cx.toFixed(2)},${cy.toFixed(2)})`); });
+  }
 }

@@ -32,8 +32,10 @@ const where = (p: number): string => `c${ps.topology.chainOf[p]}:${ps.topology.c
 // Env PAIRP=<particle>: log every floor (kind 0) / capsule (1) push on a pair touching it over [T, T+1)
 // and print the top pairs by summed |push|, split by substep parity. SKIPP=<particle>: switch those
 // pairs' collision off from sim T (needs the S3HOOK lines).
-const pairP = process.env.PAIRP !== undefined ? +process.env.PAIRP : -1;
-const skipP = process.env.SKIPP !== undefined ? +process.env.SKIPP : -1;
+// K1709 s3b: PAIRP / SKIPP / PHASEP also take <chain>:<ctrl>.
+const pIdx = (s: string | undefined): number => s === undefined ? -1 : s.includes(":") ? ps.chains[+s.split(":")[0]][+s.split(":")[1]] : +s;
+const pairP = pIdx(process.env.PAIRP);
+const skipP = pIdx(process.env.SKIPP);
 const pairW = new Map<string, number[]>();
 let subN = 0;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,7 +56,7 @@ let subN = 0;
 };
 // Env PHASEP=<particle>: that particle's displacement per solver phase over [T, T+1), summed by substep
 // parity (signed x,y; mean per substep), through ps.probe / ps.runSubstep wrappers.
-const phaseP = process.env.PHASEP !== undefined ? +process.env.PHASEP : -1;
+const phaseP = pIdx(process.env.PHASEP);
 const phase = new Map<string, number[]>();
 if (phaseP >= 0) {
   let lx = 0, ly = 0, par = 0, subK = 0;
@@ -73,6 +75,16 @@ const ownOffAt = process.env.OWNOFFAT !== undefined ? +process.env.OWNOFFAT : -1
 const ownOnAt = process.env.OWNONAT !== undefined ? +process.env.OWNONAT : -1;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 if (ownOnAt >= 0) (globalThis as any).__s3own = false;
+// Env ROWOFF=<ca>:<ka>:<cb>:<kb> (K1709 s3b): that emergent / held row (either order, both ctrls within 1.5)
+// adds no PassCover windows from sim ROWOFFAT (default T). Needs the S3HOOK lines (hooks.ps1 -On).
+if (process.env.ROWOFF !== undefined) {
+  const [rca, rka, rcb, rkb] = process.env.ROWOFF.split(":").map(Number);
+  const rAt = process.env.ROWOFFAT !== undefined ? +process.env.ROWOFFAT : T;
+  const cl = (c: number, a: number, b: number): boolean => { const L = ps.chains[c].length; const d = Math.abs(a - b) % L; return Math.min(d, L - d) < 1.5; };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).__s3row = (ca: number, ka: number, cb: number, kb: number, t: number): boolean =>
+    t >= rAt && ((ca === rca && cb === rcb && cl(ca, ka, rka) && cl(cb, kb, rkb)) || (ca === rcb && cb === rca && cl(ca, ka, rkb) && cl(cb, kb, rka)));
+}
 let still = 0;
 let slept: number | null = null;
 let reported = false;
@@ -90,7 +102,13 @@ while (ps.simTime < CAP) {
   if (ownOffAt >= 0 && ps.simTime >= ownOffAt) (globalThis as any).__s3own = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if (ownOnAt >= 0 && ps.simTime >= ownOnAt) (globalThis as any).__s3own = undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (process.env.HOWNONAT !== undefined) (globalThis as any).__s3lag = ps.simTime < +process.env.HOWNONAT ? "nohown" : undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (process.env.LAGONAT !== undefined) (globalThis as any).__s3lag = ps.simTime < +process.env.LAGONAT ? false : undefined;
   ps.step(1 / 60, tuning); subN++;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (process.env.XLOG !== undefined && ps.simTime >= T && ps.simTime < T + 0.25) { const X: any = (ps as any).crossings[+process.env.XLOG]; console.log(`  XL t ${ps.simTime.toFixed(3)} o ${X.over.ctrl.toFixed(3)} ${X.over.intersected} ${(X.over.clampLag ?? 0).toFixed(3)} u ${X.under.ctrl.toFixed(3)} ${X.under.intersected} ${(X.under.clampLag ?? 0).toFixed(3)} c (${(ps as any).contacts[+process.env.XLOG * 2].toFixed(2)},${(ps as any).contacts[+process.env.XLOG * 2 + 1].toFixed(2)}) rows ${(() => { const col = ps.emergentCollector; const cx = (ps as any).contacts[+process.env.XLOG * 2], cy = (ps as any).contacts[+process.env.XLOG * 2 + 1]; const r: string[] = []; for (let k = 0; k < col.n; k++) { const pi = col.data[k * 4] | 0, pj = col.data[k * 4 + 2] | 0, u = col.data[k * 4 + 1]; const nx = (ps as any).next ? 0 : 0; const ix = ps.positions[pi * 2], iy = ps.positions[pi * 2 + 1]; const d = Math.hypot(ix - cx, iy - cy); if (d < 1.5) r.push(`${where(pi)}+${u.toFixed(2)}x${where(pj)}+${col.data[k * 4 + 3].toFixed(2)}@${d.toFixed(2)}`); } return r.join(" "); })()}`); }
   if (ps.simTime >= T && ps.simTime < T + 1) {
     for (let p = 0; p < n; p++) acc[p] += Math.hypot(ps.positions[p * 2] - prev[p * 2], ps.positions[p * 2 + 1] - prev[p * 2 + 1]);
     accN++;
@@ -116,7 +134,31 @@ while (ps.simTime < CAP) {
       const d = Math.hypot(ps.positions[pi * 2] - tx, ps.positions[pi * 2 + 1] - ty);
       if (d < 3) console.log(`  E${k} ${where(pi)}+${col.data[k * 4 + 1].toFixed(2)} x ${where(pj)}+${col.data[k * 4 + 3].toFixed(2)} (${d.toFixed(2)} away)`);
     }
-    for (let h = 0; h < ps.heldN; h++) {
+    // K1709 s3b: env SITE=<chain>:<k0>:<k1> - that stretch's points, the crossings on it (pass ctrls, bound
+    // points, contact) and the emergent rows on it (intersection point), at T+1.
+    if (process.env.SITE !== undefined) {
+      const [sc, k0, k1] = process.env.SITE.split(":").map(Number);
+      const ch: number[] = ps.chains[sc];
+      const at = (c: number, k: number): [number, number] => { const cc: number[] = ps.chains[c]; const L = cc.length; const b = Math.floor(k); const fr = k - b; const a = cc[((b % L) + L) % L], d = cc[(((b + 1) % L) + L) % L]; return [ps.positions[a * 2] + fr * (ps.positions[d * 2] - ps.positions[a * 2]), ps.positions[a * 2 + 1] + fr * (ps.positions[d * 2 + 1] - ps.positions[a * 2 + 1])]; };
+      console.log(`  S c${sc} ${k0}..${k1}: ` + Array.from({ length: k1 - k0 + 1 }, (_, i) => { const p = ch[(k0 + i) % ch.length]; return `${k0 + i}(${ps.positions[p * 2].toFixed(2)},${ps.positions[p * 2 + 1].toFixed(2)})`; }).join(' '));
+      (ps.crossings as Array<{ over: { chain: number; ctrl: number }; under: { chain: number; ctrl: number } }>).forEach((X, c) => {
+        const on = (P: { chain: number; ctrl: number }): boolean => P.chain === sc && P.ctrl >= k0 - 1 && P.ctrl <= k1 + 1;
+        if (!on(X.over) && !on(X.under)) return;
+        const a = at(X.over.chain, X.over.ctrl), b = at(X.under.chain, X.under.ctrl);
+        console.log(`  SX${c} over c${X.over.chain}:${X.over.ctrl.toFixed(3)} (${a[0].toFixed(2)},${a[1].toFixed(2)}) under c${X.under.chain}:${X.under.ctrl.toFixed(3)} (${b[0].toFixed(2)},${b[1].toFixed(2)}) torn ${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(3)} contact (${ps.contacts[c * 2].toFixed(2)},${ps.contacts[c * 2 + 1].toFixed(2)})`);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const pf = (P: any): string => `int ${P.intersected} lag ${(P.clampLag ?? 0).toFixed(3)} dF ${P.displayF?.toFixed(3)} jn ${P.jnPrevCtrl?.toFixed(2)}/${P.jnNextCtrl?.toFixed(2)} prev ${ps.passPrev.get(P)?.ctrl.toFixed(2)} next ${ps.passNext.get(P)?.ctrl.toFixed(2)} brk ${ps.chainBreakAfter[P.chain]} len ${ps.chains[P.chain].length}`;
+        console.log(`    over: ${pf(X.over)}`); console.log(`    under: ${pf(X.under)}`);
+      });
+      for (let k = 0; k < col.n; k++) {
+        const pi = col.data[k * 4] | 0, pj = col.data[k * 4 + 2] | 0;
+        if (ps.topology.chainOf[pi] !== sc && ps.topology.chainOf[pj] !== sc) continue;
+        const ka = ps.topology.ctrlOf[pi] + col.data[k * 4 + 1], kb = ps.topology.ctrlOf[pj] + col.data[k * 4 + 3];
+        if (!((ka >= k0 && ka <= k1) || (kb >= k0 && kb <= k1))) continue;
+        const q = at(ps.topology.chainOf[pi], ka);
+        console.log(`  SE c${ps.topology.chainOf[pi]}:${ka.toFixed(3)} x c${ps.topology.chainOf[pj]}:${kb.toFixed(3)} at (${q[0].toFixed(2)},${q[1].toFixed(2)})`);
+      }
+    }    for (let h = 0; h < ps.heldN; h++) {
       const o = h * 5; const r = ps.heldRows;
       console.log(`  H${h} c${r[o]}:${r[o + 1].toFixed(2)} x c${r[o + 2]}:${r[o + 3].toFixed(2)} age ${r[o + 4]}`);
     }

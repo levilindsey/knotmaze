@@ -49,3 +49,24 @@ Stop when the bar holds, or after 2 h of wall clock, whichever first. A compacti
 this brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (bar met, yes or no), each leftover's mechanism (observed apart from inferred), the change,
 the bar's table, picture paths, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+Stage 3b, 2026-12-07, branch `k1709-s3b` in worktree `.claude/worktrees/k1709-s3`; the whole record is in
+`.claude/probes/K1709/notes.md` (section "Stage 3b"). Verdict: the bar holds (Node measures; the crops are on the
+real page).
+
+- **The change** (`src/physics/forces.ts`, `particle_system.ts`): contactPass carries each pass's clamp lag (6 per
+  crossing), and a segment is at a pass within CONTACT_OWN_CTRL plus that lag (atPass); a registered KINK's own
+  emergent row (one end at each pass, within that reach) gets no EMERGENT_HOLD (`ownedByCrossing`).
+- **Leftover 1** (eyes row, 18.27 s): kink X356's under pass lagged 3.05, so its own row (3.5 ctrl off) read as
+  foreign and held its cover; the floor between the kink's own arms stayed off. Now 5.033 s.
+- **Leftover 2** (grid 2 torn 5 now: ?41 F30 X4; ?47 F40 X4 X8 X9; ?47 F50 X18): none is held by a stage 3 part
+  (master's rules from each rest keep the same tears), and each is reached on master at a nearby gesture (X18 at
+  R3.8 F54 with the same rest to two decimals). All five show at x3 (`out/s3b/crops/`).
+- **Leftover 3** (`?1w` 7.8 -> 9.1): the ownership rule alone; it now covers chain 53's end lying across c40 within
+  0.8 of X171's contact, which master dropped. A different mechanism from leftover 1: not fixed.
+
+Open: L_1w (above) and L_2gozcj (21.3 -> 22.7 s, unexamined) sleep later than master; the torn class at clamp lag
+(grid 1 9, grid 2 5; master 13 and 0) is master's, reached by other paths; atPass and ownedByCrossing take a cyclic
+ctrl distance on open chains too (stage 3's rule, not exercised by any case seen).

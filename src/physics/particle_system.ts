@@ -20,6 +20,7 @@ import {
   applyDistanceConstraints,
   applyRepulsion,
   applySegmentCollision,
+  CONTACT_OWN_CTRL,
   PASS_COVER_SLOTS,
   SEAM_REST,
 } from "./forces";
@@ -713,7 +714,8 @@ export class ParticleSystem {
   private zTargets: Float32Array;
   private contacts: Float32Array;
   // K1709 s3: each crossing's passes beside its contact point (over chain,
-  // over ctrl, under chain, under ctrl): SegmentTopology.contactPass.
+  // over ctrl, under chain, under ctrl, over clamp lag, under clamp lag):
+  // SegmentTopology.contactPass.
   private contactPass: Float32Array;
   // Per-particle registered-crossing membership for the anti-riding
   // floor's crossing coverage (see PassCover in forces.ts). Rebuilt each
@@ -845,7 +847,7 @@ export class ParticleSystem {
     this.buildPassOrder();
     this.buildTwistPairs();
     this.contacts = new Float32Array(this.crossings.length * 2);
-    this.contactPass = new Float32Array(this.crossings.length * 4);
+    this.contactPass = new Float32Array(this.crossings.length * 6);
     this.prevContacts = new Float32Array(this.crossings.length * 2);
     // Seed high so contacts start kinetic; the EMA settles within ~10
     // substeps.
@@ -3120,10 +3122,12 @@ export class ParticleSystem {
       this.contacts[c * 2] = (this.bindScratch[0] + this.bindScratch[2]) / 2;
       this.contacts[c * 2 + 1] =
         (this.bindScratch[1] + this.bindScratch[3]) / 2;
-      this.contactPass[c * 4] = crossing.over.chain;
-      this.contactPass[c * 4 + 1] = crossing.over.ctrl;
-      this.contactPass[c * 4 + 2] = crossing.under.chain;
-      this.contactPass[c * 4 + 3] = crossing.under.ctrl;
+      this.contactPass[c * 6] = crossing.over.chain;
+      this.contactPass[c * 6 + 1] = crossing.over.ctrl;
+      this.contactPass[c * 6 + 2] = crossing.under.chain;
+      this.contactPass[c * 6 + 3] = crossing.under.ctrl;
+      this.contactPass[c * 6 + 4] = crossing.over.clampLag ?? 0;
+      this.contactPass[c * 6 + 5] = crossing.under.clampLag ?? 0;
       // Smoothed contact speed for graduated friction (weldFactor).
       {
         const mdx = this.contacts[c * 2] - this.prevContacts[c * 2];
@@ -3601,6 +3605,61 @@ export class ParticleSystem {
     });
   }
 
+  // K1709 s3b: whether an emergent row is a registered KINK's own
+  // intersection (a crossing whose two passes are chain-order neighbours):
+  // one end at each pass, each within that pass's reach (CONTACT_OWN_CTRL
+  // plus its clamp lag, as atPass reads contactPass). It is the kink's
+  // threads meeting off its contact (the eye ratchet holds the under pass
+  // short of the intersection), not a curl flickering at a vertex, and the
+  // EMERGENT_HOLD does not keep its cover: held, the floor between the
+  // kink's own two arms stayed off through every gap and the arms cycled
+  // through each other (`?1q2w3e.J&tw=.64&am=instant` kink X356, awake to
+  // 18.2 s; unheld, asleep at 5.03 as before stage 3). Kinks only: with
+  // every crossing's own rows unheld, three grid 1 drags never slept
+  // (?23&gs=6 R3.5 F30 and F50, ?13&gs=6 R3.5 F40).
+  private ownedByCrossing(
+    ca: number,
+    ka: number,
+    cb: number,
+    kb: number
+  ): boolean {
+    const cp = this.contactPass;
+    const cyc = (c: number, a: number, b: number): number => {
+      const len = this.chains[c].length;
+      const d = Math.abs(a - b) % len;
+      return Math.min(d, len - d);
+    };
+    for (let c = 0; c < this.crossings.length; c++) {
+      const X = this.crossings[c];
+      const kink =
+        this.passPrev.get(X.over) === X.under ||
+        this.passNext.get(X.over) === X.under;
+      if (!kink) continue;
+      const o = c * 6;
+      const oc = cp[o];
+      const uc = cp[o + 2];
+      const ro = CONTACT_OWN_CTRL + cp[o + 4];
+      const ru = CONTACT_OWN_CTRL + cp[o + 5];
+      if (
+        ca === oc &&
+        cb === uc &&
+        cyc(ca, ka, cp[o + 1]) <= ro &&
+        cyc(cb, kb, cp[o + 3]) <= ru
+      ) {
+        return true;
+      }
+      if (
+        cb === oc &&
+        ca === uc &&
+        cyc(cb, kb, cp[o + 1]) <= ro &&
+        cyc(ca, ka, cp[o + 3]) <= ru
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // Rebuild the per-particle registered-crossing membership table used by
   // the anti-riding 2D floor's crossing coverage. 4 slots per particle,
   // slot value = crossing * 2 + side (0 over / 1 under).
@@ -3766,6 +3825,8 @@ export class ParticleSystem {
       const ka = held[o + 1];
       const cb = held[o + 2];
       const kb = held[o + 3];
+      // A kink's own row is not held (ownedByCrossing).
+      if (this.ownedByCrossing(ca, ka, cb, kb)) continue;
       let back = false;
       for (let l = 0; l < liveN && !back; l++) {
         const q = l * 5;

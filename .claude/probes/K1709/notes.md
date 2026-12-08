@@ -265,3 +265,49 @@ c87 at 64. Closed chains never gated.
   floor term X356's slide and coupling settle into a period-2 standoff that frame positions do not show but the gate's
   per-substep maxMove does. Next: same-state, cover that one row off only (a per-row cover switch), and read whether the
   floor then does work at c89:234 (s3.ts pairs at that site).
+
+## Stage 3b (2026-12-07, branch k1709-s3b)
+
+Tools: `rowlog.mjs` (Node preload: covered rows by chain:ctrl and their time span; ROWLOG_AT prints the crossings on
+a row's chains), `tornshot.mjs` (x3 crops of a Node rest's torn crossings on the real page), `cmp.ps1` (two bar.ps1
+runs: awake, torn, load first sleeps). hooks.ps1 -On adds the row hook with `ps` as its sixth argument. Env switches
+while hooks are in: LAG0E (clamp-lag reach off), HOWN0E (own rows held again), plus OWN0E, SLOT4E, HOLDOFF/HOLDON.
+cmp.ps1's reader was a function named `Rd`, the alias of Remove-Item: each run deleted the jsonl files it read (s2's
+grid1/grid2/load_short8 included); renamed to Read-Jsonl, and s2's master outputs regenerated from its checkout.
+
+Leftover 1, the eyes row `?1q2w3e.J&tw=.64&am=instant` (stage 3: 18.27 s; master 5.03).
+- Observed: X356 is a kink on open chain 89 (its passes are chain-order neighbours). Its under pass c89:244.05 rides
+  with clamp lag 3.05 (the eye ratchet holds it short of the intersection). Its own intersection, the row
+  c89:234.04 x c89:240.41, sits 3.5 ctrl from the under pass: beyond CONTACT_OWN_CTRL 3, so the collector took it as
+  foreign and covered it. Cover of that one row off (per-row switch, same run): asleep at 9.27. Reach + clamp lag
+  alone: 18.2 (the arms intersect intermittently 1.25 from the contact, over 0.8, so they are collected, and
+  EMERGENT_HOLD keeps the cover through each gap). Reach + lag and the kink's own rows unheld: 5.033.
+- Unheld own rows at every crossing (candidate own1) woke grid 1 ?23 R3.5 F30, ?13 R3.5 F40, ?23 R3.5 F50; kinks only
+  (kink1, the change) woke none.
+
+Leftover 2, grid 2 torn at rest (master 0, stage 3: 4, the change: 5: ?41 F30 X4, ?47 F40 X4 X8 X9, ?47 F50 X18).
+- Same-state: from each torn rest, master's rules (own0;slot4;hold0, RESTSW in torn.ts) re-sleep with the same
+  tears (X4 0.74; X4 0.49, X8 0.36, X9 0.48; X18 0.33): none of stage 3's parts holds them.
+- Each exists on master at a nearby gesture (master checkout, torn_s3b.ts; out/s3b/m*_, x18m/x18_hits.txt):
+  ?41 X4 (c0 x c5:121) at R3.5 F35; ?47 X4 + X8 at R3.5 F41/F48/F60, R3.2 F54, R3.6 F49; X9 at R3.4 F40, R3.5 F49/F65,
+  R3.9 F50; X18 (c3:8.96 x c1:74.00, d 0.33, the same rest to two decimals) at R3.8 F54 and R4 F46.
+- Whole-run switches only move the path: for X18, lag0, slot4 or hold0 each remove it, own0 trades it for X4, hown0
+  and kink0 keep it.
+- All five show at x3 (crops/t_*_X*_x3.png): ?41 X4 an off-centre cut (a fade short of the over thread on one side,
+  a hard end on the other); ?47 X4 a merged tan T with hard cuts; X8 a stepped green notch; X9 an off-centre cut; X18
+  two greens merged with no gap.
+
+Leftover 3, `?1w&am=instant` first sleep (master 7.8, stage 3 9.1, the change 9.1).
+- Observed: own0 alone gives 7.8, slot4 9.1, hold0 8.5: the ownership rule moves it. ROWLOG: stage 3 covers
+  c40:31..34 x c53:0 (c40:33 x c53:0 344 substeps over 6.21-9.19 s); master's rule covers only c40:20 x c40:32/33
+  (16 substeps). At 7.0 s the row is c40:33.29 x c53:0.36, by X171 (o c40:17.04 lag 3.40, u c40:33.91 lag 0.66),
+  X172 (o c40:31.20, u c40:22.52), X173 (o c53:5.04, u c40:40.96).
+- Inferred: chain 53's end lies across c40 within 0.8 of X171's contact but belongs to no crossing there, so stage 3
+  collects and covers it where master dropped it, the floor there is exempt, and the end rides until about 9.1 s. Not
+  leftover 1's mechanism (a crossing's own row out of reach by clamp lag), so not fixed.
+
+Bar (Node): eyes 5.033; ?19 F40 3.0; ?31 F30 5.73; grid 1 awake 0 (master 2), torn 9 (master 13, stage 3 7); grid 2
+awake 0, torn 5 (all shown on master); load 83 awake 0, newly 0 (first sleep moved over 1 s against master: L_1w
+7.8->9.1, L_2gozcj 21.3->22.7); KINK EYES counts equal master's on all six sets.
+- Final commit 769f2edaa re-run (bar.ps1 -Tag final, out/s3b/cmp_final*.txt): identical to the kink1 run; eyes 5.033;
+  npm test 265 files green (weld_anneal and byte_identity among them), build green.
