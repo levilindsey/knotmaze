@@ -594,11 +594,11 @@ Next free ID: K1721.
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
-  - owner: claude K1709 s3 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1709-s3, worktree .claude/worktrees/k1709-s3; last commit: none yet
-  - evidence: .claude/probes/K1709/ (notes.md: sites of the two survivors)
-  - next: stage 3: mechanism then fix for ?31&gs=6 R3.5 F30 and ?19&gs=6 R3.5 F40
-  - brief: `docs/design/K1709_s3_brief.md`
+  - owner: claude K1709 s3b agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1709-s3b, worktree .claude/worktrees/k1709-s3; last commit: `5d1ef225d`
+  - evidence: .claude/probes/K1709/ (notes.md: Stage 3, The fourth; e64.ts, s3.ts, torn.ts, checks.ps1)
+  - next: stage 3b: eyes row ?1q2w3e.J tw .64 sleeps 18.27 s (was 5.03); grid 2 torn rests 0 -> 4; ?1w first sleep 7.8 -> 9.1 s
+  - brief: `docs/design/K1709_s3b_brief.md`
 
 ## Next, in order
 
