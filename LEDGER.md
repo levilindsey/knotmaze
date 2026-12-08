@@ -504,10 +504,10 @@ Next free ID: K1730.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude K1456 S2 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1456-s2, worktree .claude/worktrees/k1456-s2; last commit: c5ff00c23 (S1 on master)
-  - evidence: .claude/probes/K1456/s1/, .claude/probes/K1456/s2/
-  - next: S2 per the brief: cold first gf picture at most half of master's (live cold load took 232 s on 2026-12-07)
+  - owner: nobody since 2026-12-07 21:03: S2 stopped at its cap, not landable
+  - branch: k1456-s2, worktree .claude/worktrees/k1456-s2; last commit: `c3e15064e`
+  - evidence: .claude/probes/K1456/s2/ (notes.md, step3_lite_vs_full.jpg, cold.mjs, batch_c.ps1, px.ps1)
+  - next: S3 after K1729 s1 leaves gf's shader: cut FXC's cost of the full fragment program itself (one D3DCompile of 131k chars = the whole wait; layers 46k, lkGap 38k, lkPulse 13k). The lite first program is closed: it reaches 45% only by dropping the crossing gaps (Levi's rule: no thread contact without a dark line) and slows warm loads 0.5 s. Measure on a quiet machine (Levi's game loaded it: master cold 235-292 s)
   - brief: `docs/design/K1456_S2_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
