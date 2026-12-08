@@ -583,10 +583,10 @@ Next free ID: K1730.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: claude K1424 s6 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4 (never merge k1424-s5-dbg); last commit: `d58cd59e5`
-  - evidence: .claude/probes/K1424/s5/ (notes.md), .claude/probes/K1424/s4/
-  - next: s6 (Levi 2026-12-07 'Third stage 109'): rebase over K1456 S1, find what paints the seed 7 ji151/ji153 notches, gate the cover; land only at ji15/ji151/ji153 0 px
+  - owner: nobody since 2026-12-07 20:20: stage 6 (the third) found no gate that keeps ji109's fix and leaves seed 7 ji151/ji153 as master; back to Levi
+  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: 1c3214d7f (c8, fails; c5 = 740f2b732, c6 = 61944fb41)
+  - evidence: .claude/probes/K1424/s6/ (notes.md, dbg6_apply.py, dbg6read.py, jdiff.py)
+  - next: Levi's call (picture sent 2026-12-07): leave 109, or a fourth stage gating the cover on which thread is on top at the pixel, from c6
   - brief: `docs/design/K1424_s6_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
