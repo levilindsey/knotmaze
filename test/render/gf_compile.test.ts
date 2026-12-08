@@ -2,6 +2,7 @@
 // 40-63k-char programs: it issues only the program the first frame routes to (the full program, which
 // draws every pixel exactly on its own), polls COMPLETION_STATUS_KHR once a frame, and issues the tier
 // and the other forms only once that one is ready. Today's renderer stays on screen until then (gf_app).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GfPass } from "../../src/render/gpu_field/gf_pass";
 
@@ -90,14 +91,21 @@ describe("K1456: the app pass compiles without blocking", () => {
     pass.dispose();
   });
 
-  it("K1472 s2: during the reveal the set it ends on goes first, then the reveal's own full program", () => {
+  it("K1456 S5: before gf has drawn, the reveal's own full program goes first, then the set it ends on", () => {
     const { gl } = fakeGl();
     const pass = new GfPass(gl, false);
     const rest = pass.issueOrder();
-    (pass as unknown as { rv: { oK: number } | null }).rv = { oK: 0 };
+    const p = pass as unknown as { rv: { oK: number } | null; drawn: boolean };
+    p.rv = { oK: 0 };
+    const first = pass.issueOrder();
+    expect(rest).not.toContain(first[0]); // the reveal form's full program, first
+    expect(first[1]).toBe(rest[0]); // the full program of the set the reveal ends on, second
+    expect(new Set(first).size).toBe(first.length);
+    // K1472 s2's order once gf has drawn: the set it ends on first, then the reveal's own full program
+    p.drawn = true;
     const during = pass.issueOrder();
     expect(during[0]).toBe(rest[0]);
-    expect(rest).not.toContain(during[1]); // the reveal form's full program, second
+    expect(during[1]).toBe(first[0]);
     expect(new Set(during).size).toBe(during.length);
     pass.dispose();
   });
@@ -117,5 +125,18 @@ describe("K1456: the app pass compiles without blocking", () => {
     expect(srcs.length).toBeGreaterThan(0);
     expect(pass.pendingCompile()).toBe(false);
     pass.dispose();
+  });
+
+  it("K1456 S5: the compile worker gets its first order with the sources (it starts linking on arrival)", () => {
+    // An order posted after the sources reached the worker once it had already started sources[0] (look),
+    // so the reveal's program waited a whole cold compile behind it (S5 batch 1: 190 s to the first picture).
+    const app = readFileSync(new URL("../../src/render/gpu_field/gf_app.ts", import.meta.url), "utf8");
+    const worker = readFileSync(new URL("../../src/render/gpu_field/gf_compile_worker.ts", import.meta.url), "utf8");
+    expect(app).toMatch(/postMessage\(\{ sources, order \}\)/);
+    expect(app).not.toMatch(/postMessage\(\{ sources \}\)/);
+    // the worker takes the message's order after its sources reset the default, before run() picks
+    const onmsg = worker.slice(worker.indexOf("ctx.onmessage"));
+    expect(onmsg.indexOf("e.data?.order")).toBeGreaterThan(onmsg.indexOf("e.data?.sources"));
+    expect(onmsg.indexOf("void run()")).toBeGreaterThan(onmsg.indexOf("e.data?.order"));
   });
 });

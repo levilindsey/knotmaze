@@ -291,6 +291,11 @@ export class GfPass {
   private rvTex: WebGLTexture | null = null;
   private rvRows = 0;
   private rv: { oK: number } | null = null;
+  // K1456 S5: a reveal table that shows every chain and corner (every texel (1, 0, 0, 0), uORvK 0), read by a reveal
+  // form drawn with no reveal running; and whether draw() has drawn yet (priority() reads it)
+  private rvAllTex: WebGLTexture | null = null;
+  private rvAllRows = 0;
+  private drawn = false;
   private vao: WebGLVertexArrayObject;
   private tex: WebGLTexture;
   private packed: GfPacked | null = null;
@@ -420,7 +425,11 @@ export class GfPass {
    *  tier this frame routes to, then that set's other tier, then the other sets the same way. During
    *  the reveal (K1472 s2) the full program of the set it ends on comes first: a cold link takes
    *  35-75 s and the reveal 12.5 s, so the reveal's own program first only delayed the switch (it
-   *  landed after the reveal had ended); warm, both land within a few frames either way. */
+   *  landed after the reveal had ended); warm, both land within a few frames either way.
+   *  K1456 S5: but until gf has drawn, the reveal's own full program first and the one it ends on
+   *  second: since K1732 the page holds the maze back for gf's first picture, so the reveal waits for
+   *  gf, and the other order made that picture wait for two cold compiles in a row. A reveal that
+   *  ends before the second lands draws on with its own form over a table that shows everything. */
   private priority(): GfProg[] {
     const active = this.activeProgs();
     const full = GfPass.fullOf(active);
@@ -429,7 +438,10 @@ export class GfPass {
     if (this.rv) {
       if (this.lk && this.lplan && !this.lprogs[0]) this.lprogs[0] = this.lplan(false);
       const rest = this.lk && this.lplan ? this.lprogs[0] : this.progs;
-      if (rest && rest !== active) out.unshift(GfPass.fullOf(rest));
+      if (rest && rest !== active) {
+        if (this.drawn) out.unshift(GfPass.fullOf(rest));
+        else out.splice(1, 0, GfPass.fullOf(rest));
+      }
     }
     for (const set of this.allSets()) {
       if (!set || set === active) continue;
@@ -586,6 +598,34 @@ export class GfPass {
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     this.rv = { oK: R.oK };
+  }
+
+  /** K1456 S5: the show-everything reveal table (rvM reads 1 for every chain, every corner flag is 1 at uORvK 0),
+   *  a row past the larger of the chain and corner counts. Its own texture: setReveal's stays the reveal's. */
+  private revealAllTex(T: { nCh: number; nK: number }): WebGLTexture {
+    const gl = this.gl;
+    const rows = Math.ceil(Math.max(T.nCh, T.nK) / GF_TW) + 1;
+    if (!this.rvAllTex) this.rvAllTex = gl.createTexture()!;
+    if (rows !== this.rvAllRows) {
+      const d = new Float32Array(rows * GF_TW * 4);
+      for (let i = 0; i < d.length; i += 4) d[i] = 1;
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, this.rvAllTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, d);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+      this.rvAllRows = rows;
+    }
+    return this.rvAllTex;
   }
 
   /**
@@ -873,7 +913,8 @@ export class GfPass {
     const halfOk = Math.max(T.nV, T.nK, T.nA, T.nCh) < 32000;
     // K1362 s12 kz: a program for frames with (or without) a corner in some cell (cornerPlan).
     const corners = this.cellCorners;
-    const rv = this.rv;
+    let rv = this.rv;
+    let rvTex = this.rvTex;
     const lk = this.lk;
     // K1389 s2: the look form writes its colour to the target's second attachment; the original programs only o0.
     // K1468: a packed pass (one RGBA32UI attachment) keeps the target's [ATT0], the only layout ANGLE's D3D11 link compiles
@@ -882,11 +923,16 @@ export class GfPass {
     // K1456: draw the routed set once its full program is ready; while a newly routed set (a reveal's
     // form, say) still compiles, the best ready set draws instead, so the maze never leaves the screen.
     let progs: GfProg[] | null = null;
+    let from: GfProg[] | null = null;
     for (const set of this.drawSets()) {
       const cand = set.filter((g) => g.state === "ready" && (!g.tier || !g.tier.half || halfOk) && (!g.when || (g.when === "corners") === corners));
-      if (cand.some((g) => !g.tier)) { progs = cand; break; }
+      if (cand.some((g) => !g.tier)) { progs = cand; from = set; break; }
     }
     if (!progs) return false;
+    // K1456 S5: a reveal form with no reveal running (the reveal ended before the set it ends on compiled)
+    // reads a table that shows every chain and corner, so it draws the rest picture, never a hidden maze
+    if (!rv && (from === this.rprogs || from === this.lprogs[1])) { rvTex = this.revealAllTex(T); rv = { oK: 0 }; }
+    this.drawn = true;
     const routed = progs.length > 1;
     const pieces = this.pieces;
     // K1649 s1: a region draw scissors its clears too, so the target keeps the last draw outside the clip
@@ -925,7 +971,7 @@ export class GfPass {
       gl.stencilFunc(gl.EQUAL, 0, 0xff);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
     }
-    if (rv) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.rvTex); }
+    if (rv) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, rvTex); }
     if (lk) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.lkTex); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.lkPTex); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.ptTex); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, this.dynTex); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.fxTex); if (this.exTex) { gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.exTex); } gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, this.gwTex); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this.rtTex); }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
@@ -1058,6 +1104,7 @@ export class GfPass {
       if (g.prog) gl.deleteProgram(g.prog);
     }
     if (this.rvTex) gl.deleteTexture(this.rvTex);
+    if (this.rvAllTex) gl.deleteTexture(this.rvAllTex);
     if (this.fxTex) gl.deleteTexture(this.fxTex);
     if (this.exTex) gl.deleteTexture(this.exTex);
     this.pieces?.dispose();

@@ -387,20 +387,30 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         const i = cwIndex.get(src);
         return i === undefined || cwLinked.has(i);
       };
-      w.postMessage({ sources });
-      postCompileOrder();
+      // K1456 S5: the order rides with the sources. The worker starts its first link the moment the sources
+      // arrive, so an order posted after them came too late for the first pick (the worker took sources[0],
+      // `look`, whatever the order said: 85-95 s cold before the program the first picture needs could start).
+      const order = compileOrder();
+      cwOrderKey = order.join(",");
+      w.postMessage({ sources, order });
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }
   };
-  /** Tell the worker the app's current issue order (only when it changed). */
-  const postCompileOrder = (): void => {
-    if (!cwWorker || !pass) return;
+  /** The app's current issue order as worker source indices (programs the worker has not linked yet). */
+  const compileOrder = (): number[] => {
     const order: number[] = [];
+    if (!pass) return order;
     for (const src of pass.issueOrder()) {
       const i = cwIndex.get(src);
       if (i !== undefined && !cwLinked.has(i) && !order.includes(i)) order.push(i);
     }
+    return order;
+  };
+  /** Tell the worker the app's current issue order (only when it changed). */
+  const postCompileOrder = (): void => {
+    if (!cwWorker || !pass) return;
+    const order = compileOrder();
     const key = order.join(",");
     if (key === cwOrderKey) return;
     cwOrderKey = key;

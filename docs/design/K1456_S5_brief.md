@@ -65,3 +65,39 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), step 1's table, the change, the cold and warm tables, the pixel
 counts, the reveal-end capture, pins moved, step 3, what is left; then `Ledger items` and the handle fields.
+
+## Handoff (WIP, 04:51; final below when the stage stops)
+
+Branch k1456-s5 (worktree `.claude/worktrees/k1456-s5`). The fix: 864f06b62 (gf_pass: before gf has drawn, the
+reveal's own full program first; after the reveal, until `look` is in, draw look+reveal over an all-ones reveal
+table) and 1fb887e7e (gf_app: the first order rides with the sources; the worker picked sources[0], `look`, before a
+later order message arrived, so 864f06b62 alone changed nothing: 190.8 / 193.9 s). Probes: `.claude/probes/K1456/s5/`.
+Measured (cold, fresh profiles, first gf pass in s from load):
+- step 1, master A_4: worker look 9.1-103.7 s, look+reveal 103.7-191.4 s, first pass 192.1 (look+reveal);
+  three runs 192.1 / 182.6 / 176.1. Fix: look+reveal first, 105.8 / 124.6 / 131.0 (one compile, not two).
+- daily: fix 104.9 / 109.1 / 101.8, master 216.9 / 178.6 / (third running).
+- am=instant (look first on both, same program): fix 109.7 / 113.9 / 99.2, master 105.3 / 93.7 / 106.4 (FXC noise).
+- warm return: fix 1.79 / 1.76 / 1.80, master 1.95-1.99.
+- reveal-end capture (fix): every frame ran a gf pass, none unswitched, S1 (fallback at rest) vs S2 (`look`) 0 px.
+- step 3: today's renderer's six programs, issued at 0.06 s, are ready at 8.1-10.0 s; the gf app is only created
+  once the frame loop leaves "loading" (frame_loop.ts tick returns before labelFrame), worker 0.4 s later. Then the
+  85-120 s is the worker's one link (inferred FXC), the page's cache-hit link 0.2-0.3 s, first pass 0.2-0.3 s after.
+
+## Handoff (final, 05:38; stopped at the 2 h cap)
+
+Verdict: landable on the timing, the reveal-end capture and the suite; the pixel A/B is part done (A_4 fill 0 px; L
+and D_1 border not reached in their caps). Fix = 864f06b62 + 1fb887e7e; tests e9f5e4516.
+- A_4 cold first gf pass, 5 runs each (3 + 2 interleaved pairs a4x): fix 105.8 / 124.6 / 131.0 / 109.6 / 102.6
+  (median 109.6), master 192.1 / 182.6 / 176.1 / 204.9 / 199.3 (median 192.1): -43% median, -40% mean; pairs -46/-49%.
+- daily cold: fix 104.9 / 109.1 / 101.8, master 216.9 / 178.6 / 194.9 (-47% mean).
+- am=instant: same order on both (look first); fix 109.7 / 113.9 / 99.2, master 105.3 / 93.7 / 106.4: the same
+  program's worker link, 90-104 s vs 84-97 s (FXC spread; page link to first pass 0.2-0.3 s on both).
+- warm return: fix 1.76-1.80 s, master 1.95-1.99 s.
+- reveal-end capture: fix 6697 frames, every one a gf pass, none blank or unswitched, no lost context; the
+  look+reveal fallback over the reveal-all table ran from the reveal's end (12.9 s after the first pass) until
+  look swapped in at 111.9 s; S1 (fallback at rest) vs S2 (look) 0 px; the swap is one 150 ms frame with the screen
+  unchanged (master's own look swap-in: 67 ms; master 1028 frames, none unswitched).
+- pixels (PRELOAD=1, phw=0): A_4 fill m vs m2 0 px, m vs b 0 px. L (fill) and D_1 (border) were killed at their
+  caps (the warm-up had to cold-compile on a fresh profile): re-run batch4.ps1 -Only "fill,border" on a warmed profile.
+- npm test 267 files / 3339 tests green; npm run build green.
+Next: run the remaining pixel pairs (L, D_1 border) with a profile warmed for every program, then land.
