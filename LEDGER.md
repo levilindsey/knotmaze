@@ -594,10 +594,10 @@ Next free ID: K1721.
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
-  - owner: nobody since 2026-12-07 09:30: S2b's rule waits on Levi's yes to re-freeze the fat golden (decision page card 6)
-  - branch: k1709-s2, worktree .claude/worktrees/k1709-s2; last commit: `38478f1c0`
-  - evidence: .claude/probes/K1709/ (notes.md; sheets out/shots_s2b/, untracked); rule SHORT_CHAIN_FLOORS = 8 in b4f0a0397: ?14 sleeps 5.3 s, 83-seed census 1 -> 0, grid1 3 -> 2, ?7 golden bit-identical, fat golden moves (max 1.94 widths)
-  - next: on Levi's yes: re-freeze the fat golden, squash-merge, test, build, push; then stage 3 on ?31 R3.5 F30 (torn pair + riders on c0) and ?19 R3.5 F40 (three-thread squeeze)
+  - owner: nobody since 2026-12-07 10:15: stage 2b landed, stage 3 not started
+  - branch: mainline; last commit: `96d8eea97`
+  - evidence: .claude/probes/K1709/ (notes.md: sites of the two survivors)
+  - next: stage 3 brief: ?31&gs=6 R3.5 F30 (torn crossings X6, X20 + riders on c0) and ?19&gs=6 R3.5 F40 (three-thread squeeze, no torn crossing)
   - brief: `docs/design/K1709_s2b_brief.md`
 
 ## Next, in order
