@@ -576,15 +576,6 @@ Next free ID: K1721.
   - evidence: docs/design/diag_1206_<lane>.md on each branch; tools .claude/probes/diag1206/<lane>/
   - next: the lanes run (2 h cap); the coordinator lands each findings file on master, files their ledger items, puts their questions and a summary on the decision page, and starts the first recommended stage of the strongest lanes
   - brief: `docs/design/diag_1206_brief.md`
-- **K1139** · Choice pulses across junctions (Levi 2026-11-03: "we have to make pulses animate correctly
-  across junctions"). S1 to S5 landed (S5 on since fbc1b212); S3b-S5 held the Pixel's frames (render +2%).
-  Levi's look K1200, leftovers K1191 and K1201; K1211 (seamless junctions) first, then S6 (notes).
-  - owner: nobody since 2026-12-06 23:40: the flip gap landed, the rest waits on Levi
-  - branch: mainline (k1139-flip merged; its worktree kept); last commit: `3fe63da09`
-  - evidence: .claude/probes/K1139/flip/ (notes.md, measure.mjs, strips60.mjs, sheet60.mjs, run_flip.ps1, ctl.ps1)
-  - next: ask Levi, with the x4flip sheets (k1139-flip worktree, out/sheets/x4flip_*): keep the near-junction dip on a flip move (floor glow follows the dot; 0.19 against 0.32 before, 0.23 after) or crossfade the floor in place (the new head's floor lights before the dot arrives)
-  - brief: `docs/design/K1139_flip_brief.md`
-  - env: the passes' builds first and never while Muse runs: `scripts/preview.ps1 -Ref <sha> -Root <out>\builds -BuildOnly` for each sha (`pixel_passes.ps1` stops before the phone lock when one is missing); probe server `npx vite --config .claude/probes/K1139/vite.private-cache.config.ts --port 5620 --strictPort --host 127.0.0.1` from a worktree (ports 5620-5639); GPU probes through `.claude/probes/K1139/run_locked.ps1 -Batch`
 - **K1424** · K1414 route bands under rp=gf: Muse 26C baked fan membership and landed the bands on it
   (e820cadd), bars still unmet on the seed 7 walk: gf 721 px vs today 747 (ratio 0.965), IoU 0.366 against
   0.7, Done 2 fails at every junction. Coordinator's read of .claude/probes/K1414/out/26C/crop_ji*.png
@@ -597,23 +588,6 @@ Next free ID: K1721.
   - evidence: .claude/probes/K1424/s3/ (notes.md, pxdiff.py, analyze.py, zoom.py, page.py)
   - next: three stages done: Levi sees A_4 ji109 (a pale wedge and a hard gold edge where the band's tube runs over a neighbouring junction's fan) and says whether to go on; causes of the 8 % shortfall and K1712's notch are in the s3 notes
   - brief: `docs/design/K1424_s3_brief.md`
-- **K1646** · Recount on master 263f801b1 (2026-11-30, capture-only; pages untracked in
-  .claude/worktrees/recount-1130/.claude/probes/recount_1130/out, tools on master in
-  .claude/probes/recount_1130/, handoff in docs/design/recount_20261130_brief.md). K1586: 2 of 74 small eye
-  loops on A_3/A_4/A_6 have any missing border (A_4 x190 0.61 w, a spur at a teardrop's tip; A_3 x14 0.25 w):
-  looks gone (pg_item1.png). K1587: no clear one-border place found; the least-ink arms look ordinary except
-  A_3 j121 (two threads pressed together, K1644's kind) (pg_item2.png); finder weak. K1642: the 123 'pinholes'
-  are nearly all the slivers Levi called fine; odd ones left: a stray speck inside a thread at A_3 875,614, a
-  small closed ring alone inside a thread at A_6 2153,676 (44 closed loops under 0.6 w counted), 137 grey
-  strips shaded across a border beside another border (pg_item3_smudge_*.png; passed to K1635 s1 to say
-  whether they are the fade or a fault). K1641: rows 12 and 17 did not reproduce at the agent's crops, old
-  build with and without K1632's rule 0 px apart there; alikeness finder unvalidated. Ask Levi with crops:
-  close K1586 and K1587? are the ring and the grey strips faults?
-  - owner: nobody since 2026-12-06 22:20: stage 3 done, not landed
-  - branch: k1646-s3, .claude/worktrees/k1646-s3; last commit: `d22a910c3`
-  - evidence: .claude/probes/K1646/s3/ (notes.md, census.ps1, timing.ps1, crops.py)
-  - next: Levi picks the corner's end at the A_4 spike: the whole pointed mitre (built: foldPair, 8 px on ten mazes, +0.06 ms pass) or a rounded tip (no rule without a threshold yet; out/mir_spike.png); then squash-merge k1646-s3, re-freezing the two gf source pins
-  - brief: `docs/design/K1646_s3_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
   ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
@@ -2903,6 +2877,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1139** · flip gap fixed; Levi keeps the small near-junction dip (2026-12-07). Done in 3fe63da09 (2026-12-07).
+- **K1646** · spike at a fold corner ends in a clean point (Levi: pointed). Done in 93a24245f (2026-12-07).
 - **K1717** · KINK EYES 0.91 at tw .64 in the rules is stale (written a253ca112, 2026-10-12; designs and physics moved since), today's worst eye 0.495 on 3zz2a1: same measurement. Rules figure still to correct when physics.md is next edited. Done in 38478f1c0 (2026-12-07).
 - **K1718** · fit camera rests exactly on its target (cold vs warm A_4 0 px); capture tools gate on __knotView(); not checked: follow-camera mode, phone. Done in ff4ba7874 (2026-12-07).
 - **K1715** · diagnosed: capture noise, the fit camera stops 2e-4 px short after a slow cold settle (docs/design/K1715_diag_brief.md Handoff on k1715-diag); fix and capture rule are K1718. Done in 35a1a2654 (2026-12-07).
