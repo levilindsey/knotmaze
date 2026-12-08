@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1726.
+Next free ID: K1729.
 
 ## Waiting on Levi
 
@@ -603,10 +603,10 @@ Next free ID: K1726.
   A_4 link (Levi's screenshot 2026-12-07); the view is not in Chrome's DevTools, so the reason is unread.
   Stage 1: the page says which renderer draws and why (compiling, or fell back: reason), in the panel and the
   bottom-left stamp
-  - owner: claude K1725 s1 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1725-s1, worktree .claude/worktrees/k1725-s1; last commit: none yet
-  - evidence: `.claude/probes/K1725/`
-  - next: stage 1 per the brief; then Levi reopens the A_4 link in the Claude app and reads the line
+  - owner: nobody since 2026-12-07 20:10: stage 1 landed, waits on Levi's read
+  - branch: mainline; last commit: `a054cce7b`
+  - evidence: .claude/probes/K1725/ (status_shots.mjs, stills_a4.mjs)
+  - next: Levi reopens ?4.FGH1HtvQeDjm6e4BII&rp=gf in the Claude Android app, opens the panel and reads the 'New renderer' line under the build line; act on what it says
   - brief: `docs/design/K1725_s1_brief.md`
 
 ## Next, in order
@@ -2422,8 +2422,10 @@ Every other item below waits on the trigger it names.
   (no pixel effect)
 - **K1690** · Disk cleanup of 2026-12-02 (Levi: 'Do cleanup A B and C'; C: 4.4 -> 89.8 GB free): worktree
   k1395-s2 was removed by mistake, so K1395's untracked sheets (out/sh/) are gone; regenerate with the tracked
-  tools in .claude/probes/K1395/s2/ before showing Levi the strip. Leftover unregistered folders under
-  .claude/worktrees not yet sized: k1395-s2, agent-ab9da9e8941a20b97, muse-k1239, muse-k1362-t2
+  tools in .claude/probes/K1395/s2/ before showing Levi the strip. 2026-12-07 (Levi: 'Clean before nov 28'):
+  5,100 pre-Nov-28 probe pictures of closed items (4.5 GB), the K212 preview worktree and the leftover folders
+  agent-ab9da9e8941a20b97, muse-k1239, muse-k1362-t2 deleted; 35.3 GB of older pictures under open items' K
+  folders and 11 older worktrees open items name are kept; unregistered folder k1395-s2 (Dec 2) remains
 - **K1691** · K1604 s17's probe mirror gapmir17.mts (env K17_OWN) lacks K1656's ease, and K1636 (a547b40e0)
   moved A_3 and A_4 off the stage-16 pictures: Levi's hook shows only on builds with K1636's src reverted
   (k1604-s17 1a5f63138, 2bf3d7118)
@@ -2477,6 +2479,11 @@ Every other item below waits on the trigger it names.
   compile draws A_4 fill's stripe at (865-877, 219-239) of 3200x1800 differently from a warm load (12 px, max
   1, master against master); cause not found; pixel probes preload (PRELOAD=1) and should mask the page
   chrome, whose text antialiasing changes between shots (K1456 S1e notes)
+- **K1726** · rp=gf has no compile timeout: a cold load that never finishes (K1468's loop) reads 'compiling'
+  for as long as it lasts, with no fallback (gf_app.ts canDraw; K1725 s1 handoff)
+- **K1727** · K1725's status line reads a stale 'on' while the WebGL context is lost or gf is disposed and not
+  yet re-created (gf_app.ts onGlLost, dispose; frame_loop.ts); a real double context loss is untested
+  (gfx=lost fakes the count)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2895,6 +2902,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   same-chain skip rework (`?14&am=instant` never sleeps from load) (docs/design/diag_1206_sleepers.md)
 - **K1714** · thermal_wait.mjs finds its adb config itself (the K1701 sitting had to pass K1387's old pass
   config.json by hand; .claude/probes/K1684/thermal_wait.mjs)
+- **K1728** · show the stamp's 'New renderer' line under rp=gf even with Stats readout off (today only the
+  panel line always shows; K1725)
 
 ## Done
 
