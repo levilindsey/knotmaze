@@ -618,17 +618,17 @@ Next free ID: K1737.
 - **K1733** · rp=gf gfh=1: a crossing's gap shadow is half wide, half skinny with a square step (Levi's
   desktop screenshot 2026-12-08, A_4 right side a quarter from the top; 'recurs around the maze'). s1: census,
   cause, fix (docs/design/K1733_s1_brief.md)
-  - owner: claude agent K1733 s1 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1733-s1, worktree .claude/worktrees/k1733-s1; last commit: none yet
-  - evidence: `.claude/probes/K1733/`
-  - next: the agent's report: view the named crossing and every changed one, land by squash
+  - owner: claude agent (sonnet, L's census) of claude session 09c7a672-a414-402a-97da-b3176839a2e5; s1 stopped 2026-12-08 02:31 at the cap
+  - branch: k1733-s1, worktree .claude/worktrees/k1733-s1; last commit: `1cc5baf25`
+  - evidence: .claude/probes/K1733/ (notes.md, cap.mjs, run_all.ps1, census.py)
+  - next: fix = c0c988316 (lkGap: both halves take the wider coverage scale, shadow look only; A_4 44 crossings, seed 7 37, pass time level). Before landing: L's census, the coordinator views every sheet (A_4 3, 5-8; S7 2-7; L), then squash-merge
   - brief: `docs/design/K1733_s1_brief.md`
 - **K1734** · rp=gf gfh=1: Levi 2026-12-08 'The traveled-path highlight should not have it's own border'. s1:
   find the band's own edge, remove it, thread borders and gaps untouched (docs/design/K1734_s1_brief.md)
-  - owner: claude agent K1734 s1 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1734-s1, worktree .claude/worktrees/k1734-s1; last commit: none yet
-  - evidence: `.claude/probes/K1734/`
-  - next: the agent's report: view every sheet, land by squash
+  - owner: nobody since 2026-12-08 02:38 (2 h cap); waits on Levi's look at the sheets
+  - branch: k1734-s1, worktree .claude/worktrees/k1734-s1 (variants k1734-s1-b eed9a99b5, k1734-s1-v 4efd4a729); last commit: `ecc7054f1`
+  - evidence: .claude/probes/K1734/ (notes.md, cap.mjs, stats.py, time_ab.ps1)
+  - next: Levi: with or without K1424 s3's band stroke round turns (final 18b1b4795 removes it). Then pass time vs master (time_ab.ps1) and the D4/L stills of the pick, then squash-merge. Residual to file: the gold ends at a branch with a hard pixel step (fill look on master too)
   - brief: `docs/design/K1734_s1_brief.md`
 
 ## Next, in order
