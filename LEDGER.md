@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1737.
+Next free ID: K1738.
 
 ## Waiting on Levi
 
@@ -607,14 +607,6 @@ Next free ID: K1737.
   - evidence: .claude/probes/K1729/ (cap.mjs, scan.mts, ends.py, zsheet.py, run_caps.ps1)
   - next: Levi checks the &gfh=1 link (sent 2026-12-07) at his named spots; then decide whether rp=gf implies gfh=1 (gf pass +0.3 to +1.5 ms: A_4 3.86 -> 5.32). Cause: bare rp=gf runs the pre-K1438 membership, an ending arm's side border is not buried across surfaces; the coordinator's A_n test links lacked gfh=1
   - brief: `docs/design/K1729_s1_brief.md`
-- **K1732** · Under rp=gf the page draws today's renderer (broken link-look borders) while gf compiles; Levi
-  2026-12-08: 'It should not do that!'. s1: hold the trefoil + a counting line until gf's first picture, a
-  button to show the old renderer (docs/design/K1732_s1_brief.md)
-  - owner: claude agent (sonnet, the 0 px stills) of claude session 09c7a672-a414-402a-97da-b3176839a2e5; s1 stopped 2026-12-08 02:20 at the cap, every check but the stills passed
-  - branch: k1732-s1, worktree .claude/worktrees/k1732-s1; last commit: `782bbacc4`
-  - evidence: .claude/probes/K1732/ (notes.md, run_stills.ps1, stills_a4.mjs, hold_shots.mjs)
-  - next: at 0 px (master vs 204a546e4, A_4 gfh=1): squash-merge to master; file the residuals (no hold on a regenerate, the button waits 22 s for today's cold compile, note over the trefoil in a wide window)
-  - brief: `docs/design/K1732_s1_brief.md`
 - **K1733** · rp=gf gfh=1: a crossing's gap shadow is half wide, half skinny with a square step (Levi's
   desktop screenshot 2026-12-08, A_4 right side a quarter from the top; 'recurs around the maze'). s1: census,
   cause, fix (docs/design/K1733_s1_brief.md)
@@ -2514,6 +2506,10 @@ Every other item below waits on the trigger it names.
   (.claude/probes/K1456/s3/notes.md on k1456-s3)
 - **K1736** · scripts/perf_lock.ps1 takes a lock older than 30 min as stale while its owner still measures
   (twice on 2026-12-08, K1733's lock taken by K1456 S3): let the owner refresh it, or check the owner is alive
+- **K1737** · K1732 leftovers: a regenerate under rp=gf after gf is on does not hold again; on a fresh profile
+  the Show-it-with-the-old-renderer button waits about 22 s for today's renderer's own cold compile (idea:
+  compile it in the background during the hold); the note can sit over the trefoil in a wide window;
+  gfTakesReveal stays on for the whole page load (src/render/gpu_field/gf_status.ts, src/ui/gf_hold_note.ts)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2940,6 +2936,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1732** · under rp=gf the loader holds (trefoil, counting line, old-renderer button) until gf's first picture; today's renderer is never shown meanwhile. Done in ec4bc921a (2026-12-08).
 - **K1725** · rp=gf says which renderer draws and why (panel + stamp line); Levi 2026-12-07: the Claude app on the phone shows the new renderer on and whole borders, so the broken look there was the cold compile (K1456). Done in a054cce7b (2026-12-07).
 - **K1139** · flip gap fixed; Levi keeps the small near-junction dip (2026-12-07). Done in 3fe63da09 (2026-12-07).
 - **K1646** · spike at a fold corner ends in a clean point (Levi: pointed). Done in 93a24245f (2026-12-07).
