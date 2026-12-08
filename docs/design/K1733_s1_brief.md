@@ -42,3 +42,21 @@ As `docs/design/K1729_s1_brief.md` ("How to work" and "Stop rule", same rules, 2
 with: worktree and branch `k1733-s1` from origin/master, probes in `.claude/probes/K1733/` (K1729's capture
 tools: `git checkout k1729-s1 -- .claude/probes/K1729`), ports 5945 to 5949. Put the sheets Levi will be
 shown in the `gapw` scratchpad folder above.
+
+## Handoff (s1, 2026-12-08 02:35, claude K1733 s1)
+
+Verdict: landable on the look of A_4 and S7 (censused, viewed); L's fix still did not finish inside the cap (its master and debug stills did).
+Cause, observed (debug tint, `.claude/probes/K1733/dbg_patch.py`): the shadow gap is uGapSh times lkGap's coverage
+cut, and since K1584 s4 a pixel takes its own under border's code, so where a slot's two borders carry different
+codes (one s12-clean: margin 1, fade 0; the other the full cut) the shadow is crisp-narrow on one half of the under
+thread and soft-wide on the other, stepping at its centreline. Levi's spot is A_4 x186/x187 (chains 40 and 62).
+Fix (one rule, `gf_look.ts` lkGap, shadow look only): when the two codes differ, scA = max of both borders'
+coverage scales (a closed border counts as the 0.5/0.45 floors); sc and the background look are untouched.
+Counts (thr 6, master vs fix, page chrome masked, phw=0, views bit-equal): A_4 44 crossings changed (1,391 px), 18
+of them the clean|full step, 20 other differing-code; S7 37 (1,119 px), 11 + 20. Every viewed changed crossing went
+from stepped to one width; none worse. gf pass at rest on A_4 gfh=1: master median 11.36 ms, fix 11.43 (min 10.84
+vs 10.81): level. npm test (266 files) and build green on 631b82aea; no pin moved; rebased on 302136d4b (no src change).
+Left: L's census (still running at the cap), step 2's history (master without gfh=1 and 834d93173 before K1701: the
+run_hist.ps1 never ran: its Start-Process launch split the -Owner string; call it through perf_lock.ps1 with quoted args), and a look at the closed-side widening (the max also widens a code-0 border
+to the live side's code; none of the viewed rows was worse).
+Tools: `.claude/probes/K1733/` (cap.mjs, run_all.ps1, run_hist.ps1, census.py, dbg_patch.py, notes.md).

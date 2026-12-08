@@ -3305,6 +3305,7 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   if (sl.x >= 0.0) {
     int pk = int(fract(sl.z) * 1024.0 + 0.5); int pkR = int(fract(sl.x) * 4096.0 + 0.5);
     fo = pkR >= 1024; pkR -= fo ? 1024 : 0;
+    int pkL = pk;
     if (pkR != pk) { vec2 fU = lkFoot(cU, qU); if ((tu.x * (p.y - fU.y) - tu.y * (p.x - fU.x)) < 0.0) pk = pkR; }
     if (lkTw >= 1.0) fo = false;
     jf = pk == 0;
@@ -3313,6 +3314,15 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
     // light line between the over's outline and the under's at the joint (link A j60, j36, j143, t16e, j146, j157, t70s)
     sc = jf ? vec2(uLkG > 0.0 ? -pxw / uLkG : 0.0, 0.3) : vec2(float(pk - (pk / 32) * 32), float(pk / 32)) / 31.0;
     scA = jf ? vec2(0.5, 0.45) : sc;
+    // K1733 (Levi, 2026-12-08: "The 'gap' shadow is half wide, half skinny on both threads"): the shadow gap draws
+    // the coverage cut alone, so a slot whose two borders carry different codes (one s12 clean, margin and no fade;
+    // the other the full cut) stepped the shadow at the under thread's centre. The shadow takes one code per slot,
+    // the wider of the two borders' coverage scales; the outline cut (sc) and the background look keep their own.
+    if (uGapSh > 0.0 && pkR != pkL) {
+      vec2 aL = pkL == 0 ? vec2(0.5, 0.45) : vec2(float(pkL - (pkL / 32) * 32), float(pkL / 32)) / 31.0;
+      vec2 aR = pkR == 0 ? vec2(0.5, 0.45) : vec2(float(pkR - (pkR / 32) * 32), float(pkR / 32)) / 31.0;
+      scA = max(aL, aR);
+    }
     // K1584 s10: a tight wedge's open form (lkBall .y): the ordinary code, the closure and the far-off flag lifted
     if (lkTw > 0.0) { sc = mix(sc, vec2(1.0), lkTw); scA = mix(scA, vec2(1.0), lkTw); if (lkTw >= 1.0) jf = false; }
   }
