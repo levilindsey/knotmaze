@@ -337,7 +337,30 @@ export interface SegmentTopology {
   // spaced by the eye-pressure pass (ParticleSystem.applyKinkEyePressure),
   // so applyRepulsion skips the pair.
   kinkOf?: Int32Array;
+  // K1709: lattice rest material along each chain, for the same-chain gate
+  // in applySegmentCollision (absent = no gate). Particle -> rest arc from
+  // its chain's slot 0 (restAt), the rest of its own segment (restSeg; 0 at
+  // an open chain's terminal point), and its chain's whole loop (restLoop).
+  // An open chain's missing seam segment counts SEAM_REST, so no rest path
+  // runs through it. sameChainRest, refreshed each substep, is the rest
+  // material a same-chain pair needs between its near ends to be policed:
+  // collisionDist / restScale.
+  restAt?: Float64Array;
+  restSeg?: Float64Array;
+  restLoop?: Float64Array;
+  sameChainRest?: number;
 }
+
+// K1709: the rest an open chain's missing seam segment counts in
+// SegmentTopology.restAt / restLoop - far beyond any collision distance.
+export const SEAM_REST = 1e6;
+
+// K1709: an open chain is SHORT, and its under-floor same-chain pairs go
+// unpoliced, when its whole rest is under this many sameChainRest floors.
+// Measured: the chains that pump on master sit at 5.1-5.7 floors (?14's
+// bridge, ?11 R3.5 F50's stub); the long chain whose tip pumped when
+// skipped (?27) at 64.
+export const SHORT_CHAIN_FLOORS = 8;
 
 // Emergent crossing collector: segment pairs that PROPERLY INTERSECT are
 // threads that tunneled through each other - real visual crossings with no
@@ -432,7 +455,8 @@ export function applySegmentCollision(
 ): void {
   const cellSize = Math.max(1, minDist * 2);
   if (!buildGrid(positions, particleCount, cellSize)) return;
-  const { next, chainOf, ctrlOf, chainLen, junctionOf } = topology;
+  const { next, chainOf, ctrlOf, chainLen, junctionOf, restAt, restSeg, restLoop } = topology;
+  const sameChainRest = topology.sameChainRest ?? 0;
   const { cols, rows, minX, minY, entries, cellStart } = grid;
 
   // K1643 s8: the walk's per-entry segment boxes, per-cell unions and cursors (see `walk`). The pairs that
@@ -570,8 +594,30 @@ export function applySegmentCollision(
           // same-chain pairs are policed like any other - this is what
           // keeps kink loops and hairpin tips from collapsing flat.
           if (chI === chainOf[j]) {
-            const d = Math.abs(ctrlI - ctrlOf[j]);
+            const ctrlJ = ctrlOf[j];
+            const d = Math.abs(ctrlI - ctrlJ);
             if (Math.min(d, lenI - d) <= 2) continue;
+            // K1709: on a SHORT open chain (whole rest under
+            // SHORT_CHAIN_FLOORS floors), skip a farther pair whose rest
+            // material between near ends is under the floor. Such a pair
+            // cannot stand a collision distance apart without stretching
+            // the run between, and a short chain has no material to lend:
+            // the stretch fights the springs and the junction holding it,
+            // awake forever (the ?14 bridge, the ?11 R3.5 F50 stub). A long
+            // chain keeps the policing: it spreads the stretch and sleeps,
+            // and skipping its tight bends let a tip by a fused junction
+            // fold into a pump (?27, K1709 stage 2).
+            if (restAt !== undefined && restSeg !== undefined && restLoop !== undefined) {
+              const lo = ctrlI < ctrlJ ? i : j;
+              const loop = restLoop[lo];
+              if (loop >= SEAM_REST && loop - SEAM_REST < SHORT_CHAIN_FLOORS * sameChainRest) {
+                const hi = ctrlI < ctrlJ ? j : i;
+                const span = restAt[hi] - restAt[lo];
+                const ahead = span - restSeg[lo];
+                const round = loop - span - restSeg[hi];
+                if (ahead < sameChainRest || round < sameChainRest) continue;
+              }
+            }
           }
 
           // Closest points between segment (i -> next[i]) and

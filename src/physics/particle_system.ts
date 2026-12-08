@@ -20,6 +20,7 @@ import {
   applyDistanceConstraints,
   applyRepulsion,
   applySegmentCollision,
+  SEAM_REST,
 } from "./forces";
 import { SeededRNG } from "../util/random";
 import { createNoise3D } from "simplex-noise";
@@ -866,6 +867,7 @@ export class ParticleSystem {
       chainLen,
       junctionOf: this.junctionOf,
     };
+    this.buildSegmentRest();
     this.buildKinkList();
 
     // Graph-carved maze fabric: fuse each JUNCTION node's particle
@@ -1849,6 +1851,32 @@ export class ParticleSystem {
           i === brk ? chain[i] : chain[(i + 1) % len];
       }
     });
+    this.buildSegmentRest();
+  }
+
+  // K1709: the topology's lattice rest material (SegmentTopology.restAt,
+  // restSeg, restLoop) for the same-chain collision gate, from chainRestCum.
+  // An open chain's missing seam segment counts SEAM_REST and its terminal
+  // segment is the zero-length point collision tests there.
+  private buildSegmentRest(): void {
+    const restAt = new Float64Array(this.particleCount);
+    const restSeg = new Float64Array(this.particleCount);
+    const restLoop = new Float64Array(this.particleCount);
+    this.chains.forEach((chain, chainIdx) => {
+      const cum = this.chainRestCum[chainIdx];
+      const brk = this.chainBreakAfter[chainIdx];
+      let acc = 0;
+      for (let k = 0; k < chain.length; k++) {
+        const seg = cum[k + 1] - cum[k];
+        restAt[chain[k]] = acc;
+        restSeg[chain[k]] = k === brk ? 0 : seg;
+        acc += k === brk ? SEAM_REST : seg;
+      }
+      for (const p of chain) restLoop[p] = acc;
+    });
+    this.topology.restAt = restAt;
+    this.topology.restSeg = restSeg;
+    this.topology.restLoop = restLoop;
   }
 
   // Pair up the two passes of each crossing and assign over/under from the
@@ -3011,6 +3039,9 @@ export class ParticleSystem {
     const bendScale =
       settle * (BEND_TAUT + (BEND_LOOSE - BEND_TAUT) * slack) * tuning.bend;
     const collisionDist = tuning.threadWidth * COLLISION_MARGIN;
+    // K1709: the rest material a same-chain collision pair needs between its
+    // near ends to be policed (SegmentTopology.sameChainRest).
+    this.topology.sameChainRest = collisionDist / restScale;
     this.kinkSep = Math.max(
       KINK_MIN_SEPARATION,
       tuning.threadWidth * KINK_SEP_PER_WIDTH

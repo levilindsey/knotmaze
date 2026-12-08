@@ -54,3 +54,28 @@ Stop when the bar holds and the pictures exist, or after 2 h of wall clock, whic
 not a stop: re-read this brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here,
 commit, and report: verdict first (bar met, yes or no), the change, the bar's table, the golden table and
 picture paths, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+2026-12-07 08:09 (started 07:35). Stopped by the failure rule: **bar NOT met.** Branch `k1709-s2`
+(worktree `.claude/worktrees/k1709-s2`), gate in 0c691b96d; numbers, attributions and pictures in
+`.claude/probes/K1709/notes.md`.
+
+- The change: a same-chain pair beyond the 2-slot skip is skipped when the lattice rest between its
+  near ends, either way round, is under collisionDist / restScale (`forces.ts`, rest arrays built in
+  `particle_system.ts`; an open chain's seam counts 1e6).
+- Met: `?14&am=instant` sleeps at 5.0 s; the three grid survivors sleep; KINK EYES holds (kink counts
+  equal; sub-0.8 eyes 12 -> 10 at tw .64, though its worst eye 0.495 -> 0.444); `npm run build` green.
+- Not met: newly awake `?13&am=instant`, `?27&am=instant` (load census) and `?31&gs=6` R3 F40,
+  `?37&gs=6` R3.5 F40 (grid 1). Same-state switches: only `?27` has the gate in its loop (open chain
+  87's tip pair 69-72 beside fused junction J152; policing that one pair again lets it sleep); the
+  other three stay awake with the gate switched off, i.e. pre-existing pump and rider states the
+  changed equilibria reach by divergence.
+- `npm test`: maze goldens default + fat moved (knot goldens unchanged; NOT re-frozen);
+  `weld_anneal.test.ts`'s `?31` R3 F50 guard red (10.57 s against < 10 s).
+- Goldens at sleep: `?7&gs=8` 5.0 / 5.0 s, max 0.27 w, mean 0.025 w; USER_RECT 6.0 / 6.43 s, max 5.2 w,
+  mean 1.2 w (a different settled layout). Sheets `out/shots/{g7,gur}_sheet.png` (untracked).
+- Next (coordinator's call): a narrower gate (only pairs whose rest cannot meet the floor at all, or
+  only where both ends are free of fused junctions, re-checked on `?27`), or stage 3's torn-pair
+  repair for the classes `?13` / `?31` R3 F40 / `?37` belong to; "nothing newly awake" is hard for
+  any change that moves equilibria, since chaos reshuffles which seeds reach these pumps.

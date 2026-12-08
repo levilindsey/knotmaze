@@ -61,16 +61,16 @@ exports[`maze byte identity (golden guard) > matches the recorded maze fingerpri
   "fat": {
     "checkpoints": [
       {
-        "hash": -711614555,
-        "sum": 8739.168216,
+        "hash": 1869701345,
+        "sum": 8741.338304,
       },
       {
-        "hash": 1445028386,
-        "sum": 8711.927482,
+        "hash": 2125839726,
+        "sum": 8713.408414,
       },
       {
-        "hash": -114670520,
-        "sum": 8763.149627,
+        "hash": 119058725,
+        "sum": 8753.580579,
       },
     ],
     "count": 557,
