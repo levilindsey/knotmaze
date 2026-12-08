@@ -583,10 +583,10 @@ Next free ID: K1724.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: claude K1424 s5 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: `f77a42ad9`
-  - evidence: .claude/probes/K1424/s4/ (notes.md; tries c1..c4: c1 abc8f4fc4 fixes ji109, paints a gold block beside ji15)
-  - next: s5 (last stage on this fix): unshaded per-pixel cause of ji109 vs ji15, gate the cover on it; else back to Levi with the pictures
+  - owner: nobody since 2026-12-07 13:50: stage 5 not landable, second stage on ji109, waits on Levi
+  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4 (never merge k1424-s5-dbg); last commit: `d58cd59e5`
+  - evidence: .claude/probes/K1424/s5/ (notes.md), .claude/probes/K1424/s4/out/s5/ (untracked sheets: z_A4_ji109_wide.png, s7_ji151_153_x16.png)
+  - next: c5 fixes A_4 ji109, ji15 as master, but dents seed 7 ji151 and ji153 (8 and 6 px); only if Levi says go: debug build on the seed 7 walk (dbg5read.py), gate the cover on what paints the dents
   - brief: `docs/design/K1424_s5_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
