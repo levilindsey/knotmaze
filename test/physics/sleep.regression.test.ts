@@ -35,7 +35,7 @@ import { planAnchors } from "../../src/core/shapes";
 import { applyMazePlan, applyMazeCuts } from "../../src/core/maze_apply";
 import { ParticleSystem } from "../../src/physics/particle_system";
 import type { PhysicsTuning } from "../../src/physics/particle_system";
-import { applySegmentCollision } from "../../src/physics/forces";
+import { applySegmentCollision, PASS_COVER_SLOTS } from "../../src/physics/forces";
 import type { SegmentTopology } from "../../src/physics/forces";
 import { SleepGate, physicsQuiet } from "../../src/physics/sleep_gate";
 import { parseParams } from "../../src/ui/url_state";
@@ -258,11 +258,11 @@ describe("capsule contact", () => {
     // Full crossing coverage on the pair (over side on the first
     // segment, under side on the second) stands the 2D anti-riding floor
     // down, isolating the 3D capsule.
-    const slot = new Int32Array(16).fill(-1);
-    const cov = new Float32Array(16);
+    const slot = new Int32Array(4 * PASS_COVER_SLOTS).fill(-1);
+    const cov = new Float32Array(4 * PASS_COVER_SLOTS);
     for (const [p, side] of [[0, 0], [1, 0], [2, 1], [3, 1]]) {
-      slot[p * 4] = side;
-      cov[p * 4] = 1;
+      slot[p * PASS_COVER_SLOTS] = side;
+      cov[p * PASS_COVER_SLOTS] = 1;
     }
     const gapBefore = positions[5] - positions[1];
     applySegmentCollision(

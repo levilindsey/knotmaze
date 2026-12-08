@@ -349,6 +349,66 @@ export interface SegmentTopology {
   restSeg?: Float64Array;
   restLoop?: Float64Array;
   sameChainRest?: number;
+  // K1709 s3: each registered crossing's two passes, written beside its
+  // contact point each substep: over chain, over ctrl, under chain, under
+  // ctrl. The emergent collector reads it to tell the registered threads'
+  // own intersections near a contact from a crossing of some other part of
+  // a thread there (absent: any proper intersection near a contact counts
+  // as registered).
+  contactPass?: Float32Array;
+}
+
+// K1709 s3: how far (ctrl) a segment may sit from a registered pass and
+// still be that pass's thread at the crossing. A pass rides within its
+// clamp lag of the true intersection (torn ones measured at 1.27), so 3
+// covers it with room.
+const CONTACT_OWN_CTRL = 3;
+
+// K1709 s3: which of registered crossing cc's passes segment p (p -> next)
+// is at - on the pass's chain, within CONTACT_OWN_CTRL of it: bit 1 the
+// over pass, bit 2 the under (3 when no contactPass: the radius alone).
+//
+// The emergent collector drops a proper intersection within 0.8 of
+// registered contacts only when the registered threads there make it:
+// both its segments at passes of those crossings (torn passes that swapped
+// partners included) - except a CURL, two segments of one chain at most
+// CURL_CTRL apart, which only its own crossing (a registered kink: one
+// segment at each pass) makes. The radius alone used to drop every
+// crossing near a contact: a curl beside one (?31&gs=6 c0:105-109,
+// ?19&gs=6 c0:54-57, each arm by a pass of a different crossing or none)
+// went in and out of the collector at that radius, its cover with it, and
+// the floor between the curl's converging arms switched on and off at full
+// authority, a pump that never slept. Now it is an emergent crossing like
+// any other.
+function atPass(
+  cp: Float32Array | undefined,
+  cc: number,
+  topology: SegmentTopology,
+  p: number
+): number {
+  if (cp === undefined || cc * 4 + 3 >= cp.length) return 3;
+  const ch = topology.chainOf[p];
+  const len = topology.chainLen[p];
+  const at = topology.ctrlOf[p] + 0.5;
+  const o = cc * 4;
+  let mask = 0;
+  for (let k = 0; k < 2; k++) {
+    if (ch !== cp[o + k * 2]) continue;
+    const d = Math.abs(at - cp[o + k * 2 + 1]);
+    if (Math.min(d, len - d) <= CONTACT_OWN_CTRL) mask |= 1 << k;
+  }
+  return mask;
+}
+
+// K1709 s3: a same-chain intersection of segments at most this many ctrl
+// apart is a CURL, one stretch of thread crossing itself (atPass): two
+// segments that close can both sit within CONTACT_OWN_CTRL of passes of
+// that one stretch without being two registered threads.
+const CURL_CTRL = 2 * CONTACT_OWN_CTRL;
+
+// K1709 s3: one segment at each pass of one crossing (atPass masks).
+function onePerPass(mi: number, mj: number): boolean {
+  return ((mi & 1) !== 0 && (mj & 2) !== 0) || ((mi & 2) !== 0 && (mj & 1) !== 0);
 }
 
 // K1709: the rest an open chain's missing seam segment counts in
@@ -370,8 +430,17 @@ export interface EmergentCollector {
   n: number;
 }
 
+// Slots per particle in PassCover. K1709 s3: 4 overflowed in a tangle
+// (?31&gs=6 after a drag: c0:106 sat in the windows of five crossings, two
+// of them one curl met at a vertex and found by both its segments), and the
+// window that missed a slot depended on the emergent rows' order, which
+// changes as rows come and go: the pair's cover went on and off with it,
+// the floor too. 8 holds every window measured; a full particle still
+// drops the rest.
+export const PASS_COVER_SLOTS = 8;
+
 // Per-particle registered-crossing membership, for the 2D anti-riding
-// floor: 4 slots per particle, each `crossing * 2 + side` (-1 empty) with
+// floor: PASS_COVER_SLOTS slots per particle, each `crossing * 2 + side` (-1 empty) with
 // a coverage weight in `cov` (1 at the pass, fading with ctrl distance).
 // A segment PAIR is "covered" when one endpoint sits on a crossing's over
 // pass and the other on the SAME crossing's under pass - the pair is then
@@ -455,7 +524,7 @@ export function applySegmentCollision(
 ): void {
   const cellSize = Math.max(1, minDist * 2);
   if (!buildGrid(positions, particleCount, cellSize)) return;
-  const { next, chainOf, ctrlOf, chainLen, junctionOf, restAt, restSeg, restLoop } = topology;
+  const { next, chainOf, ctrlOf, chainLen, junctionOf, restAt, restSeg, restLoop, contactPass } = topology;
   const sameChainRest = topology.sameChainRest ?? 0;
   const { cols, rows, minX, minY, entries, cellStart } = grid;
 
@@ -687,6 +756,15 @@ export function applySegmentCollision(
               const ix = p1x + d1x * properU;
               const iy = p1y + d1y * properU;
               let nearRegistered = false;
+              // K1709 s3: each segment at a pass of a crossing whose contact
+              // is near (atPass masks), and whether i and j are a curl.
+              let atI = 0;
+              let atJ = 0;
+              let curl = false;
+              if (chI === chainOf[j]) {
+                const dc = Math.abs(ctrlI - ctrlOf[j]);
+                curl = Math.min(dc, lenI - dc) <= CURL_CTRL;
+              }
               const qcx = Math.floor((ix - contactGrid.minX) / CONTACT_CELL);
               const qcy = Math.floor((iy - contactGrid.minY) / CONTACT_CELL);
               if (useContactGrid && Number.isFinite(qcx) && Number.isFinite(qcy)) {
@@ -701,8 +779,14 @@ export function applySegmentCollision(
                       const ddx = ix - contacts[cc * 2];
                       const ddy = iy - contacts[cc * 2 + 1];
                       if (ddx * ddx + ddy * ddy < 0.64) {
-                        nearRegistered = true;
-                        break;
+                        const mi = atPass(contactPass, cc, topology, i);
+                        const mj = atPass(contactPass, cc, topology, j);
+                        atI |= mi;
+                        atJ |= mj;
+                        if (curl ? onePerPass(mi, mj) : atI !== 0 && atJ !== 0) {
+                          nearRegistered = true;
+                          break;
+                        }
                       }
                     }
                   }
@@ -712,8 +796,14 @@ export function applySegmentCollision(
                   const ddx = ix - contacts[cc * 2];
                   const ddy = iy - contacts[cc * 2 + 1];
                   if (ddx * ddx + ddy * ddy < 0.64) {
-                    nearRegistered = true;
-                    break;
+                    const mi = atPass(contactPass, cc, topology, i);
+                    const mj = atPass(contactPass, cc, topology, j);
+                    atI |= mi;
+                    atJ |= mj;
+                    if (curl ? onePerPass(mi, mj) : atI !== 0 && atJ !== 0) {
+                      nearRegistered = true;
+                      break;
+                    }
                   }
                 }
               }
@@ -786,13 +876,13 @@ export function applySegmentCollision(
                 const cov = pcCov;
                 // i's ends (i, i2) against j's (j, j2), without an array a pair.
                 for (let ea = 0; ea < 2 && cover < 1; ea++) {
-                  const sa = (ea === 0 ? i : i2) * 4;
+                  const sa = (ea === 0 ? i : i2) * PASS_COVER_SLOTS;
                   for (let eb = 2; eb < 4 && cover < 1; eb++) {
-                    const sb = (eb === 2 ? j : j2) * 4;
-                    for (let u = 0; u < 4; u++) {
+                    const sb = (eb === 2 ? j : j2) * PASS_COVER_SLOTS;
+                    for (let u = 0; u < PASS_COVER_SLOTS; u++) {
                       const va = slot[sa + u];
                       if (va < 0) break;
-                      for (let v = 0; v < 4; v++) {
+                      for (let v = 0; v < PASS_COVER_SLOTS; v++) {
                         const vb = slot[sb + v];
                         if (vb < 0) break;
                         if ((va >> 1) === (vb >> 1) && (va & 1) !== (vb & 1)) {

@@ -20,6 +20,7 @@ import {
   applyDistanceConstraints,
   applyRepulsion,
   applySegmentCollision,
+  PASS_COVER_SLOTS,
   SEAM_REST,
 } from "./forces";
 import { SeededRNG } from "../util/random";
@@ -129,6 +130,13 @@ export const MAX_FRAME_DT = 0.25;
 // copy of it: i, u, j, v and the over flag (writeEmergentRows).
 export const EMERGENT_MAX = 256;
 export const EMERGENT_ROW = 5;
+// K1709 s3: an emergent row whose crossing vanishes keeps its PassCover
+// windows this many substeps (EMERGENT_HOLD_MAX rows at most), unless a row
+// of the same two chains within EMERGENT_HOLD_MATCH ctrl on both sides
+// is back. See updatePassCover.
+export const EMERGENT_HOLD = 12;
+export const EMERGENT_HOLD_MAX = 64;
+export const EMERGENT_HOLD_MATCH = 1.5;
 const CONSTRAINT_ITERATIONS = 2;
 // Verlet velocity retention maps from the drag tuning: drag 0 keeps 99.5%
 // per substep (waves ring), drag 1 keeps 80% (heavily damped).
@@ -704,6 +712,9 @@ export class ParticleSystem {
   private zPos: Float32Array;
   private zTargets: Float32Array;
   private contacts: Float32Array;
+  // K1709 s3: each crossing's passes beside its contact point (over chain,
+  // over ctrl, under chain, under ctrl): SegmentTopology.contactPass.
+  private contactPass: Float32Array;
   // Per-particle registered-crossing membership for the anti-riding
   // floor's crossing coverage (see PassCover in forces.ts). Rebuilt each
   // substep from pass ctrls - no incremental state, nothing to go stale.
@@ -725,6 +736,11 @@ export class ParticleSystem {
     data: new Float32Array(EMERGENT_MAX * 4),
     n: 0,
   };
+  // K1709 s3: emergent rows whose crossing vanished, still covering
+  // (chain a, ctrl a, chain b, ctrl b, age) - see updatePassCover.
+  private heldRows = new Float32Array(EMERGENT_HOLD_MAX * 5);
+  private heldN = 0;
+  private heldNext = new Float32Array(EMERGENT_HOLD_MAX * 5);
   private homeX = 0;
   private homeY = 0;
 
@@ -829,13 +845,14 @@ export class ParticleSystem {
     this.buildPassOrder();
     this.buildTwistPairs();
     this.contacts = new Float32Array(this.crossings.length * 2);
+    this.contactPass = new Float32Array(this.crossings.length * 4);
     this.prevContacts = new Float32Array(this.crossings.length * 2);
     // Seed high so contacts start kinetic; the EMA settles within ~10
     // substeps.
     this.contactSpeedEma = new Float32Array(this.crossings.length).fill(1);
     this.grabGate = new Float32Array(this.crossings.length).fill(1);
-    this.passCoverSlot = new Int32Array(this.particleCount * 4);
-    this.passCoverCov = new Float32Array(this.particleCount * 4);
+    this.passCoverSlot = new Int32Array(this.particleCount * PASS_COVER_SLOTS);
+    this.passCoverCov = new Float32Array(this.particleCount * PASS_COVER_SLOTS);
 
     this.particleChain = new Int32Array(this.particleCount).fill(-1);
     this.chains.forEach((chain, chainIdx) => {
@@ -866,6 +883,7 @@ export class ParticleSystem {
       ctrlOf,
       chainLen,
       junctionOf: this.junctionOf,
+      contactPass: this.contactPass,
     };
     this.buildSegmentRest();
     this.buildKinkList();
@@ -3102,6 +3120,10 @@ export class ParticleSystem {
       this.contacts[c * 2] = (this.bindScratch[0] + this.bindScratch[2]) / 2;
       this.contacts[c * 2 + 1] =
         (this.bindScratch[1] + this.bindScratch[3]) / 2;
+      this.contactPass[c * 4] = crossing.over.chain;
+      this.contactPass[c * 4 + 1] = crossing.over.ctrl;
+      this.contactPass[c * 4 + 2] = crossing.under.chain;
+      this.contactPass[c * 4 + 3] = crossing.under.ctrl;
       // Smoothed contact speed for graduated friction (weldFactor).
       {
         const mdx = this.contacts[c * 2] - this.prevContacts[c * 2];
@@ -3630,8 +3652,8 @@ export class ParticleSystem {
     const mark = (pp: number, arc: number, value: number): void => {
       const cov = Math.min(1, Math.max(0, (reach - arc) / fade));
       if (cov <= 0) return;
-      const s = pp * 4;
-      for (let u = 0; u < 4; u++) {
+      const s = pp * PASS_COVER_SLOTS;
+      for (let u = 0; u < PASS_COVER_SLOTS; u++) {
         if (this.passCoverSlot[s + u] === value) {
           if (cov > this.passCoverCov[s + u]) {
             this.passCoverCov[s + u] = cov;
@@ -3694,23 +3716,83 @@ export class ParticleSystem {
     // collector still holds the PREVIOUS substep's rows here (it is
     // reset inside the iteration loop) - one substep of lag, which the
     // fade tolerates.
+    //
+    // K1709 s3: a row whose crossing VANISHED keeps its windows for
+    // EMERGENT_HOLD substeps. A crossing at a vertex (a curl's loop opening
+    // and closing, ?29&gs=6 after a drag) is a proper intersection one
+    // substep and none the next; its cover went with it, and the floor
+    // between its arms (closest point that vertex, def 0.5) pushed at hard
+    // snap every time it was gone: a limit cycle. Held, the cover stays on
+    // while the crossing flickers; a crossing that stays gone loses it
+    // after the hold, long before the sleep window ends, so nothing sleeps
+    // on a cover the renderer does not paint.
     const eBase = this.crossings.length;
     const { ctrlOf, chainOf } = this.topology;
-    for (let k = 0; k < this.emergentCollector.n; k++) {
+    const col = this.emergentCollector;
+    const next = this.heldNext;
+    let nextN = 0;
+    for (let k = 0; k < col.n; k++) {
       const row = k * 4;
-      const pi = this.emergentCollector.data[row] | 0;
-      const pj = this.emergentCollector.data[row + 2] | 0;
-      addWindow(
-        chainOf[pi],
-        ctrlOf[pi] + this.emergentCollector.data[row + 1],
-        (eBase + k) * 2
-      );
-      addWindow(
-        chainOf[pj],
-        ctrlOf[pj] + this.emergentCollector.data[row + 3],
-        (eBase + k) * 2 + 1
-      );
+      const pi = col.data[row] | 0;
+      const pj = col.data[row + 2] | 0;
+      const ca = chainOf[pi];
+      const ka = ctrlOf[pi] + col.data[row + 1];
+      const cb = chainOf[pj];
+      const kb = ctrlOf[pj] + col.data[row + 3];
+      addWindow(ca, ka, (eBase + k) * 2);
+      addWindow(cb, kb, (eBase + k) * 2 + 1);
+      if (nextN < EMERGENT_HOLD_MAX) {
+        const o = nextN * 5;
+        next[o] = ca;
+        next[o + 1] = ka;
+        next[o + 2] = cb;
+        next[o + 3] = kb;
+        next[o + 4] = 0;
+        nextN++;
+      }
     }
+    const liveN = nextN;
+    const near = (c: number, a: number, b: number): boolean => {
+      const d = Math.abs(a - b);
+      return Math.min(d, this.chains[c].length - d) < EMERGENT_HOLD_MATCH;
+    };
+    const held = this.heldRows;
+    let id = eBase + col.n;
+    for (let h = 0; h < this.heldN; h++) {
+      const o = h * 5;
+      const age = held[o + 4] + 1;
+      if (age > EMERGENT_HOLD) continue;
+      const ca = held[o];
+      const ka = held[o + 1];
+      const cb = held[o + 2];
+      const kb = held[o + 3];
+      let back = false;
+      for (let l = 0; l < liveN && !back; l++) {
+        const q = l * 5;
+        if (next[q] === ca && next[q + 2] === cb) {
+          back = near(ca, next[q + 1], ka) && near(cb, next[q + 3], kb);
+        }
+        if (!back && next[q] === cb && next[q + 2] === ca) {
+          back = near(cb, next[q + 1], kb) && near(ca, next[q + 3], ka);
+        }
+      }
+      if (back) continue;
+      addWindow(ca, ka, id * 2);
+      addWindow(cb, kb, id * 2 + 1);
+      id++;
+      if (nextN < EMERGENT_HOLD_MAX) {
+        const q = nextN * 5;
+        next[q] = ca;
+        next[q + 1] = ka;
+        next[q + 2] = cb;
+        next[q + 3] = kb;
+        next[q + 4] = age;
+        nextN++;
+      }
+    }
+    this.heldNext = held;
+    this.heldRows = next;
+    this.heldN = nextN;
   }
 
   // Steer the two threads at a crossing toward the signed perpendicular:

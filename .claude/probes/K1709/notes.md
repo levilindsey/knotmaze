@@ -156,3 +156,112 @@ c87 at 64. Closed chains never gated.
 - ?19&gs=6 R3.5 F40: mv 0.0973 (fastest c0:59 9.5e-3 at site time), riders c0:54 (0.089), c0:58; no
   torn crossing; c0:28-31 x c0:55-57 at dist 0.012-0.015 (rest 19-24 floors) and c0:32 x c1:28 (0.015):
   a three-thread squeeze, sub-width pairs held at the hard line.
+
+# Stage 3 (K1709_s3_brief.md): the two drags that never rest
+
+## Tool (s3)
+- `s3.ts` (`node scripts/run_node.mjs .claude/probes/K1709/s3.ts <query> <T1> <mode> [T2|NSUB]`, env GEST=R:F):
+  `pairs` (per-pair work W = sum push.(v_in+v_out), floor #0 / capsule #1, env SITE R),
+  `trace` (env KEY `c:s x c:s`, CW slot list: every push of one pair per substep, emergent rows, collector decisions),
+  `sw:<a>;<b>` T2 (skip:<c>:<a>-<b>x<c>:<a>-<b>[:k], poff:<label>[@r], kick:<eps>, own, none -> sleptAt, mvEnd, riders).
+  T1 0.04 = a fresh run. skip/log/coll need the throwaway forces.ts hooks (a hooked copy: out/s3/forces_hooked.ts.txt, untracked);
+  `own` with env OWN0=1 needs the one-line `__s3own` hook in ownsIntersection (same copy). Never commit hooks.
+
+## Mechanism (observed)
+- ?31&gs=6 R3.5 F30, master: the site's work is the 2D floor of SAME-chain pairs c0:105xc0:109 (W +23, n 600/1200, dmin 0.017)
+  and c0:104xc0:109 (+14); coupling work +0.35, so the torn X6/X20 couplings are not the pump.
+  c0:105..109 is an undiagrammed 4-segment curl: 108->109 crosses 105->106 near vertex 109. Collector trace: that crossing
+  IS a proper intersection (sin > 0.25) but is dropped as nearRegistered (within 0.8 of a registered contact) most substeps
+  (105x108 at subs 0-1 true, 2-3 false; 105x109 true from sub 4). Without its emergent row its PassCover window is gone, and
+  the floor pair 105->106 x 109->110 (closest point vertex 109, d2d ~0.02, par ~0.7, cover 0) pushes at HARD_SNAP + soft: a
+  period-4 limit cycle.
+- ?19&gs=6 R3.5 F40, master: c0:53xc0:57 floor (W +3.94, n 900/1200). Curl c0:54..57: 57->58 crosses 54->55 (row 54@0.45 x
+  57@0.86) present 1 substep in 4; the floor pair 53->54 x 57->58 (vertex 54, dist 0.35-0.43, def 0.1-0.17) fires when absent.
+- Same-state switches (T1 15, T2 45): skipping that floor pair sleeps both (?31 20.12, ?19 20.12); kick 0.001/0.01/0.03
+  leaves both awake with identical mvEnd (0.1437, 0.0973): robust attractors.
+- Inferred: the 0.8 contact radius stands in for "this intersection is that registered crossing's own", and catches a
+  different crossing that happens to sit near a contact (X20's over pass c0:102.79 at ?31; X4's contact at ?19, ~0.69 away).
+- Tried first: an EMERGENT COVER HOLD (a flickering row keeps its cover 12 substeps): ?19 slept (3.37), ?31 did not
+  (mvEnd 0.0163, riders 1: the curl crossing stayed out of the collector > 12 substeps). Dropped.
+
+## The fix (forces.ts ownsIntersection, particle_system.ts contactPass)
+- The collector skips an intersection near a contact only when it is THAT crossing's own: one segment on each pass's
+  chain, within CONTACT_OWN_CTRL 3 ctrl of the pass. Others are emergent rows like any (cover and render).
+- Fresh (T1 0.04): ?19 sleeps 2.97 s after release, ?31 5.44, riders 0 (out/s3/clean_*.txt).
+- Same-state (OWN0, T1 15): own -> ?19 17.60, ?31 18.37; control none -> awake, mvEnd 0.0973 / 0.1437 = master's.
+
+## The single-crossing rule broke weld_anneal (?31 R3 F50 rests with X20 torn: slept 8.4, torn 1)
+- `torn.ts <query> <R>:<F> [OWN0]` lists torn crossings (bound points > 0.3 apart at rest) and emergent rows near them.
+  With the rule X20 (over c0:102.79 at 0.3 from its partner X6's under thread) rested torn beside a new emergent row:
+  torn passes that SWAPPED partners make their intersection with the other crossing's thread, which the rule called foreign.
+- Option A (a near-contact intersection is registered when each segment sits at a pass of ANY crossing within 0.8, union):
+  weld 6.84 / torn 0, ?31 fresh 8.4, but ?19 same-state stayed awake (0.0973): the ?19 curl's two arms each sit by a pass of
+  a DIFFERENT crossing, so the union called the curl registered.
+- Option C (A, plus: a CURL - two segments of one chain at most 6 ctrl apart - is registered only when one segment is at each
+  pass of one crossing, i.e. a registered kink): ?19 fresh 2.97 / same-state 17.6, ?31 same-state 20.4, weld 3.04 / torn 0,
+  but ?31 FRESH stayed awake (mvEnd 0.1291): a new pump, the floor of c0:106 against c0:151/152 (X20's own threads).
+
+## The second mechanism: PassCover slot overflow (observed, same-state switch)
+- Cover trace (env COV in s3.ts): c0:106's 4 PassCover slots were full of emergent windows (86,87 = one curl crossing found by
+  both its segments, 88, 89/90), so X20's over window (value 40; c0:105 has it at 0.68) never got a slot; c0:151/152 carry
+  X20's under (41). Which windows got slots changed with the emergent rows' order as rows came and went, so the pair
+  106 x 151/152's cover went on and off, the floor with it (dist 0.37-0.6, def to 0.15).
+- Fix: `PASS_COVER_SLOTS` 8 (forces.ts, used by the pair test and particle_system's mark/alloc).
+- Same-state switch (SLOT4=1 caps marks at 4 via a throwaway hook in mark, `slots` switch at T1 15): slots -> sleeps 17.6;
+  control none -> awake, mvEnd 0.1291.
+- 8 slots alone (ownership off throughout, OWN0): ?19 and ?31 fresh both awake (0.0973 / 0.1293): both changes are needed.
+- 8 slots + Option C (tag S8C, `checks.ps1`): ?19 fresh 2.97, ?31 fresh 10.72, ?19 sw 17.6, ?31 sw 20.4, weld 3.33 / torn 0.
+
+## The third mechanism: ?29&gs=6 R3 F50, made by the ownership rule (grid 1 under C + 8 slots, tag s3c8)
+- Observed (s3.ts trace + same-state switch): a curl c4:24..28 at X33's over pass crosses itself and the crossing
+  annihilates at a vertex every few substeps; under the rule it is an emergent row only while it exists, so its PassCover
+  window and the floor beside it switch on and off with it (master hid it inside the 0.8 radius, never covered, never pumped).
+- Fix (particle_system.ts updatePassCover, EMERGENT_HOLD 12): a vanished emergent row keeps its windows 12 substeps unless a
+  live row of the same chains is back within 1.5 ctrl on both sides (EMERGENT_HOLD_MATCH); held rows in `heldRows`.
+  ?29 fresh sleeps 3.04. HOLD0 / HOLDON / HOLDOFF switch it (hooks.ps1).
+
+## Tools added (s3)
+- `hooks.ps1 -On` also puts env switches in for runners that set no global: OWN0E (ownership off), SLOT4E (4 slots),
+  HOLDON=<t> (hold off until sim t), HOLDOFF=<t> (hold off from sim t). `-Off` must print `S3HOOK lines now: 0 + 0`.
+- `e64.ts <query> [T] [CAP]`: a load settle built and stepped exactly like scripts/fold_census.ts (the eyes census's sleep
+  numbers reproduce: 18.267 / 5.033); at [T, T+1) it prints violation rows, the non-quiet frames (L: the largest SUBSTEP
+  displacement, maxMove, settle, riders, frame max), top movers, emergent and held rows and crossings near the top mover.
+  Env PHASEP=<p> (that particle's displacement per solver phase, by substep parity), PAIRP / SKIPP (floor and capsule pushes
+  on pairs touching p / those pairs off from T; need hooks), OWNOFFAT / OWNONAT (ownership off from / until sim t).
+  A first version built through fabricScene + InThreadHost did not reproduce the census (slept at 5 everywhere).
+
+## Bar (tag s3h = Option C + 8 slots + hold, at 9684465f1; baseline short8 = stage 2b = master)
+| check | short8 | s3h |
+|---|---|---|
+| ?19&gs=6 R3.5 F40 fresh | awake | sleeps 3.00 s after release, riders 0 |
+| ?31&gs=6 R3.5 F30 fresh | awake | sleeps 5.73, riders 0 |
+| ?29&gs=6 R3 F50 fresh | asleep | 3.04 (s3c8 had it awake) |
+| weld_anneal ?31 R3 F50 (torn.ts) | 6.48 / torn 0 | 5.6 / torn 0 |
+| grid 1 (81) | awake 2, torn 13, median 3.37, slowest 11.48 | awake 0, torn 7, median 3.37, slowest 9.92 |
+| grid 2 (36) | awake 0, torn 0, median 3.37, slowest 10.92 | awake 0, torn 4, median 2.97, slowest 6.6 |
+| load census (83) | - | newly awake 0; first sleep changed: ?1w&am=instant 7.8 -> 9.1 |
+| KINK EYES (eyes.ps1) | def/kdef/knot/link/t42/t64 | identical counts and widths; sleep moved: t64_1q2w3e 5.033 -> 18.267 |
+| npm test | - | 265 files passed, 3318 tests, goldens (byte_identity) unmoved |
+| weld_anneal.test.ts | - | green, guard unmoved |
+| npm run build | - | green |
+
+## The fourth: eyes row t64_1q2w3e (`?1q2w3e.J&tw=.64&am=instant&snd=none`) sleeps at 18.27, master 5.03 (residual)
+- Class runs (e64, fresh): 8 slots alone 5.033; ownership alone (SLOT4E, HOLDON=999) 18.267; hold alone (OWN0E, SLOT4E)
+  18.2; all three 18.267.
+- Same-state switches: master's state with ownership switched on at 3 or 4.5 -> 5.033, with the hold on at 3 or 4.5 -> 5.033
+  (neither wakes master's state). Under s3h at 6: ownership off -> 18.583, hold off -> 18.267, BOTH off -> 9.45 (3.45 s
+  later); ownership-only with ownership off at 6 -> 9.45; hold-only with the hold off at 6/8/12 -> ~3.1 s later.
+  Either one alone keeps it awake.
+- Observed (s3h and ownership-only at 6..7): no violation rows, riders 0, settle done; maxMove pinned at 0.101 every frame,
+  from ONE particle, c89:234, moving (0.101, 0.068) every substep while frame-to-frame motion everywhere is 1e-4..3e-4: a
+  period-2 cycle. c89:234 is X356's over pass (over c89:234.00, under c89:244.05, a same-chain crossing); the emergent
+  row c89:234.09 x c89:240.88 (a curl of X356's own loop crossing X356's over arm, 6.8 ctrl apart) sits there.
+  Per-phase displacement of c89:234 (PHASEP, mean per substep, even | odd substep): slide+transversality
+  (+0.101, +0.081) | (-0.083, -0.033); structural (-0.063, -0.054) | (-0.038, -0.036); coupling (+0.001, +0.001) |
+  (+0.183, +0.118); fairing (-0.074, -0.042) | (-0.104, -0.062); collision, bending, final collision 0 in both.
+  Skipping every floor/capsule pair touching it from 6 (SKIPP) changes nothing: collision does no work on it.
+- Inferred, untested: the curl row's PassCover window (live under the ownership rule, held under the hold; master never
+  makes the row, the 0.8 radius hides it) exempts the floor between X356's over arm and its own loop arm; without that
+  floor term X356's slide and coupling settle into a period-2 standoff that frame positions do not show but the gate's
+  per-substep maxMove does. Next: same-state, cover that one row off only (a per-row cover switch), and read whether the
+  floor then does work at c89:234 (s3.ts pairs at that site).
