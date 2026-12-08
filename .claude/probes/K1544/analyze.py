@@ -49,13 +49,22 @@ for mode in renderers:
                 view_ddev = max(abs(vb["x"] - va["x"]), abs(vb["y"] - va["y"])) * float(dpr)
             else:
                 view_same, view_ddev = None, None
-            ia = np.asarray(Image.open(out / f"{na}.png").convert("RGB")).astype(np.int16)
-            ib = np.asarray(Image.open(out / f"{nb}.png").convert("RGB")).astype(np.int16)
-            d = np.abs(ia - ib).max(axis=2)
-            tx = int(0.78 * d.shape[1])
-            thread = d[:, :tx]
-            ys, xs = np.nonzero(thread > 24)
-            bbox = f"x{xs.min()}..{xs.max()} y{ys.min()}..{ys.max()}" if len(xs) else "-"
+            # K1718 view gate (../view_gate.mjs, K1715): no pixel numbers across two views.
+            ka, kb = a.get("view") or {}, b.get("view") or {}
+            knot_view_same = all(isinstance(ka.get(q), (int, float)) and ka.get(q) == kb.get(q) for q in ("x", "y", "s"))
+            refused = None if knot_view_same else "__knotView() x/y/s not bit-equal: " + ", ".join(
+                f"{q} {ka.get(q)!r} vs {kb.get(q)!r}" for q in ("x", "y", "s") if ka.get(q) != kb.get(q))
+            if refused:
+                thread = d = np.zeros((1, 1), dtype=np.int16)
+                bbox = "-"
+            else:
+                ia = np.asarray(Image.open(out / f"{na}.png").convert("RGB")).astype(np.int16)
+                ib = np.asarray(Image.open(out / f"{nb}.png").convert("RGB")).astype(np.int16)
+                d = np.abs(ia - ib).max(axis=2)
+                tx = int(0.78 * d.shape[1])
+                thread = d[:, :tx]
+                ys, xs = np.nonzero(thread > 24)
+                bbox = f"x{xs.min()}..{xs.max()} y{ys.min()}..{ys.max()}" if len(xs) else "-"
             row = {
                 "pair": f"{na} vs {nb}", "hashA": a["hash"], "hashB": b["hash"], "hashSame": a["hash"] == b["hash"],
                 "simA": a["simTime"], "simB": b["simTime"],
@@ -73,13 +82,16 @@ for mode in renderers:
                 "maxPasses": field_diff(arr(a, "passes"), arr(b, "passes")),
                 "viewSame": view_same, "viewDeltaDevPx": view_ddev,
                 "viewA": va, "viewB": vb,
-                "pxOver24Thread": int((thread > 24).sum()), "pxOver24Whole": int((d > 24).sum()),
-                "maxLevelThread": int(thread.max()), "bboxOver24Thread": bbox,
+                "pxRefused": refused,
+                "pxOver24Thread": None if refused else int((thread > 24).sum()),
+                "pxOver24Whole": None if refused else int((d > 24).sum()),
+                "maxLevelThread": None if refused else int(thread.max()), "bboxOver24Thread": bbox,
             }
             rows.append(row)
+            px = (f"px REFUSED ({refused})" if refused
+                  else f"px>24 thread {row['pxOver24Thread']} max {row['maxLevelThread']}")
             print(f"{row['pair']}: hash {'SAME ' + row['hashA'] if row['hashSame'] else row['hashA'] + ' vs ' + row['hashB']} "
                   f"posBits {'same' if row['posBitsSame'] else 'DIFFER'} maxPos {row['maxPosWorld']:.6g} world = {row['maxPosDevPx']:.3g} devpx (particle {k}) "
-                  f"over0.1 {row['particlesOver01']} view {'same' if view_same else 'DIFFER ' + str(view_ddev)} "
-                  f"px>24 thread {row['pxOver24Thread']} max {row['maxLevelThread']}")
+                  f"over0.1 {row['particlesOver01']} view {'same' if view_same else 'DIFFER ' + str(view_ddev)} {px}")
 (out / "pairs.json").write_text(json.dumps(rows, indent=1))
 print(f"{len(rows)} pairs -> {out / 'pairs.json'}")

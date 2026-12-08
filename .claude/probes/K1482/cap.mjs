@@ -12,11 +12,15 @@
 //     compile errors (window.__shaderErrors, getShaderInfoLog) - a bad PATCHF exits non-zero. K1509: a
 //     today-only shot (GF=0,TODAY=1, no __knotGf) completes. K1508: the first shot waits for the view to
 //     settle (two consecutive samples, 250 ms apart, with the same physics hash and view transform).
+//   K1718: records each load's __knotView() x/y/s (sites json, views.json) and, with two loads, prints
+//     whether they share a view; REFUSED = do not compare the two pictures (../view_gate.mjs, K1715).
 import puppeteer from "puppeteer-core";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { waitViewStill } from "../view_still.mjs";
 import { alignFreezeParity } from "../freeze_parity.mjs";
+import { viewGate } from "../view_gate.mjs";
+const VIEWS = {};
 const [, , base, outDir, profileDir, query = "3.FGH1HtvQeDjm6e4BII&xp=off&am=instant&gfh=1"] = process.argv;
 const SIMT = +(process.env.SIMT ?? 20), DSF = +(process.env.DSF ?? 2), TRIES = +(process.env.TRIES ?? 6);
 const FRAME_TIMEOUT_MS = +(process.env.FRAME_TIMEOUT_MS ?? 240000);
@@ -102,6 +106,8 @@ async function shoot(gf, name) {
     await waitViewSettled(page);
     await page.mouse.move(2, 2);
     await page.screenshot({ path: join(outDir, `${name}.png`) });
+    const view = await page.evaluate(() => { const v = window.__knotView?.(); return v ? { x: v.x, y: v.y, s: v.s } : null; });
+    VIEWS[name] = view;
     if (process.env.FLS) for (const v of process.env.FLS.split("/")) { await page.evaluate((v) => { window.__knotRenderer().fadeLength = v; }, +v); await sleep(800); await redraw(page, gf); await page.screenshot({ path: join(outDir, `${name}_fls${v}.png`) }); console.log(T(), `fls ${v}: fadeLength ${await page.evaluate(() => window.__knotRenderer().fadeLength)}, home ${await page.evaluate(() => JSON.stringify(globalThis.__knotGf?.home ?? null))}`); }
     if (gf && process.env.FILL === "1") { await page.evaluate(() => { window.__knotRenderer().threadLook = 0; }); await redraw(page, gf); await page.screenshot({ path: join(outDir, `${name}_fill.png`) }); await page.evaluate(() => { window.__knotRenderer().threadLook = 1; }); await redraw(page, gf); }
     if (gf || !process.env.GF || process.env.GF === "0") {
@@ -130,7 +136,7 @@ async function shoot(gf, name) {
       if (gf && process.env.SCENE === "1") { const SC = await page.evaluate(async () => { const enc = (v) => { if (ArrayBuffer.isView(v)) return { __t: v.constructor.name, v: Array.from(v, (x) => (x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : x !== x ? "NaN" : x)) }; if (Array.isArray(v)) return v.map(enc); if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = enc(x); return o; } if (typeof v === "number" && !Number.isFinite(v)) return v !== v ? "NaN" : v > 0 ? "Inf" : "-Inf"; return v; }; const r = await window.__knotSceneExport({ name: "k1482s4" }); return enc(r.scene); }); writeFileSync(join(outDir, `scene_${name}.json`), JSON.stringify(SC)); }
       // K1482 s8: DUMPGW=1 writes GfGapTable's source (gf_app.ts gwSnap's fields) and today's chainCuts / underWindows
       if (process.env.DUMPGW === "1") { const GW = await page.evaluate(() => { const enc = (v) => { if (ArrayBuffer.isView(v)) return { __t: v.constructor.name, v: Array.from(v, (x) => (x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : x !== x ? "NaN" : x)) }; if (v instanceof Map) return { __m: [...v.entries()].map(([k, x]) => [k, enc(x)]) }; if (Array.isArray(v)) return v.map(enc); if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = enc(x); return o; } if (typeof v === "number" && !Number.isFinite(v)) return v !== v ? "NaN" : v > 0 ? "Inf" : "-Inf"; return v; }; const r = window.__knotRenderer(); return enc({ kd: r.kd, kcv: r.kcv, chainSamples: r.chainSamples.map((s) => (s ? { positions: s.positions, count: s.count } : null)), crossings: r.ps.crossings.map((c) => ({ overChain: c.over.chain, overCtrl: r.renderCtrl(c.over), underChain: c.under.chain, underCtrl: r.renderCtrl(c.under) })), style: { threadWidth: r.style.threadWidth, casingWidth: r.style.casingWidth }, fadeLength: r.fadeLength, FILLET_REACH_PER_HALF: r.FILLET_REACH_PER_HALF, cuspRadius: r.cuspRadius, junctionArcCtrls: r.junctionArcCtrls, chainCuts: r.chainCuts, underWindows: r.underWindows }); }); writeFileSync(join(outDir, `gw_${name}.json`), JSON.stringify(GW)); }
-      writeFileSync(join(outDir, `sites_${name}.json`), JSON.stringify({ hash: h, query, simT: SIMT, ...S }, null, 1));
+      writeFileSync(join(outDir, `sites_${name}.json`), JSON.stringify({ hash: h, query, simT: SIMT, view, ...S }, null, 1));
     }
     let poolInfo = ""; try { poolInfo = await page.evaluate(() => { const g = globalThis.__knotGf; if (!g) return JSON.stringify({ hits: window.__patchHits ?? null, tms: [], wms: null, pool: null, home: null, homeOn: null }); return JSON.stringify({ hits: window.__patchHits, tms: (g.stats?.tablesMs ?? []).slice(-4).map((v) => +v.toFixed(1)), wms: Array.isArray(g.stats?.workMs) ? g.stats.workMs.slice(-4).map((v) => +v.toFixed(1)) : g.stats?.workMs, pool: g.stats?.pool, home: g.home, homeOn: g.tables?.homeOn }); }); } catch (e) { poolInfo = `(pool info unavailable: ${(e.message ?? String(e)).slice(0, 120)})`; }
     console.log(T(), `${name}: hash ${h}, lost ${await page.evaluate(() => window.__lost)}, pool ${poolInfo}`);
@@ -144,4 +150,16 @@ try {
   if (process.env.GF !== "0") await shoot(true, process.env.FL ? `gf_fl${process.env.FL}` : "gf");
   if (process.env.TODAY === "1") await shoot(false, process.env.FL ? `today_fl${process.env.FL}` : "today");
 } finally { await browser.close(); }
+// K1718: the two renderers' shots compare only on one view (view_gate.mjs, K1715). views.json
+// carries each load's __knotView() x/y/s and the verdict, for a later diff of two runs too.
+{
+  const names = Object.keys(VIEWS);
+  let verdict = null;
+  if (names.length === 2) {
+    const why = viewGate(VIEWS[names[0]], VIEWS[names[1]]);
+    verdict = why ? `REFUSED: do not compare ${names[0]}.png with ${names[1]}.png, ${why}` : `${names[0]} vs ${names[1]}: view bit-equal, comparable`;
+    console.log(T(), verdict);
+  }
+  writeFileSync(join(outDir, "views.json"), JSON.stringify({ views: VIEWS, verdict }, null, 1));
+}
 console.log(T(), "done", HASH);

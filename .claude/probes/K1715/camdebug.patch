@@ -1,0 +1,39 @@
+diff --git a/src/app/camera.ts b/src/app/camera.ts
+index bce4e74de..b6b0b19e8 100644
+--- a/src/app/camera.ts
++++ b/src/app/camera.ts
+@@ -505,6 +505,7 @@ export function createCamera(deps: CameraDeps, scene: SceneRef) {
+   let fitFrames = 0;
+   const updateCamera = (dt: number): void => {
+     stepPanel(dt);
++    (globalThis as any).__k1715camLast = { n: fitFrames, sim: (scene.ps as any)?.simTime, t: performance.now() };
+     if (fitFrames++ % 3 === 0) computeFitTarget();
+     // K1085: reduced motion snaps the fit only on a jump (fitTargetJumped);
+     // the settle drift keeps the ease, which smooths it.
+@@ -679,6 +680,26 @@ export function createCamera(deps: CameraDeps, scene: SceneRef) {
+     else applyView();
+   }
+ 
++  // K1715 DEBUG (never committed): read the fit camera; snap it onto a fresh target.
++  (globalThis as any).__k1715cam = {
++    get: () => {
++      computeFitTarget(fitScratch);
++      return {
++        cur: { ...fitCur }, tgt: { ...fitTarget }, fresh: { ...fitScratch }, fitRight, zoom: view.zoom,
++        panX: view.panX, panY: view.panY, rootX: root.position.x, rootY: root.position.y, rootS: root.scale.x,
++        conv: converged(), last: (globalThis as any).__k1715camLast ?? null,
++      };
++    },
++    snap: () => {
++      computeFitTarget();
++      fitCur.scale = fitTarget.scale;
++      fitCur.x = fitTarget.x;
++      fitCur.y = fitTarget.y;
++      applyView();
++      return { ...fitCur };
++    },
++  };
++
+   return {
+     // Mutated in place, or called: main.ts destructures these.
+     fitCur,

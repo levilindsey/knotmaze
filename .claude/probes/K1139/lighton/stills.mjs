@@ -7,11 +7,14 @@
 //     env LINKS=A_4,L  RENDERERS=today,gf  SIMT=20  DSF=2
 // writes <outDir>/<link>_<renderer>_<tag>.png + .json (hash, view, stamp), and
 // prints one line per pair: px differing (any channel) and px over 24.
+// K1718: a pair whose __knotView() x/y/s are not bit-equal prints REFUSED
+// and no pixel numbers (../../view_gate.mjs, K1715).
 import puppeteer from "puppeteer-core";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { alignFreezeParity } from "../../freeze_parity.mjs";
 import { waitViewStill } from "../../view_still.mjs";
+import { viewGate } from "../../view_gate.mjs";
 import { decodePNG } from "../../diag1206/pulses/png.mjs";
 
 const [, , outDir, profileDir, ...builds] = process.argv;
@@ -71,7 +74,7 @@ async function shoot(base, link, mode, tag) {
   writeFileSync(join(outDir, `${name}.json`), JSON.stringify({ url, still, ...info }));
   console.log(`[${name}] hash ${info.hash} simT ${info.simTime} gf ${JSON.stringify(info.gf)} stamp ${info.stamp}`);
   await page.close();
-  return { name, hash: info.hash, file: join(outDir, `${name}.png`) };
+  return { name, hash: info.hash, view: info.view, file: join(outDir, `${name}.png`) };
 }
 function diff(fa, fb) {
   const a = decodePNG(readFileSync(fa)), b = decodePNG(readFileSync(fb));
@@ -91,8 +94,15 @@ try {
     const shots = [];
     for (const b of B) shots.push(await shoot(b.base, link, mode, b.tag));
     for (let i = 1; i < shots.length; i++) {
+      // K1718: no pixel diff across two views (view_gate.mjs).
+      const why = viewGate(shots[0].view, shots[i].view);
+      if (why) {
+        const line = `PAIR ${link} ${mode} ${shots[0].name} vs ${shots[i].name}: REFUSED, ${why}`;
+        console.log(line); results.push(line);
+        continue;
+      }
       const d = diff(shots[0].file, shots[i].file);
-      const line = `PAIR ${link} ${mode} ${shots[0].name} vs ${shots[i].name}: hash ${shots[0].hash === shots[i].hash ? "same" : "DIFF"} px ${d.any} over24 ${d.over} max ${d.max}`;
+      const line = `PAIR ${link} ${mode} ${shots[0].name} vs ${shots[i].name}: view bit-equal, hash ${shots[0].hash === shots[i].hash ? "same" : "DIFF"} px ${d.any} over24 ${d.over} max ${d.max}`;
       console.log(line); results.push(line);
     }
   }

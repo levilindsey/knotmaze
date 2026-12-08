@@ -6,6 +6,11 @@
 // world units and in device px, view agreement, px over 24 in the thread
 // area).
 //
+// K1718: each later load's __knotView() x/y/s is gated against load 1's
+// (../view_gate.mjs, K1715): the log says bit-equal or REFUSED, the json
+// keeps it as viewVsLoad1, and analyze.py gives no pixel numbers for a pair
+// whose views are not bit-equal.
+//
 //   node .claude/probes/K1544/repro.mjs <base> <outDir> <profileDir>
 //     env SIMT=20 DSF=2 LOADS=6 MODE=aligned|asleep RECIPE=probe|26z RENDERERS=today,gf
 //
@@ -28,6 +33,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { alignFreezeParity } from "../freeze_parity.mjs";
 import { waitViewStill } from "../view_still.mjs";
+import { viewGate } from "../view_gate.mjs";
+const firstView = {};
 const [, , base, outDir, profileDir] = process.argv;
 if (!base || !outDir || !profileDir) { console.error("usage: repro.mjs <base> <outDir> <profileDir>"); process.exit(2); }
 const SIMT = +(process.env.SIMT ?? 20), DSF = +(process.env.DSF ?? 2);
@@ -94,9 +101,12 @@ try {
       });
       const png = await page.screenshot({ type: "png" });
       const name = `${mode}_load${load}`;
+      // K1718: this load against the mode's first load; analyze.py compares no pixels across two views.
+      if (load === 1) firstView[mode] = shot.view;
+      const viewVsLoad1 = load === 1 ? null : viewGate(firstView[mode], shot.view);
       writeFileSync(join(outDir, `${name}.png`), png);
       writeFileSync(join(outDir, `${name}.json`), JSON.stringify({
-        load, mode, recipe: MODE, simt: SIMT,
+        load, mode, recipe: MODE, simt: SIMT, viewVsLoad1,
         hash: shot.dump.hashes.all, hashes: shot.dump.hashes,
         hashAtFreeze: frozen.dump.hashes.all,
         simTime: shot.dump.simTime, gen: shot.dump.gen, n: shot.dump.n, c: shot.dump.c, kind: shot.dump.kind,
@@ -105,6 +115,7 @@ try {
         positions: shot.dump.positions, prev: shot.dump.prev, zPos: shot.dump.zPos, passes: shot.dump.passes,
       }));
       console.log(`[${mode} ${load}/${LOADS}] ${MODE} hash ${shot.dump.hashes.all} (freeze ${frozen.dump.hashes.all}) simT ${shot.dump.simTime} n ${shot.dump.n} c ${shot.dump.c} viewStill ${still ? still.v : "UNSETTLED"} ready ${Date.now() - t0} ms`);
+      if (load > 1) console.log(`  view vs load 1: ${viewVsLoad1 ? `REFUSED (no pixel comparison), ${viewVsLoad1}` : "bit-equal"}`);
       await page.close();
     }
   }

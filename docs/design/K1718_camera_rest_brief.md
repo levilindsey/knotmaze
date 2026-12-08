@@ -54,3 +54,23 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), the change, step 2's numbers, the tools changed, what is left; then
 `Ledger items` and the handle fields.
+
+## Handoff
+
+Claude agent, 2026-12-07 08:18-09:10, branch `k1718-cam` (worktree `.claude/worktrees/k1718-cam`).
+**Done holds; landable.**
+- Step 1: `src/app/camera.ts` `converged()` (fit mode): when the poll passes and the camera or the stored
+  target is not bit-equal to the fresh target, `computeFitTarget()` (target and `fitRight`), the camera
+  takes it and `applyView()`. Same boolean returned, so no extra frame; at rest nothing is written.
+  `test/app/camera_rest.test.ts` (Node, fake scene, the frame loop's poll order): 3 tests; master's
+  camera.ts fails 2.
+- Step 2 (`.claude/probes/K1718/shots.mjs`, `run.ps1`, `pair.mjs`; numbers in `.claude/probes/K1718/notes.md`):
+  A_4 cold vs warm 0 px in both rounds, `__knotView()` x/y/s bit-equal (x 412.3274541525571, the warm
+  value); master cold vs warm still 2,458 px. Branch warm vs master warm: A_4, L and `?4` 0 px, views
+  bit-equal. `npm test` (3318 passed) and `npm run build` green; no golden touched.
+- Step 3: `.claude/probes/view_gate.mjs`; K1139 `lighton/stills.mjs`, K1482 `cap.mjs`, K1544 `repro.mjs`
+  + `analyze.py` (and K1718 `pair.mjs`) print REFUSED instead of pixel numbers across two views; one
+  VIEW GATE line in `.claude/rules/probes.md`.
+- Left: landing (squash or cherry-pick onto master; the branch carries K1715's probe tools copied from
+  `k1715-diag` 35a1a2654, identical files). Not checked: the resize case (`RESIZE=1`, outside the brief),
+  follow-camera mode (the change is fit-only), phone.

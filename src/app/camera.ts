@@ -520,7 +520,8 @@ export function createCamera(deps: CameraDeps, scene: SceneRef) {
     // converged()'s own thresholds. The FIT_EASE ease never lands, and once
     // the frame loop gates updateCamera on CAMERA the creep would freeze
     // up to CONVERGED_PX short of the target - a resting frame a
-    // sub-pixel off master's. Snapped, both land on the target exactly.
+    // sub-pixel off master's. Snapped, both land on the target exactly
+    // (K1718: converged() finishes the job on a FRESH target).
     if (
       Math.abs(fitTarget.x - fitCur.x) * view.zoom < CONVERGED_PX &&
       Math.abs(fitTarget.y - fitCur.y) * view.zoom < CONVERGED_PX &&
@@ -641,12 +642,35 @@ export function createCamera(deps: CameraDeps, scene: SceneRef) {
       // creep out unflagged, 100-250 px of the frame changing on a few
       // frames after the camera "stopped" (the shadow report's UNDER at fw=0).
       const z = view.zoom;
-      return (
+      const done =
         Math.abs(fitScratch.x - fitCur.x) * z < CONVERGED_PX &&
         Math.abs(fitScratch.y - fitCur.y) * z < CONVERGED_PX &&
         (Math.abs(fitScratch.scale - fitCur.scale) / fitCur.scale) * leverPx() <
-        CONVERGED_PX
-      );
+        CONVERGED_PX;
+      // K1718: a camera that stops rests ON the fresh target, exactly. The
+      // K6-2 snap tests the every-third-frame target, so the loop could stop
+      // the camera partway through its ease (within CONVERGED_PX of the fresh
+      // target, short of it), and a later sub-threshold drift of the target
+      // never moved it again: a cold load rested 2e-4 CSS px off a warm one
+      // (K1715). Here the stored target (and fitRight with it) and the
+      // camera land on the fresh one whatever the ease history. At rest
+      // they already sit on it, so this costs no frame and no work there.
+      if (
+        done &&
+        (fitCur.x !== fitScratch.x ||
+          fitCur.y !== fitScratch.y ||
+          fitCur.scale !== fitScratch.scale ||
+          fitTarget.x !== fitScratch.x ||
+          fitTarget.y !== fitScratch.y ||
+          fitTarget.scale !== fitScratch.scale)
+      ) {
+        computeFitTarget();
+        fitCur.scale = fitTarget.scale;
+        fitCur.x = fitTarget.x;
+        fitCur.y = fitTarget.y;
+        applyView();
+      }
+      return done;
     }
     let ts = fitScratch.scale;
     let tx = (app.screen.width / 2 - fitScratch.x) / ts;
