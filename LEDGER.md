@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1729.
+Next free ID: K1730.
 
 ## Waiting on Levi
 
@@ -599,6 +599,14 @@ Next free ID: K1729.
   - evidence: .claude/probes/K1709/ (notes.md; out/s3b/crops/ untracked in worktree k1709-s3)
   - next: ?1w&am=instant first sleep 9.1 s (7.8 before stage 3): the ownership rule covers chain 53's end across chain 40 within 0.8 of X171's contact (c40:33 x c53:0, 344 substeps); fix there, then close
   - brief: `docs/design/K1709_s3b_brief.md`
+- **K1729** · rp=gf: bits of black border stick out into junctions (Levi 2026-12-07, phone screenshot of A_4
+  in the Claude app: 'a couple bits of borders sticking out into junctions where they shouldn't, like this one
+  near the left side middle'); stage 1 brief docs/design/K1729_s1_brief.md
+  - owner: claude agent K1729 s1, coordinated by claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1729-s1, worktree .claude/worktrees/k1729-s1; last commit: none yet
+  - evidence: `.claude/probes/K1729/`
+  - next: stage 1: find the spurs on A_4, seed 7 and L, name the cause, fix if one rule
+  - brief: `docs/design/K1729_s1_brief.md`
 
 ## Next, in order
 
