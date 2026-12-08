@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1725.
+Next free ID: K1726.
 
 ## Waiting on Levi
 
@@ -599,6 +599,15 @@ Next free ID: K1725.
   - evidence: .claude/probes/K1709/ (notes.md; out/s3b/crops/ untracked in worktree k1709-s3)
   - next: ?1w&am=instant first sleep 9.1 s (7.8 before stage 3): the ownership rule covers chain 53's end across chain 40 within 0.8 of X171's contact (c40:33 x c53:0, 344 substeps); fix there, then close
   - brief: `docs/design/K1709_s3b_brief.md`
+- **K1725** · rp=gf in the Claude Android app's in-app browser draws today's renderer (broken borders) on the
+  A_4 link (Levi's screenshot 2026-12-07); the view is not in Chrome's DevTools, so the reason is unread.
+  Stage 1: the page says which renderer draws and why (compiling, or fell back: reason), in the panel and the
+  bottom-left stamp
+  - owner: claude K1725 s1 agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1725-s1, worktree .claude/worktrees/k1725-s1; last commit: none yet
+  - evidence: `.claude/probes/K1725/`
+  - next: stage 1 per the brief; then Levi reopens the A_4 link in the Claude app and reads the line
+  - brief: `docs/design/K1725_s1_brief.md`
 
 ## Next, in order
 
