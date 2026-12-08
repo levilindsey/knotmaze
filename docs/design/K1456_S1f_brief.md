@@ -52,3 +52,17 @@ Stop when Done holds or is shown not to, or after 2 h of wall clock, whichever f
 stop: re-read this brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here,
 commit, and report: verdict first (landable, yes or no), the visit tables, the cause if cold, any source
 change and its checks, what is left; then `Ledger items` and the handle fields.
+
+## Handoff (15:12, 2026-12-07; claude agent, coordinating session 01SUPGULDxvE5gKXozfaFaFG)
+
+**Done holds: c2 is landable on this point.** Source unchanged from b18e569ff, so no pixel, test or build re-check
+was needed. Each build alone in its own fresh profile and origin, twice, under the perf lock: first gf pass on
+visits 1/2/3, s: m r1 101.92 / 2.344 / 2.286; c2 r1 88.863 / 2.087 / 2.025; m r2 94.83 / 1.982 / 1.991; c2 r2
+84.287 / 2.111 / 2.039. c2's warm visits are 0.87-1.06x master's warm mean (bar 1.5x). Extra run, both builds in
+one fresh profile and one origin, visits alternating: m 96.42 cold, c2 79.149 cold, m 2.373, c2 2.375: both kept.
+So S1e's cold c2 was neither c2's nor two builds sharing a cache as such; S1e's profile held about six builds'
+programs. Inferred, not tested: Chrome dropped c2's from a crowded profile cache on load. Tables and the
+reasoning: `.claude/probes/K1456/s1/notes.md` ## S1f. Tools: visits.mjs, s1f_run.ps1, s1f_seq.ps1, s1f_table.mjs.
+Servers stopped; builds and profiles under `$env:TEMP\k1456s1f_*` deleted; no lock held.
+Left: the landing decision on c2 (cold link 0.853 against the 0.85 bar, from S1e) and, optionally, replaying S1e's
+build set into one profile to confirm the crowded-cache cause.

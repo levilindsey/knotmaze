@@ -156,8 +156,9 @@ describe("K1414 part 2 gf dyn table", () => {
     for (const s of programs) {
       const f = lookForm(s);
       expect(f).toContain("uniform highp sampler2D uDyn;");
-      expect(f).toContain("lkPulse(lab, lq)");
-      expect(f).toContain("lkTele(lab, lq)");
+      // (K1456 S1b: both read the label's segment walk, lkW)
+      expect(f).toContain("float lkv = lkPulse(lkW);");
+      expect(f).toContain("float lkt = lkTele(lkW);");
       expect(f).toContain("uTeleAtU");
       expect(s).not.toContain("uDyn");
     }

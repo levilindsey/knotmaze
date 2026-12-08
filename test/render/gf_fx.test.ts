@@ -113,16 +113,17 @@ describe("K1395 gf FX table", () => {
     expect(fxAt(V, 0, N, false, 2, 0)[7]).toBeCloseTo(-1, 5);
     // the shader cuts the interior solidity by the pixel-side margin, and only under the reveal
     const rf = lookForm(revealForm(gfFs(false, true)));
-    expect(rf).toContain("float lkJCut(int c, vec2 q, vec2 p, vec4 f1)");
+    // (K1456 S1b: it takes the label's tangent and foot, read once in main, not the segment)
+    expect(rf).toContain("float lkJCut(vec2 tn, vec2 ft, vec2 p, vec4 f1)");
     expect(rf).toContain("sd < 0.0 ? f1.z : f1.w");
     // K1395 s2: gf's attach() hides the fillet layer, so the cut entries are rebuilt into it on each baking frame
     const app0 = readFileSync(new URL("../../src/render/gpu_field/gf_app.ts", import.meta.url), "utf8");
     // (K1713: and in the border look at rest, whose highlight lane takes the same cuts)
     expect(app0).toContain("if (rvDrawn || (r as unknown as { threadLook: number }).threadLook === 1) jnEntries(r);");
-    expect(rf).toContain("lkHi = f0.w * lkJCut(lab, lq, p, f1);");
+    expect(rf).toContain("lkHi = f0.w * lkJCut(lkTn, lkFt, p, f1);");
     // K1713: a piece's border-look pulse highlight takes today's junction cuts at all times, as today's
     // ribbon cuts its border-look lookA (the A_4 start stub's grey pulse patch)
-    expect(rf).toContain("float lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lab, lq) * lkJCut(lab, lq, p, lkFx(lab, lq, 1)) : 0.0;");
+    expect(rf).toContain("float lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lkW) * lkJCut(lkTn, lkFt, p, lkF1) : 0.0;");
   });
   it("the reveal table's width is the mask times the rainbow swell; its mask is untouched", () => {
     setU(1, 1.2, 1.2);
@@ -154,7 +155,7 @@ describe("K1395 gf FX table", () => {
       expect(f).toContain("uniform highp sampler2D uFx;");
       expect(f).toContain("lkBurn(lkCo.rgb");
       expect(f).toContain("lkRainbow(lkCo.rgb");
-      expect(f).toContain("lkHi = f0.w * lkJCut(lab, lq, p, f1);");
+      expect(f).toContain("lkHi = f0.w * lkJCut(lkTn, lkFt, p, f1);");
       expect(s).not.toContain("uFx");
     }
     expect(LOOK_COMP_FS).toContain("uniform float uRvFx;");
@@ -164,10 +165,11 @@ describe("K1395 gf FX table", () => {
     const rf = lookForm(revealForm(gfFs(false, true)));
     // The baked word is (pRain, alpha, burnAge, solidity): alpha (f0.y) scales ink/cov,
     // burn reads the age (f0.z), solidity rides f0.w.
-    expect(rf).toContain("ink *= f0.y; cov *= f0.y; lkHi = f0.w * lkJCut(lab, lq, p, f1);");
+    expect(rf).toContain("ink *= f0.y; cov *= f0.y; lkHi = f0.w * lkJCut(lkTn, lkFt, p, f1);");
     expect(rf).toContain("lkBurn(lkCo.rgb, f0.z, f1.x");
-    expect(rf).toContain("max(rvM(lab, lkArc(lab, lq)), 1e-6)");
-    expect(lookForm(gfFs(false, true))).not.toContain("rvM(lab, lkArc");
+    // (K1456 S1b: lkAr, the label's arc read once in main)
+    expect(rf).toContain("max(rvM(lab, lkAr), 1e-6)");
+    expect(lookForm(gfFs(false, true))).not.toContain("rvM(lab, lkAr");
     const app = readFileSync(new URL("../../src/render/gpu_field/gf_app.ts", import.meta.url), "utf8");
     expect(app).toContain("new GfFxTable()");
     expect(app).toContain("fxShow(fxSnap())");

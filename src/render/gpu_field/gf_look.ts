@@ -2520,6 +2520,8 @@ bool lkCF = false;
 // K1627 s2: the label's corner (lkKi, per surface lkki; -1 for a piece) and the best configuration's (lkKib; -1 unless
 // its label is a corner): the corner colour's blend reads its two arms
 int lkKi = -1; int lkKib = -1; int lkki[MAXS];
+// K1456 S1b: the corner's two arm reads (lkCornerMix writes them, lkCornerArm reuses them: one read per pixel)
+vec2 lkQa = vec2(0.0); vec2 lkQb = vec2(0.0);
 // K1688: the shadow gap, written to the packed target's w lane (all 0 unless uGapSh > 0). lkSh: how dark the pixel's
 // own paint goes; lkShB: how dark what lies beneath the paint goes (the border look's clear interior); lkShE: 1 within
 // an aa of an over thread's edge above a gap (lkOverEdge, lkFringeCut), where the composite takes lkShB from the pixels
@@ -2577,8 +2579,10 @@ vec2 lookQs(int c, float s) {
   return vec2(float(lo), b > a ? clamp((s - a) / (b - a), 0.0, 1.0) : 0.0);
 }
 vec3 lkAt(int O, float P) { float f = floor(P); int i = O + int(f); return mix(LKT(i).rgb, LKT(i + 1).rgb, P - f); }
-// K1389 s2: chain c's colour at segment q (gf_look.ts lookColour): the two samples' colours, lerped
-vec4 lkColour(int c, vec2 q) {
+// K1456 S1b: chain c's walk at segment q, the one lkColour, lkPaint, lkDyn and lkFx shared (each repeated it, and
+// FXC inlined every copy): (b + k, b + min(k + 1, last), u, 1), or 0 for a chain with no samples. main reads the
+// label's once per pixel.
+vec4 lkWalk(int c, vec2 q) {
   vec4 H = LKT(c);
   if (H.z < 1.0) return vec4(0.0);
   bool closed = H.w > 0.5;
@@ -2588,24 +2592,26 @@ vec4 lkColour(int c, vec2 q) {
   int last = closed ? int(H.z) : int(H.z) - 1;
   if (k < 0) { k = 0; u = 0.0; }
   if (k >= last) { k = last; u = 0.0; }
-  int O = int(H.x); int b = int(H.y);
-  vec3 A = lkAt(O, LKP(b + k)); vec3 B = lkAt(O, LKP(b + min(k + 1, last)));
-  return vec4(mix(A, B, u), 1.0);
+  int b = int(H.y);
+  return vec4(float(b + k), float(b + min(k + 1, last)), u, 1.0);
 }
+// K1389 s2: chain c's colour at segment q (gf_look.ts lookColour): the two samples' colours, lerped
+vec4 lkColourW(int c, vec4 w) {
+  if (w.w < 0.5) return vec4(0.0);
+  int O = int(LKT(c).x);
+  vec3 A = lkAt(O, LKP(int(w.x))); vec3 B = lkAt(O, LKP(int(w.y)));
+  return vec4(mix(A, B, w.z), 1.0);
+}
+vec4 lkColour(int c, vec2 q) { return lkColourW(c, lkWalk(c, q)); }
+// K1456 S1b: the label's own colour (main's lkColourW), which lkRoute's dot read again
+vec3 lkOwnC = vec3(0.0);
 float PT(int i) { return texelFetch(uPt, ivec2(i & TWM, i >> LOG), 0).x; }
 // K1405: chain c's gold amount at segment q (gf_look.ts paintPAt): the baked paint table, lerped
-float lkPaint(int c, vec2 q) {
-  vec4 H = LKT(c);
-  if (H.z < 1.0) return 0.0;
-  bool closed = H.w > 0.5;
-  int k = int(q.x); float u = q.y;
-  if (!closed && F(uOV + int(F(uOCh + 3 * c).x)).z < 0.0) k -= 1;
-  int last = closed ? int(H.z) : int(H.z) - 1;
-  if (k < 0) { k = 0; u = 0.0; }
-  if (k >= last) { k = last; u = 0.0; }
-  int b = int(H.y);
-  return mix(PT(b + k), PT(b + min(k + 1, last)), u);
+float lkPaintW(vec4 w) {
+  if (w.w < 0.5) return 0.0;
+  return mix(PT(int(w.x)), PT(int(w.y)), w.z);
 }
+float lkPaint(int c, vec2 q) { return lkPaintW(lkWalk(c, q)); }
 vec4 GW4(int i) { return texelFetch(uGw, ivec2(i & TWM, i >> LOG), 0); }
 float GW(int i) { return GW4(i).x; }
 // K1604 s11: whether either gap texel lkWinM's walk read carries the inherited windows' flag (gf_inherit.ts: w + 1024)
@@ -2722,32 +2728,26 @@ float lkXF(float dG, bool inward, bool hovered, float endWin, float bumpK, int p
   return (tO + (tN - tO) * f) * uKPulseU.w;
 }
 // gf_look.ts GfDynTable at segment q (lkPaint's walk over the 3-texel groups)
-vec4 lkDyn(int c, vec2 q, int sub) {
-  vec4 H = LKT(c);
-  if (H.z < 1.0) return vec4(0.0);
-  bool closed = H.w > 0.5;
-  int k = int(q.x); float u = q.y;
-  if (!closed && F(uOV + int(F(uOCh + 3 * c).x)).z < 0.0) k -= 1;
-  int last = closed ? int(H.z) : int(H.z) - 1;
-  if (k < 0) { k = 0; u = 0.0; }
-  if (k >= last) { k = last; u = 0.0; }
-  int b = int(H.y);
-  return mix(DT((b + k) * 4 + sub), DT((b + min(k + 1, last)) * 4 + sub), u);
+// K1456 S1b: lkWalk's row pair (lkDyn and lkFx read the label's walk; each copy of the walk was inlined at every call site)
+vec4 lkDyn(vec4 w, int sub) {
+  if (w.w < 0.5) return vec4(0.0);
+  return mix(DT(int(w.x) * 4 + sub), DT(int(w.y) * 4 + sub), w.z);
 }
-float lkPulse(int c, vec2 q) {
-  vec4 A = lkDyn(c, q, 0); int fl = int(A.z + 0.5);
+float lkPulse(vec4 w) {
+  vec4 A = lkDyn(w, 0); int fl = int(A.z + 0.5);
   if (fl < 16) return 0.0;
   bool inw = (fl & 1) != 0; bool hov = (fl & 2) != 0; float v;
-  // texel 3's light-on fields from the nearer sample: bits must not blend across a row's end
-  vec4 B = lkDyn(c, vec2(q.x, step(0.5, q.y)), 3); int pf = int(B.w + 0.5);
+  // texel 3's light-on fields from the nearer sample: bits must not blend across a row's end (step(0.5, u) is the
+  // walk at (q.x, step(0.5, q.y)): a clamped end has u = 0 either way)
+  vec4 B = lkDyn(vec4(w.xy, step(0.5, w.z), w.w), 3); int pf = int(B.w + 0.5);
   // K1139 flip gap: the ghost map's gc above pf's bit 11; the old distance is gc +- gA
   float xO = float(pf >> ${Math.log2(PULSE_MAP.UNIT)}) * ${lkF(1 / GF_MAP_RES)} + ${lkF(GF_MAP_LO)}; pf &= ${PULSE_MAP.UNIT - 1}; xO += (pf & ${PULSE_FLAG.MAP_NEG}) != 0 ? -A.x : A.x;
   if ((fl & 4) != 0) { float bK = min(1.0, abs(A.x - A.y) * ${lkF(0.5 / PULSE_RIDGE_FADE)}); float gP = (pf & ${PULSE_FLAG.XF}) != 0 ? B.z : 0.0; v = A.x <= A.y ? lkXF(A.x, inw, hov, 1.0, bK, pf, B.y, gP, xO) : lkXF(A.y, (fl & 8) != 0, hov, 1.0, bK, pf, B.y, gP + ((pf & ${PULSE_FLAG.XF}) != 0 ? A.x - A.y : 0.0), xO); }
   else v = lkXF(A.x, inw, hov, A.w, 1.0, pf, B.y, B.z, xO);
   return v > ${lkF(PAINT_CONST.PULSE_MIN_V)} ? v : 0.0;
 }
-float lkTele(int c, vec2 q) {
-  vec4 T1 = lkDyn(c, q, 1); vec4 T2 = lkDyn(c, q, 2);
+float lkTele(vec4 w) {
+  vec4 T1 = lkDyn(w, 1); vec4 T2 = lkDyn(w, 2);
   if (!(T1.w > 0.0)) return 0.0;
   float u0 = T2.z < 0.0 ? uTeleAtU : T1.y; float u1 = T2.w < 0.0 ? uTeleAtU : T1.z; float u = T1.x;
   if (u < u0 || u > u1) return 0.0;
@@ -2759,6 +2759,14 @@ float lkTele(int c, vec2 q) {
 vec2 lkFoot(int c, vec2 q) { vec4 C0 = F(uOCh + 3 * c); int v = int(C0.x) + int(q.x); vec4 A = F(uOV + v); vec4 B = F(uOV + v + 1); return mix(A.xy, B.xy, q.y); }
 // K1396: chain c's arc at segment q (the vertex arcs the scan's s interpolates)
 float lkArc(int c, vec2 q) { vec4 C0 = F(uOCh + 3 * c); int v = int(C0.x) + int(q.x); vec4 A = F(uOV + v); vec4 B = F(uOV + v + 1); return mix(A.z, B.z, q.y); }
+// K1456 S1b: lkFoot, lkArc and lkTan of the label's read in one (main reads them once per pixel; each was inlined at
+// up to four call sites)
+void lkRd(int c, vec2 q, out vec2 ft, out float ar, out vec2 tn) {
+  vec4 C0 = F(uOCh + 3 * c); int v = int(C0.x) + int(q.x);
+  vec4 A = F(uOV + v); vec4 B = F(uOV + v + 1);
+  ft = mix(A.xy, B.xy, q.y); ar = mix(A.z, B.z, q.y);
+  vec2 t = B.xy - A.xy; float l = length(t); tn = l > 0.0 ? t / l : vec2(1.0, 0.0);
+}
 float lkTeleAcross(float e) { return 1.0 - lkSmooth((1.0 - e) / ${lkF(PAINT_CONST.RIM_EDGE)} * uTeleScale); }
 // K1447: today's border fan fills its interior with the dark stroke and draws
 // no pulse indication there; the field labels the fan's pixels by the arm
@@ -2767,21 +2775,13 @@ float lkTeleAcross(float e) { return 1.0 - lkSmooth((1.0 - e) / ${lkF(PAINT_CONS
 // from its crest's junction (dyn texel 3); suppress the hi within the fan's
 // reach of the junction, ramping back over half a halfwidth so the arm's
 // pulse starts at the fan's rim, as today's ribbon pulse does.
-float lkFanWin(int c, vec2 q) { return ss(${lkF(2.5)} * uH, ${lkF(3.0)} * uH, lkDyn(c, q, 3).x); }
+float lkFanWin(vec4 w) { return ss(${lkF(2.5)} * uH, ${lkF(3.0)} * uH, lkDyn(w, 3).x); }
 uniform highp sampler2D uFx; uniform float uFxStyle; uniform vec4 uFxPh; uniform float uFxLive;
 vec4 FT(int i) { return texelFetch(uFx, ivec2(i & TWM, i >> LOG), 0); }
 // K1395: chain c's baked FX at segment q (gf_look.ts GfFxTable / fxAt, lkDyn's walk over the 2-texel groups)
-vec4 lkFx(int c, vec2 q, int sub) {
-  vec4 H = LKT(c);
-  if (H.z < 1.0) return sub == 0 ? vec4(0.0, 1.0, 9.0, 0.0) : vec4(0.0, 0.0, -1e9, -1e9);
-  bool closed = H.w > 0.5;
-  int k = int(q.x); float u = q.y;
-  if (!closed && F(uOV + int(F(uOCh + 3 * c).x)).z < 0.0) k -= 1;
-  int last = closed ? int(H.z) : int(H.z) - 1;
-  if (k < 0) { k = 0; u = 0.0; }
-  if (k >= last) { k = last; u = 0.0; }
-  int b = int(H.y);
-  return mix(FT((b + k) * 2 + sub), FT((b + min(k + 1, last)) * 2 + sub), u);
+vec4 lkFx(vec4 w, int sub) {
+  if (w.w < 0.5) return sub == 0 ? vec4(0.0, 1.0, 9.0, 0.0) : vec4(0.0, 0.0, -1e9, -1e9);
+  return mix(FT(int(w.x) * 2 + sub), FT(int(w.y) * 2 + sub), w.z);
 }
 // paint_glsl kBurn over the baked age (flicker phases live in uFxPh, as advanceClocks reduces them)
 vec3 lkBurn(vec3 rgb, float t, float k, bool roots) {
@@ -2888,12 +2888,16 @@ float lkArmS(int c, float s, vec2 p, vec2 T) {
 // label's flat tangent-point colour drew each half of the corner in one colour, a hard edge where the halves met.
 vec4 lkCornerMix(int k, vec2 p) {
   vec4 K2 = F(uOK + 6 * k + 2); vec4 K3 = F(uOK + 6 * k + 3); vec4 K4 = F(uOK + 6 * k + 4); vec4 K5 = F(uOK + 6 * k + 5);
-  int ca = int(K3.x); int cb = int(K3.y);
-  vec2 qa = lookQs(ca, lkArmS(ca, K3.z, p, K4.zw)); vec2 qb = lookQs(cb, lkArmS(cb, K3.w, p, K5.xy));
   float dA = max(0.0, -dot(p - K4.zw, K2.xy)); float dB = max(0.0, -dot(p - K5.xy, K2.zw));
   float w = dA + dB > 0.0 ? dA / (dA + dB) : 0.5;
-  float ga = lkPaint(ca, qa); float gb = lkPaint(cb, qb);
-  vec3 a = mix(lkColour(ca, qa).rgb, uGold, ga); vec3 b = mix(lkColour(cb, qb).rgb, uGold, gb);
+  // K1456 S1b: the two arms in one loop (one inlined copy of each arm read; FXC keeps a two-pass loop rolled)
+  vec3 a = vec3(0.0); vec3 b = vec3(0.0); float ga = 0.0; float gb = 0.0;
+  for (int i = 0; i < 2; i++) {
+    int c = int(i == 0 ? K3.x : K3.y);
+    vec2 q = lookQs(c, lkArmS(c, i == 0 ? K3.z : K3.w, p, i == 0 ? K4.zw : K5.xy));
+    vec4 wq = lkWalk(c, q); float g = lkPaintW(wq); vec3 col = mix(lkColourW(c, wq).rgb, uGold, g);
+    if (i == 0) { lkQa = q; a = col; ga = g; } else { lkQb = q; b = col; gb = g; }
+  }
   return vec4(mix(a, b, w), mix(ga, gb, w));
 }
 // K1414: the label foot's sample float and the pixel's distance from the foot point (the rim's across)
@@ -2943,7 +2947,7 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web, inout float gp) {
   int fanD = lkFan(lab, lq);
   if (fanD >= 0 && fanD < nD) {
     vec4 D0 = RT(dBase + 4 * fanD);
-    if (length(p - D0.xy) < D0.z && !(D0.w > 0.5)) { outc = lkColour(lab, lq).rgb; gp = 0.0; }
+    if (length(p - D0.xy) < D0.z && !(D0.w > 0.5)) { outc = lkOwnC; gp = 0.0; }
   }
   // (26C: the former arc-based disc loop is the fanD test above)
   float rw = 1.25 * 2.0 * uAA;
@@ -3042,12 +3046,16 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web, inout float gp) {
         // across the band at tau 0. Today floors its band read at strip texel 1 likewise.
         float mA = H1.y + H1.w * max(-tau, 0.0);
         mA = H1.w < 0.0 ? min(mA, floor(H1.y)) : max(mA, ceil(H1.y));
-        vec4 sm = lkMat(cA, mA);
-        if (cB >= 0) {
-          float mB = H1.z + H4.x * max(tau, 0.0);
-          mB = H4.x < 0.0 ? min(mB, floor(H1.z)) : max(mB, ceil(H1.z));
-          sm = mix(sm, lkMat(cB, mB), ss(-H1.x, H1.x, tau));
+        float mB = H1.z + H4.x * max(tau, 0.0);
+        mB = H4.x < 0.0 ? min(mB, floor(H1.z)) : max(mB, ceil(H1.z));
+        // K1456 S1b: both arms' reads in one loop (one inlined lkMat)
+        vec4 sm = vec4(0.0); vec4 smB = vec4(0.0);
+        for (int e = 0; e < 2; e++) {
+          if (e == 1 && cB < 0) break;
+          vec4 m = lkMat(e == 0 ? cA : cB, e == 0 ? mA : mB);
+          if (e == 0) sm = m; else smB = m;
         }
+        if (cB >= 0) sm = mix(sm, smB, ss(-H1.x, H1.x, tau));
         bm += ws * sm; wsum += ws;
       }
       if (wsum > 0.0) {
@@ -3101,11 +3109,6 @@ float lkRimF(int lab, vec2 lq, vec2 p) {
   float rim = g * (1.0 - ss(0.0, 1.0, ((1.0 - e) / 0.85) * uRimC.x));
   return rim > 0.0 ? rim : 0.0;
 }
-vec3 lkRim(vec3 col, int lab, vec2 lq, vec2 p) {
-  float rim = lkRimF(lab, lq, p);
-  if (!(rim > 0.0)) return col;
-  return col + (uHov - col) * (uRimC.y * clamp(rim, 0.0, 1.0));
-}
 vec2 lkTan(int c, float q) {
   vec4 C0 = F(uOCh + 3 * c); int v = int(C0.x) + int(q);
   vec4 A = F(uOV + v); vec4 B = F(uOV + v + 1);
@@ -3130,9 +3133,9 @@ vec2 lkTanS(int c, vec2 q) {
 // kJunctionSideCut): 1 outside, 0 deep inside the fan's share, a one-pixel ramp at the edge.
 // The pixel's side is the sign of its lateral offset from the label's centreline: sd < 0 is the
 // (t.y, -t.x) edge, the entry's RIGHT in samp_table's terms (the bake puts the right margin in .z).
-float lkJCut(int c, vec2 q, vec2 p, vec4 f1) {
-  vec2 tn = lkTan(c, q.x);
-  float sd = dot(p - lkFoot(c, q), vec2(-tn.y, tn.x));
+// K1456 S1b: tn and ft are the label's tangent and foot point (main's lkRd, one read per pixel).
+float lkJCut(vec2 tn, vec2 ft, vec2 p, vec4 f1) {
+  float sd = dot(p - ft, vec2(-tn.y, tn.x));
   float mg = sd < 0.0 ? f1.z : f1.w;
   if (mg < -1e8) return 1.0;
   return 1.0 - clamp(mg / max(2.0 * uAA, 1e-5) + 0.5, 0.0, 1.0);
@@ -3247,15 +3250,17 @@ float lkInhRz(int o, float sN, float e, float key) {
 // such test). A corner with neither arm flagged keeps its tangent point, key and every test, pixel for pixel. Corner
 // labels only: two lkWinM walks, and depth() at the arm read.
 int lkCornerArm(int c, vec2 p, inout vec2 q, inout float key) {
-  vec4 K3 = F(uOK + 6 * lkKib + 3); vec4 K4 = F(uOK + 6 * lkKib + 4); vec4 K5 = F(uOK + 6 * lkKib + 5);
+  vec4 K3 = F(uOK + 6 * lkKib + 3);
   bool isA = c == int(K3.x) && lkSb == K3.z;
-  vec2 qL = lookQs(c, lkArmS(c, lkSb, p, isA ? K4.zw : K5.xy)); lkWinM(c, qL);
-  int cG = -1; vec2 qG = qL;
-  if (lkGF) cG = c;
-  else {
-    int oc = isA ? int(K3.y) : int(K3.x); float os = isA ? K3.w : K3.z;
-    qG = lookQs(oc, lkArmS(oc, os, p, isA ? K5.xy : K4.zw)); lkWinM(oc, qG);
-    if (lkGF) { cG = oc; lkSb = os; lkCs = oc; }
+  // K1456 S1b: the label is one of the corner's arms (lkKib >= 0: c, lkSb = K3.x, K3.z or K3.y, K3.w), so its read
+  // and the other arm's are lkCornerMix's, same pixel: arm A's when isA, else arm B's
+  // One loop, one inlined lkWinM: i = 0 the label's own arm, i = 1 (unflagged) the other
+  int oc = isA ? int(K3.y) : int(K3.x); float os = isA ? K3.w : K3.z;
+  int cG = -1; vec2 qG = vec2(0.0);
+  for (int i = 0; i < 2; i++) {
+    int ci = i == 0 ? c : oc; vec2 qi = (i == 0) == isA ? lkQa : lkQb;
+    lkWinM(ci, qi);
+    if (lkGF) { cG = ci; qG = qi; if (i == 1) { lkSb = os; lkCs = oc; } break; }
   }
   if (cG < 0) return c;
   float mz0 = mz; float a = lkArc(cG, qG); key = depth(cG, a, keyBin(cG, a)) - uZt; mz = mz0;
@@ -3456,30 +3461,37 @@ int lkFringeSel(vec2 p, out float kU) {
   // left uncut: a speck or a notch on the fade's edge, A_c (1680,492), A_b (919,385))
   if (jU < 0 && uGi > 0) {
     for (int j = 0; j < np; j++) { if (pd[j] < uH + ${lkF(INH_FR)} && pkey[j] < kU) { kU = pkey[j]; jU = j; } }
-    if (jU >= 0) { lkWinM(PC(jU), lookQ(jU, p)); if (!lkGF) { int jF = -1; float kF = BIG; for (int j = 0; j < np; j++) { if (j != jU && pd[j] < uH + ${lkF(INH_FR)} && pkey[j] < kF) { lkWinM(PC(j), lookQ(j, p)); if (lkGF) { kF = pkey[j]; jF = j; } } } jU = jF; kU = kF; } }
+    // K1456 S1b: one window read in one loop: t = -1 reads jU itself (flagged: kept), then the others in turn
+    if (jU >= 0) {
+      int jF = -1; float kF = BIG; bool keep = false;
+      for (int t = -1; t < np; t++) {
+        int j = t < 0 ? jU : t;
+        if (t >= 0 && !(j != jU && pd[j] < uH + ${lkF(INH_FR)} && pkey[j] < kF)) continue;
+        lkWinM(PC(j), lookQ(j, p));
+        if (t < 0) { if (lkGF) { keep = true; break; } }
+        else if (lkGF) { kF = pkey[j]; jF = j; }
+      }
+      if (!keep) { jU = jF; kU = kF; }
+    }
   }
   return jU;
 }
-// g: the gap main's lkGap site cut for piece jU at fq = lookQ(jU, p), key kU
-void lkFringeCut(int jU, float kU, vec2 fq, vec2 g, vec2 p, inout float ink, inout float cov) {
-  if (uGapSh > 0.0) {
-    // K1688: the shadow gap: the crossing's coverage cut becomes lkSh, the composite's darkening of the pixel's paint,
-    // over the part the pieces above leave; what lies beneath the paint takes the gap's full shadow (lkShB; s2: scaled
-    // like lkSh, it left the over thread's edge pixels light where its stroke draws less than its coverage). The
-    // outline stays; a marker's gap still cuts
-    float mk = lkMarker(PC(jU), lkArc(PC(jU), fq), p);
-    if (!(max(g.y, mk) > 0.0)) return;
-    float aS = 0.0;
-    for (int j = 0; j < np; j++) { if (pkey[j] > kU + uZt) aS = max(aS, ss(-uAA, uAA, uH - pd[j])); }
+// g: the gap main's lkGap site cut for the fringe's piece (key kU); mk: the marker's cut there (main's lkMk, at the
+// piece's arc at lookQ(jU, p)). K1456 S1b: one marker read and one cover scan for both forms.
+void lkFringeCut(float kU, float mk, vec2 g, inout float ink, inout float cov) {
+  // K1688: the shadow gap: the crossing's coverage cut becomes lkSh, the composite's darkening of the pixel's paint,
+  // over the part the pieces above leave; what lies beneath the paint takes the gap's full shadow (lkShB; s2: scaled
+  // like lkSh, it left the over thread's edge pixels light where its stroke draws less than its coverage). The
+  // outline stays; a marker's gap still cuts
+  bool sh = uGapSh > 0.0;
+  if (sh) { if (!(max(g.y, mk) > 0.0)) return; }
+  else { g = max(g, vec2(mk)); if (!(g.y > 0.0)) return; }
+  float aS = 0.0;
+  for (int j = 0; j < np; j++) { if (pkey[j] > kU + uZt) aS = max(aS, ss(-uAA, uAA, uH - pd[j])); }
+  if (sh) {
     lkSh = uGapSh * g.y * (1.0 - aS); lkShB = uGapSh * g.y; lkShE = aS > 0.0 ? 1.0 : 0.0;
     ink *= 1.0 - mk * (1.0 - aS); cov *= 1.0 - mk * (1.0 - aS);
-    return;
-  }
-  g = max(g, vec2(lkMarker(PC(jU), lkArc(PC(jU), fq), p)));
-  if (!(g.y > 0.0)) return;
-  float aT = 0.0;
-  for (int j = 0; j < np; j++) { if (pkey[j] > kU + uZt) aT = max(aT, ss(-uAA, uAA, uH - pd[j])); }
-  ink *= 1.0 - g.x * (1.0 - aT); cov *= 1.0 - g.y * (1.0 - aT);
+  } else { ink *= 1.0 - g.x * (1.0 - aS); cov *= 1.0 - g.y * (1.0 - aS); }
 }
 // K1688 s2: lkShE on a labelled pixel (key kL; gp its gap's coverage cut). Gapped: 1 within an aa of a piece above,
 // where lkCut's inner term has eased the cut, and with it lkShB, by the over's coverage. Not gapped: 1 where a lower
@@ -3524,7 +3536,7 @@ const SITES: [string | RegExp, string, number][] = [
   ["if (lab < 0 && ink > 0.0) { lab = own;", "if (lab < 0 && ink > 0.0) { lab = own; lkJb = -1; lkSb = K3.z; lkKb = BIG; lkKib = -1;", 1],
   // the output: the gap cut and the colour
   ["    oInk = min(1.0, ink); oCov = min(1.0, cov);",
-    "    lkCo = vec4(0.0); lkHiC = vec3(0.0); lkHiA = 0.0;\n    vec2 lq = vec2(0.0); vec2 lkg2 = vec2(0.0); vec2 lkCq = vec2(0.0); float lkCk = 0.0; int lkCc = -1; int lkFj = -1; bool lkGo = false;\n    if (lab >= 0) { lq = lkJb >= 0 ? lookQ(lkJb, p) : lookQs(lab, lkSb); lkCo = lkColour(lab, lq); float lkgp = lkPaint(lab, lq); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp); if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p); lkCo.rgb = lkCm.rgb; lkgp = lkCm.a; } lkCo.rgb = lkRoute(lkCo.rgb, lab, lq, p, lkJb >= 0, lkgp); float lkRimV = lkRimF(lab, lq, p); lkCo.rgb = lkRim(lkCo.rgb, lab, lq, p); float lkD = length(p - lkFoot(lab, lq)); float lke = clamp(lkD / uH, 0.0, 1.0); lkE = 0.7 * ss(0.62, 0.85, lke); lkE = mix(lkE, lkRE, lkRT); ink = max(ink, lkRI); float lkv = lkPulse(lab, lq); if (lkv > 0.0) { if (uPulseW < 1.0) lkv *= clamp((uPulseW - lke) / max(3.0 * uAA / uH, 0.02) + 0.5, 0.0, 1.0); lkCo.rgb += (uPulseCol - lkCo.rgb) * (0.9315315315315316 * clamp(lkv, 0.0, 1.0)); } float lkt = lkTele(lab, lq); if (lkt > 0.0) lkCo.rgb += (uTeleU.rgb - lkCo.rgb) * clamp(lkt * lkTeleAcross(lke) * uTeleU.w, 0.0, 1.0); lkHiC = uGold * lkgp; float lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lab, lq) * lkJCut(lab, lq, p, lkFx(lab, lq, 1)) : 0.0; if (lkPulseHi > 0.0) lkHiC += (uPulseCol - lkHiC) * (0.9315315315315316 * clamp(lkPulseHi, 0.0, 1.0)); float lkTeleHi = lkt * uTeleU.w; if (lkTeleHi > 0.0) lkHiC += (uTeleU.rgb - lkHiC) * clamp(lkTeleHi, 0.0, 1.0); if (lkRimV > 0.0) lkHiC += (uHov - lkHiC) * (uRimC.y * clamp(lkRimV, 0.0, 1.0)); lkHiA = clamp(max(max(lkgp, lkPulseHi), max(lkRimV, lkTeleHi)), 0.0, 1.0); if (uFxLive > 0.5) { vec4 f0 = lkFx(lab, lq, 0); vec4 f1 = lkFx(lab, lq, 1); if (uFxStyle > 3.5) lkCo.rgb = lkBurn(lkCo.rgb, f0.z, f1.x, uFxStyle > 4.5); else if (uFxStyle > 0.5 && uFxStyle < 1.5 && f0.x > 0.0) { vec2 tn = lkTan(lab, lq.x); float sd = clamp(dot(p - lkFoot(lab, lq), vec2(-tn.y, tn.x)) / uH, -1.0, 1.0); lkCo.rgb = lkRainbow(lkCo.rgb, f0.x, 0.5 - 0.5 * sd); } if (f1.y > 0.0) lkCo.rgb += (vec3(1.0) - lkCo.rgb) * (0.9315315315315316 * clamp(f1.y, 0.0, 1.0)); ink *= f0.y; cov *= f0.y; lkHi = f0.w * lkJCut(lab, lq, p, f1); } if (lkKb < BIG) { lkCq = lq; lkCk = lkKb; lkCc = lab; if (lkKib >= 0 && lkJb < 0) lkCc = lkCornerArm(lab, p, lkCq, lkCk); lkGo = true; } } else if (ink > 0.0 || cov > 0.0) { lkFj = lkFringeSel(p, lkCk); if (lkFj >= 0) { lkCq = lookQ(lkFj, p); lkCc = PC(lkFj); lkGo = true; } }\n    if (lkGo) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK }\n    if (lab >= 0 && uGapSh > 0.0) { lkSh = uGapSh * lkg2.y; lkShB = lkSh; if (lkKb < BIG) lkShE = lkOverEdge(lkKb, lkg2.y); lkg2 = vec2(0.0); }\n    if (lab >= 0) { float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y; lkHiA *= 1.0 - lkg2.y; if (lkCo.a > 0.0) lkCo.a = max(1.0 - lkg, 1.0 / 255.0); if (uExLive > 0.5) { vec4 exs = exAt(lab, lkArc(lab, lq)); float evv = exs.x; if (exs.y >= 0.0 && uExLook > 1) { vec2 etn = lkTan(lab, lq.x); float elat = dot(p - lkFoot(lab, lq), vec2(-etn.y, etn.x)); if (uExLook == 2) { float eg = lkSmooth(exs.y / 0.3) * (1.0 - lkSmooth((exs.y - 0.55) / 0.45)); lkCo.rgb = mix(lkCo.rgb, vec3(0.78, 0.94, 1.0), 0.85 * eg * uExBr); } evv = lkExploreLook(uExLook, exs.x, exs.y, exs.y * exs.z, exs.z, elat, (2.0 * uAA) / max(uExTw, 1e-6), 2.0 * uAA); if (uExOn > 1.5) lkCo.rgb = mix(lkCo.rgb, vec3(1.0), lkExDot); } vec3 exb = exBurnAt(lab, lkArc(lab, lq)); if (exb.x > 0.0 || exb.y > 0.0 || exb.z > 0.0) { vec2 btn = lkTan(lab, lq.x); float blat = dot(p - lkFoot(lab, lq), vec2(-btn.y, btn.x)); float bacr = abs(blat) / max(uExTw, 1e-6); float bsfw = max((2.0 * uAA) / max(uExTw, 1e-6), 1e-4); if (exb.x > 0.0) lkCo.rgb = lkCharLook(lkCo.rgb, exb.x, clamp((0.15000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.y > 0.0) lkCo.rgb = lkEmberLook(lkCo.rgb, exb.y, clamp((0.22000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.z > 0.0) lkCo.rgb = mix(lkCo.rgb, vec3(1.0, 0.23137, 0.12157), 0.9 * exb.z * clamp((0.22500 - bacr) / bsfw + 0.5, 0.0, 1.0)); } ink *= evv; cov *= evv; lkHiA *= evv; } } else if (lkFj >= 0) { lkFringeCut(lkFj, lkCk, lkCq, lkg2, p, ink, cov); }\n    oInk = min(1.0, ink); oCov = min(1.0, cov);", 1],
+    "    lkCo = vec4(0.0); lkHiC = vec3(0.0); lkHiA = 0.0;\n    vec2 lq = vec2(0.0); vec2 lkg2 = vec2(0.0); vec2 lkCq = vec2(0.0); float lkCk = 0.0; int lkCc = -1; int lkFj = -1; bool lkGo = false; vec2 lkFt = vec2(0.0); float lkAr = 0.0; vec2 lkTn = vec2(1.0, 0.0); vec4 lkF1 = vec4(0.0);\n    if (lab < 0 && (ink > 0.0 || cov > 0.0)) lkFj = lkFringeSel(p, lkCk);\n    int lkQj = lab >= 0 ? lkJb : lkFj; vec2 lkQ0 = vec2(0.0); if (lkQj >= 0) lkQ0 = lookQ(lkQj, p);\n    if (lab >= 0) { lq = lkJb >= 0 ? lkQ0 : lookQs(lab, lkSb); vec4 lkW = lkWalk(lab, lq); lkCo = lkColourW(lab, lkW); lkOwnC = lkCo.rgb; float lkgp = lkPaintW(lkW); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp); if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p); lkCo.rgb = lkCm.rgb; lkgp = lkCm.a; } lkCo.rgb = lkRoute(lkCo.rgb, lab, lq, p, lkJb >= 0, lkgp); float lkRimV = lkRimF(lab, lq, p); if (lkRimV > 0.0) lkCo.rgb += (uHov - lkCo.rgb) * (uRimC.y * clamp(lkRimV, 0.0, 1.0)); lkRd(lab, lq, lkFt, lkAr, lkTn); float lkD = length(p - lkFt); float lke = clamp(lkD / uH, 0.0, 1.0); lkE = 0.7 * ss(0.62, 0.85, lke); lkE = mix(lkE, lkRE, lkRT); ink = max(ink, lkRI); float lkv = lkPulse(lkW); if ((lkJb >= 0 && lkv > 0.0) || uFxLive > 0.5) lkF1 = lkFx(lkW, 1); if (lkv > 0.0) { if (uPulseW < 1.0) lkv *= clamp((uPulseW - lke) / max(3.0 * uAA / uH, 0.02) + 0.5, 0.0, 1.0); lkCo.rgb += (uPulseCol - lkCo.rgb) * (0.9315315315315316 * clamp(lkv, 0.0, 1.0)); } float lkt = lkTele(lkW); if (lkt > 0.0) lkCo.rgb += (uTeleU.rgb - lkCo.rgb) * clamp(lkt * lkTeleAcross(lke) * uTeleU.w, 0.0, 1.0); lkHiC = uGold * lkgp; float lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lkW) * lkJCut(lkTn, lkFt, p, lkF1) : 0.0; if (lkPulseHi > 0.0) lkHiC += (uPulseCol - lkHiC) * (0.9315315315315316 * clamp(lkPulseHi, 0.0, 1.0)); float lkTeleHi = lkt * uTeleU.w; if (lkTeleHi > 0.0) lkHiC += (uTeleU.rgb - lkHiC) * clamp(lkTeleHi, 0.0, 1.0); if (lkRimV > 0.0) lkHiC += (uHov - lkHiC) * (uRimC.y * clamp(lkRimV, 0.0, 1.0)); lkHiA = clamp(max(max(lkgp, lkPulseHi), max(lkRimV, lkTeleHi)), 0.0, 1.0); if (uFxLive > 0.5) { vec4 f0 = lkFx(lkW, 0); vec4 f1 = lkF1; if (uFxStyle > 3.5) lkCo.rgb = lkBurn(lkCo.rgb, f0.z, f1.x, uFxStyle > 4.5); else if (uFxStyle > 0.5 && uFxStyle < 1.5 && f0.x > 0.0) { vec2 tn = lkTn; float sd = clamp(dot(p - lkFt, vec2(-tn.y, tn.x)) / uH, -1.0, 1.0); lkCo.rgb = lkRainbow(lkCo.rgb, f0.x, 0.5 - 0.5 * sd); } if (f1.y > 0.0) lkCo.rgb += (vec3(1.0) - lkCo.rgb) * (0.9315315315315316 * clamp(f1.y, 0.0, 1.0)); ink *= f0.y; cov *= f0.y; lkHi = f0.w * lkJCut(lkTn, lkFt, p, f1); } if (lkKb < BIG) { lkCq = lq; lkCk = lkKb; lkCc = lab; if (lkKib >= 0 && lkJb < 0) lkCc = lkCornerArm(lab, p, lkCq, lkCk); lkGo = true; } } else if (lkFj >= 0) { lkCq = lkQ0; lkCc = PC(lkFj); lkAr = lkArc(lkCc, lkCq); lkGo = true; }\n    if (lkGo) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkAr); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK }\n    if (lab >= 0 && uGapSh > 0.0) { lkSh = uGapSh * lkg2.y; lkShB = lkSh; if (lkKb < BIG) lkShE = lkOverEdge(lkKb, lkg2.y); lkg2 = vec2(0.0); }\n    float lkMk = 0.0; if (lab >= 0 ? lkJb >= 0 : lkFj >= 0) lkMk = lkMarker(lab >= 0 ? lab : lkCc, lkAr, p);\n    if (lab >= 0) { float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMk; lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y; lkHiA *= 1.0 - lkg2.y; if (lkCo.a > 0.0) lkCo.a = max(1.0 - lkg, 1.0 / 255.0); if (uExLive > 0.5) { vec4 exs = exAt(lab, lkAr); float evv = exs.x; if (exs.y >= 0.0 && uExLook > 1) { vec2 etn = lkTn; float elat = dot(p - lkFt, vec2(-etn.y, etn.x)); if (uExLook == 2) { float eg = lkSmooth(exs.y / 0.3) * (1.0 - lkSmooth((exs.y - 0.55) / 0.45)); lkCo.rgb = mix(lkCo.rgb, vec3(0.78, 0.94, 1.0), 0.85 * eg * uExBr); } evv = lkExploreLook(uExLook, exs.x, exs.y, exs.y * exs.z, exs.z, elat, (2.0 * uAA) / max(uExTw, 1e-6), 2.0 * uAA); if (uExOn > 1.5) lkCo.rgb = mix(lkCo.rgb, vec3(1.0), lkExDot); } vec3 exb = exBurnAt(lab, lkAr); if (exb.x > 0.0 || exb.y > 0.0 || exb.z > 0.0) { vec2 btn = lkTn; float blat = dot(p - lkFt, vec2(-btn.y, btn.x)); float bacr = abs(blat) / max(uExTw, 1e-6); float bsfw = max((2.0 * uAA) / max(uExTw, 1e-6), 1e-4); if (exb.x > 0.0) lkCo.rgb = lkCharLook(lkCo.rgb, exb.x, clamp((0.15000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.y > 0.0) lkCo.rgb = lkEmberLook(lkCo.rgb, exb.y, clamp((0.22000 - bacr) / bsfw + 0.5, 0.0, 1.0)); if (exb.z > 0.0) lkCo.rgb = mix(lkCo.rgb, vec3(1.0, 0.23137, 0.12157), 0.9 * exb.z * clamp((0.22500 - bacr) / bsfw + 0.5, 0.0, 1.0)); } ink *= evv; cov *= evv; lkHiA *= evv; } } else if (lkFj >= 0) { lkFringeCut(lkCk, lkMk, lkg2, ink, cov); }\n    oInk = min(1.0, ink); oCov = min(1.0, cov);", 1],
   ["  o0 = vec4(oInk, oCov, 0.0, 1.0);\n#endif", "  o0 = vec4(oInk, oCov, lkHi, lkE); o1 = lkCo; o2 = vec4(lkHiC, lkHiA);\n#ifdef GF_PACKED\n  oSh = vec4(lkSh, lkShB, lkShE, 0.0); // K1688\n#endif\n#endif", 1],
 ];
 
@@ -3604,12 +3616,12 @@ export function lookForm(src: string): string {
   // rvM at the label's foot), and today's rainbow stripes run across that drawn width (the mesh's
   // vUV.y over the widthMul-grown strip), so the across coordinate divides by it, not by uH alone.
   if (out.includes("float rvM")) {
-    const sdPlain = "float sd = clamp(dot(p - lkFoot(lab, lq), vec2(-tn.y, tn.x)) / uH, -1.0, 1.0);";
+    const sdPlain = "float sd = clamp(dot(p - lkFt, vec2(-tn.y, tn.x)) / uH, -1.0, 1.0);";
     if (!out.includes(sdPlain)) throw new Error("gf look: rainbow side anchor missing");
-    out = out.replace(sdPlain, "float sd = clamp(dot(p - lkFoot(lab, lq), vec2(-tn.y, tn.x)) / (uH * max(rvM(lab, lkArc(lab, lq)), 1e-6)), -1.0, 1.0);");
+    out = out.replace(sdPlain, "float sd = clamp(dot(p - lkFt, vec2(-tn.y, tn.x)) / (uH * max(rvM(lab, lkAr), 1e-6)), -1.0, 1.0);");
   }
   // the sites every program carries
-  for (const must of ["lkJb = lkJ;", "lkKib = labC >= 0 && lkJ < 0 ? lkKi : -1;", "if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p);", "lkCo = vec4(0.0); lkHiC = vec3(0.0); lkHiA = 0.0;\n", "lkPulse(lab, lq)", "lkTele(lab, lq)", "lkBurn(lkCo.rgb", "lkRainbow(lkCo.rgb", "lkExploreLook(uExLook", "exAt(c, s)", "exBurnAt(lab, lkArc(lab, lq))", "lkCharLook(lkCo.rgb", "lkEmberLook(lkCo.rgb", "o0 = vec4(oInk, oCov, lkHi, lkE); o1 = lkCo; o2 = vec4(lkHiC, lkHiA);", "layout(location = 1) out vec4 o1;", "layout(location = 2) out vec4 o2;", "lkHiC = uGold * lkgp;", "ss(uW - max(3.0 * uAA, 0.02 * uH), uW, D)"]) if (!out.includes(must)) throw new Error(`gf look: ${must} missing`);
+  for (const must of ["lkJb = lkJ;", "lkKib = labC >= 0 && lkJ < 0 ? lkKi : -1;", "if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p);", "lkCo = vec4(0.0); lkHiC = vec3(0.0); lkHiA = 0.0;\n", "lkPulse(lkW)", "lkTele(lkW)", "lkBurn(lkCo.rgb", "lkRainbow(lkCo.rgb", "lkExploreLook(uExLook", "exAt(c, s)", "exBurnAt(lab, lkAr)","lkCharLook(lkCo.rgb", "lkEmberLook(lkCo.rgb", "o0 = vec4(oInk, oCov, lkHi, lkE); o1 = lkCo; o2 = vec4(lkHiC, lkHiA);", "layout(location = 1) out vec4 o1;", "layout(location = 2) out vec4 o2;", "lkHiC = uGold * lkgp;", "ss(uW - max(3.0 * uAA, 0.02 * uH), uW, D)"]) if (!out.includes(must)) throw new Error(`gf look: ${must} missing`);
   return out;
 }
 

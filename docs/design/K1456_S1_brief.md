@@ -54,3 +54,22 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), step 1's table, the change (functions named), the compile times, the
 pixel counts, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+2026-12-07, claude K1456 s1, branch `k1456-s1`, stopped 07:42 at step 1 under the brief's own stop rule, with
+no src/ change.
+- Step 1 (`b4.ps1` + a repeat `b4b.ps1`, each under the perf lock, today's sources dumped without a GPU by
+  `.claude/probes/K1456/s1/dump.ptest.ts`). The lkGap stub saves 32.1% of idx 0's cold link with 12 programs
+  linking at once (342.0 -> 232.3 s) and 25.8% with 6 at once (211.1 -> 156.7 s, two copies each). The next
+  largest groups: stubbing the inherited set (lkInhAt and both taper walks, all called only from lkGap) saves
+  13.6%. Route saves 6%. The others each save under 6%, apart from `cut`, which overlaps lkGap because stubbing
+  lkCut makes most of lkGap dead. Only the whole look saves more than a third: 60-68%. Table:
+  `.claude/probes/K1456/s1/notes.md`.
+- The 50% bar is out of reach through lkGap alone. With lkGap removed outright, idx 0 still links in 68-74% of
+  master's time. A pixel-exact restructure saves less than removing it.
+- Next, if halving is still the goal, it needs a target spread across the look. One option is the per-site
+  expansion of shared helpers in main (expand.mjs on today's idx 0: F 528 sites, pieceD 17, depth 6, exAt 8,
+  lkFoot 10, lookQs 9), which is the broad restructure this brief ruled out. The other is a lower bar that lkGap
+  alone can meet: about 10-15% by the expand counts. `notes.md` describes the job-loop design and the text pins
+  it would move.

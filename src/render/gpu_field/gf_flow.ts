@@ -166,8 +166,13 @@ vec2 gfFlowWarp(vec2 p) {
   float a = uFlow.x * uFlow.y;
   vec2 q = p;
   for (int it = 0; it < 3; it++) {
-    vec3 nx = gfNoise(vec3(q * uFlow.y, uFlow.z));
-    vec3 ny = gfNoise(vec3(q * uFlow.y + vec2(${FLOW_OX}, ${FLOW_OY}), uFlow.z));
+    // K1456 S1b: the two noise reads in one loop (FXC inlines each call site and keeps this loop rolled)
+    vec3 nx = vec3(0.0); vec3 ny = vec3(0.0);
+    for (int e = 0; e < 2; e++) {
+      vec2 qe = q * uFlow.y; if (e == 1) qe = qe + vec2(${FLOW_OX}, ${FLOW_OY});
+      vec3 ne = gfNoise(vec3(qe, uFlow.z));
+      if (e == 0) nx = ne; else ny = ne;
+    }
     vec2 f = q + uFlow.x * vec2(nx.x, ny.x) - p;
     if (it == 0) { q -= f; continue; }
     float j00 = 1.0 + a * nx.y; float j01 = a * nx.z; float j10 = a * ny.y; float j11 = 1.0 + a * ny.z;

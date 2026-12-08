@@ -37,7 +37,8 @@ describe("K1423 lkGap shader: the cut is windowed by the baked winM", () => {
     expect(f).toContain("else if (PC(j) == cS) { g = max(g, jf ? lkCut(pd[j], sinT, exg, wm, pxw, sc) : cj); g0 = max(g0, cj); gA = max(gA, cj); }");
     // K1482 s16: the coverage's far-reach term is gated by the unclosed cut, so the closure never reaches the fill
     expect(f).toContain("if (gA < 0.999 && g0 < 0.999) gA = max(gA, cN);");
-    expect(f).toContain("ink *= 1.0 - g.x * (1.0 - aT); cov *= 1.0 - g.y * (1.0 - aT);");
+    // (K1456 S1b: the fringe's cut is lkFringeCut's, after main's one lkGap site)
+    expect(f).toContain("} else { ink *= 1.0 - g.x * (1.0 - aS); cov *= 1.0 - g.y * (1.0 - aS); }");
   });
 });
 

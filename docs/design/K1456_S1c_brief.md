@@ -52,3 +52,28 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), step 1's numbers, the folds kept and dropped with their pass times,
 the link times, the pixel counts, the pins moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+(2026-12-07, stopped at the 2 h wall clock; numbers and tools in `.claude/probes/K1456/s1/notes.md`, "## S1c".)
+Not landable yet: step 3 is unrun, c2's fill pass time is unresolved, and 5 pins are red.
+
+- Step 1: the slowdown is real. The A_4 floor (mode of 0.05 ms bins) went from 7.95 ms on master to 8.35-8.40 ms
+  on v9, in both looks (+0.40 ms, +5%). The spread within a build was 0.00-0.05 ms. S1b's fill +2.7 ms was a
+  first load after a cold compile.
+- Step 2 bisect (round 1): v1 +0.10 ms, v2 +0.45-0.50 ms, v3-v9 nothing. Candidate c2 (`d0ce66822`) is v9 with
+  v1 and v2 reverted.
+  - Border floor 7.85 / 7.85 ms, level with master.
+  - Fill floor 10.10 then 7.85 ms: undecided.
+  - Cold link 0.768 of master's (v9 0.763 in the same hold).
+  - c1 (`b09b7b63b`, v9 without v2 only) is not measured.
+- Next, in order:
+  1. Move the 5 lkGap pins in `test/render/gf_corner_self`, `gf_gap` and `gf_inherit` back to master's text.
+     Then run `npm test` and `npm run build`.
+  2. Run 3+ more interleaved m/c2 alternations in both looks (`pt.mjs`; c2 not first in its round).
+  3. Step 3 on c2:
+     - `stills_tlk.mjs` with TLK=fill, then TLK=border, on LINKS=A_4,L,D_1 with RENDERERS=gf;
+     - `mv.mjs`;
+     - warm profiles plus the view gate.
+- Previews are rebuilt with `scripts/preview.ps1 -BuildOnly -Root <dir> -Ref <sha>` (they were deleted at the
+  stop). Serve them with `serve_multi.mjs`.

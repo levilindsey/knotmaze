@@ -17,8 +17,10 @@ describe("K1500 lkMarker shader: today's marker ramp at the label and the fringe
     expect(f).toContain("float k = clamp((e + 0.5 * pxw) / max(uLkF, pxw), 0.0, 1.0);");
   });
   it("cuts the label and the unlabelled fringe by it", () => {
-    expect(f).toContain("if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); }");
-    expect(f).toContain("g = max(g, vec2(lkMarker(PC(jU), lkArc(PC(jU), fq), p)));");
+    // K1456 S1b: one lkMarker site in main, the label's piece or the fringe's (lkCc = PC(lkFj) at lookQ(lkFj, p))
+    expect(f).toContain("float lkMk = 0.0; if (lab >= 0 ? lkJb >= 0 : lkFj >= 0) lkMk = lkMarker(lab >= 0 ? lab : lkCc, lkAr, p);");
+    expect(f).toContain("if (lkJb >= 0) { float mk = lkMk; lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); }");
+    expect(f).toContain("else { g = max(g, vec2(mk)); if (!(g.y > 0.0)) return; }");
   });
 });
 

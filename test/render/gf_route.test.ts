@@ -130,7 +130,8 @@ describe("K1414 gf route bands", () => {
         expect(f).toContain("int lkFan(int c, vec2 q)");
         expect(f).toContain("bool inFan = fanD == bDisc");
         expect(f).toContain("if (!inFan && (!(stp > 0.0) || ad / stp > 1.25)) continue;");
-        expect(f).toContain("lkRim(lkCo.rgb, lab, lq, p)");
+        // (K1456 S1b: the rim's level is read once, lkRimF, and serves both the colour and the highlight lane)
+        expect(f).toContain("float lkRimV = lkRimF(lab, lq, p); if (lkRimV > 0.0) lkCo.rgb += (uHov - lkCo.rgb) * (uRimC.y * clamp(lkRimV, 0.0, 1.0));");
       }
       expect(s).not.toContain("uRt");
     }

@@ -80,9 +80,10 @@ describe("K1439 flag off: master's programs and tables", () => {
     // K1649 s2 re-froze both pins: main() warps its world point through the flow (GF_FLOW_GLSL, gfFlowWarp)
     // K1646 s3 re-froze both pins: the piece faces' loop buries a fold cut in two by sigma only by fill in its
     // corner (foldPair, foldCorner, footNear, arcAt; the zb route's first regex)
-    expect(sha(...[...new Set(app.srcs)].sort())).toBe("461bd8c86b6c683fba20ad8067dc939b9bb67b6c2df0e17bf4174648369f3b7b");
+    // K1456 S1d re-froze both pins: helper call sites folded into shared reads and two-trip loops (same pixels)
+    expect(sha(...[...new Set(app.srcs)].sort())).toBe("fb16069f92c416820294428c68fd903cd4cf6a9d26cd402157596c7f1c81d0b5");
     expect(probe.srcs.length).toBe(4);
-    expect(sha(...probe.srcs)).toBe("440371b50a84dcef6055558224c9fe32c2e1a93a9f30a73bf44f66210d367ac6");
+    expect(sha(...probe.srcs)).toBe("46017b54a29a27ec9ed2e088a5565d5705228203345fac118b247341b97f7be9");
     // { home: false } is the default
     expect(sha(...sources(false, false).srcs)).toBe(sha(...app.srcs));
     expect(app.pass.home).toBe(false);

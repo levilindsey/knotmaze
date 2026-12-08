@@ -1617,7 +1617,13 @@ vec3 vtx(int S, vec2 p) {
       vec2 r0 = vec2(cj * nm.y - cm * nj.y, nj.x * cm - nm.x * cj) / det;
       if (!(dot(r0, r0) < 4.0 * (vW + va) * (vW + va))) continue;
       vec2 V0 = p + r0;
-      vec2 gj; float ej = pieceF(j, V0, gj); vec2 gm; float em = pieceF(m, V0, gm);
+      // K1456 S1b: the two pieces' reads in one loop, and below the pair's outline test in the burial scan's loop
+      // (FXC inlines each call site and keeps these loops rolled)
+      vec2 gj = vec2(0.0); float ej = 0.0; vec2 gm = vec2(0.0); float em = 0.0;
+      for (int e = 0; e < 2; e++) {
+        vec2 ge; float ee = pieceF(e == 0 ? j : m, V0, ge);
+        if (e == 0) { gj = ge; ej = ee; } else { gm = ge; em = ee; }
+      }
       if (!(ej > 1e-24 && em > 1e-24)) continue;
       vec2 uj = (V0 - gj) / sqrt(ej); float kj = vh + dot(uj, gj - p);
       vec2 um = (V0 - gm) / sqrt(em); float km = vh + dot(um, gm - p);
@@ -1625,14 +1631,16 @@ vec3 vtx(int S, vec2 p) {
       vec2 V = p + vec2(kj * um.y - km * uj.y, uj.x * km - um.x * kj) / det2;
       float dV = length(p - V); if (!(dV < vW + va)) continue;
       float fV = 1.0 - ss(vW - va, vW + va, dV); if (!(fV > best)) continue;
-      if (!(abs(sqrt(pieceD(j, V)) - vh) < va && abs(sqrt(pieceD(m, V)) - vh) < va)) continue;
-      float vb = 0.0;
-      for (int n2 = 0; n2 < np; n2++) {
-        if (n2 == j || n2 == m || PSURF(n2) != S) continue;
-        float b2 = 1.0 - ss(vh - 2.0 * va, vh, sqrt(pieceD(n2, V)));
+      float vb = 0.0; bool onB = true;
+      for (int n2 = -2; n2 < np; n2++) {
+        if (n2 >= 0 && (n2 == j || n2 == m || PSURF(n2) != S)) continue;
+        float dn = sqrt(pieceD(n2 == -2 ? j : n2 == -1 ? m : n2, V));
+        if (n2 < 0) { if (!(abs(dn - vh) < va)) { onB = false; break; } continue; }
+        float b2 = 1.0 - ss(vh - 2.0 * va, vh, dn);
         if (b2 > vb) vb = b2;
         if (vb >= 1.0) break;
       }
+      if (!onB) continue;
       for (int i3 = 0; i3 < nk; i3++) {
         if (vb >= 1.0) break;
         int k3 = kk[i3]; vec4 G0 = F(uOK + 6 * k3); vec4 G1 = F(uOK + 6 * k3 + 1); if (int(G1.z) != S) continue;
@@ -1658,37 +1666,41 @@ vec2 cutJoin(int k, int S, vec2 p) {
     float X = pd[m]; if (!(X < ch + cW + ca && X > 1e-12)) continue;
     // the outline line through p's foot f: n . (P - C) = h + n . (f - C), crossed with the circle |P - C| = R
     vec2 f = VFOOT(m); vec2 n = (p - f) / X;
-    vec2 P = p; float s = 0.0; bool ok = true;
+    // K1456 S1b: the second foot read (after the fP gate) is the loop's second trip, and the arc step's depth read
+    // below is the burial scan's first trip (FXC inlines each call site and keeps these loops rolled)
+    vec2 P = p; float s = 0.0; bool ok = true; float fP = 0.0; vec2 g = vec2(0.0); float e2 = 0.0;
     for (int it = 0; it < 2; it++) {
       float cc = ch + dot(n, f - C); float s2 = R * R - cc * cc;
       if (!(s2 > 0.0625 * R * R)) { ok = false; break; }
       s = sqrt(s2);
       vec2 A = C + cc * n + s * vec2(-n.y, n.x); vec2 B = C + cc * n - s * vec2(-n.y, n.x);
       if (dot(A - P, A - P) <= dot(B - P, B - P)) P = A; else P = B;
-      if (it == 1) break;
-      vec2 g0; float e0 = pieceF(m, P, g0); if (!(e0 > 1e-24)) { ok = false; break; }
+      if (it == 1) {
+        float dP = length(p - P); if (!(dP < cW + ca)) { ok = false; break; }
+        // a border width or more from both tangent points: nearer, the arc is ending into its own arm's band there
+        vec2 dA = P - Z4.zw; vec2 dB = P - Z5.xy;
+        fP = (1.0 - ss(cW - ca, cW + ca, dP)) * ss(cW - ca, cW + ca, sqrt(min(dot(dA, dA), dot(dB, dB)))); if (!(fP > best)) { ok = false; break; }
+      }
+      vec2 g0; float e0 = pieceF(m, P, g0);
+      if (it == 1) { g = g0; e2 = e0; break; }
+      if (!(e0 > 1e-24)) { ok = false; break; }
       f = g0; n = (P - g0) / sqrt(e0);
     }
     if (!ok) continue;
-    float dP = length(p - P); if (!(dP < cW + ca)) continue;
-    // a border width or more from both tangent points: nearer, the arc is ending into its own arm's band there
-    vec2 dA = P - Z4.zw; vec2 dB = P - Z5.xy;
-    float fP = (1.0 - ss(cW - ca, cW + ca, dP)) * ss(cW - ca, cW + ca, sqrt(min(dot(dA, dA), dot(dB, dB)))); if (!(fP > best)) continue;
-    vec2 g; float e2 = pieceF(m, P, g);
     if (!(abs(sqrt(e2) - ch) < ca) || !inSector(k, P)) continue;
     // the arc a step 2 aa deep into m's tube: along the tangent toward m's spine, by 2 aa over the crossing's sine
     vec2 t = vec2(-(P.y - C.y), P.x - C.x) / R; if (dot(t, g - P) < 0.0) t = -t;
     float L = min(cW, (2.0 * ca * R) / s); vec2 u = P + L * t - C;
     vec2 Q = C + (R * u) / length(u);
-    float cut = (1.0 - ss(ch - 2.0 * ca, ch, sqrt(pieceD(m, Q)))) * outlineBur(m, Q, p, S);
-    if (!(cut * fP > best)) continue;
-    float vb = 0.0;
-    for (int n2 = 0; n2 < np; n2++) {
-      if (n2 == m || PSURF(n2) != S) continue;
-      float b2 = 1.0 - ss(ch - 2.0 * ca, ch, sqrt(pieceD(n2, P)));
+    float cut = 0.0; float vb = 0.0; bool cOk = true;
+    for (int n2 = -1; n2 < np; n2++) {
+      if (n2 >= 0 && (n2 == m || PSURF(n2) != S)) continue;
+      float b2 = 1.0 - ss(ch - 2.0 * ca, ch, sqrt(pieceD(n2 < 0 ? m : n2, n2 < 0 ? Q : P)));
+      if (n2 < 0) { cut = b2 * outlineBur(m, Q, p, S); if (!(cut * fP > best)) { cOk = false; break; } continue; }
       if (b2 > vb) vb = b2;
       if (vb >= 1.0) break;
     }
+    if (!cOk) continue;
     for (int i3 = 0; i3 < nk; i3++) {
       if (vb >= 1.0) break;
       int k3 = kk[i3]; if (k3 == k) continue; vec4 G0 = F(uOK + 6 * k3); vec4 G1 = F(uOK + 6 * k3 + 1); if (int(G1.z) != S) continue;
@@ -2108,14 +2120,18 @@ void main() {
 #endif
       int k = int(L4(uOKL, q)); nK++;
       vec4 K0 = F(uOK + 6 * k); vec4 K1 = F(uOK + 6 * k + 1);
-      if (K1.x > 0.5) {
+      // K1456 S1b: one inSector call site: a through corner's sector gate reads the sec its keep reads below
+      bool kJ = K1.x > 0.5;
+      if (kJ) {
         if (yielded) continue;
         float tx = x - K0.x; float ty = y - K0.y; float lim = K1.y + W + 4.0 * aa;
-        if (!(tx * tx + ty * ty <= lim * lim) || !inSector(k, p)) continue;
+        if (!(tx * tx + ty * ty <= lim * lim)) continue;
       }
       float rx = x - K0.x; float ry = y - K0.y; float rho = sqrt(rx * rx + ry * ry);
-      if (!(rho > K0.z - aa - W) || rho > K0.w + W + 2.0 * aa) continue;
+      bool rOut = !(rho > K0.z - aa - W) || rho > K0.w + W + 2.0 * aa;
+      if (rOut && !kJ) continue;
       bool sec = inSector(k, p); bool inR = rho <= K0.w && sec && K0.z > 0.0;
+      if (rOut || (kJ && !sec)) continue;
 #ifdef TIER
       if (nk == MAXK) { ovf = true; break; } // the full program keeps this corner: it draws the pixel
 #endif

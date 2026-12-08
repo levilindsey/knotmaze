@@ -50,3 +50,17 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), step 2's table, the pixel counts, the pins moved, what is left; then
 `Ledger items` and the handle fields.
+
+## Handoff (2026-12-07, 13:01; claude agent of the coordinating session, worktree k1456-s1)
+
+Verdict: **not landable.** c2 (branch k1456-s1 at the commit after this handoff, rebased on 6a91b0eed) is not
+pixel-equal to master at rest: A_4 fill differs by 12 px (max 1 per channel, a stripe inside one thread at
+(865-877, 219-239) of 3200x1800), reproduced in a second run that also shot master twice (0 px between those).
+Step 1 done (pins back, npm test and build green, no golden moved). Step 2: floors level, c2 7.90 ms against master
+8.00 ms in all four alternations, both looks, spread 0.00. Step 3: A_4 move with the pulse lit 0 px (8 pairs), L fill
+0 px, A_4 border 0 px on the repeat (4 px once, not reproduced); L border and D_1 both looks were never shot (two
+loads hit the 10 min cap). Cold link not re-measured for the rebased build. Full tables:
+`.claude/probes/K1456/s1/notes.md` (## S1d).
+Left: find which of c2's folds moves the 12 px (bisect v3-v9 on A_4 fill at rest with s1d_rep.ps1, ~6 min a step
+under the lock), fix or drop that fold; shoot L border and D_1 (give each link its own capped run); re-measure the
+cold link (b5.ps1 -Step c2d -Base m0d); rebase on origin/master (now 9d782b08b, K1709 s3 physics in) before any land.

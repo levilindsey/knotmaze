@@ -173,7 +173,7 @@ describe("K1434 gf explore burn", () => {
   });
   it("shades the label with the burn in the look form", () => {
     const f = lookForm(gfFs(false, true));
-    expect(f).toContain("exBurnAt(lab, lkArc(lab, lq))");
+    expect(f).toContain("exBurnAt(lab, lkAr)"); // K1456 S1b: lkAr, the label's arc read once in main
     expect(f).toContain("lkCharLook(lkCo.rgb");
     expect(f).toContain("lkEmberLook(lkCo.rgb");
   });

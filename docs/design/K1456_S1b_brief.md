@@ -56,3 +56,30 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), the per-step table, the change (functions named), the compile times,
 the pixel counts, the pins moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff (2026-12-07 09:30, claude agent coordinated by session 01SUPGULDxvE5gKXozfaFaFG)
+
+Not landable. Two parts of the bar fail: the cold link of program idx 0 is at best 0.743 of master's (v9; bar 0.50,
+and above the 0.75 stop line only by 0.007), and gf pass time at rest on A_4 is worse (fill 10.7-10.9 ms against
+master's 7.9-9.7, border 8.4-8.5 against 7.9-8.2). Pixels hold: 0 px against master at rest on A_4, L and D_1 in
+the fill and border looks (6 pairs, hash equal); the A_4 move A/B (pulse lit) was not run. `npm test` (3315) and
+`npm run build` green on v9; no golden re-frozen; the gf_home_glsl source digests and ten files' shader-text pins
+re-texted (list in the agent's report and `git show ae25eb659 --stat`).
+
+| step | commit | main's inlined chars / master | cold link / master (b5.ps1, 3 pairs) |
+|---|---|---|---|
+| v1 lkPulse one lkXF, main's lkFoot once | 8857f1899 | 0.921 | not timed |
+| v2 lkGap one job loop, lkInhWalk | 88c58d205 | 0.879 | 0.854 |
+| v3 lkQa/lkQb, lkRd, lkJCut, lkF1 once | 69f51ce8e | 0.814 | 0.882 |
+| v4 lkMarker once (lkMk), lkFringeCut / lkFringeSel loops | 69f51ce8e | 0.785 | 0.778 |
+| v5 2-trip loops (lkCornerMix, lkRoute, lkCornerArm, lkGap's lkCut) | 4bd268e03 | 0.756 | 0.785 |
+| v6 one segment walk lkWalk/lkW for seven helpers | 4bd268e03 | 0.729 | 0.779 |
+| v7 layers' pieceF / pieceD loops | 4bd268e03 | 0.714 | not timed |
+| v8 cutJoin's pieceF / pieceD in its loops | 950e0b490 | 0.706 | 0.751 |
+| v9 gfFlowWarp noise loop, main's inSector once | 59117da09 | 0.695 | 0.743 |
+
+What is left: link time follows chars at about the 0.8 power end to end but not step to step (v4-v6 flat), so 0.50
+needs roughly 0.42 of master's chars (~80k of 190.9k; now 132.7k). Biggest remaining subtrees: layers ~40.8k, lkGap
+23.6k, main's own 11.8k, cutJoin 11.3k, lkRoute 8.9k, outlineBur x2 4.5k. Before more folds, find out why v9 runs
+slower at rest (interleaved gpuMs A/B per step, v1..v9, on A_4 fill): a fold that costs runtime is not a free cut.
+Tools: `.claude/probes/K1456/s1/` (b5.ps1 timing, expand.mjs chars, px.ps1 + stills_tlk.mjs pixel A/B, notes.md).

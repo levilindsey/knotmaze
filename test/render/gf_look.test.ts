@@ -27,7 +27,8 @@ describe("K1389 look form", () => {
       for (const f of [lookForm(src), lookForm(revealForm(src))]) {
         expect(f).toContain("uniform highp sampler2D uLk; uniform highp sampler2D uLkP;");
         expect(f).toContain("lkJb = lkJ; lkSb = lkS; lkKb = lkK;");
-        expect(f).toContain("lkCo = lkColour(lab, lq); float lkgp = lkPaint(lab, lq); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp);");
+        // K1456 S1b: one segment walk (lkWalk) feeds the colour, the paint, the pulse, the tele, the fan window and the FX
+        expect(f).toContain("vec4 lkW = lkWalk(lab, lq); lkCo = lkColourW(lab, lkW); lkOwnC = lkCo.rgb; float lkgp = lkPaintW(lkW); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp);");
         // the colour rides a second target; o0 keeps (ink, coverage)
         expect(f).toContain("o0 = vec4(oInk, oCov, lkHi, lkE); o1 = lkCo; o2 = vec4(lkHiC, lkHiA);");
         expect(f).toContain("layout(location = 0) out vec4 o0;\nlayout(location = 1) out vec4 o1;\nlayout(location = 2) out vec4 o2;");
@@ -108,11 +109,16 @@ describe("K1389 look form", () => {
       expect(f).toContain("#define LKDK if (lkDk) discard;");
       // K1673: the fringe pixel's gap comes from the same site (lkFringeSel picks its piece, lkFringeCut applies it), so
       // FXC compiles lkGap once; the discard stays after that site, in main
-      expect(f).toContain("if (lkKb < BIG) { lkCq = lq; lkCk = lkKb; lkCc = lab; if (lkKib >= 0 && lkJb < 0) lkCc = lkCornerArm(lab, p, lkCq, lkCk); lkGo = true; } } else if (ink > 0.0 || cov > 0.0) { lkFj = lkFringeSel(p, lkCk); if (lkFj >= 0) { lkCq = lookQ(lkFj, p); lkCc = PC(lkFj); lkGo = true; } }");
-      expect(f).toContain("if (lkGo) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkArc(lab, lq)); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK }");
+      // K1456 S1b: the fringe piece is picked before the label's branch, and one lookQ serves the label's piece or it
+      expect(f).toContain("if (lab < 0 && (ink > 0.0 || cov > 0.0)) lkFj = lkFringeSel(p, lkCk);");
+      expect(f).toContain("int lkQj = lab >= 0 ? lkJb : lkFj; vec2 lkQ0 = vec2(0.0); if (lkQj >= 0) lkQ0 = lookQ(lkQj, p);");
+      expect(f).toContain("if (lkKb < BIG) { lkCq = lq; lkCk = lkKb; lkCc = lab; if (lkKib >= 0 && lkJb < 0) lkCc = lkCornerArm(lab, p, lkCq, lkCk); lkGo = true; } } else if (lkFj >= 0) { lkCq = lkQ0; lkCc = PC(lkFj); lkAr = lkArc(lkCc, lkCq); lkGo = true; }");
+      expect(f).toContain("if (lkGo) { int lkgN = 1; for (int lkgI = 0; lkgI < lkgN; lkgI++) { lkg2 = lkGap(lkCk, p, lkCq, lkCc); if (lkgI > 0 || lab < 0) break; vec2 lkb2 = lkBall(p, lab, lkAr); if (lkb2.y > 0.0 || ((lkg2.x > 0.0 || lkg2.y > 0.0) && lkb2.x < 1.0)) { lkBs = lkb2.x; lkTw = lkb2.y; lkgN = 2; } } lkBs = 1.0; lkTw = 0.0; LKDK }");
       expect(f.split("lkGap(").length - 1).toBe(2); // its definition and the one call
-      expect(f).toContain("} else if (lkFj >= 0) { lkFringeCut(lkFj, lkCk, lkCq, lkg2, p, ink, cov); }");
-      expect(f).toContain("if (lab >= 0) { float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMarker(lab, lkArc(lab, lq), p); lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y;");
+      // K1456 S1b: one lkMarker site for the label and the fringe piece; lkFringeCut takes its cut
+      expect(f).toContain("float lkMk = 0.0; if (lab >= 0 ? lkJb >= 0 : lkFj >= 0) lkMk = lkMarker(lab >= 0 ? lab : lkCc, lkAr, p);");
+      expect(f).toContain("} else if (lkFj >= 0) { lkFringeCut(lkCk, lkMk, lkg2, ink, cov); }");
+      expect(f).toContain("if (lab >= 0) { float lkg = lkg2.x; if (lkJb >= 0) { float mk = lkMk; lkg = max(lkg, mk); lkg2.y = max(lkg2.y, mk); } ink *= 1.0 - lkg; cov *= 1.0 - lkg2.y;");
     }
     expect(LOOK_COMP_FS).toContain("if (!(ink > 0.0) && !(cov > 0.0))");
     expect(LOOK_COMP_FS).not.toContain("CASE");
@@ -241,9 +247,10 @@ describe("K1389 s2 colour table", () => {
     expect(f).toContain("lkE = 0.7 * ss(0.62, 0.85, lke);");
     expect(f).toContain("lkHiA = clamp(max(max(lkgp, lkPulseHi), max(lkRimV, lkTeleHi)), 0.0, 1.0);");
     // K1447: no pulse hi inside a junction fan (today's fan fills dark there)
-    expect(f).toContain("float lkFanWin(int c, vec2 q)");
+    expect(f).toContain("float lkFanWin(vec4 w)");
     // K1713: nor inside today's junction cuts (the border look's lookA cut, kJunctionCut / kJunctionSideCut)
-    expect(f).toContain("lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lab, lq) * lkJCut(lab, lq, p, lkFx(lab, lq, 1)) : 0.0;");
+    // (K1456 S1b: the fan window reads the label's walk; the cut, the label's tangent and foot; f1, the one lkFx read)
+    expect(f).toContain("lkPulseHi = lkJb >= 0 && lkv > 0.0 ? lkv * lkFanWin(lkW) * lkJCut(lkTn, lkFt, p, lkF1) : 0.0;");
     expect(LOOK_COMP_FS).toContain("uniform sampler2D uHi;");
     expect(LOOK_COMP_FS).toContain("vec4 hh = texelFetch(uHi, q, 0);");
     expect(LOOK_COMP_FS).toContain("if (uLook == 0) o = vec4(C * cov, cov);");
