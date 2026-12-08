@@ -504,11 +504,11 @@ Next free ID: K1740.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-08 06:00: S5 landed in 40ef4aae3, the next cut not started
-  - branch: mainline (S3/S4 tools on k1456-s3, S5's on master .claude/probes/K1456/s5/); last commit: `40ef4aae3`
-  - evidence: .claude/probes/K1456/s5/; docs/design/K1456_S5_brief.md Handoff; docs/design/K1456_S4_brief.md Handoff on k1456-s3 (split sizing)
-  - next: the wait is now one 85-120 s compile: the two-program split (S4 sized it: 35.7 s in series vs 63.4 s offline; needs two attachments, check ANGLE's D3D11 link), and K-new worker at page load; the phone's cold wait is unmeasured
-  - brief: `docs/design/K1456_S5_brief.md`
+  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG, agent K1456 s6
+  - branch: k1456-s6, worktree .claude/worktrees/k1456-s6; last commit: 40ef4aae3 (S5 landed, mainline)
+  - evidence: .claude/probes/K1456/s5/; docs/design/K1456_S5_brief.md Handoff; S3/S4 on k1456-s3
+  - next: S6: the two-program split, feasibility first (ANGLE D3D11 link, rest cost); then K1738; the phone's cold wait is unmeasured
+  - brief: `docs/design/K1456_S6_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
