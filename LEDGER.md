@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1717.
+Next free ID: K1718.
 
 ## Waiting on Levi
 
@@ -628,11 +628,11 @@ Next free ID: K1717.
   census holds; a golden re-freeze goes to Levi with numbers and a before/after picture first
   (docs/design/diag_1206_sleepers.md section 3; tools .claude/probes/K1698/,
   .claude/probes/diag1206/sleepers/)
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5, its K1709 agent (started 2026-12-07 07:45, 2 h cap)
-  - branch: k1709-s2, worktree .claude/worktrees/k1709-s2; last commit: none yet (from origin/master)
-  - evidence: docs/design/diag_1206_sleepers.md; .claude/probes/K1698/; .claude/probes/K1709/
-  - next: stage 2 by the brief's numeric bar; the goldens stay red on the branch; numbers and settled before/after pictures go to Levi before anything lands
-  - brief: `docs/design/K1709_s2_brief.md`
+  - owner: claude K1709 s2b agent, coordinating claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1709-s2, worktree .claude/worktrees/k1709-s2; last commit: `aa1acddba`
+  - evidence: .claude/probes/K1709/ (notes.md: stage 2's gate fixes ?14 and the 3 survivors, wakes ?27; ?13, ?31 R3 F40, ?37 R3.5 F40 are existing pump states)
+  - next: S2b: narrow the gate off ?27, class every awake case by the switch test; goldens stay red until Levi sees the table and sheets
+  - brief: `docs/design/K1709_s2b_brief.md`
 
 ## Next, in order
 
@@ -2484,6 +2484,9 @@ Every other item below waits on the trigger it names.
 - **K1716** · K1713's junction-cut re-bake costs A_4's load settle about 2 % under gf's border look with a
   pulse lit (asleep 27.7 s against 26.7 s; FX_JC_DUTY in gf_app.ts; a lower duty lags the cut while the knot
   moves, unmeasured; .claude/probes/K1713/notes.md, ab3.ps1)
+- **K1717** · KINK EYES census on master measures worst eye 0.495 with 12 eyes under 0.8 at tw .64 (K1709
+  stage 2's tool) against the physics rules' published min 0.91: tool difference or stale figure, not looked
+  into (.claude/probes/K1709/notes.md on k1709-s2; K1709 S2b reports on it)
 
 ## Approved, to schedule (2026-10-11)
 
