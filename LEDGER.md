@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1730.
+Next free ID: K1732.
 
 ## Waiting on Levi
 
@@ -602,10 +602,10 @@ Next free ID: K1730.
 - **K1729** · rp=gf: bits of black border stick out into junctions (Levi 2026-12-07, phone screenshot of A_4
   in the Claude app: 'a couple bits of borders sticking out into junctions where they shouldn't, like this one
   near the left side middle'); stage 1 brief docs/design/K1729_s1_brief.md
-  - owner: claude agent K1729 s1, coordinated by claude session 09c7a672-a414-402a-97da-b3176839a2e5
-  - branch: k1729-s1, worktree .claude/worktrees/k1729-s1; last commit: none yet
-  - evidence: `.claude/probes/K1729/`
-  - next: stage 1: find the spurs on A_4, seed 7 and L, name the cause, fix if one rule
+  - owner: nobody since 2026-12-07 21:41: s1 stopped with a verdict, no src change
+  - branch: k1729-s1, worktree .claude/worktrees/k1729-s1; last commit: `1406563ac`
+  - evidence: .claude/probes/K1729/ (cap.mjs, scan.mts, ends.py, zsheet.py, run_caps.ps1)
+  - next: Levi checks the &gfh=1 link (sent 2026-12-07) at his named spots; then decide whether rp=gf implies gfh=1 (gf pass +0.3 to +1.5 ms: A_4 3.86 -> 5.32). Cause: bare rp=gf runs the pre-K1438 membership, an ending arm's side border is not buried across surfaces; the coordinator's A_n test links lacked gfh=1
   - brief: `docs/design/K1729_s1_brief.md`
 
 ## Next, in order
@@ -2483,6 +2483,9 @@ Every other item below waits on the trigger it names.
 - **K1727** · K1725's status line reads a stale 'on' while the WebGL context is lost or gf is disposed and not
   yet re-created (gf_app.ts onGlLost, dispose; frame_loop.ts); a real double context loss is untested
   (gfx=lost fakes the count)
+- **K1730** · rendererIsGf (src/ui/renderer_toggle.ts:29) ticks the panel's New renderer box for an rp=gf link
+  without gfh=1, so the box claims the approved look while the page draws the pre-K1438 one (found by K1729
+  s1); goes away if rp=gf implies gfh=1
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2903,6 +2906,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   config.json by hand; .claude/probes/K1684/thermal_wait.mjs)
 - **K1728** · show the stamp's 'New renderer' line under rp=gf even with Stats readout off (today only the
   panel line always shows; K1725)
+- **K1731** · Small notches left under rp=gf&gfh=1, only if Levi names them: A_4 j120, L j97, seed 7
+  j27/j79/j84/j49; a marker shows only under gfh=1 at seed 7 j0 and L j73, not investigated (K1729 s1 sheets,
+  .claude/probes/K1729/)
 
 ## Done
 
