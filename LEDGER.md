@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1734.
+Next free ID: K1735.
 
 ## Waiting on Levi
 
@@ -623,6 +623,13 @@ Next free ID: K1734.
   - evidence: `.claude/probes/K1733/`
   - next: the agent's report: view the named crossing and every changed one, land by squash
   - brief: `docs/design/K1733_s1_brief.md`
+- **K1734** · rp=gf gfh=1: Levi 2026-12-08 'The traveled-path highlight should not have it's own border'. s1:
+  find the band's own edge, remove it, thread borders and gaps untouched (docs/design/K1734_s1_brief.md)
+  - owner: claude agent K1734 s1 under claude session 09c7a672-a414-402a-97da-b3176839a2e5
+  - branch: k1734-s1, worktree .claude/worktrees/k1734-s1; last commit: none yet
+  - evidence: `.claude/probes/K1734/`
+  - next: the agent's report: view every sheet, land by squash
+  - brief: `docs/design/K1734_s1_brief.md`
 
 ## Next, in order
 
