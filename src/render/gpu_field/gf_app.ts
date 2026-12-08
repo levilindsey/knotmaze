@@ -38,8 +38,9 @@ import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
 import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
-import { GfLossGuard, sessionLossStore } from "../../app/context_loss";
+import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
+import { gfFault, setGfStatus } from "./gf_status";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -84,9 +85,30 @@ export interface GfApp { frame(): void; after(): void; dispose(): void; busy(): 
 let warned = false;
 // K1468: the context-loss guard, one per page (app/context_loss.ts GfLossGuard): gf apps come and go across a restore.
 let lossGuard: GfLossGuard | null = null;
-const gfLossGuard = (): GfLossGuard => (lossGuard ??= new GfLossGuard(sessionLossStore()));
+// K1725 s1: `gfx=lost` starts the guard at its limit (the page after a second loss's Reload), storing nothing.
+const gfLossGuard = (): GfLossGuard =>
+  (lossGuard ??= new GfLossGuard(gfFault() === "lost" ? { read: () => String(GF_LOSS_LIMIT), write: () => {} } : sessionLossStore()));
+
+// K1725 s1: the GPU's name for the status line: the unmasked renderer where the browser gives it (Chrome's RENDERER
+// reads "WebKit WebGL" everywhere), "WebGL1: ..." on a WebGL1 context, "" with none or a lost one.
+function gpuName(g: unknown): string {
+  try {
+    if (typeof WebGLRenderingContext === "undefined") return "";
+    const gl1 = g instanceof WebGLRenderingContext;
+    const gl2 = typeof WebGL2RenderingContext !== "undefined" && g instanceof WebGL2RenderingContext;
+    if (!gl1 && !gl2) return "";
+    const c = g as WebGLRenderingContext;
+    const ext = c.getExtension("WEBGL_debug_renderer_info");
+    const name = (ext ? c.getParameter(ext.UNMASKED_RENDERER_WEBGL) : c.getParameter(c.RENDERER)) as unknown;
+    if (typeof name !== "string" || !name) return "";
+    return gl2 ? name : `WebGL1: ${name}`;
+  } catch {
+    return "";
+  }
+}
 
 export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfApp {
+  setGfStatus({ phase: "compiling" });
   let pass: GfPass | null = null;
   let target: GfTarget | null = null;
   let comp: GfComposite | null = null;
@@ -403,6 +425,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     worker.onmessage = (e: MessageEvent<GfReply>) => {
       const d = e.data;
       if (d.hello) {
+        // K1725 s1: `gfx=worker` fails at the worker's hello as a failed build reply would (below): a page at
+        // rest may post no build to the worker at all, so the reply's own path cannot be relied on to run
+        if (gfFault() === "worker") {
+          fallback("failed (worker: forced by gfx=worker)");
+          return;
+        }
         ready = true;
         stats.worker = "ready";
         return;
@@ -522,6 +550,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
 
   const gl = (): WebGL2RenderingContext | null => {
     const g = (ctx.app.renderer as unknown as { gl?: unknown }).gl;
+    if (gfFault() === "nogl2") return null;
     return typeof WebGL2RenderingContext !== "undefined" && g instanceof WebGL2RenderingContext ? g : null;
   };
 
@@ -652,6 +681,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const fallback = (why: string): void => {
     off = true;
     stats.fallback = why;
+    setGfStatus({ phase: "off", why, gpu: gpuName((ctx.app.renderer as unknown as { gl?: unknown }).gl) });
     if (!warned) {
       warned = true;
       console.warn(`K1362 gf: ${why}; rp=gf off`);
@@ -1103,7 +1133,14 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     }
   };
   // K1456: the routed set's full program and its composite are ready (gf can take the screen over).
-  const canDraw = (): boolean => pass!.drawReady() && (pass!.looking ? comp!.lookReady : comp!.ready);
+  // K1725 s1: `gfx=hang` holds it false (a compile that never finishes: today's renderer draws on).
+  const canDraw = (): boolean => gfFault() !== "hang" && pass!.drawReady() && (pass!.looking ? comp!.lookReady : comp!.ready);
+  // K1725 s1: the status line while today's renderer still draws: compiling, or ready and waiting for the reveal's end.
+  const noteWait = (): void => {
+    if (canDraw()) { setGfStatus({ phase: "waiting" }); return; }
+    const ci = pass!.compileInfo();
+    setGfStatus({ phase: "compiling", ready: ci.ready, issued: ci.issued });
+  };
   // K1456: one compile poll a frame. While a program is outstanding the frame loop stays alive;
   // a failed compile falls back to today's renderer for good, never a blank (true: it fell back).
   const compilePoll = (): boolean => {
@@ -1114,7 +1151,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     comp!.poll();
     const ci = pass!.compileInfo();
     stats.compileIssued = ci.issued; stats.compileReady = ci.ready; stats.compileFirstMs = ci.firstMs;
-    const compileFailed = pass!.compileError() ?? comp!.compileError();
+    // K1725 s1: `gfx=compile` fails the first poll as a driver's compile error would
+    const compileFailed = (gfFault() === "compile" ? "forced by gfx=compile" : null) ?? pass!.compileError() ?? comp!.compileError();
     if (compileFailed) { fallback(`failed (shader compile: ${compileFailed})`); return true; }
     // a poll that issued or finished a program asks for the next frame at once (a warm visit's links
     // run one a frame, as before); a poll that only waited on the driver waits for the timer
@@ -1186,6 +1224,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           rvDrawn = false;
         }
         if (compilePoll()) return;
+        noteWait();
         if ((rvDrawn || r.fxLive) && !opts().midReveal) requestFrame();
         if (!canDraw()) return;
         gen++;
@@ -1388,11 +1427,13 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // draws the whole first reveal on every visit and gf takes over once it ends, FX tail included
         // (r.fxLive: today's burn pieces linger FX_TAIL past the reveal clock's end, which gf does not
         // draw; a switch at the clock's end dropped them at once).
+        noteWait();
         if ((rvDrawn || r.fxLive) && !opts().midReveal) { requestFrame(); return; }
         if (!canDraw()) return; // today's renderer is still on screen
         attach();
         switched = true;
         stats.switchedMs = performance.now();
+        setGfStatus({ phase: "on" });
         dirty = true;
       }
       const key = `${cam.a},${cam.d},${cam.e},${cam.f},${cam.w},${cam.h}`;

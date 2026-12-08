@@ -286,6 +286,8 @@ export interface PanelApi {
   // K325: the credit line's "Made by Snoring Cat" link, for main.ts to hang
   // the snore on (ui/snore_link.ts).
   studioLink: HTMLAnchorElement;
+  // K1725 s1: rp=gf's status line under the build line ("" hides it; gf_status.ts).
+  setRendererNote: (text: string) => void;
 }
 
 interface ChangeEvent {
@@ -430,7 +432,11 @@ export function buildPanel(
   creditsLink.title = "Credits";
   creditsLink.textContent = "Credits";
   credit.append(studio, creditsLink);
-  head.append(headTop, headKey, credit);
+  // K1725 s1: rp=gf's status (gf_status.ts) under the build line; empty and hidden without rp=gf.
+  const gfNote = document.createElement("div");
+  gfNote.className = "kp-gf";
+  gfNote.hidden = true;
+  head.append(headTop, gfNote, headKey, credit);
   pane.element.prepend(head);
 
   // The pane has outgrown short viewports: cap Tweakpane's fixed wrapper
@@ -548,6 +554,8 @@ export function buildPanel(
     "justify-content:space-between;gap:8px}" +
     ".kp-ver{font-weight:400;font-size:10px;opacity:.42;" +
     "white-space:nowrap;font-variant-numeric:tabular-nums}" +
+    ".kp-gf{font-weight:400;font-size:10px;opacity:.75;margin-top:3px;" +
+    "overflow-wrap:anywhere;font-variant-numeric:tabular-nums}" +
     ".kp-credit{display:flex;align-items:center;gap:5px;margin-top:4px;" +
     "font-weight:400;font-size:10px;color:rgba(187,188,196,.62)}" +
     ".kp-credit a{display:inline-flex;align-items:center;gap:4px;" +
@@ -4233,5 +4241,9 @@ export function buildPanel(
     midDrag: () => dragging,
     callbacks,
     studioLink: studio,
+    setRendererNote: (text: string) => {
+      gfNote.textContent = text;
+      gfNote.hidden = !text;
+    },
   };
 }

@@ -6,6 +6,7 @@ import type { BackgroundLayer } from "../render/background";
 import type { ConfettiLayer } from "../render/confetti";
 import type { LossFxLayer } from "../render/loss_fx";
 import type { FabricMazeRenderer } from "../render/fabric_maze_renderer";
+import { gfFault, gfStatusStart, parseGfFault, setGfStatus, type GfFault } from "../render/gpu_field/gf_status";
 import { PLUCK_WHOLE_MAX } from "../render/pluck_model";
 import type { PluckRipples } from "../render/pluck_ripple";
 import type { ShaderWarmup } from "../render/shader_warmup";
@@ -220,6 +221,15 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
   // K1482 s23: with `gfh=1` the gated second corner try (tables.ts GF_KRETRY, gf_glsl.ts retryForm) rounds the corners
   // the first try leaves sharp. On by default (K1524, Levi 2026-11-19: "take the rounding"); `gfk=0` turns it off.
   if (gfFlag && new URLSearchParams(location.search).get("gfh") === "1" && new URLSearchParams(location.search).get("gfk") !== "0") (globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry = true;
+  // K1725 s1: under `rp=gf` the panel (under the build line) and the stamp say whether gf draws and, when not, why
+  // (gf_status.ts); `gfx=<fault>` forces a path for checking it.
+  if (gfFlag) {
+    (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(location.search);
+    gfStatusStart((line) => {
+      panel.setRendererNote(line);
+      updateStamp();
+    });
+  }
   const labelFrame = (): void => {
     const r = scene.renderer;
     const kind = gfFlag ? "gf" : params.fieldBand ? "field" : "label";
@@ -235,8 +245,10 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
       labelLoading = true;
       const ctx = { scene, app, root, params, host, physicsTuning };
       const again = (): void => flags.push(Flag.GEOM);
+      if (kind === "gf") setGfStatus({ phase: "loading" });
       const load = kind === "gf"
-        ? import("../render/gpu_field/gf_app").then((m) => m.createGfApp(ctx, again))
+        ? (gfFault() === "load" ? Promise.reject(new Error("forced by gfx=load")) : import("../render/gpu_field/gf_app"))
+            .then((m) => m.createGfApp(ctx, again))
         : kind === "field"
         ? import("../render/field/field_b_app").then((m) => m.createFieldBApp(ctx, again))
         : import("../render/label/label_app").then((m) => m.createLabelApp(ctx, again));
@@ -248,7 +260,10 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
           flags.push(Flag.GEOM);
         })
         // A failed load stays loading: no retry every frame.
-        .catch((e: unknown) => console.error(`K868 ${kind} pass: load failed`, e));
+        .catch((e: unknown) => {
+          console.error(`K868 ${kind} pass: load failed`, e);
+          if (kind === "gf") setGfStatus({ phase: "off", why: `failed (loading its code: ${e instanceof Error ? e.message : String(e)})` });
+        });
     }
   };
   const labelAfter = (): void => labelApp?.after();

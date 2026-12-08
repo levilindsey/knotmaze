@@ -1,0 +1,147 @@
+// K1725 s1: what the page says about `rp=gf`, readable and screenshottable without DevTools (a phone's
+// in-app browser has none). One short line in the panel under the build line and in the bottom-left
+// stamp: "New renderer: compiling, 42 s (3/5 programs)" while today's renderer still draws,
+// "New renderer off: <fallback(why)> · <GL renderer>" once gf gave up, "New renderer: on" once it draws.
+// Nothing at all when the link did not ask for gf: the line exists only after gfStatusStart.
+//
+// Writers: app/frame_loop.ts (start, the module's load and a failed load) and gf_app.ts (each frame
+// before the switch, the switch, fallback). Readers: app/stamp.ts (gfStatusLine) and the panel note
+// (frame_loop subscribes; a 1 s tick while gf is not drawing keeps the seconds moving).
+//
+// `gfx=<fault>` (a debug flag, no param; read once at load by frame_loop) forces a path so each line
+// can be checked: compile, nogl2, lost, worker, load, hang (see gfFault).
+
+export type GfPhase = "loading" | "compiling" | "waiting" | "on" | "off";
+
+export interface GfStatus {
+  phase: GfPhase;
+  // performance.now() when the current not-drawing stretch began (the start, or the last leave of "on")
+  since: number;
+  // "off": the fallback(why) text
+  why: string;
+  // "off": the WebGL renderer string, "" when none could be read
+  gpu: string;
+  // "compiling": gf's programs ready / issued (gf_pass compileInfo)
+  ready: number;
+  issued: number;
+}
+
+export interface GfStatusUpdate {
+  phase: GfPhase;
+  why?: string;
+  gpu?: string;
+  ready?: number;
+  issued?: number;
+}
+
+/** The faults `gfx=` can force (K1725 s1 step 2). */
+export type GfFault = "compile" | "nogl2" | "lost" | "worker" | "load" | "hang";
+const FAULTS: readonly GfFault[] = ["compile", "nogl2", "lost", "worker", "load", "hang"];
+
+/** The `gfx` value of a query string, when it names a fault. */
+export function parseGfFault(search: string): GfFault | null {
+  const v = new URLSearchParams(search).get("gfx");
+  return (FAULTS as readonly string[]).includes(v ?? "") ? (v as GfFault) : null;
+}
+
+/** The fault the page was loaded with (frame_loop sets it under rp=gf), or null. */
+export function gfFault(): GfFault | null {
+  return (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault ?? null;
+}
+
+// The reason's display cap: a shader info log can run to pages.
+export const GF_WHY_MAX = 220;
+
+/** The line for a status at `now` (performance.now()); "" when gf was not asked for. */
+export function formatGfStatus(s: GfStatus | null, now: number): string {
+  if (!s) return "";
+  const sec = `${Math.max(0, Math.floor((now - s.since) / 1000))} s`;
+  switch (s.phase) {
+    case "loading":
+      return `New renderer: loading, ${sec}`;
+    case "compiling":
+      return `New renderer: compiling, ${sec}` + (s.issued > 0 ? ` (${s.ready}/${s.issued} programs)` : "");
+    case "waiting":
+      return `New renderer: ready, waiting for the reveal to end, ${sec}`;
+    case "on":
+      return "New renderer: on";
+    case "off": {
+      let why = s.why.replace(/\s+/g, " ").trim() || "unknown";
+      if (why.length > GF_WHY_MAX) why = `${why.slice(0, GF_WHY_MAX - 1)}…`;
+      return `New renderer off: ${why}` + (s.gpu ? ` · ${s.gpu}` : "");
+    }
+  }
+}
+
+/** The next status after `u` at `now`: the stretch's start is kept until gf draws or gives up, and restarts after. */
+export function nextGfStatus(prev: GfStatus | null, u: GfStatusUpdate, now: number): GfStatus {
+  const since = !prev || prev.phase === "on" || prev.phase === "off" ? now : prev.since;
+  return {
+    phase: u.phase,
+    since,
+    why: u.why ?? "",
+    gpu: u.gpu ?? "",
+    ready: u.ready ?? 0,
+    issued: u.issued ?? 0,
+  };
+}
+
+// The page's one status (null: rp=gf was not asked for), its listeners and its tick.
+let cur: GfStatus | null = null;
+let lastLine = "";
+const listeners: ((line: string) => void)[] = [];
+let tick: ReturnType<typeof setInterval> | null = null;
+const nowMs = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+const notify = (force: boolean): void => {
+  const line = formatGfStatus(cur, nowMs());
+  if (!force && line === lastLine) return;
+  lastLine = line;
+  for (const f of listeners) f(line);
+};
+
+const syncTick = (): void => {
+  const counting = !!cur && cur.phase !== "on" && cur.phase !== "off";
+  if (counting && tick === null) tick = setInterval(() => notify(false), 1000);
+  else if (!counting && tick !== null) {
+    clearInterval(tick);
+    tick = null;
+  }
+};
+
+/** rp=gf was asked for: the line exists from here ("loading"). `listen` hears every change of the line. */
+export function gfStatusStart(listen?: (line: string) => void): void {
+  if (listen) listeners.push(listen);
+  if (!cur) cur = nextGfStatus(null, { phase: "loading" }, nowMs());
+  syncTick();
+  notify(true);
+}
+
+/** A writer's update; ignored until gfStatusStart (no line without rp=gf). */
+export function setGfStatus(u: GfStatusUpdate): void {
+  if (!cur) return;
+  if (u.phase === cur.phase && u.phase !== "compiling") return;
+  if (u.phase === "compiling" && cur.phase === "compiling" && u.ready === cur.ready && u.issued === cur.issued) return;
+  cur = nextGfStatus(cur, u, nowMs());
+  syncTick();
+  notify(false);
+}
+
+/** The current status (probes, tests). */
+export function gfStatus(): GfStatus | null {
+  return cur;
+}
+
+/** The current line, "" without rp=gf. */
+export function gfStatusLine(): string {
+  return formatGfStatus(cur, nowMs());
+}
+
+/** Tests: back to no line, no listeners, no tick. */
+export function resetGfStatus(): void {
+  cur = null;
+  lastLine = "";
+  listeners.length = 0;
+  if (tick !== null) clearInterval(tick);
+  tick = null;
+}

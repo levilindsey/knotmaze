@@ -1,6 +1,7 @@
 import type { Application } from "pixi.js";
 import { APP_VERSION, BUILD_SHA, BUILD_TIME } from "../build_info";
 import type { PhysicsHost } from "../physics/physics_host";
+import { gfStatusLine } from "../render/gpu_field/gf_status";
 import type { PanelSettings } from "../ui/tweakpane_panel";
 import type { SceneRef } from "./scene_ref";
 
@@ -50,7 +51,8 @@ export function createStamp(deps: StampDeps, scene: SceneRef): Stamp {
   stamp.style.cssText =
     "position:fixed;left:max(6px,env(safe-area-inset-left));" +
     "bottom:max(4px,env(safe-area-inset-bottom));font:10px monospace;" +
-    "color:#5a6478;pointer-events:none;z-index:10";
+    // K1725 s1: pre-line puts rp=gf's status on a line of its own (a line without one lays out as before)
+    "color:#5a6478;pointer-events:none;z-index:10;white-space:pre-line";
   stamp.style.display = settings.showStats ? "" : "none";
   document.body.appendChild(stamp);
   const wallStart = performance.now();
@@ -65,10 +67,13 @@ export function createStamp(deps: StampDeps, scene: SceneRef): Stamp {
     // backlog dropped past LAG_MAX_S since the build, drags included.
     const lag = host.settleLagS;
     const lagLabel = host.kind === "worker" ? "lag" : "settle lag";
+    // K1725 s1: rp=gf's status, last so the stamp still leads with its phase tag ("" without rp=gf)
+    const gf = gfStatusLine();
     stamp.textContent =
       `${BUILD_STAMP} | sim ${sim.toFixed(1)}s / wall ${wall.toFixed(1)}s` +
       (lag > 0.05 ? ` | ${lagLabel} ${lag.toFixed(1)}s` : "") +
-      deps.perfLine();
+      deps.perfLine() +
+      (gf ? `\n${gf}` : "");
   };
   updateStamp();
 
