@@ -2,7 +2,10 @@ import type { Container } from "pixi.js";
 import type { PhysicsTuning } from "../physics/particle_system";
 import { LOAD_SIM_CAP } from "../physics/physics_host";
 import type { PhysicsHost } from "../physics/physics_host";
+import { dropGfHold, gfAwaitsPresent, gfHolding, gfStatus } from "../render/gpu_field/gf_status";
 import { RevealAnimator } from "../render/reveal";
+import { createGfHoldNote, gfNoteShows } from "../ui/gf_hold_note";
+import type { GfHoldNote } from "../ui/gf_hold_note";
 import type { ShaderWarmup } from "../render/shader_warmup";
 import type { OffscreenIndicators } from "../ui/offscreen_indicators";
 import { LOAD_SETTLE_MAX } from "../ui/url_state";
@@ -96,6 +99,9 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
   // warm-up's wave 1 (beginSettle's instant branch; warmHoldTick). The
   // hold's start, or -1.
   let warmHoldFrom = -1;
+  // K1732 s1: the show a load's end holds back for gf (showOrHold), or null; and the words under the loader.
+  let gfShow: (() => void) | null = null;
+  let gfNote: GfHoldNote | null = null;
   // K307 stage 3: showing the trefoil also releases the warm-up's blocking
   // fallback reads (they freeze the page, trefoil included, so they must
   // not run before it is up; on the poll path this is a no-op).
@@ -154,6 +160,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     if (!scene.ps || !scene.renderer) return;
     physState = "loading";
     warmHoldFrom = -1;
+    clearGfHold();
     deps.loop.halted = false; // K436: a regenerate clears the halt.
     host.beginLoad();
     deps.reveal = null;
@@ -194,16 +201,68 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     scene.renderer.update();
     if (scene.fabric && scene.fabricController) scene.fabric.update(scene.fabricController);
     fitToScreen();
-    root.visible = true;
-    loader.hide();
-    host.wake();
-    if (params.physics) {
-      physState = "live";
-    } else {
-      physState = "frozen";
-      host.sleep();
-      frozenSig = physSig();
+    showOrHold(() => {
+      root.visible = true;
+      loader.hide();
+      host.wake();
+      if (params.physics) {
+        physState = "live";
+      } else {
+        physState = "frozen";
+        host.sleep();
+        frozenSig = physSig();
+      }
+    });
+  }
+
+  // K1732 s1: THE HOLD (gf_status.ts). Under rp=gf a load's show waits here, the scene built and its reveal
+  // started at clock 0 but nothing stepped or shown, until gf can draw, gives up, or the viewer drops the
+  // hold. Meanwhile the frame loop's loading branch runs gfHoldTick each frame and its labelFrame drives gf's
+  // load and compiles. Without rp=gf (or once gf draws, as on a regenerate) the show runs at once.
+  function showOrHold(show: () => void): void {
+    if (!gfHolding() && !gfAwaitsPresent()) {
+      gfNote?.update(false, 0); // a note the pre-settle showed goes with the loader
+      show();
+      return;
     }
+    gfShow = show;
+    physState = "loading";
+    root.visible = false;
+    deps.indicators.hideAll();
+    if (loaderShownAt < 0) {
+      showLoader();
+      loaderShownAt = performance.now();
+    }
+    gfHoldTick();
+  }
+
+  // One held frame: the note under the trefoil; the scene shown under the (opaque) loader once gf can
+  // draw, so its first composites present; then the held show (the loader goes, the physics and the reveal
+  // start). gf giving up ("off") or the viewer's button ends the hold at once, onto today's renderer.
+  // Before the load's end holds (the warm-up and the hidden pre-settle, under the same trefoil) the frame
+  // loop calls it too, for the note alone: the count runs from gf's start, so a cold visit reads it from 3 s.
+  function gfHoldTick(): void {
+    const s = gfStatus();
+    const held = gfHolding();
+    if (s && (held || gfNote)) {
+      const heldMs = performance.now() - s.since;
+      gfNote ??= createGfHoldNote(dropGfHold);
+      gfNote.update(gfNoteShows(held, heldMs), heldMs);
+    }
+    if (!gfShow || held) return;
+    if (gfAwaitsPresent()) {
+      root.visible = true;
+      return;
+    }
+    const show = gfShow;
+    gfShow = null;
+    show();
+  }
+
+  // A new load (a regenerate, a replay) drops a held show: its own end holds again.
+  function clearGfHold(): void {
+    gfShow = null;
+    gfNote?.update(false, 0);
   }
 
   // "Replay settle": back to the lattice state, settle and appear again.
@@ -230,6 +289,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     deps.loop.halted = false; // K436: a regenerate clears the halt.
     host.disarm();
     warmHoldFrom = -1;
+    clearGfHold();
     if (params.appearSequence === "instant" || params.loadSettle <= 0) {
       if (!warmup.wave1Done) {
         // K307: hidden, inputs off as in a load, until wave 1 is in.
@@ -248,10 +308,13 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
       handRendererLook();
       scene.renderer.update();
       if (scene.fabric && scene.fabricController) scene.fabric.update(scene.fabricController);
-      // A physics-off load cut short by this rebuild left these behind.
-      root.visible = true;
-      loader.hide();
-      host.armBudget(params.settleBudget);
+      showOrHold(() => {
+        physState = "live";
+        // A physics-off load cut short by this rebuild left these behind.
+        root.visible = true;
+        loader.hide();
+        host.armBudget(params.settleBudget);
+      });
       return;
     }
     physState = "loading";
@@ -340,10 +403,12 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     scene.renderer.update();
     if (scene.fabric && scene.fabricController) scene.fabric.update(scene.fabricController);
     fitToScreen();
-    root.visible = true;
-    loader.hide();
-    physState = "live";
-    host.goLive(params.settleBudget);
+    showOrHold(() => {
+      root.visible = true;
+      loader.hide();
+      physState = "live";
+      host.goLive(params.settleBudget);
+    });
   }
 
   const startSettling = (): void => {
@@ -386,6 +451,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     beginSettle,
     presettleTick,
     warmHoldTick,
+    gfHoldTick,
     finishPresettle,
     startSettling,
     freeze,
@@ -400,6 +466,10 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     },
     get warmHoldFrom() {
       return warmHoldFrom;
+    },
+    // K1732 s1: a load's show is held for gf (the frame loop runs gfHoldTick).
+    get gfHeld() {
+      return gfShow !== null;
     },
     get loaderShownAt() {
       return loaderShownAt;

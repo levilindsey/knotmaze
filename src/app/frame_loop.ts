@@ -105,6 +105,8 @@ export interface FrameLoopDeps {
   loadingTick: () => void;
   presettleTick: () => void;
   warmHoldTick: () => void;
+  // K1732 s1: one frame of the lifecycle's hold for gf (gf_status.ts THE HOLD).
+  gfHoldTick: () => void;
   showFabricWin: () => void;
   showFireLoss: () => void;
   keyStep: () => void;
@@ -127,6 +129,7 @@ export interface FrameLoopDeps {
   readonly physState: PhysState;
   readonly settleWall0: number;
   readonly warmHoldFrom: number;
+  readonly gfHeld: boolean;
   readonly waitCueGlyph: string | null;
   readonly waitCueHead: string | null;
   // and written by the loop too.
@@ -175,6 +178,7 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
     loadingTick,
     presettleTick,
     warmHoldTick,
+    gfHoldTick,
     showFabricWin,
     showFireLoss,
     keyStep,
@@ -540,9 +544,14 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
     if (halted) return;
 
     if (deps.physState === "loading") {
-      if (deps.warmHoldFrom >= 0) warmHoldTick();
-      else if (host.presettling) presettleTick();
-      else loadingTick();
+      if (deps.gfHeld) gfHoldTick(); // K1732 s1: nothing steps; labelFrame drives gf's compiles
+      else {
+        if (deps.warmHoldFrom >= 0) warmHoldTick();
+        else if (host.presettling) presettleTick();
+        else loadingTick();
+        // K1732 s1: rp=gf's note under the trefoil from 3 s into gf's start, before the load's end holds too
+        if (deps.physState === "loading") gfHoldTick();
+      }
       if (deps.physState === "loading") deps.perfLine = " | loading";
       updateStamp();
       return;

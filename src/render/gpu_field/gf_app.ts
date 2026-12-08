@@ -40,7 +40,7 @@ import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxR
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
-import { gfFault, setGfStatus } from "./gf_status";
+import { gfFault, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -1428,7 +1428,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // (r.fxLive: today's burn pieces linger FX_TAIL past the reveal clock's end, which gf does not
         // draw; a switch at the clock's end dropped them at once).
         noteWait();
-        if ((rvDrawn || r.fxLive) && !opts().midReveal) { requestFrame(); return; }
+        // K1732 s1: unless the page held the maze back for gf (gf_status.ts THE HOLD): today's renderer then
+        // drew nothing, and gf takes the reveal from its start.
+        if ((rvDrawn || r.fxLive) && !opts().midReveal && !gfTakesReveal()) { requestFrame(); return; }
         if (!canDraw()) return; // today's renderer is still on screen
         attach();
         switched = true;
@@ -1476,6 +1478,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     if (hidePending && stats.composites > compositesAtSwitch + 1) {
       hidePending = false;
       for (const c of hidden) c.visible = false;
+      markGfPresented(); // K1732 s1: the hold's loader may go now
     }
   };
 

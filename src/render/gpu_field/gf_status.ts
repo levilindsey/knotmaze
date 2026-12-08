@@ -109,6 +109,51 @@ const syncTick = (): void => {
   }
 };
 
+// K1732 s1: THE HOLD. Under rp=gf the page shows no maze until gf can draw (Levi, 2026-12-08, on today's
+// renderer drawing the maze while gf compiled: "It should not do that!"). The lifecycle keeps the loader up
+// and the scene hidden, steps nothing and leaves the reveal's clock at 0 (app/lifecycle.ts holdForGf) while
+// gfHolding(); gf then takes the screen over at the reveal's start (gf_app.ts reads gfTakesReveal), and the
+// loader stays over it until gf's first composites have presented and today's ribbons are hidden
+// (gfAwaitsPresent; gf_app's after() calls markGfPresented). The viewer can drop the hold for the page load
+// (the loader's "Show it with the old renderer", ui/gf_hold_note.ts), and gf giving up ("off") drops it by
+// itself. Without rp=gf (no gfStatusStart) nothing holds.
+let holdDropped = false;
+let presented = false;
+
+/** True while the page holds the maze back for gf: rp=gf, not dropped, gf still loading or compiling. */
+export function gfHolding(): boolean {
+  if (holdDropped || !cur) return false;
+  return cur.phase === "loading" || cur.phase === "compiling";
+}
+
+/** True while gf can draw (or draws) but its first composites have not presented: the loader stays up. */
+export function gfAwaitsPresent(): boolean {
+  if (holdDropped || !cur || presented) return false;
+  return cur.phase === "waiting" || cur.phase === "on";
+}
+
+/** gf_app: the switch's first composites presented and today's ribbons are hidden. */
+export function markGfPresented(): void {
+  presented = true;
+}
+
+/** True when gf takes the screen over at the reveal's start (the hold kept today's renderer off it). */
+export function gfTakesReveal(): boolean {
+  return !holdDropped && cur !== null;
+}
+
+/** The viewer's "Show it with the old renderer": today's renderer draws until gf is ready (as before K1732). */
+export function dropGfHold(): void {
+  if (holdDropped) return;
+  holdDropped = true;
+  notify(true);
+}
+
+/** True once the hold was dropped for this page load. */
+export function gfHoldDropped(): boolean {
+  return holdDropped;
+}
+
 /** rp=gf was asked for: the line exists from here ("loading"). `listen` hears every change of the line. */
 export function gfStatusStart(listen?: (line: string) => void): void {
   if (listen) listeners.push(listen);
@@ -141,6 +186,8 @@ export function gfStatusLine(): string {
 export function resetGfStatus(): void {
   cur = null;
   lastLine = "";
+  holdDropped = false;
+  presented = false;
   listeners.length = 0;
   if (tick !== null) clearInterval(tick);
   tick = null;

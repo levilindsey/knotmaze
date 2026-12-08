@@ -834,6 +834,7 @@ async function main(): Promise<void> {
     beginSettle,
     presettleTick,
     warmHoldTick,
+    gfHoldTick,
     freeze,
     applyPhysicsMode,
     physicsInputsChanged,
@@ -4374,6 +4375,7 @@ async function main(): Promise<void> {
       loadingTick,
       presettleTick,
       warmHoldTick,
+      gfHoldTick,
       showFabricWin,
       showFireLoss: showLoss, // K137: a rule loss too.
       keyStep: () => {
@@ -4426,6 +4428,9 @@ async function main(): Promise<void> {
       },
       get warmHoldFrom() {
         return life.warmHoldFrom;
+      },
+      get gfHeld() {
+        return life.gfHeld;
       },
       get waitCueGlyph() {
         return waitCueGlyph;

@@ -59,3 +59,44 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), the change, the screenshot paths, pins moved, what is left; then
 `Ledger items` and the handle fields.
+
+## Handoff
+
+Stopped 2026-12-08 at about 02:20, on the 2 h cap. Done holds except one check: the 0 px stills against master did
+not run. Branch `k1732-s1` (worktree `.claude/worktrees/k1732-s1`); the code under test is 204a546e4, and the
+later commits add only probe tools and notes. Notes and the per-case table: `.claude/probes/K1732/notes.md`.
+
+- **The change.**
+  - `gf_status.ts` holds the hold (`gfHolding`, `gfAwaitsPresent`, `markGfPresented`, `gfTakesReveal`,
+    `dropGfHold`). It holds while gf loads, compiles or waits, keeps the loader up until gf's first composites
+    present, and drops on `off` or on the button. `resetGfStatus` clears it.
+  - `lifecycle.ts` (`showOrHold`, `gfHoldTick`) and `frame_loop.ts` keep the trefoil up and the root hidden while
+    the hold lasts.
+  - `gf_app.ts`: the switch no longer waits for the reveal's end while the hold stands, and `markGfPresented` is
+    called where the hide completes. So the reveal plays on gf's first picture.
+  - `src/ui/gf_hold_note.ts` is the counting line and the button, at the bottom on a plate of the loader's color,
+    shown from 3 s into the hold.
+  - `test/render/gf_hold.test.ts` adds 9 tests.
+- **Checks** (run3 and run4, desktop Chrome 411x753 dsf 2, A_4 `&rp=gf&gfh=1`, fresh profiles):
+  - Cold: the trefoil and the line ("4 s" at the 5 s shot, "29 s" at 30 s), never today's maze. The switch came
+    at 423 s, with gf's reveal starting on paper.
+  - Warm: the trefoil only, no line; gf drew at 2.45 s.
+  - Faults: compile, nogl2, lost, worker and load each dropped the hold, and each kept its K1725 "off: <reason>"
+    line. load never shows the line, because its fault lands before 3 s.
+  - Hang: the loader and the line stay up. The button dropped the hold at once (warm profile: 9.55 s); the
+    loader then waits only for today's renderer's own load.
+  - Without rp=gf: unchanged.
+- `npm test` (3338 passed, 9 skipped) and `npm run build` are green on 204a546e4. No pin moved.
+- **Not run: 0 px at rest against master** (A_4, PRELOAD=1, chrome masked, `&phw=0`). It waited an hour for
+  the perf lock (K1734 s1, then K1733 s1) and was stopped before it would have taken K1733's lock as stale.
+  The tool is ready: `.claude/probes/K1732/run_stills.ps1` (it wraps `stills_a4.mjs` in `perf_lock.ps1`).
+  It needs both builds previewed and a profile warmed for gf. The hold changes no gf source, table or pass
+  input, so 0 px is expected (inferred, not measured).
+- **Residuals.**
+  - A regenerate under rp=gf after gf is on does not re-hold.
+  - `gfTakesReveal` stays true for the whole page load.
+  - In a wide window the trefoil can pass under the note; the plate keeps it readable.
+  - The fallback `createLoader` is transparent, so the note uses the default plate.
+  - On a fresh profile, after the button, the loader still waits for today's renderer's own cold compile
+    (22 s in run3).
+  - The cold gf compile took about 7 min under load; K1456 S3 is cutting it.
