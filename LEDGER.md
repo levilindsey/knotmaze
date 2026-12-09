@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1740.
+Next free ID: K1743.
 
 ## Waiting on Levi
 
@@ -504,10 +504,10 @@ Next free ID: K1740.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG, agent K1456 s6
-  - branch: k1456-s6, worktree .claude/worktrees/k1456-s6; last commit: 40ef4aae3 (S5 landed, mainline)
-  - evidence: .claude/probes/K1456/s5/; docs/design/K1456_S5_brief.md Handoff; S3/S4 on k1456-s3
-  - next: S6: the two-program split, feasibility first (ANGLE D3D11 link, rest cost); then K1738; the phone's cold wait is unmeasured
+  - owner: nobody since 2026-12-08: S6 landed
+  - branch: mainline (k1456-s6 worktree kept); last commit: `c288a4c09`
+  - evidence: .claude/probes/K1456/s6/; docs/design/K1456_S6_brief.md Handoff
+  - next: K1738 (compile worker at page load, about 8-10 s inferred); then the phone measurement once Levi says go
   - brief: `docs/design/K1456_S6_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
@@ -1007,6 +1007,11 @@ Every other item below waits on the trigger it names.
 - **K1738** · start the gf compile worker at page load, not after the loading phase and today's renderer's 6
   cold programs (8-10 s before the worker exists; saving inferred, not measured)
   (docs/design/K1456_S5_brief.md Handoff step 3)
+- **K1740** · the Pixel under rp=gf: cold first picture, and the two-pass full programs' pass time against one
+  pass (K1456 S6 turned the split on for Direct3D only; `__knotGfOpts.halves` forces it); waits on Levi's go
+  for a phone measurement
+- **K1742** · total compile time of all of gf's split programs against the unsplit set (K1456 S6 measured only
+  the first picture's), and how long the last program set is ready after load
 
 ## Residuals (known, not fixed)
 
@@ -2931,6 +2936,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1731** · Small notches left under rp=gf&gfh=1, only if Levi names them: A_4 j120, L j97, seed 7
   j27/j79/j84/j49; a marker shows only under gfh=1 at seed 7 j0 and L j73, not investigated (K1729 s1 sheets,
   .claude/probes/K1729/)
+- **K1741** · pin the reveal's dust puffs (seed + clock) so a mid-reveal A/B can be 0 px (K1456 S6 compared
+  viewed frames; .claude/probes/K1456/s6/revpin.ps1)
 
 ## Done
 
