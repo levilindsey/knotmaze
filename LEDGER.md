@@ -504,11 +504,11 @@ Next free ID: K1750.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S9 pass A), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG; S8 stopped 2026-12-09 00:00
-  - branch: k1456-s9 (worktree .claude/worktrees/k1456-s9) and k1456-s8 (fbd3317c7), both from k1456-s7 (code 3969571f2); last commit: fbd3317c7 (k1456-s8)
-  - evidence: .claude/probes/K1456/s7/, s8/ on the branches
-  - next: S8: gate holds on the loader (the blink is master's, K1749), warm (1.58 vs 1.60 s), A_4 0 px, fallbacks; left: npm test + build, px6 on L and D_1, 3 long captures per build for the reveal-end frame (162 vs 107 ms, one run each). If S9 lands it carries the gate and these checks; else finish them and squash k1456-s8 (brief add/add conflict: take the branch's)
-  - brief: docs/design/K1456_S9_brief.md, docs/design/K1456_S8_brief.md
+  - owner: claude agent (S10 checks), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s10 (worktree .claude/worktrees/k1456-s10) from k1456-s9 (code 9fb51566f = gate + pass C); k1456-s8 fbd3317c7 kept; last commit: d8bfea421 (k1456-s9)
+  - evidence: .claude/probes/K1456/s7/, s8/, s9/ on the branches
+  - next: S9: pass C carries the corner value out of pass A: A_4 cold 37.9 -> 31.3 s vs the gate (master ~43.7), daily 38.5 -> 31.2 s, A_4 rest 0 px; +33 MB target at 1080p; warm +0.06 s unproven. S10 runs the nine remaining checks; if landable squash-merge k1456-s10 (brief add/add conflicts: take the branch's), CI, then the phone (K1740)
+  - brief: `docs/design/K1456_S10_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
