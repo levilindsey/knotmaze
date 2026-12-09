@@ -614,6 +614,14 @@ Next free ID: K1743.
   - evidence: .claude/probes/K1734/ (notes.md, cap.mjs, stats.py, time_ab.ps1)
   - next: Levi: with or without K1424 s3's band stroke round turns (final 18b1b4795 removes it). Then pass time vs master (time_ab.ps1) and the D4/L stills of the pick, then squash-merge. Residual to file: the gold ends at a branch with a hard pixel step (fill look on master too)
   - brief: `docs/design/K1734_s1_brief.md`
+- **K1738** · start the gf compile worker at page load, not after the loading phase and today's renderer's 6
+  cold programs (8-10 s before the worker exists; saving inferred, not measured)
+  (docs/design/K1456_S5_brief.md Handoff step 3)
+  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG, agent K1738 s1
+  - branch: k1738-s1, worktree .claude/worktrees/k1738-s1; last commit: none yet
+  - evidence: `.claude/probes/K1738/`
+  - next: stage 1 per the brief: the load timeline, then the worker's first link at load
+  - brief: `docs/design/K1738_s1_brief.md`
 
 ## Next, in order
 
@@ -1004,9 +1012,6 @@ Every other item below waits on the trigger it names.
   drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
   brief first (docs/design/K1704_muse_brief.md Handoff, docs/design/diag_1206_dragcost.md,
   .claude/probes/K1704/)
-- **K1738** · start the gf compile worker at page load, not after the loading phase and today's renderer's 6
-  cold programs (8-10 s before the worker exists; saving inferred, not measured)
-  (docs/design/K1456_S5_brief.md Handoff step 3)
 - **K1740** · the Pixel under rp=gf: cold first picture, and the two-pass full programs' pass time against one
   pass (K1456 S6 turned the split on for Direct3D only; `__knotGfOpts.halves` forces it); waits on Levi's go
   for a phone measurement
