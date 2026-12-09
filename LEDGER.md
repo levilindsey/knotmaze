@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1743.
+Next free ID: K1745.
 
 ## Waiting on Levi
 
@@ -504,10 +504,10 @@ Next free ID: K1743.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-08: S6 landed
-  - branch: mainline (k1456-s6 worktree kept); last commit: `c288a4c09`
-  - evidence: .claude/probes/K1456/s6/; docs/design/K1456_S6_brief.md Handoff
-  - next: K1738 (compile worker at page load, about 8-10 s inferred); then the phone measurement once Levi says go
+  - owner: nobody since 2026-12-08: S6 and K1738 landed
+  - branch: mainline; last commit: `9baf12445`
+  - evidence: .claude/probes/K1456/s6/; .claude/probes/K1738/
+  - next: the phone measurement (K1740) once Levi says go; then K1742 and the contention item
   - brief: `docs/design/K1456_S6_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
@@ -614,14 +614,6 @@ Next free ID: K1743.
   - evidence: .claude/probes/K1734/ (notes.md, cap.mjs, stats.py, time_ab.ps1)
   - next: Levi: with or without K1424 s3's band stroke round turns (final 18b1b4795 removes it). Then pass time vs master (time_ab.ps1) and the D4/L stills of the pick, then squash-merge. Residual to file: the gold ends at a branch with a hard pixel step (fill look on master too)
   - brief: `docs/design/K1734_s1_brief.md`
-- **K1738** · start the gf compile worker at page load, not after the loading phase and today's renderer's 6
-  cold programs (8-10 s before the worker exists; saving inferred, not measured)
-  (docs/design/K1456_S5_brief.md Handoff step 3)
-  - owner: claude session 01SUPGULDxvE5gKXozfaFaFG, agent K1738 s1
-  - branch: k1738-s1, worktree .claude/worktrees/k1738-s1; last commit: none yet
-  - evidence: `.claude/probes/K1738/`
-  - next: stage 1 per the brief: the load timeline, then the worker's first link at load
-  - brief: `docs/design/K1738_s1_brief.md`
 
 ## Next, in order
 
@@ -1017,6 +1009,9 @@ Every other item below waits on the trigger it names.
   for a phone measurement
 - **K1742** · total compile time of all of gf's split programs against the unsplit set (K1456 S6 measured only
   the first picture's), and how long the last program set is ready after load
+- **K1744** · rp=gf cold load: gf's first link runs beside today's renderer's six load programs (gf link +3.5
+  s, the gfx=compile fallback +1.1-1.9 s): try one gf program at a time, or gf behind them, measured both ways
+  (K1738 s1 Handoff; skipping the six was slower, branch k1738-exp)
 
 ## Residuals (known, not fixed)
 
@@ -2943,9 +2938,11 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   .claude/probes/K1729/)
 - **K1741** · pin the reveal's dust puffs (seed + clock) so a mid-reveal A/B can be 0 px (K1456 S6 compared
   viewed frames; .claude/probes/K1456/s6/revpin.ps1)
+- **K1743** · rp=gf: make the early GfPass before the scene build (about 0.6 s, inferred; K1738 s1 Handoff)
 
 ## Done
 
+- **K1738** · gf's compile worker starts at page load: cold first picture 5-7 s sooner on the desktop. Done in 9baf12445 (2026-12-08).
 - **K1733** · gap shadow one width along a crossing (lkGap takes the wider of the two borders' coverage scales in the shadow look; A_4 44 crossings, seed 7 37, L 0). Done in 2fc081af7 (2026-12-08).
 - **K1732** · under rp=gf the loader holds (trefoil, counting line, old-renderer button) until gf's first picture; today's renderer is never shown meanwhile. Done in ec4bc921a (2026-12-08).
 - **K1725** · rp=gf says which renderer draws and why (panel + stamp line); Levi 2026-12-07: the Claude app on the phone shows the new renderer on and whole borders, so the broken look there was the cold compile (K1456). Done in a054cce7b (2026-12-07).
