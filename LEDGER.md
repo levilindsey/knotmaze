@@ -504,11 +504,11 @@ Next free ID: K1749.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S7), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s7, worktree .claude/worktrees/k1456-s7; last commit: none yet
-  - evidence: .claude/probes/K1456/ (s5, s6 on master; s7 on the branch)
-  - next: S7: cut idx 10's 39-43 s cold compile (the whole remaining cold wait, K1744 s1); then phone (K1740), K1742
-  - brief: `docs/design/K1456_S7_brief.md`
+  - owner: claude agents (S8 gate checks, S9 pass A), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s8 and k1456-s9 (worktrees .claude/worktrees/k1456-s8, -s9), both from k1456-s7 (code 3969571f2, handoff 058b60579); last commit: 058b60579 (k1456-s7)
+  - evidence: .claude/probes/K1456/s7/ on k1456-s7 (t7, r7, offline FXC harness)
+  - next: S7: compile gate = A_4 cold 43.7 -> 38.0 s (13%), daily 40.8 -> 37.9 s; not landed, checks unrun, loader went hidden at 0.85 s in 2 of 11 gate loads. S8 runs the gate's checks so it can land alone (squash k1456-s8); S9 cuts pass A's own 30 s compile (cutJoin + vtx = 55% of its FXC time)
+  - brief: docs/design/K1456_S8_brief.md, docs/design/K1456_S9_brief.md
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
