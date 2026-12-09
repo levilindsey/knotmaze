@@ -613,11 +613,11 @@ Next free ID: K1747.
   - brief: `docs/design/K1729_s1_brief.md`
 - **K1734** · rp=gf gfh=1: Levi 2026-12-08 'The traveled-path highlight should not have it's own border'. s1:
   find the band's own edge, remove it, thread borders and gaps untouched (docs/design/K1734_s1_brief.md)
-  - owner: claude agent (stage 2), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1734-s2, worktree .claude/worktrees/k1734-s2 (stage 1: k1734-s1 at 18b1b4795); last commit: none yet
-  - evidence: .claude/probes/K1734/ (notes.md, cap.mjs, stats.py, time_ab.ps1)
-  - next: Levi picked A (u_on, all three edges removed) 2026-12-08. Stage 2 re-applies it on master's two-pass programs, checks pixels, D4/L stills and pass time; coordinator views the stills, then squash-merges. Residual to file: the gold ends at a branch with a hard pixel step
-  - brief: `docs/design/K1734_s2_brief.md`
+  - owner: nobody since 2026-12-08 20:20 (stage 2 done; waits on Levi's call on the D_1 start pulse)
+  - branch: k1734-s2, worktree .claude/worktrees/k1734-s2; last commit: `9616180b7`
+  - evidence: .claude/probes/K1734/ (s2_cap.ps1, s2_time.ps1, ctrl.py, sheet.py; untracked out/ sheets)
+  - next: Levi: accept look A's brighter start pulse (D_1: 2,020 px, alpha once not twice) then squash-merge k1734-s2 (all other checks hold, one pin: gf_look.test.ts K1389 look form), or keep the pulse as master (brief a composite variant). Residual to file: hard pixel step where the gold ends at a branch
+  - brief: docs/design/K1734_s2_brief.md (handoff on the branch)
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
@@ -626,6 +626,14 @@ Next free ID: K1747.
   - evidence: docs/design/K1745_plan.md (its cold-wait figure of 100.3 s is stale: K1738 measured about 45 s)
   - next: Levi: failure card look; may stage a0 delete the paused label-ink/cursive code (label/, K868) and field band; phone go (K1740) gates stage a. Then brief a0 from the plan
   - brief: `docs/design/K1745_plan.md`
+- **K1744** · rp=gf cold load: gf's first link runs beside today's renderer's six load programs (gf link +3.5
+  s, the gfx=compile fallback +1.1-1.9 s): try one gf program at a time, or gf behind them, measured both ways
+  (K1738 s1 Handoff; skipping the six was slower, branch k1738-exp)
+  - owner: claude agent (stage 1), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1744-s1, worktree .claude/worktrees/k1744-s1; last commit: none yet
+  - evidence: .claude/probes/K1744/ once written; K1738's in .claude/probes/K1738/
+  - next: stage 1: name wave 1's six programs, find why skipping them was slower (k1738-exp), then take them off gf's first link
+  - brief: `docs/design/K1744_s1_brief.md`
 
 ## Next, in order
 
@@ -1021,9 +1029,6 @@ Every other item below waits on the trigger it names.
   for a phone measurement
 - **K1742** · total compile time of all of gf's split programs against the unsplit set (K1456 S6 measured only
   the first picture's), and how long the last program set is ready after load
-- **K1744** · rp=gf cold load: gf's first link runs beside today's renderer's six load programs (gf link +3.5
-  s, the gfx=compile fallback +1.1-1.9 s): try one gf program at a time, or gf behind them, measured both ways
-  (K1738 s1 Handoff; skipping the six was slower, branch k1738-exp)
 
 ## Residuals (known, not fixed)
 
