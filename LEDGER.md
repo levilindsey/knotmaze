@@ -316,21 +316,17 @@ Next free ID: K1747.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
-- **K1746** · K1745: (1) when gf cannot draw: loader stays with a card 'This device can't draw the maze.' +
-  reason + Reload, no second renderer (plan point 2)? (2) may stage a0 delete the off-by-default label ink /
-  cursive code (src/render/label, K868; cursive lanes K863/K1112 are paused) and field band (K1040)? (3) stage
-  a (gf the only path) waits on the phone measurement K1740 and on accepting the ~45 s desktop cold wait
 
 ## In progress
 
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
-  - owner: nobody since 2026-11-11 11:01 (Levi 2026-11-11: cursive paused, junctions and outlines are the true priority)
-  - branch: mainline; last commit: `15cb9922`
-  - evidence: kit .claude/probes/K863/trace/work38/ (tools, cand/J3NV = the kit's build, spec k863n_var2.json, NOTES_k863n.md, crops/v2_*), out38/png/ (sheets: font | v6.8 | J3M | J3n | variant), NOTES.md entry 'K863 J3n'
-  - next: J3NV (work38/cand/J3NV) is the kit's build; the next stage builds on its join_params. Open on it: J3m's o notch (rough FAIL) and Levi's next look notes
-  - brief: `docs/design/K863_cursive_j3n.md`
+  - owner: claude agent (resume stage), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k863-resume, worktree .claude/worktrees/k863-resume (kit untracked in the main checkout); last commit: `15cb9922`
+  - evidence: kit .claude/probes/K863/trace/work38/ (cand/J3NV, NOTES_k863n.md), out38/png/; resume sheet .claude/probes/K863/resume/
+  - next: Levi 2026-12-08: 'I am going to want to continue with cursive work. Maybe we can do that now as well.' Resume stage writes docs/design/K863_status.md and one large review sheet; then Levi's look notes restart the fix stages
+  - brief: docs/design/K863_resume_brief.md (then docs/design/K863_cursive_j3n.md)
 - **K115** · Cursive text (Hershey Script Simplex + Greek; `docs/design/K115_cursive_text.md`). Stages 1b-6c done
   2026-10-18: 1b cacf586..19c585c, walk 90dd0da, title 1f8cd12, cartouche 879abee, emblems 171f49e+64d27dd,
   capitals 6351ff3, accents a5d858b, Greek 6d317d3 (suite 1521 green). Levi (2026-10-19, Daily #8): redesign first.
@@ -621,10 +617,10 @@ Next free ID: K1747.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: nobody since 2026-12-08 (stage 0 done; waits on Levi's answers)
-  - branch: mainline (plan landed); k1745-s0 kept; last commit: this commit
-  - evidence: docs/design/K1745_plan.md (its cold-wait figure of 100.3 s is stale: K1738 measured about 45 s)
-  - next: Levi: failure card look; may stage a0 delete the paused label-ink/cursive code (label/, K868) and field band; phone go (K1740) gates stage a. Then brief a0 from the plan
+  - owner: nobody since 2026-12-08 (stage 0 done; stage a queued behind K1456 S7, same file area)
+  - branch: mainline (plan landed); k1745-s0 kept; last commit: `3cf2f7482`
+  - evidence: docs/design/K1745_plan.md (its 100.3 s cold figure is stale: about 43 s now)
+  - next: Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'; cursive continues. So: stage a0 deletes only rp=sdf and gln (label/ and the field label/band code stay until cursive is ported to gf); stage a = gf the only path, with each failure cause hardened first (context loss restores and redraws, a failed link retries, the card only where the device truly cannot draw) and the card as last resort; built on a branch after S7, lands after the phone measurement (K1740)
   - brief: `docs/design/K1745_plan.md`
 
 ## Next, in order
@@ -2959,6 +2955,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1746** · Levi 2026-12-08: failure card 'Sure. But let's really fix this to not happen?'; cursive continues, so label ink is NOT deleted (it is ported to gf); stage a still waits on the phone (K1740). Done in this commit (2026-12-08).
 - **K1738** · gf's compile worker starts at page load: cold first picture 5-7 s sooner on the desktop. Done in 9baf12445 (2026-12-08).
 - **K1733** · gap shadow one width along a crossing (lkGap takes the wider of the two borders' coverage scales in the shadow look; A_4 44 crossings, seed 7 37, L 0). Done in 2fc081af7 (2026-12-08).
 - **K1732** · under rp=gf the loader holds (trefoil, counting line, old-renderer button) until gf's first picture; today's renderer is never shown meanwhile. Done in ec4bc921a (2026-12-08).
