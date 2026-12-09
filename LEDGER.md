@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1747.
+Next free ID: K1749.
 
 ## Waiting on Levi
 
@@ -322,11 +322,11 @@ Next free ID: K1747.
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
-  - owner: claude agent (resume stage), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k863-resume, worktree .claude/worktrees/k863-resume (kit untracked in the main checkout); last commit: `15cb9922`
-  - evidence: kit .claude/probes/K863/trace/work38/ (cand/J3NV, NOTES_k863n.md), out38/png/; resume sheet .claude/probes/K863/resume/
-  - next: Levi 2026-12-08: 'I am going to want to continue with cursive work. Maybe we can do that now as well.' Resume stage writes docs/design/K863_status.md and one large review sheet; then Levi's look notes restart the fix stages
-  - brief: docs/design/K863_resume_brief.md (then docs/design/K863_cursive_j3n.md)
+  - owner: nobody since 2026-12-08 22:12 (resume stage done; waits on Levi, K1297)
+  - branch: mainline (status landed); k863-resume kept; last commit: 3e4cf3736 on the branch
+  - evidence: .claude/probes/K863/resume/ in the main checkout (K863_resume_review.png, resume_sheet.py, marks.json, details.ps1); kit .claude/probes/K863/trace/work38/
+  - next: Levi answers K1297 on the review sheet: export J3NV as his hand-edit template, or a look stage on the numbers he names (likely 1 and 4)
+  - brief: docs/design/K863_status.md, then docs/design/K863_cursive_j3n.md
 - **K115** · Cursive text (Hershey Script Simplex + Greek; `docs/design/K115_cursive_text.md`). Stages 1b-6c done
   2026-10-18: 1b cacf586..19c585c, walk 90dd0da, title 1f8cd12, cartouche 879abee, emblems 171f49e+64d27dd,
   capitals 6351ff3, accents a5d858b, Greek 6d317d3 (suite 1521 green). Levi (2026-10-19, Daily #8): redesign first.
@@ -1017,6 +1017,8 @@ Every other item below waits on the trigger it names.
   for a phone measurement
 - **K1742** · total compile time of all of gf's split programs against the unsplit set (K1456 S6 measured only
   the first picture's), and how long the last program set is ready after load
+- **K1747** · Cursive: run the kit's climb.txt on J3NV (it measures J3N only) before any stage on sheet
+  problem 4 (b/v/w dips; docs/design/K863_status.md)
 
 ## Residuals (known, not fixed)
 
@@ -2526,6 +2528,10 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1744/ on the branch (t2.mjs, r2.ps1, sum.mjs, fcap.ps1); handoff in docs/design/K1744_s1_brief.md on the branch
   - next: Finding: wave 1 does not delay gf's first link; the wait is idx 10's 39-43 s compile (K1456 S7 takes that). Earlier worker start gave A_4 -0.9 s, daily +1.4 s (noise): not landed. Separable, moot once K1745 deletes today's renderer: gfx=compile fallback 8.2-8.7 s vs 10.2-11.8 s (b2c56c568); today's layers kept hidden at the switch frame
   - brief: `docs/design/K1744_s1_brief.md`
+- **K1748** · K1745: gf draws no tapered stroke ends (only today's ribbon renderer does,
+  ribbon_renderer.ts:235-246); in-game text is Hershey threads on every renderer (text_graph.ts), so stage b
+  needs taper in gf or Levi's yes to lose it. src/render/label/ holds no cursive code
+  (docs/design/K863_status.md)
 
 ## Approved, to schedule (2026-10-11)
 
