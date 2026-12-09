@@ -71,3 +71,62 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` here, commit, and report:
 verdict first (landable, yes or no), step 1's table, the change, the cold and warm tables, the pixel count,
 the frame capture, pins moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+(Claude agent, 2026-12-08 08:06-09:25, branch `k1738-s1`.) **Landable: yes.** The change is f40c0299d plus
+61e00a795's comment (runtime as f40c0299d); every later commit is probes. Times are seconds from navigation,
+desktop, fresh profile per cold load, all under the perf lock, CPU load 2-13%.
+
+Step 1 (master, A_4 cold): load 0.33, wave 1 issued 0.36, gf app 0.97, wave 1 ready 8.69-9.23, GfPass made
+9.25-9.30, compile worker + sources + first links (idx 10, 11) 9.63, idx 11 done 29.46, idx 10 done 52.10,
+page links 52.11-52.40, pass1 52.82, shown 52.94. The first link waited for the GfPass, made only after
+finishLoading (wave 1 + the hidden settle).
+
+The change (`gf_app.ts`, `gf_pass.ts`): createGfApp makes the GfPass and starts the compile worker at once
+(`startEarly`), ordered by the route it predicts (look and reveal from the pass and the params), unless the
+loss guard is off, `opts.early === false`, or the pass cannot be made; `compileEarlyOk` records whether the
+first frame's real route matched (true on every run). Stats `compileStart`/`compileStartAt`. Identical on
+both paths (the split's halves only change the order). The compile worker is never terminated: 195f274e9
+did on a fallback and froze the GPU process until its FXC compiles ended (gfx=compile drew at 33.7-35.2 s
+instead of ~11), reverted in 61e00a795.
+
+| Cold pass1 | change | master |
+|---|---|---|
+| A_4, batch 1 | 45.71, 45.28, 45.05 (med 45.28) | 48.92, 50.66, 50.90 (med 50.66) |
+| A_4, 09:17-09:22 on 61e00a795 | 42.33, 47.14, 44.36 (med 44.36) | 51.32, 50.28, 51.13 (med 51.13) |
+| daily 1 | 42.10, 40.97, 48.05 (med 42.10) | 49.13, 52.35, 48.49 (med 49.13) |
+
+A_4 is 5.4 s and 6.8 s sooner (two interleaved batches), the daily 7.0 s. The worker starts at ~1.1 s
+against ~9.7; idx 10's link runs ~2.5-3.5 s longer beside wave 1's FXC work (43.5 vs 40.1 s median).
+
+| Other cases | change | master |
+|---|---|---|
+| warm return A_4 (pass1) | 1.61, 1.62, 1.63 | 1.73, 1.71, 2.14 |
+| warm return daily | 1.58, 1.56, 1.57 | 1.67, 2.12, 1.68 |
+| A_4 without rp=gf (shown) | 9.41, 9.45, 9.22, 9.50, 9.32; no gf worker | median 9.12 |
+| gfx=lost (shown) | 9.28, 9.74, 9.05 (no early start) | 9.05, 9.15, 9.19 |
+| gfx=compile (shown, today's renderer) | 10.91, 11.15, 11.71 | 9.39, 9.75, 9.90, 9.79 |
+
+Non-gf: the index chunk is identical but for chunk names and the stamp, so its +0.3 s is noise.
+gfx=compile is the one slower case: the forced failure fires at the first compilePoll, after wave 1, and
+wave 1 is 1.1-1.9 s later beside gf's compiles; the fallback still draws ~0.6 s after wave 1, as on master.
+A real failed link is known only when gf's own link ends, which the change brings sooner.
+Skipping wave 1 under gf (branch `k1738-exp`, 275c1be71, not for landing) was slower: pass1 58-62 s.
+
+Pixels: `.claude/probes/K1456/s6/px6.ps1` (PRELOAD=1, phw=0, chrome masked), A_4 fill, gf: m vs m2 (master
+control) 0 px, m vs b (61e00a795) 0 px over 24, max 0; warm and fill stages, no REFUSED.
+
+Frame capture (`.claude/probes/K1738/fcap.ps1`, cold, 5 s past pass1): 61e00a795 A_4 2547 frames, loader up
+1.11, pass1 45.25, loader faded 45.30-45.80; master A_4 3216 frames, pass1 56.98; 61e00a795 daily 2739, pass1
+47.79. Every frame between the loader going up and pass1 has the loader's corner colour (21,27,40), so no
+frame of today's renderer or of bare paper; no blank frame after the loader went up; no context loss, no page
+error; frame gaps median 18 ms, at most 160 ms after the loader (master 143). Before the loader each build
+fades white to navy (0.5-0.8 s), before the gf app exists. Viewed: loader, the "Preparing the new renderer"
+text, the loader fading over gf's paper, gf mid-reveal, the same as master's.
+
+`npm test` (267 files, 3339 tests) and `npm run build` green on 004eae470 (source as 61e00a795). Pins moved: none.
+
+Left: the early pass could start before the scene build (gf app at ~0.97 s, ~0.6 s); gf's compile at par 1
+or behind wave 1 until it is ready would cut the ~2.5 s contention and the gfx=compile delay (measure both).
+Evidence: `.claude/probes/K1738/` (t1.mjs, r1.ps1, fcap.mjs, fcap.ps1; untracked outputs in `out/`).

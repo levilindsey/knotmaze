@@ -405,14 +405,15 @@ export class GfPass {
     return [this.progs, this.rprogs, this.lprogs[0], this.lprogs[1]];
   }
 
-  /** The set the current frame routes to (look over reveal over plain), creating its specs on demand. */
-  private activeProgs(): GfProg[] {
-    if (this.lk && this.lplan) {
-      const i = this.rv ? 1 : 0;
-      if (!this.lprogs[i]) this.lprogs[i] = this.lplan(!!this.rv);
+  /** The set the current frame routes to (look over reveal over plain), creating its specs on demand.
+   *  lk, rv: the route (K1738: given before the first frame sets it; issueOrderFor). */
+  private activeProgs(lk = !!this.lk, rv = !!this.rv): GfProg[] {
+    if (lk && this.lplan) {
+      const i = rv ? 1 : 0;
+      if (!this.lprogs[i]) this.lprogs[i] = this.lplan(rv);
       return this.lprogs[i]!;
     }
-    if (this.rv && this.rplan) {
+    if (rv && this.rplan) {
       if (!this.rprogs) this.rprogs = this.rplan();
       return this.rprogs;
     }
@@ -443,14 +444,14 @@ export class GfPass {
    *  second: since K1732 the page holds the maze back for gf's first picture, so the reveal waits for
    *  gf, and the other order made that picture wait for two cold compiles in a row. A reveal that
    *  ends before the second lands draws on with its own form over a table that shows everything. */
-  private priority(): GfProg[] {
-    const active = this.activeProgs();
+  private priority(lk = !!this.lk, rv = !!this.rv): GfProg[] {
+    const active = this.activeProgs(lk, rv);
     const full = GfPass.fullsOf(active);
     const now = active.filter((g) => !full.includes(g) && (!g.when || (g.when === "corners") === this.cellCorners));
     const out = [...full, ...now, ...active.filter((g) => !full.includes(g) && !now.includes(g))];
-    if (this.rv) {
-      if (this.lk && this.lplan && !this.lprogs[0]) this.lprogs[0] = this.lplan(false);
-      const rest = this.lk && this.lplan ? this.lprogs[0] : this.progs;
+    if (rv) {
+      if (lk && this.lplan && !this.lprogs[0]) this.lprogs[0] = this.lplan(false);
+      const rest = lk && this.lplan ? this.lprogs[0] : this.progs;
       if (rest && rest !== active) {
         if (this.drawn) out.unshift(...GfPass.fullsOf(rest));
         else out.splice(full.length, 0, ...GfPass.fullsOf(rest));
@@ -471,6 +472,15 @@ export class GfPass {
   issueOrder(): string[] {
     if (!this.asyncCompile || this.compileErr) return [];
     return this.priority().filter((g) => g.state === "spec").map((g) => g.src);
+  }
+
+  /**
+   * K1738: issueOrder() for the route a frame will take (look, reveal), before any frame has set it: the
+   * compile worker's first order when it starts at page load, ahead of the first frame with samples.
+   */
+  issueOrderFor(look: boolean, reveal: boolean): string[] {
+    if (!this.asyncCompile || this.compileErr) return [];
+    return this.priority(look, reveal).filter((g) => g.state === "spec").map((g) => g.src);
   }
 
   private issue(g: GfProg): void {

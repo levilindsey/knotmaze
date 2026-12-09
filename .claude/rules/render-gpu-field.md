@@ -383,3 +383,8 @@ K1436 s3 (2026-11-17), THE SCREEN SCAN ON MASTER:
 - The capture keeps a hash mismatch unless STRICT=1. A bar comparison needs STRICT=1, plus equal hashes
   across the pair.
 - The bar's control PASSED once, on def and ring. The known-FAIL pair has not been run.
+
+NEVER TERMINATE THE COMPILE WORKER MID-LINK (K1738 s1, 2026-12-08): terminating gf's compile worker on a fallback froze the GPU
+process's main thread, and every present, until its in-flight FXC compiles ended (about 24 s: the `gfx=compile` fallback drew
+at 34-35 s, not 11 s). It runs on. Skipping today's renderer's six load programs under gf was slower too (first pass 58-62 s
+against 45 s; branch `k1738-exp`).

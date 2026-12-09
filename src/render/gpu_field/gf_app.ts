@@ -261,6 +261,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     compileIssued: 0, compileReady: 0, compileFirstMs: -1, switchedMs: -1,
     // K1456: the compile worker's state (gf_compile_worker.ts): "" until started, then its count/error.
     compileWorker: "", compileWarmed: 0,
+    // K1738: when (performance.now) the worker got its sources, and whether at the app's creation ("early")
+    compileStartAt: -1, compileStart: "", compileEarlyOk: null as boolean | null,
     // K1650: frames before the switch that only polled the compile (no build, no bake: nothing to draw with).
     waitFrames: 0,
   };
@@ -321,6 +323,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     cpar?: number;
     /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
     halves?: boolean;
+    /** K1738: false starts the compile worker with the first frame that has samples (as before), not with the app. */
+    early?: boolean;
   };
   const opts = (): GfOpts => (globalThis as unknown as { __knotGfOpts?: GfOpts }).__knotGfOpts ?? {};
 // K1439: home membership, the `gfh=1` render flag (frame_loop.ts reads it before the URL rewrite)
@@ -365,7 +369,25 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const cwIndex = new Map<string, number>();
   const cwLinked = new Set<number>();
   let cwOrderKey = "";
-  const startCompileWorker = (): void => {
+  let earlyKey: string | null = null;
+  /** The app's pass, its target and its composite (the first frame with samples, or K1738's early start). */
+  const makePass = (g: WebGL2RenderingContext): GfPass => {
+    // K1468: every program writes one packed RGBA32UI output (gf_pass.ts packForm): the look's three targets
+    // made its first draw compile a second shader on the GPU process's main thread (cold: watchdog kill)
+    // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
+    // second pass's cost is unmeasured (the Pixel: K1740)
+    GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
+    pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry() });
+    target = new GfTarget(g, 1, false, true);
+    comp = new GfComposite(g, { packed: true });
+    return pass;
+  };
+  /** Undo a makePass that threw part way (K1738's early start). */
+  const dropPass = (): void => {
+    pass?.dispose(); pass = null; target?.dispose(); target = null; comp?.dispose(); comp = null;
+  };
+  /** route: the (look, reveal) route the first frame will take, for a start before any frame set it (K1738). */
+  const startCompileWorker = (route?: [boolean, boolean]): void => {
     if (compileWorkerDone || !pass) return;
     compileWorkerDone = true;
     try {
@@ -396,18 +418,21 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       // K1456 S5: the order rides with the sources. The worker starts its first link the moment the sources
       // arrive, so an order posted after them came too late for the first pick (the worker took sources[0],
       // `look`, whatever the order said: 85-95 s cold before the program the first picture needs could start).
-      const order = compileOrder();
+      const order = compileOrder(route);
       cwOrderKey = order.join(",");
+      stats.compileStartAt = performance.now();
+      stats.compileStart = route ? "early" : "frame";
+      if (route) earlyKey = pass.issueOrderFor(...route).map((s) => cwIndex.get(s)).join(",");
       w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR });
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }
   };
   /** The app's current issue order as worker source indices (programs the worker has not linked yet). */
-  const compileOrder = (): number[] => {
+  const compileOrder = (route?: [boolean, boolean]): number[] => {
     const order: number[] = [];
     if (!pass) return order;
-    for (const src of pass.issueOrder()) {
+    for (const src of route ? pass.issueOrderFor(...route) : pass.issueOrder()) {
       const i = cwIndex.get(src);
       if (i !== undefined && !cwLinked.has(i) && !order.includes(i)) order.push(i);
     }
@@ -415,7 +440,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   };
   /** Tell the worker the app's current issue order (only when it changed). */
   const postCompileOrder = (): void => {
-    if (!cwWorker || !pass) return;
+    if (!pass) return;
+    // K1738: the first frame's order against the early start's guess (stats.compileEarlyOk; a probe reads it)
+    if (earlyKey !== null && stats.compileEarlyOk === null) {
+      stats.compileEarlyOk = pass.issueOrder().map((s) => cwIndex.get(s)).join(",") === earlyKey;
+    }
+    if (!cwWorker) return;
     const order = compileOrder();
     const key = order.join(",");
     if (key === cwOrderKey) return;
@@ -691,6 +721,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     pending = null;
     gen++;
     if (compilePollTimer !== null) { clearTimeout(compilePollTimer); compilePollTimer = null; }
+    // K1738: the compile worker is left to finish. Terminating it mid-link froze the GPU process's main thread (every
+    // present) until its in-flight FXC compiles ended: a gfx=compile fallback drew at 35 s instead of 11 s.
     detach();
   };
 
@@ -1193,16 +1225,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       const g = gl();
       if (!g) return fallback("no WebGL2 context");
       if (!pass && gfLossGuard().off) return fallback(LOSS_WHY);
-      if (!pass) {
-        // K1468: every program writes one packed RGBA32UI output (gf_pass.ts packForm): the look's three targets
-        // made its first draw compile a second shader on the GPU process's main thread (cold: watchdog kill)
-        // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
-        // second pass's cost is unmeasured (the Pixel: K1740)
-        GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
-        pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry() });
-        target = new GfTarget(g, 1, false, true);
-        comp = new GfComposite(g, { packed: true });
-      }
+      if (!pass) pass = makePass(g);
       startWorker();
       if (r !== lastR) {
         lastR = r;
@@ -1630,5 +1653,28 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     rebuild() { force = true; requestFrame(); },
   };
   (globalThis as unknown as Record<string, unknown>).__knotGf = api;
+
+  // K1738: the compile worker's first links start with the app, made at page load under the loader, not with the
+  // first frame that has samples: that frame waits for the load to end (today's renderer's warm-up wave 1 and the
+  // hidden settle, 9-10 s on a cold profile, every second of it on the cold first picture's path). The route that
+  // frame takes is known now, from the options and the appear sequence (lifecycle.ts startAppearance: a reveal
+  // unless "instant"), so the worker's first order is too; the frames post the app's own order from then on, as
+  // before (postCompileOrder). With the loss guard off the pass waits for the first frame, which falls back.
+  const startEarly = (): void => {
+    if (off || pass || opts().early === false) return;
+    const g = gl();
+    if (!g || gfLossGuard().off) return;
+    let p: GfPass;
+    try {
+      p = makePass(g);
+    } catch {
+      dropPass(); // the first frame makes it again and meets the same error there (its catch falls back)
+      return;
+    }
+    const look = opts().look !== false && p.lookable;
+    const reveal = p.revealable && opts().reveal !== false && ctx.params.appearSequence !== "instant";
+    startCompileWorker([look, reveal]);
+  };
+  startEarly();
   return { frame, after, dispose, busy };
 }
