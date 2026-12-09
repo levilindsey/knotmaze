@@ -508,11 +508,11 @@ Next free ID: K1747.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-08: S6 and K1738 landed
-  - branch: mainline; last commit: `9baf12445`
-  - evidence: .claude/probes/K1456/s6/; .claude/probes/K1738/
-  - next: the phone measurement (K1740) once Levi says go; then K1742 and the contention item
-  - brief: `docs/design/K1456_S6_brief.md`
+  - owner: claude agent (S7), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s7, worktree .claude/worktrees/k1456-s7; last commit: none yet
+  - evidence: .claude/probes/K1456/ (s5, s6 on master; s7 on the branch)
+  - next: S7: cut idx 10's 39-43 s cold compile (the whole remaining cold wait, K1744 s1); then phone (K1740), K1742
+  - brief: `docs/design/K1456_S7_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -626,14 +626,6 @@ Next free ID: K1747.
   - evidence: docs/design/K1745_plan.md (its cold-wait figure of 100.3 s is stale: K1738 measured about 45 s)
   - next: Levi: failure card look; may stage a0 delete the paused label-ink/cursive code (label/, K868) and field band; phone go (K1740) gates stage a. Then brief a0 from the plan
   - brief: `docs/design/K1745_plan.md`
-- **K1744** · rp=gf cold load: gf's first link runs beside today's renderer's six load programs (gf link +3.5
-  s, the gfx=compile fallback +1.1-1.9 s): try one gf program at a time, or gf behind them, measured both ways
-  (K1738 s1 Handoff; skipping the six was slower, branch k1738-exp)
-  - owner: claude agent (stage 1), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1744-s1, worktree .claude/worktrees/k1744-s1; last commit: none yet
-  - evidence: .claude/probes/K1744/ once written; K1738's in .claude/probes/K1738/
-  - next: stage 1: name wave 1's six programs, find why skipping them was slower (k1738-exp), then take them off gf's first link
-  - brief: `docs/design/K1744_s1_brief.md`
 
 ## Next, in order
 
@@ -2530,6 +2522,14 @@ Every other item below waits on the trigger it names.
 - **K1739** · rp=gf: one 150 ms frame when look first draws after the post-reveal fallback (master 67 ms
   mid-reveal), picture unchanged; perhaps draw look once off-screen when it links. Also a page program from
   load keeps drawing beside gf about 4 s after the first pass (master too) (K1456 S5 Handoff)
+- **K1744** · rp=gf cold load: gf's first link runs beside today's renderer's six load programs (gf link +3.5
+  s, the gfx=compile fallback +1.1-1.9 s): try one gf program at a time, or gf behind them, measured both ways
+  (K1738 s1 Handoff; skipping the six was slower, branch k1738-exp)
+  - owner: nobody since 2026-12-08 21:37 (stage 1 done, not landable)
+  - branch: k1744-s1, worktree .claude/worktrees/k1744-s1 (k1744-exp 17a8e9424: the wave-1-skip experiment); last commit: `a7b17f4d8`
+  - evidence: .claude/probes/K1744/ on the branch (t2.mjs, r2.ps1, sum.mjs, fcap.ps1); handoff in docs/design/K1744_s1_brief.md on the branch
+  - next: Finding: wave 1 does not delay gf's first link; the wait is idx 10's 39-43 s compile (K1456 S7 takes that). Earlier worker start gave A_4 -0.9 s, daily +1.4 s (noise): not landed. Separable, moot once K1745 deletes today's renderer: gfx=compile fallback 8.2-8.7 s vs 10.2-11.8 s (b2c56c568); today's layers kept hidden at the switch frame
+  - brief: `docs/design/K1744_s1_brief.md`
 
 ## Approved, to schedule (2026-10-11)
 
