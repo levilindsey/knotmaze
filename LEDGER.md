@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1749.
+Next free ID: K1750.
 
 ## Waiting on Levi
 
@@ -504,11 +504,11 @@ Next free ID: K1749.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agents (S8 gate checks, S9 pass A), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s8 and k1456-s9 (worktrees .claude/worktrees/k1456-s8, -s9), both from k1456-s7 (code 3969571f2, handoff 058b60579); last commit: 058b60579 (k1456-s7)
-  - evidence: .claude/probes/K1456/s7/ on k1456-s7 (t7, r7, offline FXC harness)
-  - next: S7: compile gate = A_4 cold 43.7 -> 38.0 s (13%), daily 40.8 -> 37.9 s; not landed, checks unrun, loader went hidden at 0.85 s in 2 of 11 gate loads. S8 runs the gate's checks so it can land alone (squash k1456-s8); S9 cuts pass A's own 30 s compile (cutJoin + vtx = 55% of its FXC time)
-  - brief: docs/design/K1456_S8_brief.md, docs/design/K1456_S9_brief.md
+  - owner: claude agent (S9 pass A), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG; S8 stopped 2026-12-09 00:00
+  - branch: k1456-s9 (worktree .claude/worktrees/k1456-s9) and k1456-s8 (fbd3317c7), both from k1456-s7 (code 3969571f2); last commit: fbd3317c7 (k1456-s8)
+  - evidence: .claude/probes/K1456/s7/, s8/ on the branches
+  - next: S8: gate holds on the loader (the blink is master's, K1749), warm (1.58 vs 1.60 s), A_4 0 px, fallbacks; left: npm test + build, px6 on L and D_1, 3 long captures per build for the reveal-end frame (162 vs 107 ms, one run each). If S9 lands it carries the gate and these checks; else finish them and squash k1456-s8 (brief add/add conflict: take the branch's)
+  - brief: docs/design/K1456_S9_brief.md, docs/design/K1456_S8_brief.md
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -622,6 +622,14 @@ Next free ID: K1749.
   - evidence: docs/design/K1745_plan.md (its 100.3 s cold figure is stale: about 43 s now)
   - next: Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'; cursive continues. So: stage a0 deletes only rp=sdf and gln (label/ and the field label/band code stay until cursive is ported to gf); stage a = gf the only path, with each failure cause hardened first (context loss restores and redraws, a failed link retries, the card only where the device truly cannot draw) and the card as last resort; built on a branch after S7, lands after the phone measurement (K1740)
   - brief: `docs/design/K1745_plan.md`
+- **K1749** · The loader blinks off and on (140-410 ms) on cold loads: beginSettle's loader.hide()
+  (src/app/lifecycle.ts ~328) tears down the boot loader, the lifecycle shows it again 300 ms later; 8 of 18
+  cold A_4 loads, master too (found by K1456 S8)
+  - owner: claude agent (stage 1), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1749-s1, worktree .claude/worktrees/k1749-s1; last commit: none yet
+  - evidence: k1456-s8: .claude/probes/K1456/s8/ (fc8.mjs, blink.ps1, sheet.mjs)
+  - next: stage 1: one continuous loader from its first frame to the first picture
+  - brief: `docs/design/K1749_s1_brief.md`
 
 ## Next, in order
 
