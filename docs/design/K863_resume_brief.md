@@ -44,3 +44,26 @@ Stop when both deliverables exist or after 1.5 h of wall clock, whichever first.
 stop: re-read this brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and report
 in under 50 lines: the sheet's path, the numbered problems, what Levi must answer to restart, anything
 missing; then `Ledger items` and the handle fields.
+
+## Handoff
+
+2026-12-08, 21:50 to 22:12, the resume stage agent coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG. Both
+deliverables are done; the stop is "deliverables exist".
+
+- Status: `docs/design/K863_status.md` (118 lines), committed 42757bd37.
+- Sheet: `.claude/probes/K863/resume/K863_resume_review.png` (3404 x 12220, untracked). The top is the
+  rebuilt sheet (font | v6.8 | J3NV, the alphabet and 14 words, eight numbered problems). Below it are 17
+  zoomed details, all viewed. `K863_status.md` says what each one shows.
+- The tools sit beside it: `resume_sheet.py` (the kit's `sheet_k863n.py` plus circles), `marks.json`,
+  `details.ps1` and `probe_src.py`, with their outputs. The status file has the rebuild commands.
+- Correction to this brief: cursive does not reach the screen through label ink. In-game text is
+  Hershey strands built by text_graph, which every renderer draws, gf included. `src/render/label/`
+  holds no cursive code. See the status file's last section.
+- Correction to this brief: b, v and w no longer keep v6.8's presets. J3m replaced them with fitted
+  exits. Only c, m and u keep their presets by decision.
+- Restart: Levi answers K1297 (iterating done, so export the J3NV template for his hand edits; or more
+  notes, by number on the sheet).
+- Missing:
+  - `climb.txt` covers J3N only, not J3NV;
+  - J3NV has no template SVG;
+  - f's spur has not been viewed at the game's thread width.
