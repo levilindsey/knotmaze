@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1745.
+Next free ID: K1746.
 
 ## Waiting on Levi
 
@@ -614,6 +614,14 @@ Next free ID: K1745.
   - evidence: .claude/probes/K1734/ (notes.md, cap.mjs, stats.py, time_ab.ps1)
   - next: Levi: with or without K1424 s3's band stroke round turns (final 18b1b4795 removes it). Then pass time vs master (time_ab.ps1) and the D4/L stills of the pick, then squash-merge. Residual to file: the gold ends at a branch with a hard pixel step (fill look on master too)
   - brief: `docs/design/K1734_s1_brief.md`
+- **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
+  old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
+  0: inventory + staged plan (docs/design/K1745_s0_brief.md)
+  - owner: claude agent (stage 0), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1745-s0, worktree .claude/worktrees/k1745-s0; last commit: none yet
+  - evidence: docs/design/K1745_plan.md on the branch when written
+  - next: stage 0 writes the inventory and staged plan; then brief stage a (gf the default, no fallback) from it
+  - brief: `docs/design/K1745_s0_brief.md`
 
 ## Next, in order
 
