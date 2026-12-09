@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1746.
+Next free ID: K1747.
 
 ## Waiting on Levi
 
@@ -316,6 +316,10 @@ Next free ID: K1746.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
+- **K1746** · K1745: (1) when gf cannot draw: loader stays with a card 'This device can't draw the maze.' +
+  reason + Reload, no second renderer (plan point 2)? (2) may stage a0 delete the off-by-default label ink /
+  cursive code (src/render/label, K868; cursive lanes K863/K1112 are paused) and field band (K1040)? (3) stage
+  a (gf the only path) waits on the phone measurement K1740 and on accepting the ~45 s desktop cold wait
 
 ## In progress
 
@@ -617,11 +621,11 @@ Next free ID: K1746.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: claude agent (stage 0), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1745-s0, worktree .claude/worktrees/k1745-s0; last commit: none yet
-  - evidence: docs/design/K1745_plan.md on the branch when written
-  - next: stage 0 writes the inventory and staged plan; then brief stage a (gf the default, no fallback) from it
-  - brief: `docs/design/K1745_s0_brief.md`
+  - owner: nobody since 2026-12-08 (stage 0 done; waits on Levi's answers)
+  - branch: mainline (plan landed); k1745-s0 kept; last commit: this commit
+  - evidence: docs/design/K1745_plan.md (its cold-wait figure of 100.3 s is stale: K1738 measured about 45 s)
+  - next: Levi: failure card look; may stage a0 delete the paused label-ink/cursive code (label/, K868) and field band; phone go (K1740) gates stage a. Then brief a0 from the plan
+  - brief: `docs/design/K1745_plan.md`
 
 ## Next, in order
 

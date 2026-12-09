@@ -54,3 +54,13 @@ Stop when the plan answers the five points or after 1 h of wall clock, whichever
 not a stop: re-read this brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and
 report in under 60 lines: the stage list, the failure behaviour you propose, the gaps under point 4, the
 biggest risks; then `Ledger items` and the handle fields.
+
+## Handoff
+
+Stage 0 done 2026-12-08 (claude agent, coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG). The plan is
+`docs/design/K1745_plan.md` on branch `k1745-s0` (not pushed). It answers the five points. Next: Levi picks the
+failure card (point 2) and gives the K1740 phone go; stage a0 (dead variants: label ink, field band, `rp=sdf`,
+`gln`) can be briefed now, stage a (the flip) after the phone measurement and the cold-wait call. Key finding:
+gf runs on `RibbonRenderer` in lean mode as its data model, so stage b is a split (thread model kept), not a
+file deletion. Unverified (marked I in the plan): which of K1744's six load programs are today's; whether the
+pulse/gold/fray params reach gf only through `paintState`; `hcl`/`gcr`; probe hooks of deleted parts.
