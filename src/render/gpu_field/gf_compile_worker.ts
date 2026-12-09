@@ -16,9 +16,13 @@
 // Messages in: { sources } once (every program's [vertex, fragment]), then { order } (source indices,
 // most wanted first) whenever the app's order changes. Out: { idx, done } per program, then
 // { done, all: true }, or { done, error } (the app then compiles on its own context, as before).
+//
+// K1456 S6: `par` (with the sources) links that many programs side by side, each on its own context,
+// the next one starting as one finishes, in the order's turn. The look's two halves (gf_halves.ts) are
+// the first two programs the first picture waits for.
 import { COMPLETION_STATUS_KHR, finishProgram, startProgram } from "./gf_pass";
 
-interface CompileMsg { sources?: [string, string][]; order?: number[] }
+interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number }
 
 const ctx = globalThis as unknown as {
   onmessage: ((e: MessageEvent<CompileMsg>) => void) | null;
@@ -29,6 +33,7 @@ let sources: [string, string][] = [];
 let order: number[] = [];
 const done = new Set<number>();
 let running = false;
+let par = 1;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -56,11 +61,23 @@ async function linkOne(vs: string, fs: string): Promise<boolean> {
 async function run(): Promise<void> {
   if (running) return;
   running = true;
+  const busy = new Map<number, Promise<{ i: number; ok: boolean }>>();
+  const next = (): number => {
+    const free = (k: number): boolean => !done.has(k) && !busy.has(k);
+    const i = order.find(free) ?? sources.findIndex((_, k) => free(k));
+    return i >= sources.length ? -1 : i;
+  };
   try {
     for (;;) {
-      const i = order.find((k) => !done.has(k)) ?? sources.findIndex((_, k) => !done.has(k));
-      if (i < 0 || i >= sources.length) break;
-      if (!(await linkOne(sources[i][0], sources[i][1]))) {
+      while (busy.size < par) {
+        const i = next();
+        if (i < 0) break;
+        busy.set(i, linkOne(sources[i][0], sources[i][1]).then((ok) => ({ i, ok })));
+      }
+      if (!busy.size) break;
+      const { i, ok } = await Promise.race(busy.values());
+      busy.delete(i);
+      if (!ok) {
         ctx.postMessage({ done: done.size, error: "no KHR_parallel_shader_compile" });
         return;
       }
@@ -74,6 +91,7 @@ async function run(): Promise<void> {
 }
 
 ctx.onmessage = (e: MessageEvent<CompileMsg>): void => {
+  if (typeof e.data?.par === "number") par = Math.max(1, Math.min(4, Math.floor(e.data.par)));
   if (e.data?.sources) { sources = e.data.sources; order = sources.map((_, k) => k); }
   if (e.data?.order) order = e.data.order;
   void run();

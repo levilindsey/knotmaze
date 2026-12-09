@@ -75,6 +75,8 @@ const FILL: [number, number, number] = [0.96, 0.93, 0.86];
 const INK_AUTO: [number, number, number] = [0.12, 0.11, 0.09];
 /** K1456 s2 (K1481): the idle compile poll's period while programs compile (pollCompileSoon). */
 const COMPILE_POLL_MS = 250;
+/** K1456 S6: how many programs the compile worker links side by side (`__knotGfOpts.cpar` overrides). */
+const COMPILE_PAR = 2;
 /** K1680: the snapshot channel's builds use up to this many slice workers (false = the gf worker alone, as K1643 s5
  * left it). 4 on A's drag: installs 17.3 -> 19.1 a second (8 gains 0.3 more but moves main's gap window +0.7 ms). */
 const CHAN_SLICES: boolean | number = 4;
@@ -315,6 +317,10 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     midReveal?: boolean;
     /** K1649 s2: false keeps the flow's sway in the ribbon update (today's displaced samples; for A/Bs). */
     sflow?: boolean;
+    /** K1456 S6: programs the compile worker links side by side (1: one at a time, as before S6). */
+    cpar?: number;
+    /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
+    halves?: boolean;
   };
   const opts = (): GfOpts => (globalThis as unknown as { __knotGfOpts?: GfOpts }).__knotGfOpts ?? {};
 // K1439: home membership, the `gfh=1` render flag (frame_loop.ts reads it before the URL rewrite)
@@ -392,7 +398,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       // `look`, whatever the order said: 85-95 s cold before the program the first picture needs could start).
       const order = compileOrder();
       cwOrderKey = order.join(",");
-      w.postMessage({ sources, order });
+      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR });
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }
@@ -1190,6 +1196,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       if (!pass) {
         // K1468: every program writes one packed RGBA32UI output (gf_pass.ts packForm): the look's three targets
         // made its first draw compile a second shader on the GPU process's main thread (cold: watchdog kill)
+        // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
+        // second pass's cost is unmeasured (the Pixel: K1740)
+        GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
         pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry() });
         target = new GfTarget(g, 1, false, true);
         comp = new GfComposite(g, { packed: true });

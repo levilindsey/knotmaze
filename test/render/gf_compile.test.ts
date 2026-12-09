@@ -132,7 +132,8 @@ describe("K1456: the app pass compiles without blocking", () => {
     // so the reveal's program waited a whole cold compile behind it (S5 batch 1: 190 s to the first picture).
     const app = readFileSync(new URL("../../src/render/gpu_field/gf_app.ts", import.meta.url), "utf8");
     const worker = readFileSync(new URL("../../src/render/gpu_field/gf_compile_worker.ts", import.meta.url), "utf8");
-    expect(app).toMatch(/postMessage\(\{ sources, order \}\)/);
+    // K1456 S6: the order carries the side-by-side link count too.
+    expect(app).toMatch(/postMessage\(\{ sources, order, par: [^}]+\}\)/);
     expect(app).not.toMatch(/postMessage\(\{ sources \}\)/);
     // the worker takes the message's order after its sources reset the default, before run() picks
     const onmsg = worker.slice(worker.indexOf("ctx.onmessage"));

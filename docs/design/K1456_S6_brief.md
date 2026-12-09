@@ -72,3 +72,47 @@ not a stop: re-read this brief, your notes and `git log`. On stopping: commit WI
 here, commit, and report: verdict first (landable, yes or no), step 1's numbers, the change, the cold,
 warm and pass-time tables, the pixel counts, pins moved, step 3, what is left; then `Ledger items` and the
 handle fields.
+
+## Handoff
+
+2026-12-08, stopped at the 08:03 wall clock (claude session, branch k1456-s6 in
+`.claude/worktrees/k1456-s6`). Builds compared: master 350d66a48, s1 882928376 (the split, compiled in
+series), s2 a026474d0 (the split, two programs linked side by side; the candidate).
+
+- Step 1 (feasibility): the split links on ANGLE D3D11, no context loss; the rest pass is level with master.
+  Cold1 on A_4: split in series 54.7 s, and 42.2 s against master's 91.1 s in one run (-54%).
+- The change: lplan's full programs (`{tier:null}`) in the four sets split in two (`gf_halves.ts`). Pass A runs up to
+  the look and writes ink, cov, lab, lkJb and the look's other inputs to an RGBA32UI target (gfHA); pass B re-runs
+  the scan, reads them by `texelFetch(uHA)`, and discards on the w = 0xffffffff sentinel. Both passes are stencil
+  EQUAL 0 with KEEP; uHA is on unit 1. The compile worker links `par` programs side by side (`COMPILE_PAR` 2 in
+  gf_app.ts, `__knotGfOpts.cpar`).
+- Cold first gf picture (fresh profile each, interleaved; load = CPU % at the load):
+  A_4: master 84.29 / 83.89 s (round 1 lost to a missing out folder), median 83.89 (load 3%); s1 59.63 / 54.34 /
+  51.35, median 54.34 (-35%; r1 31%, r2 27% load); s2 48.39 / 50.53 / 55.54, median 50.53 (-40%; load 8-11%).
+  Daily 1: master 84.34 / 87.72 / 86.07, median 86.07 (load 7-13%); s2 53.24 / 49.12 / 45.94, median 49.12 (-43%).
+- Warm return (A_4 and daily, the same loads): master 1.71-1.79 s, s1 1.64-1.68, s2 1.59-1.69: all under 1.8 s.
+- gf pass, A_4 mid-drag (k1643 drag phase, one kept profile, two rounds alternated): gpuGf mean master 15.01 /
+  14.95 ms, s2 15.06 / 14.98 (+0.3%). At rest gf draws no pass on a slept knot (gpuGf absent in both builds);
+  step 1's rest pass was level. Note: the compile worker was still linking the other sets during these rounds
+  (fps 27-28 at rest, 6.3-6.5 in the drag in both builds).
+- Pixels at rest (PRELOAD=1, phw=0, s5/px.ps1 via s6/px6.ps1; m, then m2, then the split, one profile):
+  A_4 fill m-m2 0, m-split 0; L fill m-m2 0, m-split 0; D_1 border m-m2 0, m-split 0 (hash same each).
+- Mid-reveal (s6/revpin.ps1, K1472 pinsheet at reveal 0.4 and 0.7 of A_4, one kept profile): NOT 0 px. The
+  control m1-m2 already differs by 77,578 / 75,573 px (m2-split 78,254 / 74,345, same order): the reveal-front dust
+  puffs (appear_fx) are not pinned. Viewed m2_f0 against s_f0: threads, colours and reveal state match by eye; the
+  differences sit in the puffs. A 0 px reveal check needs the dust pinned (left).
+- Gates: A_4 cold -40% (needs 30%), rest 0 px on 3 links, warm under 1.8 s, drag pass +0.3%, tests and build green:
+  landable on the desktop numbers, with the mid-reveal check by eye only.
+- Pins moved: `test/render/gf_compile.test.ts` (the order message carries `par`) and
+  `test/render/gf_pulse_region.test.ts` (uHA in draw()'s uniform list, not a region input). No golden re-frozen.
+  `npm test` green at a3e97342a (267 files, 3339 tests); `npm run build` exit 0.
+- Step 3 (a GLSL-native driver, no FXC): nothing new it must support (highp int is in force, uHA is a highp
+  usampler2D, integer targets, texelFetch and floatBitsToUint are ES 3.0 core; the program already wrote a uvec4).
+  What it would care about: one more full-size RGBA32UI target (16 B/px, written and read once a frame); the depth-
+  stencil kept between two passes, which a tiler stores and reloads; the scan run twice per full-program pixel;
+  a compiler without FXC's superlinear cost gains less from halving while the total compile work rises; and
+  par = 2 depends on the phone's compile threads. Only a Pixel pass (pass time and cold compile) can say.
+- Left: the Pixel check of both; the total time to compile every split program (not measured; the drag rounds
+  show the worker still linking minutes in); a decision on landing.
+- Evidence: `.claude/probes/K1456/s6/` (step1.ps1, cold1.mjs, px6.ps1, drag.ps1, revpin.ps1, pxcmp.mjs; outputs
+  untracked in `out/`), cold tables in `.claude/probes/K1456/s5/out/s6a4-summary.json`, `s6dy-summary.json`.

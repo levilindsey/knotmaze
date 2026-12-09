@@ -10,6 +10,7 @@ import { GF_VS, gfFs, homeForm, retryForm, type GfTier } from "./gf_glsl";
 import { GF_TW, packTables, type GfPacked } from "./gf_pack";
 import { buildKeys, type GfKeys } from "./gf_keys";
 import { GfPieces } from "./gf_split";
+import { GfHalf, gfHalves } from "./gf_halves";
 import { revealForm, type GfRevealTable } from "./gf_reveal";
 import type { GfExploreTable } from "./gf_explore";
 import { knotUniformValues } from "../paint_model";
@@ -180,7 +181,7 @@ export class GfTarget {
  * means of 10 runs over three benches, p14f and p14h); level on the desktop. 0 px on its 12 scenes on both.
  */
 export const GF_TIERS: GfTier[] = [{ p: 3, k: 2, ramps: true, s: 3, lab: true, grp: true, ks: true, kz: "frame", fs: "c", kd: true }];
-const UNIFORMS = ["uD", "uOCh", "uOV", "uOPin", "uOArm", "uOK", "uOChk", "uOCell", "uOChL", "uOKL", "uOKC", "uOKB", "uOKA", "uOKP", "uH", "uW", "uAA", "uSigma", "uZt", "uWin", "uRc", "uGrid", "uGDim", "uMap", "uP0", "uP1", "uP2", "uP3", "uRv", "uORvK", "uLk", "uLkP", "uLkG", "uLkF", "uPt", "uGold", "uDyn", "uKPulseU", "uKReachU", "uKPulse2U", "uPulseCol", "uTeleU", "uTeleAtU", "uTeleScale", "uPulseW", "uFx", "uFxStyle", "uFxPh", "uFxLive", "uEx", "uOExK", "uExLive", "uExLook", "uExTw", "uExOn", "uExBr", "uRimA", "uRimB", "uRimC", "uHov", "uGw", "uGwLive", "uGi", "uRt", "uMkA[0]", "uMkB[0]", "uFlow", "uFlowPerm[0]", "uGapSh"];
+const UNIFORMS = ["uD", "uOCh", "uOV", "uOPin", "uOArm", "uOK", "uOChk", "uOCell", "uOChL", "uOKL", "uOKC", "uOKB", "uOKA", "uOKP", "uH", "uW", "uAA", "uSigma", "uZt", "uWin", "uRc", "uGrid", "uGDim", "uMap", "uP0", "uP1", "uP2", "uP3", "uRv", "uORvK", "uLk", "uLkP", "uLkG", "uLkF", "uPt", "uGold", "uDyn", "uKPulseU", "uKReachU", "uKPulse2U", "uPulseCol", "uTeleU", "uTeleAtU", "uTeleScale", "uPulseW", "uFx", "uFxStyle", "uFxPh", "uFxLive", "uEx", "uOExK", "uExLive", "uExLook", "uExTw", "uExOn", "uExBr", "uRimA", "uRimB", "uRimC", "uHov", "uGw", "uGwLive", "uGi", "uRt", "uMkA[0]", "uMkB[0]", "uFlow", "uFlowPerm[0]", "uGapSh", "uHA"];
 const NO_MARKERS =new Float32Array([0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1]);
 const NO_MARKERS_B = new Float32Array(16);
 /** K1362 s12: a program drawn only in frames where some cell lists a corner ("corners") or none does ("none"). */
@@ -189,6 +190,8 @@ interface GfProg {
   prog: WebGLProgram | null;
   u: Map<string, WebGLUniformLocation | null>;
   tier: GfTier | null; split?: 1 | 2; when?: GfWhen;
+  /** K1456 S6: pass A (1) or B (2) of a full program split in two (gf_halves.ts); both are the set's full. */
+  part?: 1 | 2;
   // K1456: the app's programs compile async (startProgram above): "spec" until issued, "compiling" until
   // a frame's poll reports completion, then "ready" (or "failed"; GfPass.compileError holds the message).
   // The probe, split and bench forms stay synchronous: state "ready" from construction.
@@ -332,6 +335,10 @@ export class GfPass {
   flowPermVer = 0;
   /** K1362 s7: the split's pieces (gf_split.ts), when the one tier runs as two passes. */
   private pieces: GfPieces | null = null;
+  /** K1456 S6: pass A's target (gf_halves.ts), when a look set's full program runs as two passes. */
+  private halfT: GfHalf | null = null;
+  /** K1456 S6: the look sets' full program as two passes (gf_halves.ts); read when a set is built. */
+  static halves = true;
   // K1456: the app's compile queue (pollPrograms). khr is null until the first poll asks the context.
   private readonly asyncCompile: boolean = false;
   /** K1468: every program writes packForm's one RGBA32UI output (the app's pass). */
@@ -371,17 +378,21 @@ export class GfPass {
       return u;
     };
     this.uniformsOf = uniformsOf;
-    const make = (form: (src: string) => string): GfProg[] => plan.map(({ tier, split: s, when }) => {
+    const make = (form: (src: string) => string, halves = false): GfProg[] => plan.flatMap(({ tier, split: s, when }) => {
       const src = hf(fs ? fs(tier, s) : gfFs(probe, true, tier ?? undefined, s ? { reg: tier?.reg, unroll: tier?.unroll, pack: tier?.pack, split: s, splitSkip: this.skip, splitKeys: keys } : undefined));
       const fsrc = pf(form(src));
-      if (this.asyncCompile) return { prog: null, u: new Map(), tier, split: s, when, state: "spec" as const, job: null, src: fsrc };
-      const prog = compileProgram(gl, GF_VS, fsrc);
-      return { prog, u: uniformsOf(prog), tier, split: s, when, state: "ready" as const, job: null, src: "" };
+      // K1456 S6: a look set's full program as two passes (gf_halves.ts), each about half the compile
+      const parts: [string, 1 | 2 | undefined][] = halves && !tier ? gfHalves(fsrc).map((h, i) => [h, (i + 1) as 1 | 2]) : [[fsrc, undefined]];
+      return parts.map(([psrc, part]): GfProg => {
+        if (this.asyncCompile) return { prog: null, u: new Map(), tier, split: s, when, part, state: "spec" as const, job: null, src: psrc };
+        const prog = compileProgram(gl, GF_VS, psrc);
+        return { prog, u: uniformsOf(prog), tier, split: s, when, part, state: "ready" as const, job: null, src: "" };
+      });
     });
     this.progs = make((src) => src);
     // K1383 s1: the reveal form exists for the app's programs only (no probe, split or source override)
     if (!probe && !split && !fs) this.rplan = () => make(revealForm);
-    if (!probe && !split && !fs) this.lplan = (reveal) => make(reveal ? (src) => lookForm(revealForm(src)) : lookForm);
+    if (!probe && !split && !fs) this.lplan = (reveal) => make(reveal ? (src) => lookForm(revealForm(src)) : lookForm, this.pack && GfPass.halves);
     if (split) this.pieces = new GfPieces(gl, tiers[0].p, keys);
     this.vao = gl.createVertexArray()!;
     this.tex = gl.createTexture()!;
@@ -417,8 +428,10 @@ export class GfPass {
     return out;
   }
 
-  private static fullOf(set: GfProg[]): GfProg {
-    return set.find((g) => !g.tier && g.split === undefined) ?? set[set.length - 1];
+  /** The set's full program: one, or K1456 S6's two passes (A, then B). */
+  private static fullsOf(set: GfProg[]): GfProg[] {
+    const f = set.filter((g) => !g.tier && g.split === undefined);
+    return f.length ? f : [set[set.length - 1]];
   }
 
   /** Issue order: the routed set's full program (it draws every pixel exactly on its own), then the
@@ -432,21 +445,21 @@ export class GfPass {
    *  ends before the second lands draws on with its own form over a table that shows everything. */
   private priority(): GfProg[] {
     const active = this.activeProgs();
-    const full = GfPass.fullOf(active);
-    const now = active.filter((g) => g !== full && (!g.when || (g.when === "corners") === this.cellCorners));
-    const out = [full, ...now, ...active.filter((g) => g !== full && !now.includes(g))];
+    const full = GfPass.fullsOf(active);
+    const now = active.filter((g) => !full.includes(g) && (!g.when || (g.when === "corners") === this.cellCorners));
+    const out = [...full, ...now, ...active.filter((g) => !full.includes(g) && !now.includes(g))];
     if (this.rv) {
       if (this.lk && this.lplan && !this.lprogs[0]) this.lprogs[0] = this.lplan(false);
       const rest = this.lk && this.lplan ? this.lprogs[0] : this.progs;
       if (rest && rest !== active) {
-        if (this.drawn) out.unshift(GfPass.fullOf(rest));
-        else out.splice(1, 0, GfPass.fullOf(rest));
+        if (this.drawn) out.unshift(...GfPass.fullsOf(rest));
+        else out.splice(full.length, 0, ...GfPass.fullsOf(rest));
       }
     }
     for (const set of this.allSets()) {
       if (!set || set === active) continue;
-      const f = GfPass.fullOf(set);
-      for (const g of [f, ...set.filter((x) => x !== f)]) if (!out.includes(g)) out.push(g);
+      const f = GfPass.fullsOf(set);
+      for (const g of [...f, ...set.filter((x) => !f.includes(x))]) if (!out.includes(g)) out.push(g);
     }
     return out;
   }
@@ -526,7 +539,7 @@ export class GfPass {
   /** K1456: the routed set's full program can draw (the moment gf may take the screen over). */
   drawReady(): boolean {
     if (!this.asyncCompile) return true;
-    return GfPass.fullOf(this.activeProgs()).state === "ready";
+    return GfPass.fullsOf(this.activeProgs()).every((g) => g.state === "ready");
   }
 
   /** K1456: any built program still compiling, or a set still to prewarm. */
@@ -549,8 +562,8 @@ export class GfPass {
     const seen = new Set<string>();
     for (const set of [this.lprogs[0], this.progs, this.rprogs, this.lprogs[1]]) {
       if (!set) continue;
-      const full = GfPass.fullOf(set);
-      for (const g of [full, ...set.filter((x) => x !== full)]) {
+      const full = GfPass.fullsOf(set);
+      for (const g of [...full, ...set.filter((x) => !full.includes(x))]) {
         if (seen.has(g.src)) continue;
         seen.add(g.src);
         out.push([GF_VS, g.src]);
@@ -926,7 +939,7 @@ export class GfPass {
     let from: GfProg[] | null = null;
     for (const set of this.drawSets()) {
       const cand = set.filter((g) => g.state === "ready" && (!g.tier || !g.tier.half || halfOk) && (!g.when || (g.when === "corners") === corners));
-      if (cand.some((g) => !g.tier)) { progs = cand; from = set; break; }
+      if (cand.some((g) => !g.tier) && GfPass.fullsOf(set).every((g) => cand.includes(g))) { progs = cand; from = set; break; }
     }
     if (!progs) return false;
     // K1456 S5: a reveal form with no reveal running (the reveal ended before the set it ends on compiled)
@@ -1003,10 +1016,22 @@ export class GfPass {
         for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, pieces!.unit(i)); }
         gl.activeTexture(gl.TEXTURE0);
       }
+      if (g.part === 1) {
+        // K1456 S6: pass A draws the look's inputs into its own target over the route (the stencil test the full
+        // program has, EQUAL 0 / KEEP), cleared first to w = ~0: a pixel A discards, B discards too (gf_halves.ts)
+        const H = (this.halfT ??= new GfHalf(gl));
+        H.bind(target.w, target.h, target.depthStencil!);
+        gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0xffffffff]);
+        gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      } else if (g.part === 2) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.halfT!.tex); gl.activeTexture(gl.TEXTURE0);
+      }
       gl.useProgram(g.prog);
       const u = (n: string): WebGLUniformLocation | null => g.u.get(n) ?? null;
       gl.uniform1i(u("uD"), 0);
       if (g.split === 2) for (let i = 0; i < 4; i++) gl.uniform1i(u(`uP${i}`), 1 + i);
+      if (g.part === 2) gl.uniform1i(u("uHA"), 1);
       if (rv) { gl.uniform1i(u("uRv"), 5); gl.uniform1i(u("uORvK"), rv.oK); }
       if (lk) { gl.uniform1i(u("uLk"), 6); gl.uniform1i(u("uLkP"), 7); gl.uniform1f(u("uLkG"), lk.gap); gl.uniform1f(u("uLkF"), lk.fade); gl.uniform1i(u("uPt"), 8); const G = knotUniformValues().uKGold; gl.uniform3f(u("uGold"), G ? G[0] : 1, G ? G[1] : 0.8235, G ? G[2] : 0.2902); gl.uniform1i(u("uDyn"), 9); const U = knotUniformValues(); const KP = U.uKPulse; gl.uniform4f(u("uKPulseU"), KP ? KP[0] : 0, KP ? KP[1] : 0, KP ? KP[2] : 2.5, KP ? KP[3] : 1); const KR = U.uKReach; const KH = U.uKHead; gl.uniform4f(u("uKReachU"), KR ? KR[0] : 1e6, KR ? KR[1] : 1, U.uKPaint ? U.uKPaint[3] : 0.5, KH ? KH[0] : 0); gl.uniform2f(u("uKPulse2U"), KH ? KH[1] : 0, KH ? KH[2] : 0); const PC = U.uKHlPulse; gl.uniform3f(u("uPulseCol"), PC ? PC[0] : 1, PC ? PC[1] : 1, PC ? PC[2] : 1); const TU = U.uKTele; gl.uniform4f(u("uTeleU"), TU ? TU[0] : 0, TU ? TU[1] : 0, TU ? TU[2] : 0, TU ? TU[3] : 0); gl.uniform1f(u("uTeleAtU"), this.teleAtU); const HV = U.uKHlHover; gl.uniform1f(u("uTeleScale"), HV ? HV[3] : 1); const PW = U.uKPath; gl.uniform1f(u("uPulseW"), PW ? PW[2] : 1); gl.uniform1i(u("uFx"), 10); gl.uniform1f(u("uFxStyle"), U.uKFx ? U.uKFx[0] : 0); const FP = U.uKFx2; gl.uniform4f(u("uFxPh"), FP ? FP[0] : 0, FP ? FP[1] : 0, FP ? FP[2] : 0, FP ? FP[3] : 0); gl.uniform1f(u("uFxLive"), this.fxLive ? 1 : 0); const EX = this.ex; gl.uniform1i(u("uEx"), 11); gl.uniform1i(u("uOExK"), EX ? EX.oK : 0); gl.uniform1f(u("uExLive"), EX ? 1 : 0); gl.uniform1i(u("uExLook"), EX ? EX.look : 0); gl.uniform1f(u("uExTw"), EX ? EX.tw : 0); gl.uniform1f(u("uExOn"), EX ? EX.on : 0); gl.uniform1f(u("uExBr"), EX ? EX.breath : 1); const RM = this.rim; gl.uniform4f(u("uRimA"), RM ? RM.a[0] : -1, RM ? RM.a[1] : 0, RM ? RM.a[2] : 0, RM ? RM.a[3] : 0); gl.uniform4f(u("uRimB"), RM ? RM.b[0] : 0, RM ? RM.b[1] : 0, RM ? RM.b[2] : 1, RM ? RM.b[3] : 0); gl.uniform4f(u("uRimC"), RM ? RM.c[0] : 1, RM ? RM.c[1] : 0, RM ? RM.c[2] : 1, RM ? RM.c[3] : 0); gl.uniform3f(u("uHov"), RM ? RM.hov[0] : 1, RM ? RM.hov[1] : 1, RM ? RM.hov[2] : 1); gl.uniform1i(u("uGw"), 12); gl.uniform1f(u("uGwLive"), this.gwLive ? 1 : 0);  gl.uniform1i(u("uRt"), 13); const MK = this.mk; gl.uniform4fv(u("uMkA[0]"), MK ? MK.a : NO_MARKERS); gl.uniform4fv(u("uMkB[0]"), MK ? MK.b : NO_MARKERS_B); }
       gl.uniform1i(u("uGi"), lk && this.gwLive ? this.gwInh : 0); // K1604 s11: the inherited windows (gf_inherit.ts)
@@ -1036,6 +1061,7 @@ export class GfPass {
       for (let i = 0; i < 4; i++) { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
       gl.activeTexture(gl.TEXTURE0);
     }
+    if (progs.some((g) => g.part === 2)) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
     if (rv) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
     if (lk) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
     if (ext && q) {
@@ -1103,6 +1129,8 @@ export class GfPass {
       if (g.job) { gl.deleteProgram(g.job.prog); gl.deleteShader(g.job.vs); gl.deleteShader(g.job.fs); g.job = null; }
       if (g.prog) gl.deleteProgram(g.prog);
     }
+    this.halfT?.dispose();
+    this.halfT = null;
     if (this.rvTex) gl.deleteTexture(this.rvTex);
     if (this.rvAllTex) gl.deleteTexture(this.rvAllTex);
     if (this.fxTex) gl.deleteTexture(this.fxTex);

@@ -106,6 +106,7 @@ describe("K1649 s1 pulse region", () => {
   it("GfPass.draw's uniforms are the ones its region signature was written for", () => {
     // A new uniform draw() sets must go into GfPass.regionSig (unless it is one of the pulses' clocks), else a
     // pulse-only frame would redraw only the pulses' region while that uniform moved: add it there, then here.
+    // uHA (K1456 S6) is only the sampler unit of pass A's output, written by the same draw: not a region input.
     const s = readFileSync(new URL("../../src/render/gpu_field/gf_pass.ts", import.meta.url), "utf8");
     const a = s.indexOf("\n  draw(target: GfTarget");
     const b = s.indexOf("\n  private regionSig(", a);
@@ -114,7 +115,7 @@ describe("K1649 s1 pulse region", () => {
     const names = new Set([...s.slice(a, b).matchAll(/\bu\((?:"([^"]+)"|`([^`]+)`)\)/g)].map((m) => m[1] ?? m[2]));
     expect([...names].sort()).toEqual([
       "uAA", "uD", "uDyn", "uEx", "uExBr", "uExLive", "uExLook", "uExOn", "uExTw", "uFlow", "uFlowPerm[0]", "uFx", "uFxLive", "uFxPh", "uFxStyle",
-      "uGDim", "uGapSh", "uGi", "uGold", "uGrid", "uGw", "uGwLive", "uH", "uHomeZ", "uHov", "uKPulse2U", "uKPulseU", "uKReachU", "uLk", "uLkF",
+      "uGDim", "uGapSh", "uGi", "uGold", "uGrid", "uGw", "uGwLive", "uH", "uHA", "uHomeZ", "uHov", "uKPulse2U", "uKPulseU", "uKReachU", "uLk", "uLkF",
       "uLkG", "uLkP", "uMap", "uMkA[0]", "uMkB[0]", "uOArm", "uOCell", "uOCh", "uOChL", "uOChk", "uOExK", "uOK", "uOKA",
       "uOKB", "uOKC", "uOKL", "uOKP", "uOPin", "uORvK", "uOV", "uP${i}", "uPt", "uPulseCol", "uPulseW", "uRc", "uRimA",
       "uRimB", "uRimC", "uRt", "uRv", "uSigma", "uTeleAtU", "uTeleScale", "uTeleU", "uW", "uWin", "uZt",
