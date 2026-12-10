@@ -471,8 +471,8 @@ export function gfFs(probe: boolean, tangentTerms = true, tier?: GfTier, form: G
 /** K1572 s41: the cut joints of the surface's non-through, non-tight corners (cutJoin), before the vertex cap. */
 const CJ_LOOP = (vOk: string, S: string, D: string) => `for (int i = 0; i < nk; i++) { int k = kk[i]; vec4 J0 = F(uOK + 6 * k); vec4 J1 = F(uOK + 6 * k + 1); if (int(J1.z) != ${S} || J1.x > 0.5 || !(J0.z > 0.0) || F(uOK + 6 * k + 5).w > 0.5) continue; vec2 CJ = cutJoin(k, ${S}, p); float cjv = CJ.x * ss(-aa, aa, ${D}); if (cjv > ${vOk}) { ${vOk} = cjv;`;
 /** K1407 c3: layers()'s vertex-cap line, last before the per-surface write (fj and km move it); K1572 s41: the cut
- * joints' loop rides on it, just before the cap (eval.ts's order). */
-const VTX_LINE = `    if (v < 1.0 && D > -aa) ${CJ_LOOP("v", "S", "D")} PR(wk = 7; wa = k; wb = int(CJ.y);) } } // K1572 s41: the cut joint\n`
+ * joints' loop rides on it, just before the cap (eval.ts's order). K1456 S9: gf_halves.ts moves both lines to pass C. */
+export const VTX_LINE = `    if (v < 1.0 && D > -aa) ${CJ_LOOP("v", "S", "D")} PR(wk = 7; wa = k; wb = int(CJ.y);) } } // K1572 s41: the cut joint\n`
   + "    if (v < 1.0 && D > -aa) { vec3 VX = vtx(S, p); float vxv = VX.x * ss(-aa, aa, D); if (vxv > v) { v = vxv; PR(wk = 6; wa = int(VX.y); wb = int(VX.z);) } } // K1407 c3: the vertex cap\n";
 function faceJoin(src: string, scalar: boolean): string {
   const START = "  for (int e = 0; e < ns; e++) {\n    int S = sid[e]; float D = -BIG; float v = 0.0; PR(int wk = 0; int wa = -1; int wb = 0;)\n";

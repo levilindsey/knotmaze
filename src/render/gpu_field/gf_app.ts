@@ -321,6 +321,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     sflow?: boolean;
     /** K1456 S6: programs the compile worker links side by side (1: one at a time, as before S6). */
     cpar?: number;
+    /** K1456 S7: false lets the compile worker start other programs beside the first picture's (as before S7). */
+    cgate?: boolean;
     /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
     halves?: boolean;
     /** K1738: false starts the compile worker with the first frame that has samples (as before), not with the app. */
@@ -423,7 +425,11 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       stats.compileStartAt = performance.now();
       stats.compileStart = route ? "early" : "frame";
       if (route) earlyKey = pass.issueOrderFor(...route).map((s) => cwIndex.get(s)).join(",");
-      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR });
+      // K1456 S7: the first picture's programs link before anything else starts beside them (a third link
+      // beside the first picture's pass A, the other look set's pass A, slowed it by a third).
+      const first = opts().cgate === false ? [] : (route ? pass.firstSources(...route) : pass.firstSources())
+        .map((s) => cwIndex.get(s)).filter((i): i is number => i !== undefined);
+      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR, first });
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }

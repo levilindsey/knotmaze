@@ -67,3 +67,29 @@ brief, your notes and `git log`. On stopping: commit WIP, append `## Handoff` he
 verdict first (landable, yes or no), the mirror count, the offline table, the change, the cold and warm
 tables, the pixel counts, the pass times, pins moved, what is left; then `Ledger items` and the handle
 fields.
+
+## Handoff (S9, 2026-12-09 00:28, stopped at the 2 h cap; not landable yet)
+
+The change (9fb51566f): pass C (carrier) runs the scan and the cfg loop and stores, per (cfg, entry), M = max of
+cutJoin over the corners and vtx in an RGBA32UI target (`gfCJ`, w x h x 16 B, ~33 MB at 1920x1080); pass A' reads M
+in place of VTX_LINE (`v = max(v, cjM(e) * ss(-aa, aa, D))`, exact: max_k fl(a_k s) = fl(max(a) s) for s >= 0).
+Draw order C, A', B. Halves-off (non-D3D) programs are untouched (gfHalves runs only when halves is true).
+Mirror count: at most 2 (cfg, entry) pairs per pixel on A_4, L, D_1 (capacity 3, overflow bit 31).
+
+Offline FXC (ms, two runs): base A 27040 / 24392; A' 11271 / 11421; C 8834 / 8635; B 11774 / 11649 (unchanged).
+
+Cold first gf picture, five fresh profiles each, interleaved, same hour (pass1 s; g = k1456-s7 058b60579, s = 9fb51566f):
+- A_4: g 35.89 36.83 37.88 38.24 39.94 (median 37.88); s 30.81 30.83 31.27 32.57 32.99 (median 31.27): -6.6 s.
+- daily: g 37.61 38.17 38.54 39.04 40.02 (median 38.54); s 30.00 30.48 31.22 32.06 32.64 (median 31.22): -7.3 s.
+- Warm return A_4: g 1.58 1.58 1.58 1.60 1.86 (median 1.58); s 1.59 1.63 1.64 1.86 2.00 (median 1.64): +0.06 s, the
+  one link more (13 at 0.67-1.06 s). Needs a longer warm series before it can be called no slower.
+
+Pixels: px6 warm A_4 fill: m vs m2 0 px, m vs b 0 px (hashes same). The fill (L) and border (D_1) runs were stopped at
+the lock's 20 min cap mid-run (slow, not stalled: L m finished at 00:26). K1734 path highlight (cap9.ps1), drag.ps1,
+the all-linked check (cap 600 s: at 300 s neither build had linked every program; s 15 of 16 by 272 s, g 13 of 14 by
+288 s, one sanity run each) and npm test + build were NOT run.
+
+Next (one stage): from 9fb51566f, under the lock in batches of at most 20 min each: px6 `-Only fill` then
+`-Only border` (each on its own lock), cap9.ps1, r9 with WAITALL=1 -Cap 600 (g:a4, s:a4 at least), drag.ps1
+-Tags m=265c12f03,s=9fb51566f, a longer warm series (r9 a4/a4w x10), then npm test + build (batch3.ps1 -Parts test).
+Land if all hold. Tools: `.claude/probes/K1456/s9/` (r9.ps1 + t9.mjs, cap9.ps1, batch2.ps1, batch3.ps1).

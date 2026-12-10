@@ -20,9 +20,12 @@
 // K1456 S6: `par` (with the sources) links that many programs side by side, each on its own context,
 // the next one starting as one finishes, in the order's turn. The look's two halves (gf_halves.ts) are
 // the first two programs the first picture waits for.
+//
+// K1456 S7: `first` (with the sources) names the programs the first picture waits for: until each is
+// linked, nothing else starts beside them (cold, a third link beside pass A slowed it by a third).
 import { COMPLETION_STATUS_KHR, finishProgram, startProgram } from "./gf_pass";
 
-interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number }
+interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number; first?: number[] }
 
 const ctx = globalThis as unknown as {
   onmessage: ((e: MessageEvent<CompileMsg>) => void) | null;
@@ -34,6 +37,7 @@ let order: number[] = [];
 const done = new Set<number>();
 let running = false;
 let par = 1;
+let first: number[] = [];
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -64,6 +68,7 @@ async function run(): Promise<void> {
   const busy = new Map<number, Promise<{ i: number; ok: boolean }>>();
   const next = (): number => {
     const free = (k: number): boolean => !done.has(k) && !busy.has(k);
+    if (first.some((k) => !done.has(k))) return order.find((k) => first.includes(k) && free(k)) ?? first.find(free) ?? -1;
     const i = order.find(free) ?? sources.findIndex((_, k) => free(k));
     return i >= sources.length ? -1 : i;
   };
@@ -92,7 +97,10 @@ async function run(): Promise<void> {
 
 ctx.onmessage = (e: MessageEvent<CompileMsg>): void => {
   if (typeof e.data?.par === "number") par = Math.max(1, Math.min(4, Math.floor(e.data.par)));
-  if (e.data?.sources) { sources = e.data.sources; order = sources.map((_, k) => k); }
+  if (e.data?.sources) {
+    sources = e.data.sources; order = sources.map((_, k) => k);
+    first = (e.data.first ?? []).filter((k) => k >= 0 && k < sources.length);
+  }
   if (e.data?.order) order = e.data.order;
   void run();
 };
