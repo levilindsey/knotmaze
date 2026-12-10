@@ -94,7 +94,9 @@ describe("K1405 gf paint table", () => {
     for (const s of programs) {
       const f = lookForm(s);
       expect(f).toContain("uniform highp sampler2D uPt; uniform vec3 uGold;");
-      expect(f).toContain("lkCo.rgb = mix(lkCo.rgb, uGold, lkgp);");
+      // K1456 S17 part 2: the label's gold mix moved into lkCornerMix's first trip (lkCo = its colour mixed by g)
+      expect(f).toContain("float g = lkPaintW(wq); vec3 col = mix(cw.rgb, uGold, g);");
+      expect(f).toContain("if (i == 0) { lq = q; W = wq; lkCo = vec4(col, cw.a);");
       expect(s).not.toContain("uPt");
     }
   });

@@ -70,3 +70,91 @@ stop: re-read this brief and `git log`. On stopping: commit, append `## Handoff`
 under 45 lines: verdict first (landable, yes or no, which commit, and whether S17's parts 1 and 2 passed inside
 your checks), the attribution table, the cut, the offline and cold tables, each check, pins moved, item 3's
 answer; then `Ledger items` and the handle fields.
+## Handoff (S19, 2026-12-10, stopped at the 2 h cap)
+
+**Verdict: no landable cut.** No exact rewrite took B below about 8.1 s of FXC CPU, so no file under `src/` changed in this
+stage. The branch carries S17's parts 1 and 2 (still unlanded), the S19 probe tools, the gf_home_glsl pin re-freeze
+(f9999da96) and gf_paint's look-form text (bce82350d), which S17 part 2 moved. On the S17 stack **pass A, not B, is the
+offline and cold wall**: A 9.9 s offline against B 8.6 s, and A ready at 17.14 s cold against B at 16.36 s.
+
+**Item 1: attribution.** Times are B's FXC ps_5_0 /O2 compile-thread CPU ms, 2 runs each under the perf lock, from
+`out/` (off19, fxcbatch). Base B on the stack is 8453. Each row stubs one part to a constant. The terms do not add up:
+FXC's cost grows faster than the inlined text.
+
+| stubbed | CPU ms | saved |
+|---|---|---|
+| lkGap, whole | 3391 | 5062 |
+| routes (lkRoute) | 6359 | 2094 |
+| corner mix (lkCornerMix) | 6641 | 1812 |
+| lkWinSl (in lkGap) | 6828 | 1625 |
+| lkInhAt (in lkGap); depth() | 6984; 6984 | 1469 |
+| ball 7203, walk 7266, lkGap's non-piece path 7375, lkInhRzT 7469, lkNearOn 7594 | | 859-1250 |
+| fringe 7750, carm 7781, member 7875, piece path 7891, marker 7953, xf / pulse 8000 | | 453-703 |
+| fan arms 8094, noise 8141, rim 8250, inherited trips 8359 | | 94-359 |
+
+FXC's phases: /O2 8438, /O0 8406, skip optimization 1500. The optimizer, which /O0 does not turn off, is 82% of
+B's compile. The exact rewrites gave the same results with no gain:
+- one lkArc call site: 8109 and 8453;
+- one lkCut call site: 8719;
+- both: 8594;
+- loop-bound variants: 8266-8375.
+
+**Item 2: no cut.**
+- The per-cell flag that skips the inherited-window trips is worth at most 94 ms: stubbing those trips outright
+  gives 8359.
+- Table-known loop bounds: 8266-8375.
+- A split would meet 5.7 s on each half. The gap half (every look part outside lkGap stubbed) is 2750; the rest is
+  at most 3391 (lkGap stubbed). The scan and the write alone (exact19's `none`) are 625 ms (hold 6, one run: the other run's log line was lost to a write race; gapOnly 2766 and 2828 there). So the gap half is about 2.1 s of lkGap on a 0.6 s scan. But both halves re-run
+  the scan, and the extra pass's frame cost is not measured.
+- Handing terms over from A would move compile time into A, which is already the slowest program on this stack.
+
+**Item 3: B deferred.** Without B, gf draws nothing. B holds the whole look and the output; pass A only writes the
+look's inputs into one RGBA32UI target. So a look without B is not "the same pixels minus something small". By time:
+- On master, the first picture would wait for A (18.73 s) instead of B (18.99 s), a gain of 0.26 s.
+- On the stack, B is ready before A (16.36 s against 17.14 s), so deferring B gains nothing, unless A compiles
+  faster without B beside it (not measured).
+
+**Checks** (all under the perf lock):
+- **Offline compile** (hold 1; 3 runs, after a 2-minute quiet gate; CPU ms, median / min). The ex_none
+  translation overlapped the first few seconds.
+
+  | Program | master | S17 stack |
+  |---|---|---|
+  | C | 8516 / 8438 | 8469 / 8344 |
+  | A | 11891 / 11047 | 9891 / 9859 |
+  | B | 9969 / 9406 | 8562 / 8438 |
+
+- **Cold A_4 pair** (`out/cold19-h19-done`; one pair, both capped, 0 errors; seconds).
+
+  | | C ready | A ready | B ready | pass 1 | shown |
+  |---|---|---|---|---|---|
+  | master | 15.24 | 18.73 | 18.99 | 19.35 | 19.38 |
+  | stack | 13.98 | 17.14 | 16.36 | 17.49 | 17.60 |
+
+- **gf pass time** (`out/dsum19.txt`; drag10, default link, 5 runs per build, interleaved; the worker host on every
+  run). Master: rest 7.15 ms, drag 13.51 ms, 53.3 fps. Stack: 7.20 ms (+0.7%), 13.69 ms (+1.3%), 53.5 fps. Both
+  within 3%.
+- **0 px** (cap_a: rest, the 22-move walked path, no gold; tags o = master, o2 = master, s = 6f3e1c329; plain and
+  start-dot masked):
+  - A_4 and the daily: 0 px in every view, both master against master and master against the stack.
+  - L and D_1: not run. Hold 2 ran the four links as parallel Start-Job calls beside npm test; they printed nothing
+    in 14 min and were killed. Hold 4 ran them one at a time in its own process (hold4.ps1), at about 8 min a link, and
+    its 19 minutes ran out after A_4 and the daily. From 07:02 the lock was K1745 b's, so they never got a turn before
+    the cap. The walked path was checked on A_4 and the daily (the `on` view).
+- **npm test:** hold 2 had 1 failure: gf_paint's look-form text, which S17 part 2 moved; fixed in bce82350d.
+  The re-run (hold 6, 07:19) is green: 265 files and 3347 tests passed, 9 skipped.
+- **npm run build:** green (hold 2).
+- **Pins moved:**
+  - gf_home_glsl app 0dd21d56... becomes 278af30f..., and probe c9734839... becomes 783b21a0... (f9999da96);
+  - gf_paint's expected text (bce82350d).
+  - No golden was re-frozen.
+
+**Next:** A is the cold wall on the S17 stack, so attribute A's 9.9 s the same way (off19 and exact19's stubs work on
+lookrev_a). For B, the only path found to 5.7 s is the split: build it behind a flag and time the extra pass at rest
+and mid-drag. Tools are in `.claude/probes/K1456/s19/`:
+- off19: the offline table;
+- exact19: stubs and exact rewrites;
+- flat19: inlined size by function;
+- loops19: the HLSL loops;
+- hold19 and hold4: the checks under the lock;
+- dsum19: drag pass times.

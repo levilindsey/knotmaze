@@ -8,7 +8,8 @@ param([Parameter(Mandatory)][string]$Log, [int]$Flags = 0xC000, [int]$Par = 6, [
 $coreOf = if ($Cores) { @($Cores -split ',' | ForEach-Object { [int]$_ }) } else { @(0..($Par - 1) | ForEach-Object { $FirstCore + $_ }) }
 $fxc = Join-Path $PSScriptRoot 'fxc.ps1'
 $Files = @($Files | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
-$load = [int](Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1).CounterSamples.CookedValue
+# K1456 S19: Get-Counter throws "a counter with a negative denominator" now and then; the load is only a note
+$load = try { [int](Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop).CounterSamples.CookedValue } catch { -1 }
 "$(Get-Date -Format HH:mm:ss) batch flags $('0x{0:X}' -f $Flags) lanes $Par load-before $load% files $($Files.Count)" | Out-File -Append $Log
 $lanes = 0..($Par - 1) | ForEach-Object { $k = $_; ,@(for ($i = $k; $i -lt $Files.Count; $i += $Par) { $Files[$i] }) }
 0..($Par - 1) | ForEach-Object -ThrottleLimit $Par -Parallel {

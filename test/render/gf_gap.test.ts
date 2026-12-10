@@ -14,7 +14,9 @@ describe("K1423 lkGap shader: the cut is windowed by the baked winM", () => {
     const f = lookForm(gfFs(false, true));
     expect(f).toContain("uniform highp sampler2D uGw; uniform float uGwLive;");
     expect(f).toContain("float lkWinM(int c, vec2 q)");
-    expect(f).toContain("float wm = uGwLive > 0.5 ? lkWinM(cU, qU) : 1e3;");
+    // K1456 S17: lkGap reads winM and its slot on one read of the window texels (lkWinSl, lkWinM's walk)
+    expect(f).toContain("float lkWinSl(int c, vec2 q, float pxw, out vec3 sl)");
+    expect(f).toContain("if (uGwLive > 0.5) wm = lkWinSl(cU, qU, pxw, sl);");
     expect(f).toContain("cut *= clamp(wm / pxw + 0.5, 0.0, 1.0) * fs;");
     expect(f).toContain("float fs = clamp(wm / max(0.5 * uLkF, pxw), 0.0, 1.0);");
   });

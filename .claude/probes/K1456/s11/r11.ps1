@@ -7,7 +7,7 @@
 param([Parameter(Mandatory)][string]$Root, [int]$Port = 5970, [Parameter(Mandatory)][string[]]$Tags,
   [Parameter(Mandatory)][string[]]$Runs, [Parameter(Mandatory)][string]$Out, [int]$Cap = 300, [string[]]$Stamp = @())
 $here = $PSScriptRoot
-$links = @{ a4 = "?4.FGH1HtvQeDjm6e4BII&rp=gf&gfh=1&snd=none"; dy = "?daily=1&rp=gf&gfh=1&snd=none"; a4x = "?4.FGH1HtvQeDjm6e4BII&rp=gf&gfh=1&snd=none&k11nowarm=1"; dyx = "?daily=1&rp=gf&gfh=1&snd=none&k11nowarm=1" }
+$links = @{ a4 = "?4.FGH1HtvQeDjm6e4BII&snd=none"; dy = "?daily=1&snd=none"; a4x = "?4.FGH1HtvQeDjm6e4BII&snd=none&k11nowarm=1"; dyx = "?daily=1&snd=none&k11nowarm=1" }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Tags = @($Tags | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 $Runs = @($Runs | ForEach-Object { $_ -split "," } | Where-Object { $_ })
@@ -17,7 +17,9 @@ $sargs = @((Join-Path $here "..\s1\serve_multi.mjs"), "$Port", $Root) + @($Tags 
 $srv = Start-Process node -ArgumentList $sargs -PassThru -WindowStyle Hidden
 $profs = @()
 try {
-  Start-Sleep 2
+  # K1456 S17: wait for the server (a fixed 2 s sleep raced a slow node start under load: the fetch threw and the step died)
+  for ($w8 = 0; $w8 -lt 60 -and -not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue); $w8++) { Start-Sleep -Milliseconds 500 }
+  Start-Sleep 1
   foreach ($t in $Tags) {
     $tag, $dir = $t -split "=", 2
     $want = if ($stamps.ContainsKey($tag)) { $stamps[$tag] } else { $dir.Substring(0, 7) }

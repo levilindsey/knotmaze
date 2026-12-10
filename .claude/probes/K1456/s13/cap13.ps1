@@ -17,7 +17,9 @@ $MASKS = @{ A_4 = "start-dot:478,58,574,155"; L = "start-dot:472,103,520,151"; D
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { "port $Port busy: refused"; exit 2 }
 $srv = Start-Process node -ArgumentList (@((Join-Path $here "..\s1\serve_multi.mjs"), "$Port", $Root) + $Tags) -PassThru -WindowStyle Hidden
 try {
-  Start-Sleep 2
+  # K1456 S17: wait for the server to listen (a fixed 2 s raced a slow node start under load)
+  for ($w8 = 0; $w8 -lt 60 -and -not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue); $w8++) { Start-Sleep -Milliseconds 500 }
+  Start-Sleep 1
   $own = (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
   if ($own -ne $srv.Id) { "port $Port listener $own is not my server $($srv.Id): refused"; exit 2 }
   foreach ($t in $Tags) {

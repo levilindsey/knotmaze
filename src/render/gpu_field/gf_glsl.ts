@@ -1350,9 +1350,12 @@ float foldD(int j, int S, vec2 p, vec2 q) {
   return d2;
 }
 // K1646 s3: the nearest point to p on chain (v0, nseg, closed, L)'s segments k0..k1 (unwrapped) whose foot's arc is
-// nearer sa than sb (one leg of a fold); its squared distance, the foot f and its arc s (eval.ts footNear)
-float footNear(int v0, int nseg, bool closed, float L, int k0, int k1, vec2 p, float sa, float sb, out vec2 f, out float s) {
-  float dp = BIG; f = vec2(0.0); s = 0.0;
+// nearer sa than sb (one leg of a fold); its squared distance, the foot f and its arc s (eval.ts footNear).
+// K1456 S17: both legs in one pass over the segments (foldCorner called it twice, sa and sb swapped): each segment
+// goes to the leg whose arc it is nearer, none on a tie (each call's !(da < db)), with the same per-segment values,
+// so e1/f1/s1 and e2/f2/s2 are the two calls' results; one loop for the compiler in place of two.
+void footNear2(int v0, int nseg, bool closed, float L, int k0, int k1, vec2 p, float sa, float sb, out float e1, out vec2 f1, out float s1, out float e2, out vec2 f2, out float s2) {
+  e1 = BIG; f1 = vec2(0.0); s1 = 0.0; e2 = BIG; f2 = vec2(0.0); s2 = 0.0;
   for (int r = k0; r <= k1; r++) {
     int k = r; if (closed) k = pmod(k, nseg); else if (k < 0 || k >= nseg) continue;
     vec4 A = F(uOV + v0 + k); vec4 B = F(uOV + v0 + k + 1);
@@ -1360,11 +1363,11 @@ float footNear(int v0, int nseg, bool closed, float L, int k0, int k1, vec2 p, f
     float l2 = dot(dd, dd); float u = l2 > 0.0 ? clamp(dot(p - a, dd) / l2, 0.0, 1.0) : 0.0;
     float sk = A.z + u * (B.z - A.z);
     float da = abs(sk - sa); float db = abs(sk - sb); if (closed) { da = min(da, L - da); db = min(db, L - db); }
-    if (!(da < db)) continue;
-    vec2 e = p - a - dd * u; float e2 = dot(e, e);
-    if (e2 < dp) { dp = e2; f = a + dd * u; s = sk; }
+    bool l1 = da < db; if (!(l1 || db < da)) continue;
+    vec2 e = p - a - dd * u; float ee = dot(e, e);
+    if (l1) { if (ee < e1) { e1 = ee; f1 = a + dd * u; s1 = sk; } }
+    else if (ee < e2) { e2 = ee; f2 = a + dd * u; s2 = sk; }
   }
-  return dp;
 }
 // K1646 s3: p within the corner of a fold of chain c (segments k0..k1, p's feet on its legs at arcs s1, s2): the
 // hole's tip X by Newton from p, and p within the corner's mitre length W / cos(phi) of X (eval.ts foldCorner)
@@ -1372,9 +1375,8 @@ bool foldCorner(int c, int k0, int k1, vec2 p, float s1, float s2) {
   vec4 C0 = F(uOCh + 3 * c); int v0 = int(C0.x); int nseg = int(C0.y) - 1; bool closed = C0.z > 0.5; float L = C0.w;
   float h = uH; vec2 X = p;
   for (int it = 0; it < 5; it++) {
-    vec2 f1; float r1; vec2 f2; float r2;
-    float e1 = footNear(v0, nseg, closed, L, k0, k1, X, s1, s2, f1, r1);
-    float e2 = footNear(v0, nseg, closed, L, k0, k1, X, s2, s1, f2, r2);
+    vec2 f1; float r1; vec2 f2; float r2; float e1; float e2;
+    footNear2(v0, nseg, closed, L, k0, k1, X, s1, s2, e1, f1, r1, e2, f2, r2);
     if (!(e1 < BIG && e2 < BIG)) return false;
     s1 = r1; s2 = r2; float d1 = sqrt(e1); float d2 = sqrt(e2); if (!(d1 > 1e-12 && d2 > 1e-12)) return false;
     vec2 n1 = (X - f1) / d1; vec2 n2 = (X - f2) / d2;

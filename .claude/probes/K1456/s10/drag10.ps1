@@ -19,7 +19,9 @@ if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyCon
 $srv = Start-Process node -ArgumentList (@((Join-Path $here "..\s1\serve_multi.mjs"), "$Port", $Root) + $Tags) -PassThru -WindowStyle Hidden
 $names = $Tags | ForEach-Object { ($_ -split "=", 2)[0] }
 try {
-  Start-Sleep 2
+  # K1456 S17: wait for the server to listen (a fixed 2 s raced a slow node start under load)
+  for ($w8 = 0; $w8 -lt 60 -and -not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue); $w8++) { Start-Sleep -Milliseconds 500 }
+  Start-Sleep 1
   $env:SETTLE_S = "20"; $env:REST_S = "10"; $env:DRAG_S = "10"; $env:LOADCAP_S = "300"
   # Warm-up: cold1.mjs waits for every program (cap -WarmCapS), so the measured loads read them all from disk.
   foreach ($n in $names) {

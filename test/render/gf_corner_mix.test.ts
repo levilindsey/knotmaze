@@ -18,7 +18,8 @@ import { cornerPlan, GF_TIERS } from "../../src/render/gpu_field/gf_pass";
 import { revealForm } from "../../src/render/gpu_field/gf_reveal";
 import { cornerArmS, cornerMixW, lookForm } from "../../src/render/gpu_field/gf_look";
 
-const CALL = "if (lkKib >= 0) { vec4 lkCm = lkCornerMix(lkKib, p); lkCo.rgb = lkCm.rgb; lkgp = lkCm.a; }";
+// K1456 S17: the label's own read is lkCornerMix's first trip; the corner's arms its next two (k >= 0)
+const CALL = "lq = lkCornerMix(lab, lkKib, p, lkQ0, lkW, lkgp);";
 
 describe("K1627 s2 a corner's colour runs from one arm's to the other's", () => {
   const T = GF_TIERS[0];
@@ -43,11 +44,12 @@ describe("K1627 s2 a corner's colour runs from one arm's to the other's", () => 
           expect(f).toContain("lkK = sckey[top]; lkKi = lkki[top]; }");
         }
         // one call, at the output, after the label's flat colour and gold and before the route band, rim and fx
-        expect(f.split("lkCornerMix(lkKib, p)").length).toBe(2);
-        expect(f).toContain("lkCo.rgb = mix(lkCo.rgb, uGold, lkgp); " + CALL + " lkCo.rgb = lkRoute(");
-        expect(f.split("vec4 lkCornerMix(int k, vec2 p) {").length).toBe(2);
+        expect(f.split("lkCornerMix(lab, lkKib, p, lkQ0, lkW, lkgp)").length).toBe(2);
+        expect(f).toContain("if (lab >= 0) { vec4 lkW = vec4(0.0); float lkgp = 0.0; " + CALL + " lkCo.rgb = lkRoute(");
+        expect(f).toContain("if (k >= 0) {\n    float dA = max(0.0, -dot(p - K4.zw, K2.xy)); float dB = max(0.0, -dot(p - K5.xy, K2.zw));\n    float w = dA + dB > 0.0 ? dA / (dA + dB) : 0.5;\n    lkCo.rgb = mix(a, b, w); gp = mix(ga, gb, w);\n  }");
+        expect(f.split("vec2 lkCornerMix(int lab, int k, vec2 p, vec2 lq0, inout vec4 W, inout float gp) {").length).toBe(2);
         expect(f).toContain("float w = dA + dB > 0.0 ? dA / (dA + dB) : 0.5;");
-        expect(f.indexOf("int lkKi = -1;")).toBeLessThan(f.indexOf("vec4 lkCornerMix("));
+        expect(f.indexOf("int lkKi = -1;")).toBeLessThan(f.indexOf("vec2 lkCornerMix("));
       }
     }
     // both corner label forms are exercised

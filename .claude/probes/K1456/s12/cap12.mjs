@@ -54,7 +54,7 @@ async function shoot(base, link, tag) {
     WebGL2RenderingContext.prototype.shaderSource = function (s, src) { H.n++; if (src.includes("gfHA")) H.a++; if (src.includes("texelFetch(uHA")) H.b++; return o.call(this, s, src); };
   });
   await page.setViewport({ width: W, height: H, deviceScaleFactor: DSF });
-  const url = `${base}/?${LINKQ[link]}&rp=gf&gfh=1&snd=none&phw=0&prp=off&fw=0${XQ}`;
+  const url = `${base}/?${LINKQ[link]}&snd=none&phw=0&prp=off&fw=0${XQ}`;
   const t0 = Date.now(); const st = (m) => console.log(`  ${((Date.now() - t0) / 1000).toFixed(1)}s ${tag} ${link} ${m}`);
   if (process.env.PRELOAD === "1") {
     await page.goto(url, { waitUntil: "load", timeout: 900000 }); st("preload loaded");

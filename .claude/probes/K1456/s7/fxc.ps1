@@ -20,14 +20,19 @@ public static class K1456Fxc {
   public static IntPtr BufPtr(IntPtr b) { return ((PtrFn)Marshal.GetDelegateForFunctionPointer(Slot(b, 3), typeof(PtrFn)))(b); }
   public static int BufSize(IntPtr b) { return (int)((SizeFn)Marshal.GetDelegateForFunctionPointer(Slot(b, 4), typeof(SizeFn)))(b).ToUInt64(); }
   public static string Text(IntPtr b) { return b == IntPtr.Zero ? "" : Marshal.PtrToStringAnsi(BufPtr(b), BufSize(b)); }
+  // K1456 S17: the compile's own thread CPU time (user + kernel), which time slicing by other processes does not add to
+  [DllImport("kernel32")] static extern IntPtr GetCurrentThread();
+  [DllImport("kernel32")] static extern bool GetThreadTimes(IntPtr t, out long c, out long x, out long k, out long u);
+  static double ThreadMs() { long c, x, k, u; GetThreadTimes(GetCurrentThread(), out c, out x, out k, out u); return (k + u) / 10000.0; }
+  public static double CpuMs;
   public static int Compile(string dll, string src, uint flags, out double ms, out int bytes, out string err, out string asm) {
     IntPtr h = LoadLibrary(dll);
     var c = (CompileFn)Marshal.GetDelegateForFunctionPointer(GetProcAddress(h, "D3DCompile"), typeof(CompileFn));
     var d = (DisFn)Marshal.GetDelegateForFunctionPointer(GetProcAddress(h, "D3DDisassemble"), typeof(DisFn));
     byte[] s = System.Text.Encoding.ASCII.GetBytes(src);
-    IntPtr code, e; var sw = System.Diagnostics.Stopwatch.StartNew();
+    IntPtr code, e; double t0 = ThreadMs(); var sw = System.Diagnostics.Stopwatch.StartNew();
     int hr = c(s, (UIntPtr)s.Length, "k1456", IntPtr.Zero, IntPtr.Zero, "main", "ps_5_0", flags, 0, out code, out e);
-    ms = sw.Elapsed.TotalMilliseconds; err = Text(e); bytes = 0; asm = "";
+    ms = sw.Elapsed.TotalMilliseconds; CpuMs = ThreadMs() - t0; err = Text(e); bytes = 0; asm = "";
     if (code != IntPtr.Zero) { bytes = BufSize(code); IntPtr dis; if (d(BufPtr(code), (UIntPtr)bytes, 0, IntPtr.Zero, out dis) == 0) asm = Text(dis); }
     return hr;
   }
@@ -45,7 +50,7 @@ $ms = 0.0; $bytes = 0; $err = ''; $asmText = ''
 $hr = [K1456Fxc]::Compile($dll.FullName, $src, [uint32]$Flags, [ref]$ms, [ref]$bytes, [ref]$err, [ref]$asmText)
 $slots = if ($asmText -match 'Approximately (\d+) instruction slots used') { [int]$Matches[1] } else { -1 }
 $lines = ($asmText -split "`n").Count
-$r = [ordered]@{ hlsl = (Split-Path $Hlsl -Leaf); flags = ('0x{0:X}' -f $Flags); hr = ('0x{0:X8}' -f $hr); ms = [math]::Round($ms); bytes = $bytes; slots = $slots; asmLines = $lines;
+$r = [ordered]@{ hlsl = (Split-Path $Hlsl -Leaf); flags = ('0x{0:X}' -f $Flags); hr = ('0x{0:X8}' -f $hr); ms = [math]::Round($ms); cpu = [math]::Round([K1456Fxc]::CpuMs); bytes = $bytes; slots = $slots; asmLines = $lines;
   loops = ([regex]::Matches($asmText, '(?m)^\s*loop\b')).Count; err = $err.Substring(0, [math]::Min(400, $err.Length)) }
 $j = $r | ConvertTo-Json -Compress
 if ($Out) { $j | Out-File -Encoding utf8 $Out }

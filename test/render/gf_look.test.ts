@@ -28,7 +28,9 @@ describe("K1389 look form", () => {
         expect(f).toContain("uniform highp sampler2D uLk; uniform highp sampler2D uLkP;");
         expect(f).toContain("lkJb = lkJ; lkSb = lkS; lkKb = lkK;");
         // K1456 S1b: one segment walk (lkWalk) feeds the colour, the paint, the pulse, the tele, the fan window and the FX
-        expect(f).toContain("vec4 lkW = lkWalk(lab, lq); lkCo = lkColourW(lab, lkW); lkOwnC = lkCo.rgb; float lkgp = lkPaintW(lkW); lkCo.rgb = mix(lkCo.rgb, uGold, lkgp);");
+        // (K1456 S17: the label's read is lkCornerMix's first trip, which writes the walk, the colour and the gold)
+        expect(f).toContain("if (lab >= 0) { vec4 lkW = vec4(0.0); float lkgp = 0.0; lq = lkCornerMix(lab, lkKib, p, lkQ0, lkW, lkgp);");
+        expect(f).toContain("vec4 wq = lkWalk(c, q); vec4 cw = lkColourW(c, wq); float g = lkPaintW(wq); vec3 col = mix(cw.rgb, uGold, g);\n    if (i == 0) { lq = q; W = wq; lkCo = vec4(col, cw.a); lkOwnC = cw.rgb; gp = g; }");
         // the colour rides a second target; o0 keeps (ink, coverage)
         expect(f).toContain("o0 = vec4(oInk, oCov, lkHi, lkE); o1 = lkCo; o2 = vec4(lkHiC, lkHiA);");
         expect(f).toContain("layout(location = 0) out vec4 o0;\nlayout(location = 1) out vec4 o1;\nlayout(location = 2) out vec4 o2;");

@@ -85,9 +85,12 @@ describe("K1439 flag off: master's programs and tables", () => {
     // corner's surface (no tangent-point test, the plain tube burial as the cut)
     // K1762 s2 re-froze both pins: that other chain is the one tables.ts gives the corner (kCut, in the corner
     // record's b+5 .w as -(1 + kCut)), not every chain of the surface
-    expect(sha(...[...new Set(app.srcs)].sort())).toBe("0dd21d56edcc595e1dd7ace8a8649d20570a2e9b21fc8e375846dfd2d2a73d86");
+    // K1456 S17 re-froze both pins: pass A's face loops merged (oneFace, fillBur, foldCorner's footNear2, foldD; same pixels)
+    // K1456 S17 part 2 re-froze both pins: pass B's loops merged (lkPulse, lkXF, lkInhAt, lkRoute's sector read, lkCornerMix's
+    // first trip, lkInhRzT, lkWinSl, the bounds of lkNearOn, lkFanArm and lkRoute; same pixels)
+    expect(sha(...[...new Set(app.srcs)].sort())).toBe("278af30f79630c7bdcc37f262244b1f1bf0c36390e63515f773f87d0e50be8e3");
     expect(probe.srcs.length).toBe(4);
-    expect(sha(...probe.srcs)).toBe("c973483907e3347870c8e6b90d8d4a48df2115522c3edad24a0894b4ba3e2b3c");
+    expect(sha(...probe.srcs)).toBe("783b21a0ebe44ee63953668fad3073fba18883a67c63289431826bf1acad2288");
     // { home: false } is the default
     expect(sha(...sources(false, false).srcs)).toBe(sha(...app.srcs));
     expect(app.pass.home).toBe(false);
