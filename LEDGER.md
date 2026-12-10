@@ -503,11 +503,11 @@ Next free ID: K1766.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S16 agent, resumed for its unrun checks)
-  - branch: k1456-s16 (worktree .claude/worktrees/k1456-s16); candidate 19b132b54; last commit: 68013a885 on the branch
-  - evidence: .claude/probes/K1456/s16/ (hold9.ps1, hold10.ps1)
-  - next: agent runs hold10.ps1 (D_1 px, drag) then hold9.ps1 (cold); L 0 px and build already pass; land 19b132b54 if they hold
-  - brief: `docs/design/K1456_S16_brief.md`
+  - owner: nobody since 2026-12-10 00:55 (S16 landed; S17 to be briefed)
+  - branch: mainline; evidence branches k1456-s14, k1456-s16; last commit: `ed381d50f`
+  - evidence: .claude/probes/K1456/s14/ (offline compile timing), s16/ (hold*.ps1: px, drag, cold)
+  - next: S17: pass A (11.0 s offline, untouched); the pass C cut 1f450623a (0.97 s; find why it moves pixels at the cjPut gate); uniform-buffer tables after the K1745 flip lands. Levi's target: 12 s cold (desktop now about 19.5-22 s)
+  - brief: docs/design/K1456_S16_brief.md (three handoffs)
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
