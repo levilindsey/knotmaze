@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1754.
+Next free ID: K1756.
 
 ## Waiting on Levi
 
@@ -617,11 +617,11 @@ Next free ID: K1754.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: claude agent (stage a0), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1745-a0, worktree .claude/worktrees/k1745-a0 (from master); last commit: 3cf2f7482 (mainline: plan)
-  - evidence: `docs/design/K1745_plan.md`
-  - next: stage a0 (running): delete only rp=sdf and gln, 0 px on both renderers; then stage a = gf the only path, each failure cause hardened first (context loss restores and redraws, a failed link retries), the card as last resort (Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'); label/ and the field label/band code stay until cursive is ported to gf; stage a lands after the phone measurement (K1740)
-  - brief: docs/design/K1745_a0_brief.md, plan docs/design/K1745_plan.md
+  - owner: nobody since 2026-12-09 18:37 (stage a0 landed; stage a waits on the load-time stages, same file area, and the phone measurement K1740)
+  - branch: mainline; k1745-a0 kept; last commit: `6104c554d`
+  - evidence: docs/design/K1745_plan.md, .claude/probes/K1745/a0/
+  - next: stage a = gf the only path, each failure cause hardened first (context loss restores and redraws, a failed link retries), the card as last resort (Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'); label/ and the field label/band code stay until cursive is ported to gf; write its brief from the plan once K1456 S12 has landed or stopped
+  - brief: docs/design/K1745_plan.md (a0: docs/design/K1745_a0_brief.md)
 
 ## Next, in order
 
@@ -2542,6 +2542,12 @@ Every other item below waits on the trigger it names.
   .25s by hand
 - **K1753** · every cold load shows a white page with nothing drawn for 0.29-0.44 s before the loader page
   goes dark (dark at 0.54-0.84 s), master too (K1749 stage 3 captures, .claude/probes/K1749/)
+- **K1754** · K1745 a0 leftovers: RADII and RANGES' reach (RANGE_REACH 64) are still written but nothing reads
+  them (dropping them changes gf's tables: needs its own 0 px check); src/render/samp_table.ts's header still
+  says 'the SDF ribbons will read'
+- **K1755** · probe lore: today's renderer can differ by ~50.8k px between two loads of one build, all in the
+  DOM chrome band (y 20..200: the Free play badge collapses at different times); pixel checks should mask that
+  band or pin the badge (K1745 a0, .claude/probes/K1745/a0/)
 
 ## Approved, to schedule (2026-10-11)
 
