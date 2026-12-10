@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1750.
+Next free ID: K1752.
 
 ## Waiting on Levi
 
@@ -504,11 +504,11 @@ Next free ID: K1750.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S10 checks), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s10 (worktree .claude/worktrees/k1456-s10) from k1456-s9 (code 9fb51566f = gate + pass C); k1456-s8 fbd3317c7 kept; last commit: d8bfea421 (k1456-s9)
-  - evidence: .claude/probes/K1456/s7/, s8/, s9/ on the branches
-  - next: S9: pass C carries the corner value out of pass A: A_4 cold 37.9 -> 31.3 s vs the gate (master ~43.7), daily 38.5 -> 31.2 s, A_4 rest 0 px; +33 MB target at 1080p; warm +0.06 s unproven. S10 runs the nine remaining checks; if landable squash-merge k1456-s10 (brief add/add conflicts: take the branch's), CI, then the phone (K1740)
-  - brief: `docs/design/K1456_S10_brief.md`
+  - owner: nobody since 2026-12-09 10:55: S7-S10 landed, next stage not started
+  - branch: mainline (k1456-s7..s10 kept); last commit: `0aabaa434`
+  - evidence: .claude/probes/K1456/s7/ .. s10/
+  - next: landed: compile gate + three-pass split, desktop cold first gf picture ~44 -> ~31 s (A_4, daily). Next: measure on the phone (K1740); then the next cut of pass A' (11 s offline) and pass B (11.7 s): S7's table names the corner faces loop (27%)
+  - brief: docs/design/K1456_S10_brief.md (Handoff), docs/design/K1456_S7_brief.md (offline table)
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2540,6 +2540,11 @@ Every other item below waits on the trigger it names.
   ribbon_renderer.ts:235-246); in-game text is Hershey threads on every renderer (text_graph.ts), so stage b
   needs taper in gf or Levi's yes to lose it. src/render/label/ holds no cursive code
   (docs/design/K863_status.md)
+- **K1750** · No tool pins a mid-reveal frame: .claude/probes/K1456/s6/revpin.ps1 at reveal fractions
+  0.3/0.5/0.7 differs master vs master by 83k-152k px, so reveal pixels cannot be compared across builds
+  (K1456 S10); needs a fixed reveal clock
+- **K1751** · rp=gf cold load: about one load in four has a ~230 ms frame at the reveal's end, on master and
+  on the three-pass build alike (K1456 S10: 225.0 and 236.0 ms; median 87-124 ms)
 
 ## Approved, to schedule (2026-10-11)
 
