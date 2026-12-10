@@ -625,11 +625,11 @@ Next free ID: K1752.
 - **K1749** · The loader blinks off and on (140-410 ms) on cold loads: beginSettle's loader.hide()
   (src/app/lifecycle.ts ~328) tears down the boot loader, the lifecycle shows it again 300 ms later; 8 of 18
   cold A_4 loads, master too (found by K1456 S8)
-  - owner: nobody since 2026-12-09 01:22 (stage 1 stopped at its clock; waits for the perf lock to be free of K1456 S10)
-  - branch: k1749-s1, worktree .claude/worktrees/k1749-s1; last commit: f81fdbe65 (code aac8c0f60)
-  - evidence: .claude/probes/K1749/ on the branch (fc9.mjs, run9.ps1, batch.ps1, table9.ps1, sheet.mjs)
-  - next: fix: a loader already up stays up (keepOrHideLoader, lifecycle.ts; upSince in main.ts): 0 blinks in 33 captures vs 5 in 33 on master, tests + build green. NOT landable: first picture later in medians (daily cold 14.6 vs 10.1 s n6, two clusters 9.5-10.4 / 14.4-15.1 on both builds; gf cold 51.0 vs 46.9 s n9, noisy, other agent's Chromes ran). Next, alone on the machine: daily 12 cold per build interleaved; if the slow cluster follows the fix, check LOADER_MIN_MS counted from the boot loader's T0 and the intro start; gf cold to 12. Also: panel chrome now appears at the real picture, not ~0.86 s (Levi to see)
-  - brief: docs/design/K1749_s1_brief.md (Handoff on the branch)
+  - owner: nobody since 2026-12-09 11:40: stage 2 done, waits on Levi's panel-timing pick
+  - branch: k1749-s1 (rebased on bd24e0cb9), worktree .claude/worktrees/k1749-s1; last commit: `0fcb4c861`
+  - evidence: .claude/probes/K1749/ on the branch (stats2.ps1, sheet2.mjs, ki.mjs, fc9.mjs); sheet out/s2/sheet_chrome_daily.png (untracked)
+  - next: fix holds on a quiet machine: 0 blinks in 30 vs 4 in 30; cold first picture daily 7.77 vs 8.19 s (n12), gf A_4 28.65 vs 29.49 s (n12), default 8.31 vs 8.54 s (n6); stage 1's later medians were the busy machine. Left: with the fix the panel chrome shows at ~0.6 s (loader not yet up, 14 of 30) or with the picture (16 of 30), a race on the boot loader's 300 ms timer; master always ~0.6 s. Apply Levi's pick (asked 2026-12-09: at ~0.6 s always, or hidden until the picture) at keepOrHideLoader + main.ts's wrapper, rerun lifecycle tests, squash-merge
+  - brief: docs/design/K1749_s1_brief.md (Handoff stage 2 on the branch)
 
 ## Next, in order
 
