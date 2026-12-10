@@ -19,7 +19,14 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1771.
+Next free ID: K1772.
+
+## Urgent
+
+- **K1771** · Drag may be slower on master since the flip (K1745 a, 3fece77c8): gf pass 19.2/17.0 ms before
+  against 23.0/22.6 ms after (K1762's tool, A_4), and K1456 S17's drag ran at 6.5 fps with the main thread 99%
+  busy, context lost in warm-up and the compile worker still compiling. Not isolated: may be the probes. Stage
+  1 diagnoses from the page's own records. (docs/design/K1771_s1_brief.md)
 
 ## Waiting on Levi
 
@@ -503,11 +510,11 @@ Next free ID: K1771.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S17 agent)
-  - branch: k1456-s17 (worktree .claude/worktrees/k1456-s17); last commit: none yet
-  - evidence: .claude/probes/K1456/s14/, s16/, s17/
-  - next: agent reports pass A's cut; then the next lever toward Levi's 12 s
-  - brief: `docs/design/K1456_S17_brief.md`
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S18 agent: uniform-buffer route); S17 stopped 04:51
+  - branch: k1456-s18 (worktree .claude/worktrees/k1456-s18); S17 on k1456-s17: part 1 (pass A 11.0 to 9.8 s offline) at 94b765493, part 2 (pass B 8.9 to 8.43 s) at cf4a5e0ed, tip a5bcd46b2; worktree k1456-s17p2 kept; last commit: none yet on k1456-s18
+  - evidence: .claude/probes/K1456/s17/, s18/
+  - next: S17 part 1 held 0 px, tests and build but its drag check ran on a broken run (K1771): after K1771 names the cause, re-run drive17.ps1 (line in the S17 Handoff 2), land part 1, then part 2's checks and pins. S18 reports the uniform-buffer route
+  - brief: docs/design/K1456_S18_brief.md; docs/design/K1456_S17_brief.md (Handoff 2, branch k1456-s17)
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
