@@ -81,9 +81,13 @@ describe("K1439 flag off: master's programs and tables", () => {
     // K1646 s3 re-froze both pins: the piece faces' loop buries a fold cut in two by sigma only by fill in its
     // corner (foldPair, foldCorner, footNear, arcAt; the zb route's first regex)
     // K1456 S1d re-froze both pins: helper call sites folded into shared reads and two-trip loops (same pixels)
-    expect(sha(...[...new Set(app.srcs)].sort())).toBe("fb16069f92c416820294428c68fd903cd4cf6a9d26cd402157596c7f1c81d0b5");
+    // K1762 s1 re-froze both pins: the cut joint (cutJoin) also joins an arc cut by another chain's tube of the
+    // corner's surface (no tangent-point test, the plain tube burial as the cut)
+    // K1762 s2 re-froze both pins: that other chain is the one tables.ts gives the corner (kCut, in the corner
+    // record's b+5 .w as -(1 + kCut)), not every chain of the surface
+    expect(sha(...[...new Set(app.srcs)].sort())).toBe("0dd21d56edcc595e1dd7ace8a8649d20570a2e9b21fc8e375846dfd2d2a73d86");
     expect(probe.srcs.length).toBe(4);
-    expect(sha(...probe.srcs)).toBe("46017b54a29a27ec9ed2e088a5565d5705228203345fac118b247341b97f7be9");
+    expect(sha(...probe.srcs)).toBe("c973483907e3347870c8e6b90d8d4a48df2115522c3edad24a0894b4ba3e2b3c");
     // { home: false } is the default
     expect(sha(...sources(false, false).srcs)).toBe(sha(...app.srcs));
     expect(app.pass.home).toBe(false);

@@ -71,6 +71,10 @@ export class GfEval {
   static S41 = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GF_S41 ?? "";
   /** K1572 s41 (probes, `.claude/probes/K1572/s41/dbg41.ts`): true records the winning cut joint's geometry in cjDbg. */
   static CJDBG = false;
+  /** K1762 s1 (probes): "0" keeps the cut joint to the corner's own arms only (stage 41); "" also joins an arc cut
+   * by another chain's tube of the surface, K1762 s2: kCut's only (the shader's rule); "all": any other chain's
+   * (stage 1's, every piece tested). The shader has no such switch. Env GF_K1762 at load. */
+  static K1762 = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GF_K1762 ?? "";
   /** K1482 s34 (probes): pixels where the end-arm burial took ink. */
   s34n = 0;
   /** K1482 s34 (probes): the last burial's [chain, s] of the inked piece and of the burying partner, ... */
@@ -520,13 +524,22 @@ export class GfEval {
    * on the arc (k's sector) and on m's outline (within aa), a border width or more from both tangent points (nearer,
    * the arc is ending into its own arm's band, which its tangent face draws), only where the arc is cut there (stage 40's burial a step
    * 2 aa deep into m's tube, along the arc), and only where nothing else of S covers P (another tube; another corner's
-   * fill: vtx's tests). Returns the value, max over m; cjC is m's chain. gf_glsl.ts's cutJoin, line for line. */
+   * fill: vtx's tests). K1762 s1: m is any piece of S, not only an own arm. Another chain's tube that cuts the arc
+   * (A_4: corner 15's arc, cut almost square by chain 46 at 0.28 W from its tangent point) leaves the same two square
+   * ends, and vtx skips it (its V lies in k's fill); for such an m the tangent-point distance is not asked (P is a
+   * vertex of the trimmed outline wherever it lies) and the arc's cut is the plain tube burial, without outlineBur.
+   * Returns the value, max over m; cjC is m's chain. gf_glsl.ts's cutJoin, line for line. */
   private cutJoin(k: number, S: number, x: number, y: number): number {
     const T = this.T; const h = T.h; const aa = T.aa; const W = T.W;
     const R = T.kR[k]; const cx = T.kCx[k]; const cy = T.kCy[k]; const cA = T.kCa[k]; const cB = T.kCb[k];
+    const cX = T.kCut?.[k] ?? -1; // K1762 s2: the one other chain whose tube can cut the arc (tables.ts cutChains)
     let best = 0; this.cjC = -1;
     for (let m = 0; m < this.np; m++) {
-      if (this.psurf[m] !== S || (this.pc[m] !== cA && this.pc[m] !== cB)) continue;
+      // K1762 s1: any member of S, not only k's own arms. Another chain's tube that cuts the arc (A_4's spot 3: corner
+      // 15's arc by chain 46) leaves the same two square ends at P; its burial of the arc is the plain tube burial.
+      // K1762 s2: of the other chains only kCut's, the one whose spine comes within h + aa of the arc
+      const own = this.pc[m] === cA || this.pc[m] === cB;
+      if (this.psurf[m] !== S || (!own && (GfEval.K1762 === "0" || (this.pc[m] !== cX && GfEval.K1762 !== "all")))) continue;
       const X = this.pd[m]; if (!(X < h + W + aa && X > 1e-12)) continue;
       // the outline line through p's foot f: n . (P - C) = h + n . (f - C), crossed with the circle |P - C| = R
       let nx = (x - this.pfx[m]) / X; let ny = (y - this.pfy[m]) / X; let fx = this.pfx[m]; let fy = this.pfy[m];
@@ -544,16 +557,17 @@ export class GfEval {
       if (!ok) continue;
       const dP = Math.sqrt((x - Px) * (x - Px) + (y - Py) * (y - Py)); if (!(dP < W + aa)) continue;
       // a border width or more from both tangent points: nearer, the arc is ending into its own arm's band there
+      // (K1762: an own arm's only; another chain's P is a vertex of the trimmed outline at any distance)
       const dTa = (Px - T.kTax[k]) * (Px - T.kTax[k]) + (Py - T.kTay[k]) * (Py - T.kTay[k]);
       const dTb = (Px - T.kTbx[k]) * (Px - T.kTbx[k]) + (Py - T.kTby[k]) * (Py - T.kTby[k]);
-      const fP = (1 - ss(W - aa, W + aa, dP)) * ss(W - aa, W + aa, Math.sqrt(Math.min(dTa, dTb))); if (!(fP > best)) continue;
+      const fP = (1 - ss(W - aa, W + aa, dP)) * (own ? ss(W - aa, W + aa, Math.sqrt(Math.min(dTa, dTb))) : 1); if (!(fP > best)) continue;
       const e2 = this.pieceF(m, Px, Py); const gx = this.fX; const gy = this.fY;
       if (!(Math.abs(Math.sqrt(e2) - h) < aa) || !this.inSector(k, Px, Py)) continue;
       // the arc a step 2 aa deep into m's tube: along the tangent toward m's spine, by 2 aa over the crossing's sine
       let tx = -(Py - cy) / R; let ty = (Px - cx) / R; if (tx * (gx - Px) + ty * (gy - Py) < 0) { tx = -tx; ty = -ty; }
       const L = Math.min(W, (2 * aa * R) / s); const ux = Px + L * tx - cx; const uy = Py + L * ty - cy; const ur = Math.sqrt(ux * ux + uy * uy);
       const Qx = cx + (R * ux) / ur; const Qy = cy + (R * uy) / ur;
-      const cut = (1 - ss(h - 2 * aa, h, Math.sqrt(this.pieceD(m, Qx, Qy)))) * this.outlineBur(m, Qx, Qy, S);
+      const cut = (1 - ss(h - 2 * aa, h, Math.sqrt(this.pieceD(m, Qx, Qy)))) * (own ? this.outlineBur(m, Qx, Qy, S) : 1);
       if (!(cut * fP > best)) continue;
       let vb = 0;
       for (let n = 0; n < this.np && vb < 1; n++) {

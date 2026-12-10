@@ -77,7 +77,9 @@ describe("K1584 s10 the wedge's line picks its form (Levi, 2026-11-25: balls #1-
     expect(f).toContain("if (lkTw >= 1.0) fo = false;");
     expect(f).toContain("if (lkTw > 0.0) { sc = mix(sc, vec2(1.0), lkTw); scA = mix(scA, vec2(1.0), lkTw); if (lkTw >= 1.0) jf = false; }");
     expect(f).toContain("(F(uOK + 6 * k + 5).w > 0.5 ? 0.0 : outlineBur(m, q, p, S))");
-    expect(f.match(/\b(K5|Z5)\.w\b/g)?.length).toBe(2);
+    // K1762 s2: cutJoin decodes kCut from a negative .w (-(1 + kCut)); a cut corner is never tight (.w < 0.5)
+    expect(f).toContain("int cX = int(-Z5.w) - 1;");
+    expect(f.match(/\b(K5|Z5)\.w\b/g)?.length).toBe(3);
   });
 });
 

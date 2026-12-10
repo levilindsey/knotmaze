@@ -130,6 +130,9 @@ export interface GfTables {
   kJ: Int32Array; kA: Int32Array; kB: Int32Array; kTheta: Float64Array;
   /** Per corner, each side's tangent point: chain, s and depth (the fill's key and label read the nearer side). */
   kCa: Int32Array; kCb: Int32Array; kSa: Float64Array; kSb: Float64Array; kZa: Float64Array; kZb: Float64Array; kTax: Float64Array; kTay: Float64Array; kTbx: Float64Array; kTby: Float64Array;
+  /** K1762 s2: per corner the cut joint visits, the one chain besides its own two whose tube can cut its arc
+   * (cutChains), else -1; the corner record's tight slot carries it as -(1 + chain) (gf_pack.ts). */
+  kCut?: Int32Array;
   /** K1572 s41: 1 at a tight turn (tightTurns: 27Z4's gate), where the corner's own arms bury neither face. */
   kTight?: Uint8Array;
   nCh: number; chV0: Int32Array; chN: Int32Array; chC: Int32Array; chBox: Float64Array;
@@ -1490,11 +1493,12 @@ export function assembleGfTables(P: GfPrefix, K: GfCorner[], chunk: { meta: GfCh
   // K1502: the clip runs with home off too, on the same aHome extents, so the home-off keys stop at the same arms.
   const [wL2, wR2] = clipDist ? clipPinWindows(win, pinWL, pinWR, clipDist) : [pinWL, pinWR];
 
+  const kTight = tightTurns(h, kR, kThru, kCa, kCb, kTax, kTay, kTbx, kTby, cV0, cNV, cClosed, vx, vy).map((t, k) => (kFar[k] === 1 ? 0 : t));
   return {
     h, W, aa, sigma, zt, amp, win, rc, nC, cV0, cNV, cClosed, cLen, cS0, cPin0, cPinN, cArm0, cArmN,
     nV, vx, vy, vs, pinS, pinZ, pinWL: wL2, pinWR: wR2, nA, aSR, aDir, aL, aLcut, aG, aHome, homeOn,
     nK: nB, kCx, kCy, kR, kRmax, kThru, kRV, kEax, kEay, kEbx, kEby, kG, kJ, kA, kB, kTheta, kCa, kCb, kSa, kSb, kZa, kZb, kTax, kTay, kTbx, kTby,
-    kTight: tightTurns(h, kR, kThru, kCa, kCb, kTax, kTay, kTbx, kTby, cV0, cNV, cClosed, vx, vy).map((t, k) => (kFar[k] === 1 ? 0 : t)),
+    kTight, kCut: cutChains(h, aa, kCx, kCy, kR, kThru, kTight, kEax, kEay, kEbx, kEby, kCa, kCb, meta, { cellCh0, cellChN, cellChList }, vx, vy),
     nCh, chV0, chN, chC, chBox, gx0, gy0, G, gW, gH, cellCh0, cellChN, cellChList, cellK0, cellKN, cellKList, cellKPList,
     // K1482 s23: with the retry off (the default) the tables are master's, field for field
     ...(P.kRetry ? { kExt, ...(kFar.some((v) => v === 1) ? { kFar } : {}), ...armJoints(arms34(P.arms, pinPC, pinPS, cClosed, cV0, cNV, vs, cArm0, cArmN), P.arms, aHome, cClosed, cLen, cArm0, cArmN, cPin0, cPinN, pinS, pinZ, pinPC, pinPS, h), nKAlt: nA2, cellK0Alt: vA.cellK0, cellKNAlt: vA.cellKN, cellKListAlt: vA.cellKList, cellKPListAlt: vAP } : {}),
@@ -1550,6 +1554,81 @@ function tightTurns(h: number, kR: Float64Array, kThru: Uint8Array, kCa: Int32Ar
     if (turn(c, Math.max(0, s - 2 * h), Math.min(t, s + 2 * h)) >= GF_TIGHT_TURN) out[k] = 1;
   }
   return out;
+}
+
+/** K1762 s2: cutChains' margin past h + aa, in h (the shader's crossing P is float32). */
+export const GF_CUT_SLACK = 0.1;
+/**
+ * K1762 s2: GfTables.kCut. Stage 1's cut joint (eval.ts / gf_glsl.ts cutJoin) joins a corner's arc to any piece of the
+ * corner's surface whose outline crosses the arc in its sector; testing every piece at every corner cost the gf pass
+ * 17% at rest and 39% mid-drag. A piece of chain c joins only at a point P of the arc (in the sector) that lies within
+ * aa of its outline, so c's spine comes within h + aa of the arc there. Per corner cutJoin visits (CJ_LOOP's gate: not
+ * through, kR > 0, not tight) this is the one chain besides kCa and kCb that does (the exact distance from each of its
+ * segments to the arc, the bound widened by GF_CUT_SLACK h), else -1; the shader then tests the own arms and that
+ * chain alone, the same terms as testing every piece while no corner has two. With two the nearest is kept; `all`
+ * (probes) gets each corner's chains, nearest first.
+ */
+export function cutChains(h: number, aa: number, kCx: Float64Array, kCy: Float64Array, kR: Float64Array, kThru: Uint8Array, kTight: Uint8Array, kEax: Float64Array, kEay: Float64Array, kEbx: Float64Array, kEby: Float64Array, kCa: Int32Array, kCb: Int32Array, meta: GfChunkMeta, bins: { cellCh0: Int32Array; cellChN: Int32Array; cellChList: Int32Array }, vx: Float64Array, vy: Float64Array, all?: number[][]): Int32Array {
+  const nK = kR.length; const out = new Int32Array(nK).fill(-1);
+  const thr = h + aa + GF_CUT_SLACK * h;
+  const { chV0, chN, chC, chBox, gx0, gy0, G, gW, gH } = meta; const { cellCh0, cellChN, cellChList } = bins;
+  const seen = new Int32Array(meta.nCh).fill(-1); const near = new Map<number, number>();
+  for (let k = 0; k < nK; k++) {
+    const R = kR[k];
+    if (kThru[k] || !(R > 0) || !Number.isFinite(R) || kTight[k] === 1) continue;
+    const cx = kCx[k]; const cy = kCy[k]; const ca = kCa[k]; const cb = kCb[k];
+    const ax = kEax[k]; const ay = kEay[k]; const bx = kEbx[k]; const by = kEby[k];
+    const cab = ax * by - ay * bx; const la = Math.sqrt(ax * ax + ay * ay); const lb = Math.sqrt(bx * bx + by * by);
+    const tax = cx + (R * ax) / la; const tay = cy + (R * ay) / la; const tbx = cx + (R * bx) / lb; const tby = cy + (R * by) / lb;
+    near.clear(); const reach = R + thr;
+    // the chunks of the cells the arc's reach touches (each once)
+    const g0 = Math.max(0, Math.floor((cx - reach - gx0) / G)); const g1 = Math.min(gW - 1, Math.floor((cx + reach - gx0) / G));
+    const r0 = Math.max(0, Math.floor((cy - reach - gy0) / G)); const r1 = Math.min(gH - 1, Math.floor((cy + reach - gy0) / G));
+    for (let gy = r0; gy <= r1; gy++) for (let gx = g0; gx <= g1; gx++) {
+      const cell = gy * gW + gx;
+      for (let e = cellCh0[cell]; e < cellCh0[cell] + cellChN[cell]; e++) {
+        const q = cellChList[e]; if (seen[q] === k) continue; seen[q] = k;
+        const c = chC[q]; if (c === ca || c === cb) continue;
+        const ex = Math.max(chBox[4 * q] - cx, 0, cx - chBox[4 * q + 2]); const ey = Math.max(chBox[4 * q + 1] - cy, 0, cy - chBox[4 * q + 3]);
+        if (ex * ex + ey * ey > reach * reach) continue;
+        for (let i = 0; i < chN[q]; i++) {
+          const v = chV0[q] + i; const sx = vx[v]; const sy = vy[v]; const dx = vx[v + 1] - sx; const dy = vy[v + 1] - sy; const l2 = dx * dx + dy * dy;
+          // C's foot: past R + thr, the segment misses the arc's whole circle band
+          const u0 = l2 > 0 ? Math.min(1, Math.max(0, ((cx - sx) * dx + (cy - sy) * dy) / l2)) : 0;
+          const fx = sx + dx * u0 - cx; const fy = sy + dy * u0 - cy; const rF = Math.sqrt(fx * fx + fy * fy); if (rF > reach) continue;
+          // the minimum lies at an end of either, at C's foot, or where the segment crosses the circle in the sector
+          let d = Math.min(arcDist(sx - cx, sy - cy, R, ax, ay, bx, by, cab, tax - cx, tay - cy, tbx - cx, tby - cy), arcDist(sx + dx - cx, sy + dy - cy, R, ax, ay, bx, by, cab, tax - cx, tay - cy, tbx - cx, tby - cy), segDist(tax, tay, sx, sy, dx, dy, l2), segDist(tbx, tby, sx, sy, dx, dy, l2));
+          if (u0 > 0 && u0 < 1 && inSec(fx, fy, ax, ay, bx, by, cab)) d = Math.min(d, Math.abs(rF - R));
+          if (d > 0 && l2 > 0) {
+            const B = dx * (sx - cx) + dy * (sy - cy); const Cq = (sx - cx) * (sx - cx) + (sy - cy) * (sy - cy) - R * R; const disc = B * B - l2 * Cq;
+            if (disc >= 0) {
+              const t1 = (-B - Math.sqrt(disc)) / l2; const t2 = (-B + Math.sqrt(disc)) / l2;
+              if ((t1 >= 0 && t1 <= 1 && inSec(sx + dx * t1 - cx, sy + dy * t1 - cy, ax, ay, bx, by, cab)) || (t2 >= 0 && t2 <= 1 && inSec(sx + dx * t2 - cx, sy + dy * t2 - cy, ax, ay, bx, by, cab))) d = 0;
+            }
+          }
+          if (d < thr && d < (near.get(c) ?? Infinity)) near.set(c, d);
+        }
+      }
+    }
+    if (near.size === 0) continue;
+    const cs = [...near.entries()].sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+    out[k] = cs[0][0]; if (all) all[k] = cs.map((e) => e[0]);
+  }
+  return out;
+}
+/** K1762 s2 (cutChains): (rx, ry) between rays a and b the short way (eval.ts inSector, relative to the centre). */
+function inSec(rx: number, ry: number, ax: number, ay: number, bx: number, by: number, cab: number): boolean {
+  const c1 = ax * ry - ay * rx; const c2 = rx * by - ry * bx; return cab >= 0 ? c1 >= 0 && c2 >= 0 : c1 <= 0 && c2 <= 0;
+}
+/** K1762 s2 (cutChains): a point's distance to the arc of radius R (relative to the centre; ta, tb its ends). */
+function arcDist(x: number, y: number, R: number, ax: number, ay: number, bx: number, by: number, cab: number, tax: number, tay: number, tbx: number, tby: number): number {
+  if (inSec(x, y, ax, ay, bx, by, cab)) return Math.abs(Math.sqrt(x * x + y * y) - R);
+  return Math.sqrt(Math.min((x - tax) * (x - tax) + (y - tay) * (y - tay), (x - tbx) * (x - tbx) + (y - tby) * (y - tby)));
+}
+/** K1762 s2 (cutChains): a point's distance to the segment s + u d, u in 0..1. */
+function segDist(x: number, y: number, sx: number, sy: number, dx: number, dy: number, l2: number): number {
+  const u = l2 > 0 ? Math.min(1, Math.max(0, ((x - sx) * dx + (y - sy) * dy) / l2)) : 0; const ex = x - sx - dx * u; const ey = y - sy - dy * u;
+  return Math.sqrt(ex * ex + ey * ey);
 }
 
 /**

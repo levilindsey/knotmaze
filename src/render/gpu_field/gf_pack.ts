@@ -9,7 +9,7 @@
 //                      a34 (K1482 s34, tables.ts arms34) and aJoint (K1588, tables.ts armJoints) only with
 //                      T.homeOn and a retry build, else 0
 //   K    6 per corner: (kCx, kCy, kR, kRmax) (kThru, kRV, kG, kJ) (kEax, kEay, kEbx, kEby)
-//                      (kCa, kCb, kSa, kSb) (kZa, kZb, kTax, kTay) (kTbx, kTby, ext, tight)
+//                      (kCa, kCb, kSa, kSb) (kZa, kZb, kTax, kTay) (kTbx, kTby, ext, tight or -(1 + kCut))
 //   CHK  2 per chunk:  (chV0, chN, chC, 0) (box x0, y0, x1, y1)
 //   CELL 1 per cell:   (cellCh0, cellChN, cellK0, cellKN)
 //   CHL  cellChList, 4 per texel;  KL  cellKList, 4 per texel
@@ -79,8 +79,10 @@ export function packTables(T: GfTables, reuse?: GfPacked, keys: GfKeys = buildKe
     put(b + 3, T.kCa[k], T.kCb[k], T.kSa[k], T.kSb[k]);
     put(b + 4, T.kZa[k], T.kZb[k], T.kTax[k], T.kTay[k]);
     // K1482 s20: z = a retry corner (home membership only); K1572 s41: w = a tight turn (tables.ts tightTurns), as
-    // 1 + its opening angle (K1584 s9: lkBall's wedge line, GAP_WEDGE_THETA; every other reader tests w > 0.5)
-    put(b + 5, T.kTbx[k], T.kTby[k], T.kExt?.[k] === 1 ? 1 : 0, T.kTight?.[k] === 1 ? 1 + T.kTheta[k] : 0);
+    // 1 + its opening angle (K1584 s9: lkBall's wedge line, GAP_WEDGE_THETA; every other reader tests w > 0.5).
+    // K1762 s2: else -(1 + kCut), the other chain whose tube can cut the arc (cutJoin's; w < 0.5 reads not tight)
+    const cut = T.kCut?.[k] ?? -1;
+    put(b + 5, T.kTbx[k], T.kTby[k], T.kExt?.[k] === 1 ? 1 : 0, T.kTight?.[k] === 1 ? 1 + T.kTheta[k] : cut >= 0 ? -1 - cut : 0);
   }
   for (let q = 0; q < T.nCh; q++) {
     put(o.chk + 2 * q, T.chV0[q], T.chN[q], T.chC[q], 0);

@@ -1660,9 +1660,12 @@ vec2 cutJoin(int k, int S, vec2 p) {
   float ch = uH; float ca = uAA; float cW = uW;
   vec4 Z0 = F(uOK + 6 * k); vec4 Z3 = F(uOK + 6 * k + 3); vec4 Z4 = F(uOK + 6 * k + 4); vec4 Z5 = F(uOK + 6 * k + 5);
   float R = Z0.z; vec2 C = Z0.xy; int cA = int(Z3.x); int cB = int(Z3.y);
+  int cX = int(-Z5.w) - 1; // K1762 s2: kCut, the one other chain whose tube can cut the arc (-1: none; never tight here)
   float best = 0.0; float bC = -1.0;
   for (int m = 0; m < np; m++) {
-    int c = PC(m); if (PSURF(m) != S || (c != cA && c != cB)) continue;
+    // K1762 s1: any member of S, not only k's own arms (eval.ts's own): another chain's tube that cuts the arc.
+    // K1762 s2: of the other chains only kCut's (tables.ts cutChains)
+    int c = PC(m); bool own = c == cA || c == cB; if (PSURF(m) != S || (!own && c != cX)) continue;
     float X = pd[m]; if (!(X < ch + cW + ca && X > 1e-12)) continue;
     // the outline line through p's foot f: n . (P - C) = h + n . (f - C), crossed with the circle |P - C| = R
     vec2 f = VFOOT(m); vec2 n = (p - f) / X;
@@ -1679,7 +1682,7 @@ vec2 cutJoin(int k, int S, vec2 p) {
         float dP = length(p - P); if (!(dP < cW + ca)) { ok = false; break; }
         // a border width or more from both tangent points: nearer, the arc is ending into its own arm's band there
         vec2 dA = P - Z4.zw; vec2 dB = P - Z5.xy;
-        fP = (1.0 - ss(cW - ca, cW + ca, dP)) * ss(cW - ca, cW + ca, sqrt(min(dot(dA, dA), dot(dB, dB)))); if (!(fP > best)) { ok = false; break; }
+        fP = (1.0 - ss(cW - ca, cW + ca, dP)) * (own ? ss(cW - ca, cW + ca, sqrt(min(dot(dA, dA), dot(dB, dB)))) : 1.0); if (!(fP > best)) { ok = false; break; }
       }
       vec2 g0; float e0 = pieceF(m, P, g0);
       if (it == 1) { g = g0; e2 = e0; break; }
@@ -1696,7 +1699,7 @@ vec2 cutJoin(int k, int S, vec2 p) {
     for (int n2 = -1; n2 < np; n2++) {
       if (n2 >= 0 && (n2 == m || PSURF(n2) != S)) continue;
       float b2 = 1.0 - ss(ch - 2.0 * ca, ch, sqrt(pieceD(n2 < 0 ? m : n2, n2 < 0 ? Q : P)));
-      if (n2 < 0) { cut = b2 * outlineBur(m, Q, p, S); if (!(cut * fP > best)) { cOk = false; break; } continue; }
+      if (n2 < 0) { cut = b2 * (own ? outlineBur(m, Q, p, S) : 1.0); if (!(cut * fP > best)) { cOk = false; break; } continue; }
       if (b2 > vb) vb = b2;
       if (vb >= 1.0) break;
     }
