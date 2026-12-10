@@ -4667,3 +4667,43 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1635 (Done 2026-11-30)
 
 - **K1635** · K1604 follow-up, two faults of the chosen soft fade seen in real captures (k1604-s11 worktree out/pages/diff_1.png, newfail_1.png): the border fades out then returns solid (A_4 x106, A_3 x298, A_4 x61, A_3 x348); a grey dashed hairline is left where a wedge was (A_6 x42, A_5 x17, x286). Dropped: Levi 2026-11-30: the hairline 'doesn't look great, but I think it's mostly doing the right thing': kept. His remaining worry, the abrupt step from the faded part of a border to the unfaded part beside it, is the new item filed with this commit (2026-11-30).
+
+## K1657 (Done 2026-12-01)
+
+- **K1657** · the five fade strips Levi named (K1646 tiles 6, 7, 14, 27, 62) read clean: lkFringe flagged fallback + lkCornerArm (gf_look.ts); every changed cluster on 8 mazes viewed; handoff docs/design/K1657_s2_brief.md. Done in 22f7aff0a (2026-12-01).
+
+## K1654 (Done 2026-12-01)
+
+- **K1654** · GfGapTable.values a third cheaper, exact: gwMs p50 on A_4 21.4 -> 14.8 ms (-31 %). Done in b883b505f (2026-12-01).
+
+## K1658 (Done 2026-12-01)
+
+- **K1658** · K1643 s5 leftovers, first one: chanGaps() is RibbonRenderer.chanUpdate() beside update() (the rest moved to a new item). Done in 59f844199 (2026-12-01).
+
+## K1665 (Done 2026-12-01)
+
+- **K1665** · the link b.FMKB4DIQ does switch to gf: its cold compile takes 114-171 s (A 118 s), nothing fails; gfdiag.mjs gave up at 90 s. New stale under-window check .claude/probes/K1665/uw_px.mjs: 0 px on A with explore off and on, controls 842 and 743 px (needs pv=string and 12 moves). No src change. Done in this commit (2026-12-01).
+
+## K1650 (Done 2026-12-01)
+
+- **K1650** · win frame: confetti warmed (9f807fdfb), the banner's text laid out at idle and gf's per-pass stats bounded (378ada5a5): win callback D 56.5 -> 31.4 ms, T 48.0 -> 23.3 ms, 0 px. Done in 378ada5a5 (2026-12-01).
+
+## K1673 (Done 2026-12-01)
+
+- **K1673** · gf's cold compile: lkGap inlined once, idx 0's cold link about -28 %, in-app cold switch 114-171 s -> 81-98 s. Stage 2 (branch k1673-s2, 73e28afb5, not landed) found nothing more that pays. Done in dafe3437e (2026-12-01).
+
+## K1680 (Done 2026-12-02)
+
+- **K1680** · channel tables build on 4 slices, exact; installs/s A +10 %, L +22 %. Done in ee4851e71 (2026-12-02).
+
+## K1682 (Done 2026-12-02)
+
+- **K1682** · cause: frozen burn-reveal smoke in the capture, not gf and not s14; pin hook clears it, recipes wait. Done in d80f4976b (2026-12-02).
+
+## K1656 (Done 2026-12-02)
+
+- **K1656** · eased fade (rule f4) landed, Levi 2026-12-02 '1 eased'; post-merge check: A_5 94 px, A_4 13 px, A_3 and A_6 0, no other place. Done in 21845e385 (2026-12-02).
+
+## K1659 (Done 2026-12-02)
+
+- **K1659** · Levi 2026-12-02: 'The right version seems better' - keep what master draws; closed with K1656's ease. Done in 21845e385 (2026-12-02).
