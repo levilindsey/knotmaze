@@ -4,7 +4,9 @@ import {
   CHROME_GATE_FALLBACK_MS,
   LOADER_FADE_MS,
   createChromeGate,
+  liftOnFailure,
 } from "../../src/app/chrome_gate";
+import { LOADER_FADE_MS as LOADER_FADE_MS_UI } from "../../src/ui/loader";
 
 // K1749 stage 3 (Levi, 2026-12-09: "panel hidden until the maze picture"): the gate lifts with the frame
 // loop's first render of the visible scene, in the same task, or, when the show hid a loader that was up,
@@ -118,5 +120,64 @@ describe("the chrome gate (K1749 stage 3)", () => {
     gate.lift();
     expect(hidden()).toBe(false);
     expect(gate.due).toBe(false);
+  });
+});
+
+// K1752: a load that throws before its first picture never requests the lift; the first uncaught error
+// or unhandled rejection lifts it instead, so a broken page keeps its panel.
+describe("liftOnFailure (K1752)", () => {
+  function target() {
+    const ls = new Map<string, Set<(e: Event) => void>>();
+    return {
+      addEventListener: (t: string, f: (e: Event) => void) => void (ls.get(t) ?? ls.set(t, new Set()).get(t)!).add(f),
+      removeEventListener: (t: string, f: (e: Event) => void) => void ls.get(t)?.delete(f),
+      fire: (t: string, e: object = {}) => [...(ls.get(t) ?? [])].forEach((f) => f(e as Event)),
+      count: () => [...ls.values()].reduce((n, s) => n + s.size, 0),
+    };
+  }
+  const classListOf = (hidden: () => boolean) => ({ contains: (c: string) => c === CHROME_GATE_CLASS && hidden() });
+
+  it("lifts on the page's own uncaught error, then lets go", () => {
+    const { gate, hidden } = rig();
+    const tg = target();
+    liftOnFailure(gate, classListOf(hidden), tg);
+    expect(tg.count()).toBe(2);
+    tg.fire("error", { error: new Error("generation threw") });
+    expect(hidden()).toBe(false);
+    expect(tg.count()).toBe(0);
+  });
+
+  it("lifts on an unhandled rejection (an async load step)", () => {
+    const { gate, hidden } = rig();
+    const tg = target();
+    liftOnFailure(gate, classListOf(hidden), tg);
+    tg.fire("unhandledrejection", { reason: new Error("x") });
+    expect(hidden()).toBe(false);
+  });
+
+  it("ignores an error event with no error object (a worker's, a cross-origin script's)", () => {
+    const { gate, hidden } = rig();
+    const tg = target();
+    liftOnFailure(gate, classListOf(hidden), tg);
+    tg.fire("error", { error: null, message: "Script error." });
+    expect(hidden()).toBe(true);
+    expect(tg.count()).toBe(2);
+  });
+
+  it("does nothing to a gate already lifted by the first picture, and lets go", () => {
+    const { gate, hidden } = rig();
+    const tg = target();
+    let lifts = 0;
+    liftOnFailure({ lift: () => (lifts++, gate.lift()) }, classListOf(hidden), tg);
+    gate.request(false);
+    gate.afterRender(true);
+    expect(hidden()).toBe(false);
+    tg.fire("unhandledrejection");
+    expect(lifts).toBe(0);
+    expect(tg.count()).toBe(0);
+  });
+
+  it("the gate's fade wait is the loader's own fade constant", () => {
+    expect(LOADER_FADE_MS).toBe(LOADER_FADE_MS_UI);
   });
 });

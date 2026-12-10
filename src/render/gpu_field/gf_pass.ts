@@ -495,6 +495,25 @@ export class GfPass {
     return GfPass.fullsOf(this.activeProgs(look, reveal)).filter((g) => g.state === "spec").map((g) => g.src);
   }
 
+  /**
+   * K1759: the programs this route draws: its set's full programs and the tier its cells route to, and during
+   * the reveal the same of the set it ends on. The other sets and tiers are only warmed for later, so gf's
+   * route-linked mark (gf_app.ts stats.compileRouteAt) waits on these alone (A_4's whole list never links).
+   */
+  routeSources(look = !!this.lk, reveal = !!this.rv): string[] {
+    const pick = (set: GfProg[]): GfProg[] => {
+      const full = GfPass.fullsOf(set);
+      return [...full, ...set.filter((g) => !full.includes(g) && (!g.when || (g.when === "corners") === this.cellCorners))];
+    };
+    const active = this.activeProgs(look, reveal);
+    const out = pick(active);
+    if (reveal) {
+      const rest = look && this.lplan ? this.lprogs[0] : this.progs;
+      if (rest && rest !== active) out.push(...pick(rest));
+    }
+    return [...new Set(out.map((g) => g.src))];
+  }
+
   private issue(g: GfProg): void {
     if (!this.compileT0) this.compileT0 = performance.now();
     g.job = startProgram(this.gl, GF_VS, g.src);

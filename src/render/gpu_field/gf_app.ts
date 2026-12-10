@@ -248,6 +248,10 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     compileWorker: "", compileWarmed: 0,
     // K1738: when (performance.now) the worker got its sources, and whether at the app's creation ("early")
     compileStartAt: -1, compileStart: "", compileEarlyOk: null as boolean | null,
+    // K1759: when (performance.now) the worker had linked every program the route draws (GfPass.routeSources),
+    // the "all linked" a probe waits for; the worker's own `all` (stats.compileWorker "done") also waits
+    // on programs only warmed for later (A_4 never draws 10, 14 and 15).
+    compileRouteAt: -1,
     // K1650: frames before the switch that only polled the compile (no build, no bake: nothing to draw with).
     waitFrames: 0,
   };
@@ -394,7 +398,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       };
       w.onmessage = (e: MessageEvent<{ idx?: number; done?: number; all?: boolean; error?: string }>) => {
         stats.compileWarmed = e.data?.done ?? stats.compileWarmed;
-        if (typeof e.data?.idx === "number") { cwLinked.add(e.data.idx); requestFrame(); }
+        if (typeof e.data?.idx === "number") { cwLinked.add(e.data.idx); routeLinked(); requestFrame(); }
         if (e.data?.all) end("done");
         else if (e.data?.error) end(`failed (${e.data.error})`);
       };
@@ -432,6 +436,14 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       if (i !== undefined && !cwLinked.has(i) && !order.includes(i)) order.push(i);
     }
     return order;
+  };
+  /** K1759: stamp stats.compileRouteAt once the worker has linked every program the route draws (the route is
+   *  the one a frame set: checked only from the first compile poll on, then on each of the worker's links). */
+  let routeSeen = false;
+  const routeLinked = (): void => {
+    if (!routeSeen || stats.compileRouteAt >= 0 || !pass) return;
+    const ix = pass.routeSources().map((s) => cwIndex.get(s));
+    if (ix.length && ix.every((i) => i === undefined || cwLinked.has(i))) stats.compileRouteAt = performance.now();
   };
   /** Tell the worker the app's current issue order (only when it changed). */
   const postCompileOrder = (): void => {
@@ -1194,6 +1206,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const ci0 = pass!.compileInfo();
     pass!.pollPrograms();
     comp!.poll();
+    routeSeen = true;
+    routeLinked();
     const ci = pass!.compileInfo();
     stats.compileIssued = ci.issued; stats.compileReady = ci.ready; stats.compileFirstMs = ci.firstMs;
     // K1725 s1: `gfx=compile` fails the first poll as a driver's compile error would

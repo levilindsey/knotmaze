@@ -1,5 +1,11 @@
 import { whenReduced } from "./motion";
 
+/** The loader's opacity fade, ms: its show and hide transitions, and the chrome gate's wait for a
+ *  fading loader (src/app/chrome_gate.ts). K1752: one constant, no hand-copied ".25s". */
+export const LOADER_FADE_MS = 250;
+const FADE = `opacity ${LOADER_FADE_MS}ms ease`;
+const VIS_AFTER = `visibility 0s ${LOADER_FADE_MS}ms`;
+
 // The loading indicator: a trefoil knot (with real over/under gaps,
 // alternating along the strand like the app's own weave) turning slowly in
 // the middle of the screen. No text - it reads in any language. Rotation
@@ -73,7 +79,7 @@ export function createLoader(): { show: () => void; hide: () => void; el: HTMLEl
   el.style.cssText =
     "position:fixed;inset:0;display:flex;align-items:center;" +
     "justify-content:center;pointer-events:none;z-index:15;opacity:0;" +
-    "visibility:hidden;transition:opacity .25s ease,visibility 0s .25s";
+    `visibility:hidden;transition:${FADE},${VIS_AFTER}`;
   const style = document.createElement("style");
   style.textContent =
     "@keyframes kl-spin{to{transform:rotate(360deg)}}" +
@@ -101,14 +107,14 @@ export function createLoader(): { show: () => void; hide: () => void; el: HTMLEl
     show: () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        el.style.transition = "opacity .25s ease,visibility 0s";
+        el.style.transition = `${FADE},visibility 0s`;
         el.style.visibility = "visible";
         el.style.opacity = "1";
       }, 120);
     },
     hide: () => {
       window.clearTimeout(timer);
-      el.style.transition = "opacity .25s ease,visibility 0s .25s";
+      el.style.transition = `${FADE},${VIS_AFTER}`;
       el.style.opacity = "0";
       el.style.visibility = "hidden";
     },

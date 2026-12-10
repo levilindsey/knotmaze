@@ -71,3 +71,72 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and report in under 55 lines:
 verdict first (landable, yes or no, and which items), the before/after marks, the cold, throttled and warm
 tables, each check's numbers, pins moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff (2026-12-09, about 22:55; agent of claude session 09c7a672, stopped)
+
+**Verdict: not Done.** Items 1 and 2 did not bring either cold first gf picture sooner. Land-ready: **items 3 and 4
+alone**, branch `k1456-s15-34` (8a8962736, then probe commits). Items 1-4 together, as evidence only: branch
+`k1456-s15` (304c3e1ce items 1+3+4, 04b62a3db item 2). Pins moved: none.
+
+- **Item 3 (K1752):** `LOADER_FADE_MS` lives in `src/ui/loader.ts`, and the loader's transitions read it.
+  `src/app/chrome_gate.ts` re-exports it and adds `liftOnFailure(gate, classList, target)`, which lifts `km-intro`
+  on the first `error` or `unhandledrejection` before the first picture. `main()`'s catch removes the class too.
+  Test: `test/app/chrome_gate.test.ts` (12 tests, 5 of them new).
+- **Item 4 (K1759):** `GfPass.routeSources()` lists the active set's fulls, the cell-routed tier and the reveal's
+  set. `stats.compileRouteAt` is stamped once the worker has linked each of them. It is a stat only: the worker's
+  `all` is unchanged. On a cold A_4 load the route was stamped at 263.8 s, and `all` never came.
+- **Item 1 marks** (cold, medians of 6):
+  - compile worker created: master 0.82-0.83 s, items 1-4 0.29-0.30 s;
+  - first link start: master 0.82-0.83 s (its sources message), items 1-4 0.81-0.85 s (l0), so unchanged.
+- **Item 2:** a 20 ms poll (`pollCompileFast`):
+  - 9.5-10 polls and 53-54 ms of main before the first picture;
+  - heard to pass1: 0.38-0.39 s, against master's 0.33-0.45 s;
+  - main-thread COMPLETION_STATUS reads before the first picture: on a4, master 444 / 590 ms and items 1-4
+    471.5 / 540 ms; on dy, master 451.5 / 385 ms and items 1-4 496 / 401 ms.
+- **K1757:** master plain against 4x, interleaved, 3 each:
+  - worker created 0.76 to 1.89 s;
+  - wave 1 0.35-8.95 to 0.49-7.48 s;
+  - pass1 23.29 to 22.82 s.
+
+  So the throttle delays issuing the compile by about 1.1 s, but it does not delay wave 1 or the first picture,
+  and the 1.4 s later wave 1 did not reproduce. Nothing of ours to fix.
+
+**Cold plain, pass1 medians (s) and paired change minus master:**
+
+| Build | Link | Master | Change | Paired |
+|---|---|---|---|---|
+| items 1-4, 6 each | a4 | 27.66 | 27.95 | +0.79 |
+| items 1-4, 6 each | dy | 27.71 | 29.04 | +1.59 |
+| items 3+4, 3 each (22:43-22:49) | a4 | 26.64 | 24.01 | -4.93 |
+| items 3+4, 3 each (22:43-22:49) | dy | 24.26 | 24.73 | -0.53 |
+
+Loads ranged from 21 to 37 s.
+
+**4x throttle, items 3+4, 3 each:**
+
+| Link | Master | Change | Paired | Wave 1 done, paired |
+|---|---|---|---|---|
+| a4 | 23.61 | 21.59 | -2.02 | -0.67 |
+| dy | 22.06 | 23.26 | +0.35 | +0.86 |
+
+**Other checks:**
+- Daily without gf, 6 each: shown 7.72 s against 7.48 s, paired -0.23 s (pass).
+- Warm return, one shared profile, 10 each after a dropped warm-up pair: pass1 1.60 s against 1.59 s, paired
+  -0.02 s (pass).
+- Pixels at rest against master, start dot masked:
+  - A_4: 4 px against the control's 4 px, at the same place (1408-1409, 593-594);
+  - L: 0 px, with a control of 0 px;
+  - pass.
+- Long capture on A_4, one per build, master then items 3+4:
+  - blank frames after the loader's first: 0 and 0 (master's one blank frame was at the loader's own first
+    frame);
+  - frames of today's renderer: 0 and 0;
+  - worst frame: 198.7 ms against 198.8 ms (pass).
+- `npm test`: 3352 passed, 9 skipped. `npm run build`: green.
+
+**What is left:**
+- Merge `k1456-s15-34`, then close K1752 and K1759 with it.
+- The cold first picture is the GPU process's compile, heard at 21-28 s. Everything around it adds up to under
+  1 s: worker start 0.3-0.8 s, heard to pass1 0.3-0.45 s. Only cheaper programs (S14, S16) can move it.
+- A 0.5 s change cannot be resolved this way: cold loads drift by the hour, and paired differences spread ±3-5 s.
+- Item 1's early worker and item 2's fast poll gain nothing. Leave them on `k1456-s15` and do not land them.

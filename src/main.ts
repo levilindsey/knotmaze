@@ -168,7 +168,7 @@ import type { WalkerProbe } from "./app/probe_hooks";
 import { createFrameLoop } from "./app/frame_loop";
 import { createLoopFlags, Flag } from "./app/loop_flags";
 import { createLifecycle } from "./app/lifecycle";
-import { createChromeGate, LOADER_FADE_MS } from "./app/chrome_gate";
+import { CHROME_GATE_CLASS, createChromeGate, liftOnFailure, LOADER_FADE_MS } from "./app/chrome_gate";
 import { BACKGROUND, createScene } from "./app/scene";
 import { createAudioMap } from "./app/audio_map";
 import { createPointerInput } from "./app/input_pointer";
@@ -775,8 +775,12 @@ async function main(): Promise<void> {
   // other UI overlay stay hidden until the maze's first picture
   // (chromeGate, src/app/chrome_gate.ts); with it ON, the panel must
   // always be available, so no gate. Added here only, once: a rebuild
-  // never re-hides.
-  if (!settings.loaderStays) document.documentElement.classList.add("km-intro");
+  // never re-hides. K1752: a load that throws before the first picture
+  // lifts it too (liftOnFailure here, main()'s catch at the end).
+  if (!settings.loaderStays) {
+    document.documentElement.classList.add("km-intro");
+    liftOnFailure(chromeGate, document.documentElement.classList, window);
+  }
 
   // K101: music mode's notes, on the audio clock once it runs.
   const songSched = new SongScheduler();
@@ -4788,4 +4792,9 @@ async function main(): Promise<void> {
   rebuild();
 }
 
-main().catch(console.error);
+// K1752: a startup that throws (the first build included) rejects here rather
+// than reaching liftOnFailure's listeners: lift the chrome gate itself.
+main().catch((e) => {
+  console.error(e);
+  document.documentElement.classList.remove(CHROME_GATE_CLASS);
+});
