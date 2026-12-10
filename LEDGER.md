@@ -500,10 +500,10 @@ Next free ID: K1763.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S16 agent)
-  - branch: k1456-s16 (worktree .claude/worktrees/k1456-s16); last commit: 20216284d on master (S15 items 3+4)
-  - evidence: .claude/probes/K1456/s14/, s15/, s16/
-  - next: S16 reports its compile cuts; land if 0 px and drag held; then the next cut stage (pass A layers, uniform-buffer tables)
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S16 agent, resumed for its unrun checks)
+  - branch: k1456-s16 (worktree .claude/worktrees/k1456-s16); candidate 19b132b54 (pass B cut, 11.44 to 8.84 s offline; 0 px on A_4); last commit: 663f7d6f4 on the branch
+  - evidence: .claude/probes/K1456/s14/, s15/, s16/ (hold2.ps1, hold3.ps1, hold4.ps1)
+  - next: L and D_1 at 0 px, drag, cold; then land 19b132b54. After: pass A (11 s, untouched), the pass C cut 1f450623a (0.97 s, moves A_4 by 1,300 px: compare the HLSL at the cjPut gate), uniform-buffer tables (needs gf_app.ts, after the K1745 flip)
   - brief: `docs/design/K1456_S16_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
