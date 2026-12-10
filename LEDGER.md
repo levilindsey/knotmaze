@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1772.
+Next free ID: K1773.
 
 ## Urgent
 
@@ -510,11 +510,11 @@ Next free ID: K1772.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S18 agent: uniform-buffer route); S17 stopped 04:51
-  - branch: k1456-s18 (worktree .claude/worktrees/k1456-s18); S17 on k1456-s17: part 1 (pass A 11.0 to 9.8 s offline) at 94b765493, part 2 (pass B 8.9 to 8.43 s) at cf4a5e0ed, tip a5bcd46b2; worktree k1456-s17p2 kept; last commit: none yet on k1456-s18
-  - evidence: .claude/probes/K1456/s17/, s18/
-  - next: S17 part 1 held 0 px, tests and build but its drag check ran on a broken run (K1771): after K1771 names the cause, re-run drive17.ps1 (line in the S17 Handoff 2), land part 1, then part 2's checks and pins. S18 reports the uniform-buffer route
-  - brief: docs/design/K1456_S18_brief.md; docs/design/K1456_S17_brief.md (Handoff 2, branch k1456-s17)
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S19 agent: pass B's compile cost)
+  - branch: k1456-s19 (worktree .claude/worktrees/k1456-s19), stacked on S17's k1456-s17 (part 1 94b765493, part 2 cf4a5e0ed, both unlanded); k1456-s18 kept (route reverted); last commit: none yet on k1456-s19
+  - evidence: .claude/probes/K1456/s17/, s18/, s19/
+  - next: S19 attributes pass B's 8.4 s offline, cuts the largest term, and its 0 px and pass-time checks cover S17's two parts; land the stack if they hold
+  - brief: `docs/design/K1456_S19_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -3003,6 +3003,11 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1743** · rp=gf: make the early GfPass before the scene build (about 0.6 s, inferred; K1738 s1 Handoff)
 - **K1758** · the settled maze idles about 6.5 s waiting on the first compile; it could settle further
   meanwhile (changes the physics state at first picture: a look question for Levi) (K1756 s1)
+- **K1772** · K1456 S18, uniform-block route for the Ch, KC and K tables (branch k1456-s18, route at
+  d83b55465, reverted at the offline gate): a ONE-member block (ANGLE makes it a StructuredBuffer) gains 1.93
+  s on pass C, 1.17 s on A, 0.17 s on B offline; a two-member block is a real cbuffer and compiles 10 to 13 s
+  SLOWER. Revive only once B is no longer the slowest: then measure cold A_4 with it.
+  (docs/design/K1456_S18_brief.md Handoff on the branch.)
 
 ## Done
 
