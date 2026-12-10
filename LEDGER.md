@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1763.
+Next free ID: K1764.
 
 ## Waiting on Levi
 
@@ -312,17 +312,20 @@ Next free ID: K1763.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
+- **K1763** · Cursive word-end o tail (K863): pick a, b or c, or keep J3NV's. Coordinator's pick b (parts a
+  third down; faint elbow at x10 only). Page sent 2026-12-09 23:30; sheet
+  .claude/probes/K863/trace/out39/K863_o_tail_pick.png; templates out39/cursive_template_a|b|c.svg.
 
 ## In progress
 
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (o-tail agent)
-  - branch: k863-otail (worktree .claude/worktrees/k863-otail); kit untracked in the main checkout .claude/probes/K863/trace/ (work39, out39); last commit: none yet
-  - evidence: .claude/probes/K863/trace/out39/K863_o_tail_pick.png, cursive_template_a|b|c.svg (when built)
-  - next: agent reports three o-tail depths; coordinator views the pick sheet, sends it to Levi, lands the picked template
-  - brief: `docs/design/K863_o_tail_brief.md`
+  - owner: nobody since 2026-12-09 23:23 (o-tail stage done; waits on Levi's pick)
+  - branch: k863-otail (worktree .claude/worktrees/k863-otail); last commit: e25cf95a0 on the branch
+  - evidence: .claude/probes/K863/otail/ (tools, on the branch); untracked .claude/probes/K863/trace/work39/, out39/ in the main checkout
+  - next: Levi picks a, b or c; land the pick's template (out39/cursive_template_<x>.svg) and wire the pipeline to read it
+  - brief: docs/design/K863_o_tail_brief.md (handoff on the branch)
 - **K115** · Cursive text (Hershey Script Simplex + Greek; `docs/design/K115_cursive_text.md`). Stages 1b-6c done
   2026-10-18: 1b cacf586..19c585c, walk 90dd0da, title 1f8cd12, cartouche 879abee, emblems 171f49e+64d27dd,
   capitals 6351ff3, accents a5d858b, Greek 6d317d3 (suite 1521 green). Levi (2026-10-19, Daily #8): redesign first.
@@ -1011,6 +1014,11 @@ Every other item below waits on the trigger it names.
 - **K1740** · the Pixel under rp=gf: cold first picture, and the two-pass full programs' pass time against one
   pass (K1456 S6 turned the split on for Direct3D only; `__knotGfOpts.halves` forces it); waits on Levi's go
   for a phone measurement
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (phone agent)
+  - branch: k1740-phone (worktree .claude/worktrees/k1740-phone); last commit: none yet
+  - evidence: `.claude/probes/K1740/`
+  - next: agent reports the Pixel's first picture, pass time and drag rate under gf
+  - brief: `docs/design/K1740_phone_brief.md`
 - **K1742** · total compile time of all of gf's split programs against the unsplit set (K1456 S6 measured only
   the first picture's), and how long the last program set is ready after load
 - **K1747** · Cursive: run the kit's climb.txt on J3NV (it measures J3N only) before any stage on sheet
@@ -1019,6 +1027,11 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (corner agent)
+  - branch: k1762-s1 (worktree .claude/worktrees/k1762-s1); last commit: none yet
+  - evidence: `.claude/probes/K1762/`
+  - next: agent reports; coordinator views every sheet before relaying
+  - brief: `docs/design/K1762_s1_brief.md`
 
 ## Residuals (known, not fixed)
 
