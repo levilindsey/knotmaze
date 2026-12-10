@@ -288,10 +288,6 @@ Next free ID: K1761.
 - **K365** · The phone ripple's size floor, 56 (master) or 68 (probe commit 8f89db59, refs/probes/K365-floor68):
   Levi picks from the pair (docs/asks/K365.md). The phone dropped no frames at either (round 2026-11-09b,
   aca6b86a), so no bbox replay; the pick lands as one constant, RIPPLE_FLOOR_CSS.
-- **K1297** · Cursive after J3NV (K863): is iterating done, so J3NV goes to Levi as the template to hand-edit
-  (his K928 plan: finish iterating, then hand-edit, then the pipeline reads his curves as drawn), or more look
-  notes first? Every note so far is built (K1251). Sheets: .claude/probes/K863/trace/out38/png/; J3NV has no
-  template SVG yet (out34/cursive_template.svg shows the export).
 - **K1367** · rp=gf at dpr 1 (411x753 on the Pixel, the only size under 8 ms so far: 6.9 / 7.3 ms with a
   reduced program): it reads blurry and the outlines mostly vanish. Keep full resolution (recommended) or take
   the blur for speed? Pictures: .claude/probes/K1362/out/s4/dpr1_def.png, dpr1_muse_hash.png (K1362 s4).
@@ -2986,6 +2982,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1297** · Answered by Levi 2026-12-09 on the review sheet: 1 the word-end o's tail should sweep down further along the o's border before sweeping up and away; 2-8 good as they are. One o-tail stage (brief 76b46d629), then the template export (K863). He also asked whether he still needs to hand-edit the SVG at all. Done in 76b46d629 (2026-12-09).
 - **K1756** · stage 1's table: on a cold daily load everything but shader compiles is done by 1.25 s (2.6 s at 4x CPU); the first picture waits on today's renderer's wave-1 compile (7.3 of 7.7 s), under rp=gf on gf's own (docs/design/K1756_s1_brief.md Handoff). Load time is the compile lane's (K1456, K1745); only the white-page fix landed. Done in 24acf4f4d (2026-12-09).
 - **K1753** · white page before the loader gone (0.30 s -> 0). Done in 24acf4f4d (2026-12-09).
 - **K1749** · loader no longer blinks on a cold load; panel hidden until the maze's first picture (Levi's pick). Done in aedd07542 (2026-12-09).
