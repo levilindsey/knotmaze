@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1762.
+Next free ID: K1763.
 
 ## Waiting on Levi
 
@@ -579,10 +579,10 @@ Next free ID: K1762.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: nobody since 2026-12-07 20:20: stage 6 (the third) found no gate that keeps ji109's fix and leaves seed 7 ji151/ji153 as master; back to Levi
+  - owner: nobody since 2026-12-09 23:00: Levi 'Try again. This is important.'; fourth stage launches when K1456 S16 lands (same files)
   - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: 1c3214d7f (c8, fails; c5 = 740f2b732, c6 = 61944fb41)
-  - evidence: .claude/probes/K1424/s6/ (notes.md, dbg6_apply.py, dbg6read.py, jdiff.py)
-  - next: Levi's call (picture sent 2026-12-07): leave 109, or a fourth stage gating the cover on which thread is on top at the pixel, from c6
+  - evidence: .claude/probes/K1424/s6/ (notes.md)
+  - next: write the stage 7 brief (gate the cover on which thread is on top at the pixel, from c6) and launch after S16 lands
   - brief: `docs/design/K1424_s6_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
@@ -598,26 +598,26 @@ Next free ID: K1762.
 - **K1729** · rp=gf: bits of black border stick out into junctions (Levi 2026-12-07, phone screenshot of A_4
   in the Claude app: 'a couple bits of borders sticking out into junctions where they shouldn't, like this one
   near the left side middle'); stage 1 brief docs/design/K1729_s1_brief.md
-  - owner: nobody since 2026-12-07 21:41: s1 stopped with a verdict, no src change
-  - branch: k1729-s1, worktree .claude/worktrees/k1729-s1; last commit: `1406563ac`
-  - evidence: .claude/probes/K1729/ (cap.mjs, scan.mts, ends.py, zsheet.py, run_caps.ps1)
-  - next: Levi checks the &gfh=1 link (sent 2026-12-07) at his named spots; then decide whether rp=gf implies gfh=1 (gf pass +0.3 to +1.5 ms: A_4 3.86 -> 5.32). Cause: bare rp=gf runs the pre-K1438 membership, an ending arm's side border is not buried across surfaces; the coordinator's A_n test links lacked gfh=1
-  - brief: `docs/design/K1729_s1_brief.md`
+  - owner: nobody since 2026-12-09 23:00: Levi 'Fine' on gfh=1; the K1745 flip makes gfh=1 the only rule
+  - branch: k1729-s1; last commit: `1406563ac`
+  - evidence: `.claude/probes/K1729/`
+  - next: close when the K1745 flip lands
+  - brief: `docs/design/K1745_a_brief.md`
 - **K1734** · rp=gf gfh=1: Levi 2026-12-08 'The traveled-path highlight should not have it's own border'. s1:
   find the band's own edge, remove it, thread borders and gaps untouched (docs/design/K1734_s1_brief.md)
-  - owner: nobody since 2026-12-08 20:20 (stage 2 done; waits on Levi's call on the D_1 start pulse)
+  - owner: nobody since 2026-12-09 23:00: Levi 'Keep current look' for the start pulse
   - branch: k1734-s2, worktree .claude/worktrees/k1734-s2; last commit: `9616180b7`
-  - evidence: .claude/probes/K1734/ (s2_cap.ps1, s2_time.ps1, ctrl.py, sheet.py; untracked out/ sheets)
-  - next: Levi: accept look A's brighter start pulse (D_1: 2,020 px, alpha once not twice) then squash-merge k1734-s2 (all other checks hold, one pin: gf_look.test.ts K1389 look form), or keep the pulse as master (brief a composite variant). Residual to file: hard pixel step where the gold ends at a branch
-  - brief: docs/design/K1734_s2_brief.md (handoff on the branch)
+  - evidence: `.claude/probes/K1734/`
+  - next: stage 3: border removal with the start pulse as master (composite variant); launch after S16 lands (gf_look)
+  - brief: `docs/design/K1734_s2_brief.md`
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: nobody since 2026-12-09 18:37 (stage a0 landed; stage a waits on the load-time stages, same file area, and the phone measurement K1740)
-  - branch: mainline; k1745-a0 kept; last commit: `6104c554d`
-  - evidence: docs/design/K1745_plan.md, .claude/probes/K1745/a0/
-  - next: stage a = gf the only path, each failure cause hardened first (context loss restores and redraws, a failed link retries), the card as last resort (Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'); label/ and the field label/band code stay until cursive is ported to gf; write its brief from the plan once K1456 S12 has landed or stopped
-  - brief: docs/design/K1745_plan.md (a0: docs/design/K1745_a0_brief.md)
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (flip agent)
+  - branch: k1745-a (worktree .claude/worktrees/k1745-a); last commit: none yet
+  - evidence: docs/design/K1745_plan.md, .claude/probes/K1745/a/
+  - next: the flip stage reports; land if checks hold; then stage b (delete the drawing). Levi 2026-12-09: 'Delete now', 12 s cold target; no longer waits on K1740
+  - brief: `docs/design/K1745_a_brief.md`
 
 ## Next, in order
 
@@ -1015,6 +1015,10 @@ Every other item below waits on the trigger it names.
   the first picture's), and how long the last program set is ready after load
 - **K1747** · Cursive: run the kit's climb.txt on J3NV (it measures J3N only) before any stage on sheet
   problem 4 (b/v/w dips; docs/design/K863_status.md)
+- **K1762** · gf: corners whose border is not continuous (Levi 2026-12-09, phone screenshot of A_4 with gfh=1,
+  'near the right side top quarter': 'corners not having continuous borders, but instead having both
+  [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
+  .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
 
 ## Residuals (known, not fixed)
 
