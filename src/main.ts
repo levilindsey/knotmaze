@@ -167,6 +167,7 @@ import type { WalkerProbe } from "./app/probe_hooks";
 import { createFrameLoop } from "./app/frame_loop";
 import { createLoopFlags, Flag } from "./app/loop_flags";
 import { createLifecycle } from "./app/lifecycle";
+import { createChromeGate, LOADER_FADE_MS } from "./app/chrome_gate";
 import { BACKGROUND, createScene } from "./app/scene";
 import { createAudioMap } from "./app/audio_map";
 import { createPointerInput } from "./app/input_pointer";
@@ -718,22 +719,56 @@ async function main(): Promise<void> {
     writeLoaderMirror(cfg);
     bootLoader?.setConfig(cfg);
   };
+  // K1749: when the loader went up (performance.now()), or -1 while it is
+  // down. The boot loader goes up on its own timer (loader_boot.ts), so
+  // the first look that finds it up dates it from its worker's first
+  // trefoil frame (__knotLoaderT0), or from that look if none drew yet.
+  let loaderUpAt = -1;
+  let loaderShowCalled = false;
+  const loaderUpSince = (): number => {
+    const el = rawLoader.el;
+    if (!el.isConnected || el.style.opacity !== "1") return (loaderUpAt = -1);
+    if (loaderUpAt < 0) {
+      const t0 = (window as { __knotLoaderT0?: number }).__knotLoaderT0;
+      loaderUpAt = bootLoader && !loaderShowCalled && typeof t0 === "number" && t0 > 0 ? t0 : performance.now();
+    }
+    return loaderUpAt;
+  };
+  const chromeGate = createChromeGate(document.documentElement.classList);
+  // K1749 stage 3: when a hide last took down a loader that was up (its
+  // opacity then fades for LOADER_FADE_MS), or -Infinity.
+  let loaderFadeAt = -Infinity;
   const loader = {
-    show: (): void => rawLoader.show(),
-    hide: (): void => {
-      if (!settings.loaderStays) rawLoader.hide();
-      // K834: a real hide ends the intro - the chrome may show. (With
-      // the keep-animation switch on, this hide was vetoed above and
-      // the class was never added, so the panel stayed available.)
-      document.documentElement.classList.remove("km-intro");
+    show: (): void => {
+      const up = loaderUpSince() >= 0;
+      loaderShowCalled = true;
+      rawLoader.show();
+      if (!up) loaderUpAt = performance.now();
     },
+    hide: (): void => {
+      if (!settings.loaderStays) {
+        if (loaderUpSince() >= 0) loaderFadeAt = performance.now();
+        rawLoader.hide();
+        loaderUpAt = -1;
+      }
+    },
+    // K834 + K1749 stage 3: the maze's first picture ends the intro - the
+    // chrome may show with it (src/app/chrome_gate.ts: the frame loop
+    // lifts the gate with its first render of the visible scene, or once
+    // the loader this show hid has faded).
+    liftChromeGate: (): void => chromeGate.request(performance.now() - loaderFadeAt < LOADER_FADE_MS),
+    // K1749: since when the loader has been on screen, or -1 (lifecycle's
+    // beginSettle keeps a loader that is up instead of hiding it).
+    upSince: loaderUpSince,
     el: rawLoader.el,
   };
   pushLoaderCfg();
   // K834: chrome gating (index.html's html.km-intro rules): with the
   // keep-loading-animation switch OFF, the settings panel and every
-  // other UI overlay stay hidden until the intro animation finishes;
-  // with it ON, the panel must always be available, so no gate.
+  // other UI overlay stay hidden until the maze's first picture
+  // (chromeGate, src/app/chrome_gate.ts); with it ON, the panel must
+  // always be available, so no gate. Added here only, once: a rebuild
+  // never re-hides.
   if (!settings.loaderStays) document.documentElement.classList.add("km-intro");
 
   // K101: music mode's notes, on the audio clock once it runs.
@@ -890,9 +925,12 @@ async function main(): Promise<void> {
         // K834: either way the intro gate lifts - ON means the panel
         // must always be available over the permanent animation; OFF
         // is chosen from the (already available) panel.
-        document.documentElement.classList.remove("km-intro");
-        if (on) rawLoader.show();
-        else rawLoader.hide();
+        chromeGate.lift();
+        if (on) loader.show();
+        else {
+          rawLoader.hide();
+          loaderUpAt = -1;
+        }
       },
       restartSolve: (carry) => restartSolve(carry),
       playDaily: (n, floating) => playDaily(n, floating),
@@ -4376,6 +4414,7 @@ async function main(): Promise<void> {
       presettleTick,
       warmHoldTick,
       gfHoldTick,
+      afterRender: () => chromeGate.afterRender(root.visible),
       showFabricWin,
       showFireLoss: showLoss, // K137: a rule loss too.
       keyStep: () => {

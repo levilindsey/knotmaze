@@ -107,6 +107,9 @@ export interface FrameLoopDeps {
   warmHoldTick: () => void;
   // K1732 s1: one frame of the lifecycle's hold for gf (gf_status.ts THE HOLD).
   gfHoldTick: () => void;
+  // K1749 stage 3: right after each app.render() (the chrome gate lifts in
+  // the same task as the maze's first picture: src/app/chrome_gate.ts).
+  afterRender: () => void;
   showFabricWin: () => void;
   showFireLoss: () => void;
   keyStep: () => void;
@@ -179,6 +182,7 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
     presettleTick,
     warmHoldTick,
     gfHoldTick,
+    afterRender,
     showFabricWin,
     showFireLoss,
     keyStep,
@@ -521,10 +525,12 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
       labelFrame();
       app.render();
       labelAfter();
+      afterRender();
     } else if (continuous || (closed.need & VISUAL) !== 0) {
       labelFrame();
       app.render();
       labelAfter();
+      afterRender();
     }
     if (!continuous) {
       emptyStreak = hasWork(closed.need) || hasWork(closed.polls) ? 0 : emptyStreak + 1;

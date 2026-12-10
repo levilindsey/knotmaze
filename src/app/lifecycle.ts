@@ -58,7 +58,14 @@ export interface LifecycleDeps {
   host: PhysicsHost;
   root: Container;
   warmup: ShaderWarmup;
-  loader: { show: () => void; hide: () => void };
+  // upSince: since when (performance.now()) the loader has been on screen, or -1 (K1749).
+  // liftChromeGate: the maze's first picture is up, so the panel and the other chrome may show (K834's
+  // intro gate). Only the first picture lifts it, never a hide: a settle's start hides a loader that is
+  // not up yet, and lifting there showed the panel ~0.6 s into a cold load (K1749 stage 3, Levi:
+  // "panel hidden until the maze picture"). The halted paths lift it too, so the panel is never stuck.
+  // Called right after the show's loader.hide(); main.ts hands it to src/app/chrome_gate.ts, which lifts
+  // with the frame loop's next render of the visible scene, or once a loader that was up has faded.
+  loader: { show: () => void; hide: () => void; upSince: () => number; liftChromeGate: () => void };
   physicsTuning: () => PhysicsTuning;
   handRendererLook: () => void;
   fitToScreen: () => void;
@@ -180,6 +187,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
       deps.loop.halted = true;
       physState = "live"; // Keeps the HALTED line on the stamp.
       loader.hide();
+      loader.liftChromeGate();
       root.visible = true;
       deps.perfLine = " | HALTED: physics went non-finite (regenerate to reset)";
       console.error("KnotMaze: physics state went non-finite; simulation halted.");
@@ -204,6 +212,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     showOrHold(() => {
       root.visible = true;
       loader.hide();
+      loader.liftChromeGate();
       host.wake();
       if (params.physics) {
         physState = "live";
@@ -295,10 +304,9 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
         // K307: hidden, inputs off as in a load, until wave 1 is in.
         physState = "loading";
         warmHoldFrom = performance.now();
-        loaderShownAt = -1;
         root.visible = false;
         deps.indicators.hideAll();
-        loader.hide();
+        keepOrHideLoader();
         return;
       }
       physState = "live";
@@ -313,19 +321,34 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
         // A physics-off load cut short by this rebuild left these behind.
         root.visible = true;
         loader.hide();
+        loader.liftChromeGate();
         host.armBudget(params.settleBudget);
       });
       return;
     }
     physState = "loading";
     host.beginPresettle();
-    loaderShownAt = -1;
     deps.reveal = null;
     scene.renderer.beginReveal(null);
     if (scene.fabric) scene.fabric.revealQuery = null;
     root.visible = false;
     deps.indicators.hideAll();
-    loader.hide();
+    keepOrHideLoader();
+  }
+
+  // K1749: a new load's loader. One already up (the boot loader of a cold load, or a load's trefoil that a
+  // rebuild cuts short) stays up and counts as shown since it went up: hiding it here and showing it again
+  // LOADER_DELAY_MS later blinked it and restarted its animation. One not up yet goes (the boot loader's
+  // fade-in timer with it) and the delay rule decides, as before.
+  function keepOrHideLoader(): void {
+    const since = loader.upSince();
+    if (since < 0) {
+      loaderShownAt = -1;
+      loader.hide();
+      return;
+    }
+    showLoader(); // Already up, so nothing restarts; it releases the warm-up's blocking reads.
+    loaderShownAt = since;
   }
 
   // One slice of the hidden pre-settle (the host's presettleFrame: virtual
@@ -352,6 +375,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
       deps.loop.halted = true;
       physState = "live"; // Keeps the HALTED line on the stamp.
       loader.hide();
+      loader.liftChromeGate();
       root.visible = true;
       deps.perfLine = " | HALTED: physics went non-finite (regenerate to reset)";
       console.error("KnotMaze: physics state went non-finite; simulation halted.");
@@ -406,6 +430,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     showOrHold(() => {
       root.visible = true;
       loader.hide();
+      loader.liftChromeGate();
       physState = "live";
       host.goLive(params.settleBudget);
     });
