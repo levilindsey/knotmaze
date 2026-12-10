@@ -43,7 +43,7 @@ const DAILY: WarmContext = {
   explore: false,
   burn: false,
   fog: false,
-  reduced: false, sdf: false, roots: false, root: false,
+  reduced: false, roots: false, root: false,
   ripple: true,
   bgIds: ["vellum"],
   maxBatchTextures: 16,
@@ -127,7 +127,7 @@ describe("program registry (K307)", () => {
   });
 
   it("links the K620 root variants only on a page that can draw a root (K905)", () => {
-    const ROOTS = ["ribbon-sdf-explore-root", "ribbon-sdf-root", "section-rgb-explore-root", "section-rgb-root"];
+    const ROOTS = ["section-rgb-explore-root", "section-rgb-root"];
     const waves = (ctx: WarmContext): Record<string, number> =>
       Object.fromEntries(
         programRegistry()
@@ -136,27 +136,23 @@ describe("program registry (K307)", () => {
       );
     expect(Object.keys(waves(DAILY)).sort()).toEqual(ROOTS);
     // No #glyphs2 root on the page: neither wave, whatever else is on.
-    const none = { ...DAILY, sdf: true, explore: true, burn: true, roots: false, root: false };
-    expect(Object.values(waves(none))).toEqual([0, 0, 0, 0]);
+    const none = { ...DAILY, explore: true, burn: true, roots: false, root: false };
+    expect(Object.values(waves(none))).toEqual([0, 0]);
     // A glyph page whose first scene has no word: all wave 2.
-    expect(Object.values(waves({ ...none, roots: true }))).toEqual([2, 2, 2, 2]);
+    expect(Object.values(waves({ ...none, roots: true }))).toEqual([2, 2]);
     // A glyph page with a word: the variants the mode draws join wave 1.
-    const glyph = { ...DAILY, sdf: false, roots: true, root: true };
+    const glyph = { ...DAILY, roots: true, root: true };
     expect(waves(glyph)).toEqual({
       "section-rgb-root": 1,
       "section-rgb-explore-root": 2,
-      "ribbon-sdf-root": 2,
-      "ribbon-sdf-explore-root": 2,
     });
-    expect(waves({ ...glyph, sdf: true, burn: true })).toEqual({
+    expect(waves({ ...glyph, burn: true })).toEqual({
       "section-rgb-root": 1,
       "section-rgb-explore-root": 1,
-      "ribbon-sdf-root": 1,
-      "ribbon-sdf-explore-root": 1,
     });
     // Every other program keeps its wave: the plain ones still draw every
     // ribbon that paints no root.
-    for (const ctx of [DAILY, { ...DAILY, explore: true }, { ...DAILY, sdf: true, burn: true }]) {
+    for (const ctx of [DAILY, { ...DAILY, explore: true }, { ...DAILY, burn: true }]) {
       for (const e of programRegistry().filter((p) => !ROOTS.includes(p.name))) {
         expect(entryWave(e, { ...ctx, roots: true, root: true })).toBe(entryWave(e, { ...ctx, roots: false, root: false }));
       }

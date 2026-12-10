@@ -93,88 +93,15 @@ float kJunctionSideCut(int chain, float arc, float total, bool closed, float sid
 }
 `;
 
-// K8 G3-2 (design 3.1): the SDF ribbons' own tables and cone. The
-// vertex stage reads the G3 CHAIN record (samp_table.ts writeChainTexels:
-// (sampBase, radBase, capStart, capEnd), (winBase, nWin, rangeBase,
-// nRange), two texels per chain) plus RADII and RANGES; the fragment
-// stage needs only sdCone/aaCov.
-// The G3 CHAIN fetch on its own (K832: the strip fragment reads a
-// chain's caps for the junction cut; SDF_TEX_GLSL below builds on it).
+// The G3 CHAIN fetch (K832: the strip fragment reads a chain's caps for
+// the junction cut; samp_table.ts writeChainTexels: (sampBase, radBase,
+// capStart, capEnd), (winBase, nWin, rangeBase, nRange), two texels per
+// chain).
 export const G3_CHAIN_GLSL = /* glsl */ `
 uniform highp sampler2D uG3Chain;
 vec4 g3ChainAt(int chain, int part) {
   int t = chain * 2 + part;
   return texelFetch(uG3Chain, ivec2(t & ${ROW_W - 1}, t >> 10), 0);
-}
-`;
-export const SDF_TEX_GLSL = /* glsl */ `
-uniform highp sampler2D uRadii;
-uniform highp sampler2D uRanges;
-${G3_CHAIN_GLSL}
-float radAt(int radBase, int j) {
-  int f = radBase + j; // RADII packs one float per sample (four per texel).
-  vec4 q = texelFetch(uRadii, ivec2((f >> 2) & ${ROW_W - 1}, (f >> 2) >> 10), 0);
-  return q[f & 3];
-}
-vec4 rangeAt(int i) {
-  return texelFetch(uRanges, ivec2(i & ${ROW_W - 1}, i >> 10), 0);
-}
-`;
-export const SDF_CONE_GLSL = /* glsl */ `
-// Signed distance to the round cone (a,ra)->(b,rb) (iq's uneven
-// capsule); t = projection param, lat = signed lateral (+ = left).
-float sdCone(vec2 p, vec2 a, vec2 b, float ra, float rb, out float t, out float lat) {
-  vec2 ba = b - a, pa = p - a; float l2 = dot(ba, ba);
-  if (l2 < 1e-12) { t = 0.0; lat = 0.0; return length(pa) - max(ra, rb); }
-  float l = sqrt(l2); vec2 u = ba / l;
-  float y = dot(pa, u); lat = u.x * pa.y - u.y * pa.x; float x = abs(lat);
-  t = clamp(y / l, 0.0, 1.0);
-  float s = (ra - rb) / l;
-  if (abs(s) >= 1.0) return min(length(pa) - ra, length(p - b) - rb);
-  float c = sqrt(1.0 - s * s), k = c * y - s * x;
-  if (k < 0.0) return length(pa) - ra;
-  if (k > c * l) return length(p - b) - rb;
-  return c * x + s * y - ra;
-}
-float aaCov(float a, float pxW) { return clamp(0.5 - a / pxW, 0.0, 1.0); }
-// K826: signed distance to the segment's MITERED quad (the strip's
-// silhouette): corners at the two joints' bisector points, the miter
-// clamped (the fold pinch: past it the capsule union stands). The
-// capsule union alone rounds the outside of every bend, which read
-// thinner than the strip at joins (the G3-2 A/B); the union of the two
-// distances restores the miter without spikes at folds.
-float sdSegDist(vec2 p, vec2 a, vec2 b) {
-  vec2 ba = b - a, pa = p - a;
-  float h = dot(ba, ba) > 1e-12 ? clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0) : 0.0;
-  return length(pa - ba * h);
-}
-float sdMiterQuad(vec2 p, vec2 p0, vec2 p1, vec2 p2, vec2 p3, float r1, float r2) {
-  vec2 d1 = p2 - p1;
-  float l1 = length(d1);
-  if (l1 < 1e-9) return 1e9;
-  d1 /= l1;
-  vec2 dp = p1 - p0;
-  dp = length(dp) > 1e-9 ? normalize(dp) : d1;
-  vec2 dn = p3 - p2;
-  dn = length(dn) > 1e-9 ? normalize(dn) : d1;
-  vec2 np1 = vec2(-d1.y, d1.x);
-  vec2 b1 = vec2(-dp.y, dp.x) + np1;
-  vec2 b2 = vec2(-dn.y, dn.x) + np1;
-  float s1 = 1.0 / max(dot(normalize(b1 + vec2(1e-9)), np1), 0.35);
-  float s2 = 1.0 / max(dot(normalize(b2 + vec2(1e-9)), np1), 0.35);
-  vec2 A = p1 + normalize(b1 + vec2(1e-9)) * (r1 * s1);
-  vec2 B = p2 + normalize(b2 + vec2(1e-9)) * (r2 * s2);
-  vec2 C = p2 - normalize(b2 + vec2(1e-9)) * (r2 * s2);
-  vec2 D = p1 - normalize(b1 + vec2(1e-9)) * (r1 * s1);
-  float d = min(min(sdSegDist(p, A, B), sdSegDist(p, B, C)), min(sdSegDist(p, C, D), sdSegDist(p, D, A)));
-  // Inside test: the quad is convex with a consistent winding.
-  float c1 = (B.x - A.x) * (p.y - A.y) - (B.y - A.y) * (p.x - A.x);
-  float c2 = (C.x - B.x) * (p.y - B.y) - (C.y - B.y) * (p.x - B.x);
-  float c3 = (D.x - C.x) * (p.y - C.y) - (D.y - C.y) * (p.x - C.x);
-  float c4 = (A.x - D.x) * (p.y - D.y) - (A.y - D.y) * (p.x - D.x);
-  bool inside = (c1 >= 0.0 && c2 >= 0.0 && c3 >= 0.0 && c4 >= 0.0)
-    || (c1 <= 0.0 && c2 <= 0.0 && c3 <= 0.0 && c4 <= 0.0);
-  return inside ? -d : d;
 }
 `;
 
@@ -218,17 +145,6 @@ export function setFabricGap(enabled: boolean, probe: boolean, brute = false): v
   v[0] = enabled ? 1 : 0;
   v[1] = probe ? 1 : 0;
   v[2] = brute ? 1 : 0;
-}
-// K832: the current scene's gap-slot texture source (bindGap's binding
-// list points it), so a shader built before any scene exists (the SDF
-// pass's) binds the scene's table instead of the empty default;
-// ribbon_sdf's sdfShader falls back to defaultGapTexture while unset.
-let GAP_SOURCE: BufferImageSource | null = null;
-export function setGapSource(source: BufferImageSource): void {
-  GAP_SOURCE = source;
-}
-export function gapSource(): BufferImageSource | null {
-  return GAP_SOURCE;
 }
 
 // K832: the current scene's G3 CHAIN source (the renderer's G3 tables),

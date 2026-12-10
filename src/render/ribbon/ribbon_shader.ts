@@ -26,7 +26,6 @@
 // paint_explore.test.ts and the probes' dump_variants.ts copies.
 
 import { GlProgram, Shader, Texture } from "pixi.js";
-import type { BufferImageSource } from "pixi.js";
 import { withExplore } from "../explore_glsl";
 import { GAP_FRAG, GAP_VERT_DECL, GAP_VERT_MAIN, defaultGapTexture } from "../gap_mask";
 import { bindFieldGap } from "../junction_field";
@@ -47,7 +46,7 @@ import {
 } from "../paint_glsl";
 import { kGeom, kPaint, kReveal, kStatic, knotUniforms } from "../paint_model";
 import { bindPluckGap } from "../pluck_overlay";
-import { G3_CHAIN_GLSL, JUNCTION_CUT_GLSL, fabricUniforms, g3ChainSource, rangesSource, sampSource, setGapSource } from "../fabric_sdf";
+import { G3_CHAIN_GLSL, JUNCTION_CUT_GLSL, fabricUniforms, g3ChainSource, rangesSource, sampSource } from "../fabric_sdf";
 
 // Mesh.shader wants a TextureShader (a Shader carrying its texture).
 type SectionShader = Shader & { texture: Texture };
@@ -430,10 +429,6 @@ export function sectionShaderExplore(root = false): SectionShader {
 export function bindGap(tex: Texture): void {
   bindFieldGap(tex);
   bindPluckGap(tex);
-  // K832: the SDF pass's shaders read the same table through gapSource
-  // (fabric_sdf.ts; they are built once per page, so bindGap cannot
-  // poke them from here without an import cycle).
-  setGapSource(tex.source as unknown as BufferImageSource);
   const samp = sampSource();
   const g3c = g3ChainSource();
   const rng = rangesSource();

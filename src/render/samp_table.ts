@@ -44,10 +44,11 @@ export const RANGE_LANE_MASK = 3;
 export const RANGE_SPLIT = 4;
 // K8: a window entry's flags also carry its REACH, floor(flags /
 // RANGE_REACH) = 1 + the largest kHi among this entry and every entry
-// before it (sorted by kLo). The SDF vertex (ribbon_sdf.ts) binary-searches
-// kLo, then walks back and stops at the first entry whose reach falls
-// short of its sample: every window that covers a sample, exactly, at any
-// window count. Exact in float32 up to 2^18 samples a chain.
+// before it (sorted by kLo). A reader that binary-searches kLo, then walks
+// back and stops at the first entry whose reach falls short of its sample,
+// finds every window that covers a sample, exactly, at any window count.
+// Exact in float32 up to 2^18 samples a chain. Its one reader, the SDF
+// vertex (K8 G3-2), was deleted by K1745; the reach stays in the data.
 export const RANGE_REACH = 64;
 export function rangeReach(flags: number): number {
   return Math.floor(flags / RANGE_REACH) - 1;

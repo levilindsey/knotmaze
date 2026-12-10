@@ -1544,10 +1544,10 @@ export class CrossingGaps {
         list.push(e);
       }
     }
-    // K832: iterate chains, not fills - the SDF pass has no strip fills,
-    // but its fragment reads the same RANGES (windows come from
-    // chainWins, solved pass-independently in update()). Without this
-    // the SDF ribbons had no crossing gaps at all.
+    // K832: iterate chains, not fills - a chain without a strip fill still
+    // gets its RANGES (windows come from chainWins, solved
+    // pass-independently in update()). The SDF pass that needed it was
+    // deleted by K1745; the loop is kept as is.
     for (let c = 0; c < this.r.chainSamples.length; c++) {
       const fill = this.r.fills[c];
       const count = fill ? fill.sampleCount : (this.r.chainSamples[c]?.count ?? 0);

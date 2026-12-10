@@ -426,7 +426,6 @@ async function main(): Promise<void> {
       look("background"),
       motion.reduced,
       n,
-      new URLSearchParams(location.search).get("rp") === "sdf",
       warmRoots,
       warmRoot
     )

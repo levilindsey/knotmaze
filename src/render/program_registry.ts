@@ -19,7 +19,6 @@ import { junctionProgram } from "./junction_field";
 import { markerProgram } from "./marker_mesh";
 import { pluckBlurProgram, pluckStillProgram } from "./pluck_overlay";
 import { rippleProgram } from "./pluck_ripple";
-import { sdfProgram } from "./ribbon/ribbon_sdf";
 import { sectionProgram } from "./ribbon/ribbon_shader";
 
 // Program sites per file under src/ (the test's scan, comments stripped):
@@ -37,8 +36,6 @@ export const PROGRAM_SITES: Readonly<Record<string, number>> = {
   "src/render/pluck_ripple.ts": 2, // pluck-ripple: its program and its Filter
   // section-rgb, section-rgb-explore, and their -root variants (K905)
   "src/render/ribbon/ribbon_shader.ts": 4,
-  // ribbon-sdf, ribbon-sdf-explore (K8 G3-2, K825), and their -root variants (K905)
-  "src/render/ribbon/ribbon_sdf.ts": 4,
 };
 
 // What the current page draws, as the warm-up needs to know it.
@@ -57,8 +54,6 @@ export interface WarmContext {
   fog: boolean;
   // Reduced motion: still plucks instead of the blur, no ripple.
   reduced: boolean;
-  // The SDF thread pass (?rp=sdf; K8 G3-2): its program draws wave 1.
-  sdf: boolean;
   // K905: the page can paint a K620 glyph root (#glyphs2 without notaper,
   // read once at load). Only then do the ribbons' -root variants exist: a
   // scene that paints a root draws them (RibbonRenderer.rootPaint), every
@@ -132,7 +127,6 @@ function displacementProgram(): GlProgram {
 }
 
 const RIBBON = "src/render/ribbon/ribbon_shader.ts";
-const SDF = "src/render/ribbon/ribbon_sdf.ts";
 const STRIP = "src/render/arm_strip.ts";
 const FIELD = "src/render/junction_field.ts";
 const BG = "src/render/background.ts";
@@ -163,21 +157,6 @@ export function programRegistry(): readonly ProgramEntry[] {
       build: () => sectionProgram(false),
     },
     {
-      // K8 G3-2: the SDF ribbons (only an rp=sdf page draws them).
-      name: "ribbon-sdf",
-      files: [SDF],
-      wave1: (c) => c.sdf,
-      build: () => sdfProgram(),
-    },
-    {
-      // K825: the SDF ribbons under the thread reveal (an rp=sdf page
-      // that explores warms it in wave 1 like the strip's variant).
-      name: "ribbon-sdf-explore",
-      files: [SDF],
-      wave1: (c) => c.sdf && (c.explore || c.burn),
-      build: () => sdfProgram(true),
-    },
-    {
       name: "section-rgb-explore",
       files: [RIBBON],
       wave1: (c) => c.explore || c.burn,
@@ -199,20 +178,6 @@ export function programRegistry(): readonly ProgramEntry[] {
       when: (c) => c.roots,
       wave1: (c) => c.root && (c.explore || c.burn),
       build: () => sectionProgram(true, true),
-    },
-    {
-      name: "ribbon-sdf-root",
-      files: [SDF],
-      when: (c) => c.roots,
-      wave1: (c) => c.root && c.sdf,
-      build: () => sdfProgram(false, true),
-    },
-    {
-      name: "ribbon-sdf-explore-root",
-      files: [SDF],
-      when: (c) => c.roots,
-      wave1: (c) => c.root && c.sdf && (c.explore || c.burn),
-      build: () => sdfProgram(true, true),
     },
     {
       name: "arm-strip",

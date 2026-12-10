@@ -40,10 +40,10 @@ import {
   writeChainTexels,
 } from "../../src/render/samp_table";
 import { sampleClosedSpline, sampleOpenSpline } from "../../src/geometry/spline_generator";
-import { SDF_VERT } from "../../src/render/ribbon/ribbon_sdf";
+import { CrossingGaps } from "../../src/render/ribbon/crossing_gaps";
 
-// K8: the SDF vertex's window lookup (ribbon_sdf.ts), line for line: a
-// binary search for the entries with kLo <= k, then a walk back that stops
+// K8: the window lookup the RANGES reach supports (the SDF vertex's, deleted
+// by K1745; the reach stays in the data): a binary search for the entries with kLo <= k, then a walk back that stops
 // at the first entry whose reach falls short of k. Returns the slots found
 // (sorted) and how many entries the walk read.
 function sdfWindowIds(table: Float32Array, winBase: number, nWin: number, k: number): { ids: number[]; walk: number } {
@@ -348,15 +348,6 @@ describe("slot windows and RANGES", () => {
     expect(sdfWindowIds(out, 0, n, 100).ids).toEqual([24, 25]);
   });
 
-  it("K8: the shader's walk is the mirror's (RANGE_REACH 64, walk cap 64)", () => {
-    expect(RANGE_REACH).toBe(64);
-    expect(SDF_VERT).toContain("if (rangeAt(winBase + mid).y <= fk + 0.5) wLo = mid + 1;");
-    expect(SDF_VERT).toContain("for (int w = 0; w < 64; w++) {");
-    expect(SDF_VERT).toContain("if (floor(e.w / 64.0) - 1.0 < fk - 0.5) break;");
-    expect(SDF_VERT).toContain("if (e.z >= fk - 0.5) {");
-    expect(SDF_VERT).not.toContain("wnd < 16");
-  });
-
   for (const name of ["daily4", "dense", "fat", "ring", "knot"]) {
     it(`${name}: lanes and RANGES reproduce the renderer's idScratch exactly`, () => {
       const f = JSON.parse(
@@ -421,5 +412,37 @@ describe("base64 payloads", () => {
     expect(Array.from(b64ToF64(typedToB64(b)))).toEqual(Array.from(b));
     const big = new Float32Array(70000).map((_, i) => Math.sin(i));
     expect(b64ToF32(typedToB64(big))).toEqual(big);
+  });
+});
+
+// K832: assignGapIds packs RANGES per chain, not per strip fill (moved from
+// sdf_gap_bind.test.ts when K1745 deleted the SDF pass, which had no fills).
+describe("K832 RANGES for chains without strip fills", () => {
+  it("packs a chain's windows when it has no strip fill", () => {
+    const written: number[] = [];
+    const stub = {
+      g3Data: true,
+      G3: {},
+      fills: [] as never[],
+      chainSamples: [
+        { count: 40, closed: false, totalLength: 20 },
+        { count: 40, closed: false, totalLength: 20 },
+      ],
+      chainWins: new Map([[0, [0, 10, 3, 3]]]),
+      // K846: the junction side cut reads these (no junctions here).
+      junctionCutEntries: [] as never[],
+      g3NJunc: new Int32Array(2),
+      idScratch: new Map(),
+      g3RangeScratch: new Float32Array(4096),
+      g3WinBase: new Int32Array(2),
+      g3NWin: new Int32Array(2),
+      g3WriteRanges: (entries: number) => {
+        written.push(entries);
+      },
+    };
+    new CrossingGaps(stub as never).assignGapIds();
+    expect(written).toEqual([1]);
+    expect(stub.g3NWin[0]).toBe(1);
+    expect(stub.g3NWin[1]).toBe(0);
   });
 });

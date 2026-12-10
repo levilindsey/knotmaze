@@ -28,12 +28,12 @@ describe("rendererToggleSearch (temporary)", () => {
   });
   it("a non-gf rp: off leaves it, on replaces it", () => {
     expect(t("?3.AB&rp=outline", false)).toBe("?3.AB&rp=outline");
-    expect(t("?3.AB&rp=sdf", false)).toBe("?3.AB&rp=sdf");
+    expect(t("?3.AB&rp=strip", false)).toBe("?3.AB&rp=strip");
     expect(t("?3.AB&rp=outline", true)).toBe("?3.AB&rp=gf&gfh=1");
   });
   it("rendererIsGf", () => {
     expect(rendererIsGf("?3.AB&rp=gf")).toBe(true);
-    expect(rendererIsGf("?3.AB&rp=sdf")).toBe(false);
+    expect(rendererIsGf("?3.AB&rp=strip")).toBe(false);
     expect(rendererIsGf("")).toBe(false);
   });
 });

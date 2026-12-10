@@ -5,8 +5,8 @@
 // each followed by a 1-px readback in one task (K10). Per link, TWO runs a build in an alternating order: ORDER=abba (default: base,
 // head, head, base; a linear drift in heat cancels between the builds' means) or abab. Also per cell: gl.getError() drained, ctx lost,
 // a shot; base vs head pixel diff of the first runs (pixdiff_g31.mjs reads the shots).
-// QBASE / QHEAD (K156 round 2026-11-09, K8's `?rp=sdf`): extra link keys for the base's and the head's loads, so an A/A pass
-// (`-Base master -Head master`, one build on two ports) times a LINK flag instead of a commit: QHEAD="rp=sdf" puts base = without,
+// QBASE / QHEAD (K156 round 2026-11-09, first for K8's since-deleted `?rp=sdf`): extra link keys for the base's and the head's loads, so an A/A pass
+// (`-Base master -Head master`, one build on two ports) times a LINK flag instead of a commit: QHEAD="rp=gf&gfh=1" puts base = without,
 // head = with. DIR (default g31) names the output folder. K1130: every kept shot is the SECOND of two taken back to back; the first
 // is thrown away and its difference from the kept one is recorded per run (`repeat`), so a dark first capture never enters a pair.
 //

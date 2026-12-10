@@ -354,3 +354,12 @@ describe("K320 stage 1: dead text stays out of its non-consumers", () => {
     expect(SECTION_FRAG).toContain("bool fan = false;");
   });
 });
+
+// K832: the strip's junction cut in the border look (moved from
+// sdf_gap_bind.test.ts when K1745 deleted the SDF pass).
+describe("K832 strip junction cut", () => {
+  it("cuts inside a fused junction's fan reach, reading the G3 CHAIN table", () => {
+    expect(src).toContain("lookA *= 1.0 - kJunctionCut(kc.closed, kc.total, kpt.x, g3ChainAt(kc.ch, 0), pxW);");
+    expect(src).toContain("uG3Chain: g3ChainSource(),");
+  });
+});

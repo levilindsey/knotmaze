@@ -109,9 +109,7 @@ import { ExploreGaps } from "./ribbon/explore_gaps";
 import { RevealFx } from "./ribbon/reveal_fx";
 import { PaintState, type PulseCapture } from "./ribbon/paint_state";
 import { PluckHostPart } from "./ribbon/pluck_host";
-import { SdfPass } from "./ribbon/ribbon_sdf";
 import { StripPass } from "./ribbon/strip_pass";
-import type { ThreadPass } from "./ribbon/thread_pass";
 import { FILLET_REACH_PER_HALF, Joinery } from "./ribbon/joinery";
 import {
   cornerWedgeKey,
@@ -147,7 +145,7 @@ interface RevealClock {
 import type { G3Layout } from "./samp_table";
 
 // G3-0 DATA PLANE (K8 stage 2; samp_table.ts is the format): the four
-// page-lifetime tables the SDF ribbons will read - SAMP, RADII, G3 CHAIN,
+// page-lifetime tables - SAMP, RADII, G3 CHAIN,
 // RANGES. Nothing samples them yet, so no shader binds them: G3DataSystem
 // makes each one GPU-resident on the current context (initSource:
 // allocate + full upload) and uploads dirty rows before every render.
@@ -249,13 +247,6 @@ export interface RibbonStyle {
   // width (LU) at a joint, falling linearly to 0 over `len` of arc in
   // the `dir` direction; applied in withTaper beside the taper.
   flare?: ({ joint: number; dir: 1 | -1; len: number; peak: number }[] | null)[];
-  // K8 G3-2: the thread pass, chosen once at construction ("strip"
-  // today; "sdf" when ribbon_sdf.ts lands). Not a codec param: read
-  // from the link by scene.ts.
-  rp?: "strip" | "sdf";
-  // K829: tapered glyph roots lean onto their swept-disc envelope
-  // (default on; scene.ts maps the probe override gln=0 to false).
-  taperLean?: boolean;
   // K580 s5 (#glyphs2): per chain, a glyph strand (core Strand.glyph;
   // absent = none). A glyph chain's fused spur tip keeps its untucked
   // stroke from J to the tuck point (tuckFusedTips), and rebuildFillets
@@ -486,8 +477,8 @@ export class RibbonRenderer {
   readonly paintState = new PaintState(this);
   // K5 R4: the render-only plucks' host (ribbon/pluck_host.ts).
   readonly pluckHost = new PluckHostPart(this);
-  // K5 R4: the strip pass (ribbon/strip_pass.ts), G3-2's seam.
-  readonly stripPass: ThreadPass;
+  // K5 R4: the strip pass (ribbon/strip_pass.ts).
+  readonly stripPass: StripPass;
   get fills(): readonly RibbonMesh[] {
     return this.stripPass.fills;
   }
@@ -1163,21 +1154,11 @@ export class RibbonRenderer {
   // Default section color (the gamut midpoint = the seed-hue base color).
   /** @internal ribbon */ baseRgb = new Float32Array(3);
 
-  // K8 G3-2: the pass this scene renders with, and whether rp=sdf fell
-  // back to the strip (ribbon_sdf.ts not built yet). Probe-visible.
-  /** @internal ribbon */ rpFallback = false;
   // The sample count each chain was built with (the strip's fills carry
-  // the same number; a meshless pass's chains have no fill to ask).
+  // the same number; gf reads it).
   /** @internal ribbon */ passCounts: number[] = [];
-  // The G3 tables' GPU sources for the SDF pass's shader (the façade
-  // owns the tables; the pass binds them at mesh build).
-  g3SdfSources(): { radii: unknown; chain: unknown; ranges: unknown } {
-    const T = g3Tables();
-    return { radii: T.radii.source, chain: T.chain.source, ranges: T.ranges.source };
-  }
   constructor(ps: ParticleSystem, style: RibbonStyle) {
-    // G3-2's seam: pick the thread pass once, at construction.
-    this.stripPass = style.rp === "sdf" ? new SdfPass(this) : new StripPass(this);
+    this.stripPass = new StripPass(this);
     this.ps = ps;
     this.style = style;
     // K620: a root paint table per chain with a tapered root (entries; 0 =
@@ -1535,10 +1516,6 @@ export class RibbonRenderer {
     // K846: and at this scene's RANGES table (the junction side cut).
     setRangesSource(g3Tables().ranges.source as never);
     bindGap(this.gaps.tex);
-    // K8 G3-2: a meshless pass's one scene mesh (the SDF quads) joins
-    // the base layer; the strip pass has none.
-    const passMesh = this.stripPass.rootMesh?.();
-    if (passMesh) baseLayer.addChild(passMesh);
   }
 
   // Size the G3 tables for this scene and clear its regions (a previous
@@ -2429,7 +2406,7 @@ export class RibbonRenderer {
     samples: SplineSamples
   ): Float32Array | null {
     const tp = this.style.taper?.[chain];
-    if (!tp || this.style.taperLean === false) return null;
+    if (!tp) return null;
     const count = samples.count;
     let lean = this.leanScratch.get(chain);
     if (!lean || lean.length !== count) {
