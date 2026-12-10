@@ -10,6 +10,7 @@
 // wrapped), the GPU time of everything but gf's own timed pass (TIME_ELAPSED segments from a frame's first draw to the
 // callback's end, paused around gf's own query; gf's pass is __knotGf.gpuMs), texture + renderbuffer bytes
 // (tex*/renderbufferStorage* wrapped), long tasks, paint entries, and a 50 ms poll of the load milestones.
+// K1771 s1: each window also records sim/wall (simPerWall: __knotPhys simTime over the window's wall), the physics host (host: __knotPerf().host, worker or in-thread - with phw=0 physics runs on the main thread and its drag is ~7 fps at 99% busy on A_4, every build), and gf's compile state at the window's start and end (cw0/cw1).
 import puppeteer from "puppeteer-core";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { dirname, basename } from "node:path";
@@ -203,7 +204,7 @@ async function winStart(page, client) {
     const K = window.__k43; const st = globalThis.__knotGf?.stats; const p = window.__knotPerf?.(1);
     const gf = {}; if (st) for (const k of GFKEYS) gf[k] = (st[k] ?? []).length;
     return { now: performance.now(), fi: K.ft.length, gi: K.gseg.length, gpu: (globalThis.__knotGf?.gpuMs ?? []).length, gf, passes: st?.passes ?? 0, rebuilds: st?.rebuilds ?? 0, composites: st?.composites ?? 0,
-      physMs: p?.physMs ?? 0, substeps: p?.substeps ?? 0, loop: window.__knotLoop ? window.__knotLoop().frames : 0, lp: window.__knotLoop ? JSON.parse(JSON.stringify(window.__knotLoop().flags)) : null, cost: p?.totalCostMs ?? 0, costN: p?.totalFrames ?? 0 };
+      physMs: p?.physMs ?? 0, substeps: p?.substeps ?? 0, loop: window.__knotLoop ? window.__knotLoop().frames : 0, lp: window.__knotLoop ? JSON.parse(JSON.stringify(window.__knotLoop().flags)) : null, cost: p?.totalCostMs ?? 0, costN: p?.totalFrames ?? 0, sim: window.__knotPhys?.()?.simTime ?? null, host: p?.host ? JSON.parse(JSON.stringify(p.host)) : null, cw: st ? { ready: st.compileReady, issued: st.compileIssued, worker: st.compileWorker } : null };
   }, GFKEYS);
   return { pm, s };
 }
@@ -233,7 +234,7 @@ async function winEnd(page, client, w0) {
       appCostMsPerFrame: p && p.totalFrames > w0.costN ? +((p.totalCostMs - w0.cost) / (p.totalFrames - w0.costN)).toFixed(2) : null, appFrames: p ? p.totalFrames - w0.costN : null,
       gfPasses: (st?.passes ?? 0) - w0.passes, gfRebuilds: (st?.rebuilds ?? 0) - w0.rebuilds, gfComposites: (st?.composites ?? 0) - w0.composites, gf,
       chan: st ? { state: st.chan, opens: st.chanOpens, builds: st.chanBuilds, stale: st.chanStale } : null,
-      asleep: p?.asleep ?? null, state: p?.state ?? null, plucks: p?.plucks ?? null, lost: K.lost, disjoint: K.disjoint,
+      asleep: p?.asleep ?? null, state: p?.state ?? null, plucks: p?.plucks ?? null, lost: K.lost, disjoint: K.disjoint, simPerWall: (() => { const s = window.__knotPhys?.()?.simTime; return s != null && w0.sim != null ? +((s - w0.sim) * 1000 / wallMs).toFixed(3) : null; })(), host: p?.host ? JSON.parse(JSON.stringify(p.host)) : null, cw0: w0.cw, cw1: st ? { ready: st.compileReady, issued: st.compileIssued, worker: st.compileWorker } : null,
     };
   }, w0.s, GFKEYS);
   const d = (k) => (pm[k] ?? 0) - (w0.pm[k] ?? 0);
