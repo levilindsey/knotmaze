@@ -77,6 +77,29 @@ const INK_AUTO: [number, number, number] = [0.12, 0.11, 0.09];
 const COMPILE_POLL_MS = 250;
 /** K1456 S6: how many programs the compile worker links side by side (`__knotGfOpts.cpar` overrides). */
 const COMPILE_PAR = 2;
+/**
+ * K1764: without KHR_parallel_shader_compile every compile holds the GPU process's main thread (the page's every
+ * draw) for its whole length, so programs the picture can do without wait for this long with no input, no reveal and
+ * the loader gone (gf_pass.ts lazyNext).
+ */
+const IDLE_COMPILE_MS = 2000;
+// K1764: the page's last input and the pointers down, for that idle slot (one set of listeners a page)
+let lastInputAt = -1;
+const pointersDown = new Set<number>();
+let inputWatched = false;
+const watchInput = (): void => {
+  if (inputWatched || typeof window === "undefined") return;
+  inputWatched = true;
+  const note = (): void => { lastInputAt = performance.now(); };
+  const o = { capture: true, passive: true } as const;
+  const up = (e: PointerEvent): void => { pointersDown.delete(e.pointerId); note(); };
+  window.addEventListener("pointerdown", (e) => { pointersDown.add(e.pointerId); note(); }, o);
+  window.addEventListener("pointerup", up, o);
+  window.addEventListener("pointercancel", up, o);
+  window.addEventListener("pointermove", (e) => { if (e.buttons) note(); }, o);
+  window.addEventListener("keydown", note, o);
+  window.addEventListener("wheel", note, o);
+};
 /** K1680: the snapshot channel's builds use up to this many slice workers (false = the gf worker alone, as K1643 s5
  * left it). 4 on A's drag: installs 17.3 -> 19.1 a second (8 gains 0.3 more but moves main's gap window +0.7 ms). */
 const CHAN_SLICES: boolean | number = 4;
@@ -366,6 +389,15 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   let cwOrderKey = "";
   let earlyKey: string | null = null;
   /** The app's pass, its target and its composite (the first frame with samples, or K1738's early start). */
+  // K1764: the context has KHR_parallel_shader_compile (makePass); when gf's loader went (after())
+  let khrCtx = true;
+  let presentedAt = -1;
+  /** K1764: an idle slot for a compile the picture can do without (IDLE_COMPILE_MS). */
+  const idleSlot = (): boolean => {
+    const now = performance.now();
+    return presentedAt >= 0 && now - presentedAt > IDLE_COMPILE_MS && now - lastInputAt > IDLE_COMPILE_MS
+      && pointersDown.size === 0 && !rvDrawn && (ctx.scene.ps?.grabbedParticle ?? -1) < 0;
+  };
   const makePass = (g: WebGL2RenderingContext): GfPass => {
     // K1468: every program writes one packed RGBA32UI output (gf_pass.ts packForm): the look's three targets
     // made its first draw compile a second shader on the GPU process's main thread (cold: watchdog kill)
@@ -373,6 +405,11 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // second pass's cost is unmeasured (the Pixel: K1740)
     GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
     pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry() });
+    // K1764: without KHR_parallel_shader_compile (the Pixel's Chrome; `gfx=nokhr` hides it) the pass compiles the
+    // first picture's programs, then the rest only when wanted and in an idle slot; no compile worker
+    khrCtx = gfFault() !== "nokhr" && (g.getSupportedExtensions() ?? []).includes("KHR_parallel_shader_compile");
+    pass.forceNoKhr = gfFault() === "nokhr";
+    if (!khrCtx) { watchInput(); pass.idleGate = idleSlot; }
     target = new GfTarget(g, 1, false, true);
     comp = new GfComposite(g, { packed: true });
     return pass;
@@ -385,6 +422,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const startCompileWorker = (route?: [boolean, boolean]): void => {
     if (compileWorkerDone || !pass) return;
     compileWorkerDone = true;
+    // K1764: the worker only warms the cache through the extension (without it, it linked two programs on the GPU
+    // process's main thread before failing, ahead of the first picture's)
+    if (!khrCtx) { stats.compileWorker = "none (no KHR)"; return; }
     try {
       const sources = pass.compileSources();
       if (!sources.length) { stats.compileWorker = "none"; return; }
@@ -693,6 +733,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const detach = (): void => {
     switched = false;
     hidePending = false;
+    presentedAt = -1;
     if (filletsOff) {
       if (filletsOff.r.filletLayer === null) filletsOff.r.filletLayer = filletsOff.layer;
       filletsOff = null;
@@ -1529,6 +1570,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // K1456: composites have presented since the switch.
     if (hidePending && stats.composites > compositesAtSwitch + 1) {
       hidePending = false;
+      presentedAt = performance.now();
       markGfPresented(); // K1732 s1: the hold's loader may go now
     }
   };
@@ -1654,6 +1696,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     regionCheck,
     /** K1649 s1: the pulses' region clip a pulse-only frame would draw now (null = whole), and the shown dyn box. */
     get pulseClip() { return { clip: pulseRegion(), box: dynBox, reach: reachV }; },
+    /** K1764: each program the pass issued and each composite, with when it finished and how long main held (probes). */
+    get compileLog() { return { pass: pass?.compileLog ?? [], comp: comp?.compileLog ?? [], ...(pass?.programCount ?? { total: 0, ready: 0 }), pending: pass?.pendingCompile() ?? false, noKhr: pass?.noKhr ?? null, presentedAt, rv: rvDrawn }; },
     redraw() { dirty = true; requestFrame(); },
     /** c1: when true (or `__knotGfOpts.verify`), every build is also made
      * the old way and compared. */

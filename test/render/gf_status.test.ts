@@ -126,7 +126,7 @@ describe("the page's status", () => {
 describe("parseGfFault", () => {
   it("reads gfx= when it names a fault", () => {
     expect(parseGfFault("?4.abc&rp=gf&gfx=compile")).toBe("compile");
-    for (const f of ["compile1", "nogl2", "lost", "worker", "load", "load1", "hang"]) expect(parseGfFault(`?gfx=${f}`)).toBe(f);
+    for (const f of ["compile1", "nogl2", "lost", "worker", "load", "load1", "hang", "nokhr"]) expect(parseGfFault(`?gfx=${f}`)).toBe(f);
     expect(parseGfFault("?rp=gf")).toBe(null);
     expect(parseGfFault("?gfx=boom")).toBe(null);
   });

@@ -36,8 +36,9 @@ export interface GfStatusUpdate {
 
 /** The faults `gfx=` can force (K1725 s1 step 2). K1745: `compile1` and `load1` fail the first try only, so
  * the retry that follows can be seen to land. */
-export type GfFault = "compile" | "compile1" | "nogl2" | "lost" | "worker" | "load" | "load1" | "hang";
-const FAULTS: readonly GfFault[] = ["compile", "compile1", "nogl2", "lost", "worker", "load", "load1", "hang"];
+export type GfFault = "compile" | "compile1" | "nogl2" | "lost" | "worker" | "load" | "load1" | "hang" | "nokhr";
+// K1764: `nokhr` runs the compile queue as on a context without KHR_parallel_shader_compile (gf_app.ts makePass)
+const FAULTS: readonly GfFault[] = ["compile", "compile1", "nogl2", "lost", "worker", "load", "load1", "hang", "nokhr"];
 const faultsUsed = new Set<string>();
 
 /** True when this try of `what` fails by `gfx=`: always under `gfx=<what>`, the first time under `gfx=<what>1`. */

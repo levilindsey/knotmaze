@@ -74,3 +74,76 @@ compaction is not a stop: re-read this brief and `git log`. On stopping: commit,
 commit, and report in under 45 lines: verdict first (landable, yes or no, which commit), which calls blocked and
 for how long, the fix, the phone table before and after, the desktop checks, pins moved, what is left; then
 `Ledger items` and the handle fields.
+## Handoff
+
+K1764 s1, 2026-12-10, a Claude subagent (Opus). Branch `k1764-s1`, worktree `.claude/worktrees/k1764-s1`; the
+fix is ff6be2026 (on 6412dfb90); the commits after it are probe tools only. Probes and rows: `.claude/probes/K1764/`
+(`k1764.mjs` phone driver, `batch.ps1`, `desk.ps1`, `nokhr_modes.mjs`; rows in `out/rows.jsonl`, untracked).
+
+**What blocks (Pixel, cold, no KHR_parallel_shader_compile).** The PowerVR driver compiles a program at its FIRST
+DRAW; the next synchronous query waits for it, so the time lands on whichever status read comes next. Timed with
+getError around each program's first draw (finish() is only a flush in Chrome and read 0), cold A_4: f134556
+15.7 s at 2.8 s, f133790 13.8 s at 18.5 s, f38677 2.7 s at 32.3 s, every other program under 0.05 s (about 32 s
+in all, every one of them before the maze showed at 36.1 s: these are the first picture's own programs; that row's
+getError brackets serialise the costs, so its shown is later than the plain rows'). On master the victim is getShaderParameter(v178, COMPILE_STATUS) at 2-3 s (15-24 s), all 12 programs are
+ready at shown, and the rest set's first draw after the reveal freezes the page again (17.5 s at 31.4 s, drag row).
+On the change the victims are getProgramParameter(f38677, LINK_STATUS) at about 2.2 s (16-29 s) and f1645's (2-3 s),
+both before the maze shows.
+
+**The fix (gf_pass.ts, gf_app.ts; only when the context has no KHR, or `gfx=nokhr`).** The queue compiles the
+routed set's full programs, then the tier its cells want, and nothing else until a set is routed (12 programs to 2
+on a plain load). After the first draw a program not needed now waits for an idle slot (no input for 2 s) and is
+issued behind a fence and a flush. A drawn reveal form stands in for its rest form (with no reveal running it draws
+the rest picture), so the rest set never compiles on a plain load: that removed the post-reveal freeze. The compile
+worker is skipped without KHR. `gfx=nokhr` forces the path on the desktop. With KHR nothing changes (every new
+branch is `khr === false`).
+
+**Phone (Pixel, cold per K1740: salted sources; times from navigation).**
+Before = 93422ebc5+ (master plus the compile marks), after = ff6be2026. Interleaved rows (B, C, B, C...) share
+the phone's heat; the separate batches climbed 20 -> 35 s within each batch on either build.
+
+| | before | after |
+|---|---|---|
+| cold A_4, interleaved: loader gone | 20.3 / 21.9 / 30.7 s | 19.7 / 27.0 / 29.1 s |
+| cold A_4 and daily, separate batches | A_4 26.4 / 20.7 / 20.7, daily 20.6 / 20.8 / 21.2 (first, cool) | A_4 23.6 / 34.1 / 31.3, daily 29.2 / 32.5 / 29.7 |
+| longest block after shown | 17.5 s at 31.4 s (the rest set's first draw after the reveal, drag row) | 0.12-0.30 s on every row, drag included |
+| every program ready | 12/12 at shown (20.8-30.8 s) | the 2 the picture needs at shown; others compile when wanted |
+| warm A_4, interleaved x5: shown / pass1 | 2.11-2.66 / 1.86-2.19 s | 2.10-2.43 / 1.98-2.26 s |
+| warm daily, interleaved x5: shown | 1.56-1.78 s | 1.48-1.55 s |
+| drag right after shown (cold A_4) | a 17.5 s freeze at 31.4 s | grabbed at moves 3 and 30, max gap 0.30 s |
+
+**Desktop (one perf-lock hold, 03:06-03:18; the lock was busy 02:00-03:06).** `npm test` green (265 files,
+3347 tests) and `npm run build` green on ff6be2026's tree. cap_a against master 78dd71d1a: A_4 0 px in all three
+views (pre, on, nogold; masked and unmasked). L: master captured, the change's L hit cap_a's 8-minute cap: UNRUN.
+UNRUN for time: the cold first picture (r11, three fresh profiles each) and the `gfx=nokhr` modes load
+(`nokhr_modes.mjs`: look, explore, fire, khr, committed, no result recorded). Rerun them with
+`desk.ps1 -Part cold|modes` (builds named by SHA under one -Root; serve the change on 5962 for modes).
+
+**Pins moved.** `test/render/gf_status.test.ts`: the fault list gained `nokhr`.
+
+**Left.** (1) The first picture's own programs cost the cold load: f134556, f133790 and f38677 take 15.7, 13.8
+and 2.7 s at first draw on the Pixel, so the loader goes at 20-30 s. That is K1456's (cheaper first programs),
+not the queue's. (2) A mode the player switches to later (explore, fire, the rest set after a
+link change) compiles when wanted: its first draw blocks on the Pixel for seconds (allowed by the brief: needed
+now; not measured on the phone). (3) Pending err1282 (INVALID_OPERATION) before the first draws of f1678,
+f134556, f1645 and f460, not attributed. (4) Phone heat climbs within a batch (shown 20 -> 30 s over three cold
+loads on either build); compare only interleaved rows.
+
+### Second round (2026-12-10, 03:20-04:35): the desktop checks left unrun
+
+Rebased onto origin/master 692347c52 (K1424 s7; no overlap). The fix is now e127d462b; the branch's src equals it.
+Tool: `.claude/probes/K1764/s2hold.ps1 -Hold A|B` (two perf-lock holds; outputs in `out/s2/`, untracked).
+- npm test on the rebased branch: 265 files, 3347 tests passed; npm run build green.
+- cap_a on L, master 692347c52 vs e127d462b: 0 px in pre, on and nogold, masked and plain (A_4 was 0 px in
+  round one). Desktop with KHR is unchanged.
+- Cold first picture with KHR (r11, fresh profile per load, interleaved), shown: master 21.43 / 21.27 / 18.99 s,
+  change 20.50 / 21.15 / 19.69 s. Not slower.
+- `gfx=nokhr` modes load (nokhr_modes.mjs, change on 5962): look (the path highlight after four moves, a pluck),
+  explore (the thread reveal after a walk, a pluck) and fire (walk, wait) all draw, nothing blank. I looked at each
+  still (`out/s2/modes/*.jpg`, `sheet.jpg`). The probe's one FAIL is look/rest "+0 passes": the on-demand loop
+  draws nothing at rest, and the probe's ready wait read the removed loader as "none" and ran to its 180 s cap. The
+  still is drawn. Without KHR each mode compiles only its routed set (l1 for look, l0 for explore and fire, 4 programs).
+  With KHR all 16 programs compile, as on master.
+- err1282: errscan.mjs (KHR hidden, a real getError after every WebGL call, A_4 cold) finds 0 GL errors on master
+  (28,756 calls) and on the change (18,953 calls). So the Pixel's pending INVALID_OPERATION comes from its driver
+  and does not reproduce on the desktop. Whether master has it on the Pixel was not run; it stays a residual.

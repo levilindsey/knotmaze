@@ -200,6 +200,9 @@ interface GfProg {
   job: ProgJob | null;
   /** The fragment source, until the program is issued. */
   src: string;
+  /** K1764: without KHR_parallel_shader_compile, a program issued after the first picture is finished only once
+   *  this fence (set after its link) has signalled, so its status reads never wait on the GPU process. */
+  fence?: WebGLSync | null;
 }
 /**
  * K1362 s12 kz (gf_glsl.ts cornerRoute): a tier's programs. "route" is free for the corner-free cells, then the tier
@@ -300,6 +303,8 @@ export class GfPass {
   private rvAllTex: WebGLTexture | null = null;
   private rvAllRows = 0;
   private drawn = false;
+  // K1764: the sets draw() has drawn from (activeProgs' stand-in without the extension)
+  private drawnSets = new Set<GfProg[]>();
   private vao: WebGLVertexArrayObject;
   private tex: WebGLTexture;
   private packed: GfPacked | null = null;
@@ -347,6 +352,13 @@ export class GfPass {
   /** K1468: every program writes packForm's one RGBA32UI output (the app's pass). */
   readonly pack: boolean = false;
   private khr: boolean | null = null;
+  /** K1764: the app hides KHR_parallel_shader_compile (`gfx=nokhr`): the queue runs as on a context without it. */
+  forceNoKhr = false;
+  /**
+   * K1764: without the extension, whether a program the picture on screen can do without may be issued now
+   * (the app's idle slot). Null: whenever the queue is free.
+   */
+  idleGate: (() => boolean) | null = null;
   private compileErr: string | null = null;
   private compileIssued = 0;
   private compileDone = 0;
@@ -411,6 +423,14 @@ export class GfPass {
   /** The set the current frame routes to (look over reveal over plain), creating its specs on demand.
    *  lk, rv: the route (K1738: given before the first frame sets it; issueOrderFor). */
   private activeProgs(lk = !!this.lk, rv = !!this.rv): GfProg[] {
+    // K1764: without KHR_parallel_shader_compile a program's FIRST DRAW holds the Pixel's GPU thread for 10-17 s
+    // (the rest form after the reveal froze the live maze that long), so a reveal form that has drawn keeps
+    // standing in for its rest form (no reveal running: draw() reads revealAllTex, the same picture). The rest
+    // form then never compiles or draws. With the extension nothing changes.
+    if (!rv && this.khr === false) {
+      const sib = lk && this.lplan ? this.lprogs[1] : this.rprogs;
+      if (sib && this.drawnSets.has(sib)) return sib;
+    }
     if (lk && this.lplan) {
       const i = rv ? 1 : 0;
       if (!this.lprogs[i]) this.lprogs[i] = this.lplan(rv);
@@ -514,11 +534,22 @@ export class GfPass {
     return [...new Set(out.map((g) => g.src))];
   }
 
+  /**
+   * K1764: per program issued, its set (p plain, r reveal, l0 look, l1 look + reveal), its kind (full, its pass,
+   * or a tier: t, tc corners, tn none), its fragment length, when (performance.now) it was issued and finished,
+   * and how long the finish (status and uniform reads) held main. Probes read it (__knotGf.compileLog).
+   */
+  readonly compileLog: { set: string; kind: string; len: number; at: number; done: number; finMs: number }[] = [];
+  private logOf = new Map<GfProg, number>();
+
   private issue(g: GfProg): void {
     if (!this.compileT0) this.compileT0 = performance.now();
     g.job = startProgram(this.gl, GF_VS, g.src);
     g.state = "compiling";
     this.compileIssued++;
+    const si = this.allSets().findIndex((s) => !!s && s.includes(g));
+    const kind = g.tier ? `t${g.when === "corners" ? "c" : g.when === "none" ? "n" : ""}` : g.part !== undefined ? `full${g.part}` : "full";
+    this.logOf.set(g, this.compileLog.push({ set: ["p", "r", "l0", "l1"][si] ?? "?", kind, len: g.src.length, at: performance.now(), done: -1, finMs: -1 }) - 1);
   }
 
   /** Create one not-yet-built set's specs (idle prewarm, one set a poll so its source build spreads out). */
@@ -538,14 +569,22 @@ export class GfPass {
   pollPrograms(prewarm = true): void {
     if (!this.asyncCompile || this.compileErr) return;
     const gl = this.gl;
-    if (this.khr === null) this.khr = !!gl.getExtension("KHR_parallel_shader_compile");
+    if (this.khr === null) this.khr = !this.forceNoKhr && !!gl.getExtension("KHR_parallel_shader_compile");
     for (const set of this.allSets()) {
       for (const g of set ?? []) {
         if (g.state !== "compiling" || !g.job) continue;
         if (this.khr && !gl.getProgramParameter(g.job.prog, COMPLETION_STATUS_KHR)) continue;
+        if (g.fence) {
+          if (gl.getSyncParameter(g.fence, gl.SYNC_STATUS) !== gl.SIGNALED) continue;
+          gl.deleteSync(g.fence);
+          g.fence = null;
+        }
+        const ft = performance.now();
         try {
           g.prog = finishProgram(gl, g.job);
           g.u = this.uniformsOf(g.prog);
+          const e = this.compileLog[this.logOf.get(g) ?? -1];
+          if (e) { e.done = performance.now(); e.finMs = e.done - ft; }
         } catch (e) {
           g.state = "failed";
           g.job = null;
@@ -560,10 +599,47 @@ export class GfPass {
       }
     }
     if (this.allSets().some((set) => (set ?? []).some((g) => g.state === "compiling"))) return;
+    if (this.khr === false) {
+      // K1764: without the extension every compile runs on the GPU process's main thread, which also draws the page,
+      // and every status read waits for it (the Pixel, cold: l1's corner-free tier alone held the page 16.5 s
+      // after the first picture). So only the routed set's full program(s) and the tier its cells want, and
+      // after the first picture only in the app's idle slot, unless no ready set can stand in for the routed one.
+      const n = this.lazyNext();
+      if (!n) { if (prewarm) this.prewarmNext(); return; }
+      if (this.drawn && !n.now && this.idleGate && !this.idleGate()) return;
+      this.issue(n.g);
+      if (this.drawn) {
+        n.g.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+      }
+      return;
+    }
     const next = this.priority().find((g) => g.state === "spec");
     if (next) { if (!this.compileGate || this.compileGate(next.src)) this.issue(next); return; }
     if (prewarm) this.prewarmNext();
   }
+
+  /**
+   * K1764: without KHR_parallel_shader_compile, the next program worth compiling: the routed set's full
+   * program(s), then the tier its cells want (the other tier waits until the cells want it, other sets until
+   * they are routed). `now`: the picture needs it now (before the first draw; or the routed full when no ready
+   * set stands in: a reveal form draws its rest form over a table that shows everything, draw()).
+   */
+  private lazyNext(): { g: GfProg; now: boolean } | null {
+    const active = this.activeProgs();
+    const full = GfPass.fullsOf(active);
+    const tier = active.filter((g) => !full.includes(g) && (!g.when || (g.when === "corners") === this.cellCorners));
+    const g = [...full, ...tier].find((x) => x.state === "spec");
+    if (!g) return null;
+    if (!this.drawn) return { g, now: true };
+    if (!full.includes(g)) return { g, now: false };
+    const ready = (set: GfProg[] | null): boolean => !!set && GfPass.fullsOf(set).every((x) => x.state === "ready");
+    const standIn = (active === this.lprogs[0] && ready(this.lprogs[1])) || (active === this.progs && ready(this.rprogs));
+    return { g, now: !standIn };
+  }
+
+  /** K1764: the queue runs without KHR_parallel_shader_compile (null until the first poll). */
+  get noKhr(): boolean | null { return this.khr === null ? null : !this.khr; }
 
   /**
    * K1472 s2: when set, a program is issued only once this returns true for its source (the app's
@@ -586,6 +662,8 @@ export class GfPass {
   /** K1456: any built program still compiling, or a set still to prewarm. */
   pendingCompile(): boolean {
     if (!this.asyncCompile || this.compileErr) return false;
+    // K1764: without the extension, only what lazyNext would issue (the rest is never compiled until wanted)
+    if (this.khr === false) return this.allSets().some((set) => (set ?? []).some((g) => g.state === "compiling")) || !!this.lazyNext();
     return this.allSets().some((set) => (set ?? []).some((g) => g.state === "spec" || g.state === "compiling"));
   }
 
@@ -616,6 +694,13 @@ export class GfPass {
   /** K1456: the queue's numbers for __knotGf.stats. */
   compileInfo(): { issued: number; ready: number; firstMs: number } {
     return { issued: this.compileIssued, ready: this.compileDone, firstMs: this.compileFirstMs };
+  }
+
+  /** K1764: how many programs the sets hold, and how many are ready (probes: "every program ready"). */
+  get programCount(): { total: number; ready: number } {
+    let total = 0, ready = 0;
+    for (const set of this.allSets()) for (const g of set ?? []) { total++; if (g.state === "ready") ready++; }
+    return { total, ready };
   }
 
   get timed(): boolean { return !!this.ext; }
@@ -987,6 +1072,7 @@ export class GfPass {
     // reads a table that shows every chain and corner, so it draws the rest picture, never a hidden maze
     if (!rv && (from === this.rprogs || from === this.lprogs[1])) { rvTex = this.revealAllTex(T); rv = { oK: 0 }; }
     this.drawn = true;
+    if (from) this.drawnSets.add(from);
     const routed = progs.length > 1;
     const pieces = this.pieces;
     // K1649 s1: a region draw scissors its clears too, so the target keeps the last draw outside the clip
@@ -1178,6 +1264,7 @@ export class GfPass {
     for (const set of this.allSets()) for (const g of set ?? []) {
       if (g.job) { gl.deleteProgram(g.job.prog); gl.deleteShader(g.job.vs); gl.deleteShader(g.job.fs); g.job = null; }
       if (g.prog) gl.deleteProgram(g.prog);
+      if (g.fence) { gl.deleteSync(g.fence); g.fence = null; }
     }
     this.halfT?.dispose();
     this.halfT = null;
@@ -1298,6 +1385,8 @@ export class GfComposite {
   private uC: WebGLUniformLocation | null = null; private uFill: WebGLUniformLocation | null = null; private uInk: WebGLUniformLocation | null = null; private uFlip: WebGLUniformLocation | null = null;
   private khr: boolean | null = null;
   private err: string | null = null;
+  /** K1764: when each composite program finished and how long its finish held main (probes). */
+  readonly compileLog: { prog: string; done: number; finMs: number }[] = [];
   readonly gl: WebGL2RenderingContext;
   /** K1468: reads a packed pass's one RGBA32UI target (packComp). */
   readonly packed: boolean;
@@ -1318,8 +1407,10 @@ export class GfComposite {
     const step = (job: ProgJob | null, take: (p: WebGLProgram) => void): ProgJob | null => {
       if (!job) return null;
       if (this.khr && !gl.getProgramParameter(job.prog, COMPLETION_STATUS_KHR)) return job;
+      const ft = performance.now();
       try {
         take(finishProgram(gl, job));
+        this.compileLog.push({ prog: job === this.job ? "comp" : "lcomp", done: performance.now(), finMs: performance.now() - ft });
       } catch (e) {
         this.err = e instanceof Error ? e.message : String(e);
       }
