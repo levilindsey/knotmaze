@@ -257,7 +257,8 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
     // lkGwSlot takes the flag off before decoding the left code
     expect(one).toContain("if (A.w >= 512.0) A.w -= 1024.0; if (B.w >= 512.0) B.w -= 1024.0;");
     // the depth-only path and the fringe fallback that stage 10 applied everywhere apply only on flagged arcs
-    expect(one).toContain("if (cS < 0 && !iF) g = max(g, cj);");
+    expect(one).toContain("if (cS < 0 && !iF) br = 1;");
+    expect(one).toContain("if (br == 1) { gA = max(gA, c1); g = max(g, c1); }");
   });
   // K1604 s14: row 11's hard edge was the far term's depth gate; past it the cut now tapers (lkInhRz).
   // K1633: in every program (the tier handles a flagged arc itself), still with no discard
@@ -266,9 +267,14 @@ describe("K1604 s11 inherited windows: the shader reads them only on flagged arc
     expect(one).not.toContain("if (!(zN > key + uZt)) continue;");
     // K1604 s16: only on a window whose entry carries the taper flag (B.w); elsewhere the gate alone
     expect(one).toContain("iTp[iN] = B.w; iN++;");
-    expect(one).toContain("float rz = zN > key + uZt ? 1.0 : (iTp[i] > 0.5 ? lkInhRz(o, sN, min(zN - key - uZt, 0.0), key) : 0.0); if (!(rz > 0.0)) continue;");
-    expect(one).toContain("float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;");
-    const a = one.indexOf("float lkInhRz("), b = one.indexOf("vec2 lkGap(");
+    // (K1456 S16: lkGap's loops are one, an inherited trip is inh with window ii; lkInhRz and lkInhRzOn are one
+    // body, lkInhRzT, its mode on = false here)
+    expect(one).toContain("float rz = 1.0; if (inh && !(zN > key + uZt)) rz = 0.0;");
+    expect(one).toContain("if (rzOn || (inh && !(zN > key + uZt) && iTp[ii] > 0.5)) rz = lkInhRzT(o, s, rzOn ? pkey[j] - key - uZt : min(zN - key - uZt, 0.0), key, rzOn);");
+    expect(one).toContain("float sinT = iSx[ii];");
+    expect(one).toContain("float c1 = lkCut(d, sinT, exg, inh ? iW[ii] : wm, pxw, inh ? iSc[ii] : scA);");
+    expect(one).toContain("} else { if (!(rz > 0.0)) continue; float cN = c1 * rz; g = max(g, cN); if (gA < 0.999) gA = max(gA, cN); }");
+    const a = one.indexOf("float lkInhRzT("), b = one.indexOf("vec2 lkGap(");
     expect(a).toBeGreaterThan(0);
     expect(one.slice(Math.max(0, a - 13), a)).not.toBe("#ifndef TIER ");
     const body = one.slice(a, b);

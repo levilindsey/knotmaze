@@ -23,20 +23,25 @@ describe("K1423 lkGap shader: the cut is windowed by the baked winM", () => {
     expect(f).toContain("int cS = sl.x >= 0.0 ? int(sl.x + 0.5) : -1;");
     // K1561 (27Q): the coverage (gA) takes the named over chain inside a window too, not every higher piece
     // K1604 s11: except on an arc flagged for inherited windows (iF), where the depth-only path is off
-    expect(f).toContain("if (cS < 0 && !iF) gA = max(gA, cj);");
-    expect(f).toContain("if (cS < 0 && !iF) g = max(g, cj);");
+    // (K1456 S16: lkGap's loops are one; a piece trip picks its branch br, then takes its cut c1 = lkCut(...))
+    expect(f).toContain("if (cS < 0 && !iF) br = 1;");
+    expect(f).toContain("if (br == 1) { gA = max(gA, c1); g = max(g, c1); }");
     // K1584 s4: the slot's border codes (left in z's fraction, right in x's at half scale), the pixel's own border's
     expect(f).toContain("int pk = int(fract(sl.z) * 1024.0 + 0.5); int pkR = int(fract(sl.x) * 4096.0 + 0.5);");
     // K1584 s7 corner rule: the right code's GAP_FAR_OFF bit turns the outline's far term off, its coverage kept
     expect(f).toContain("fo = pkR >= 1024; pkR -= fo ? 1024 : 0;");
-    expect(f).toContain("if (!fo) g = max(g, jf ? lkCut(N.x, sinT, exg, wm, pxw, sc) : cN);");
+    // (K1456 S16: c2 is the closing cut on sc where jf asks for it, on the slot's trip only where !fo; else c1)
+    expect(f).toContain("bool c2i = br == 3; bool c2j = jf && (br == 2 || (w0 && !fo));");
+    expect(f).toContain("if (c2i || c2j) c2 = lkCut(d, c2i ? iSx[fJ] : sinT, exg, c2i ? iW[fJ] : wm, pxw, c2i ? iSc[fJ] : sc);");
+    expect(f).toContain("if (!fo) g = max(g, c2);");
     // code 0 closes that border's outline cut (K1482 s16: its fade starts a pixel inside the over's outline)
     expect(f).toContain("sc = jf ? vec2(uLkG > 0.0 ? -pxw / uLkG : 0.0, 0.3) : vec2(float(pk - (pk / 32) * 32), float(pk / 32)) / 31.0;");
     expect(f).toContain("scA = jf ? vec2(0.5, 0.45) : sc;");
     expect(f).toContain("float e = d - uH - uLkG * sc.x * bs;");
-    expect(f).toContain("else if (PC(j) == cS) { g = max(g, jf ? lkCut(pd[j], sinT, exg, wm, pxw, sc) : cj); g0 = max(g0, cj); gA = max(gA, cj); }");
+    expect(f).toContain("else if (o == cS) br = 2;");
+    expect(f).toContain("else if (br == 2) { g = max(g, c2); g0 = max(g0, c1); gA = max(gA, c1); }");
     // K1482 s16: the coverage's far-reach term is gated by the unclosed cut, so the closure never reaches the fill
-    expect(f).toContain("if (gA < 0.999 && g0 < 0.999) gA = max(gA, cN);");
+    expect(f).toContain("if (gA < 0.999 && g0 < 0.999) gA = max(gA, c1);");
     // (K1456 S1b: the fringe's cut is lkFringeCut's, after main's one lkGap site)
     expect(f).toContain("} else { ink *= 1.0 - g.x * (1.0 - aS); cov *= 1.0 - g.y * (1.0 - aS); }");
   });

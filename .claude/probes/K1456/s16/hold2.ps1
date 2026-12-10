@@ -1,0 +1,5 @@
+# K1456 S16 lock sequence 2: 0 px at rest (S13's cap13.ps1: master, master again, the change) on A_4, L, D_1, then npm run build.
+$t0 = Get-Date
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s13\cap13.ps1' -Root 'C:\Users\lsl\AppData\Local\Temp\k1456s16-b' -Tags 'm=3430eaa95,m2=3430eaa95,s=c3e7c9750' -Port 5960 -Links 'A_4,L,D_1' -CapMin 16 -OutName s16cap *> 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\h2-cap.log'
+"cap done at $([int]((Get-Date) - $t0).TotalSeconds) s" | Out-File -Append 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\h2-cap.log'
+Push-Location 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16'; npm run build *> 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\h2-build.log'; "npm run build exit $LASTEXITCODE at $([int]((Get-Date) - $t0).TotalSeconds) s" | Out-File -Append 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\h2-build.log'; Pop-Location

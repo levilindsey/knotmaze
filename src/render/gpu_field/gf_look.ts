@@ -3222,23 +3222,27 @@ void lkInhAt(int c, vec2 q, vec2 p, vec2 tu) {
 // point sN less (key + zt). Above (e > 0): 1, as before. Below by EZ or more: 0, as before. Between: the arc to the
 // nearest point of O within LZ either way that rises above the key (a linear crossing between NS steps), as
 // 1 - ss(0, LZ, that arc), times 1 - ss(EZ / 2, EZ, -e). Restores mz (depth() writes it). K1633: every program (the tier handles a flagged arc itself; it no longer routes it to the full program).
-float lkInhRz(int o, float sN, float e, float key) {
-  if (e > 0.0) return 1.0;
-  if (-e >= ${lkF(GAP_INH_TAPER_DEPTH)}) return 0.0;
-  float mz0 = mz; float st = ${lkF(GAP_INH_TAPER_ARC / GAP_INH_TAPER_STEPS)}; float best = ${lkF(GAP_INH_TAPER_ARC)};
+// K1656 s1 (on = true, lkInhRzOn's): a named inherited over's cut past its depth gate (e = pkey - key - zt > 0) eases
+// in along the length: ss(0, GAP_INH_NAMED_EASE, the arc along O from sN to where O falls back to the key), linear
+// between steps. K1456 S16: one body for both, called from one site in lkGap; each mode's constants and tests are its
+// old function's.
+float lkInhRzT(int o, float sN, float e, float key, bool on) {
+  if (!on) { if (e > 0.0) return 1.0; if (-e >= ${lkF(GAP_INH_TAPER_DEPTH)}) return 0.0; }
+  float mz0 = mz; float st = on ? ${lkF(GAP_INH_NAMED_EASE / GAP_INH_TAPER_STEPS)} : ${lkF(GAP_INH_TAPER_ARC / GAP_INH_TAPER_STEPS)};
+  float L = on ? ${lkF(GAP_INH_NAMED_EASE)} : ${lkF(GAP_INH_TAPER_ARC)}; float best = L;
   for (int d = 0; d < 2; d++) {
     float dir = d == 0 ? -1.0 : 1.0; float pe = e;
     for (int k = 1; k <= ${GAP_INH_TAPER_STEPS}; k++) {
       float s = sN + dir * float(k) * st;
       float ek = depth(o, s, keyBin(o, s)) - key - uZt;
-      if (ek > 0.0) { best = min(best, (float(k - 1) + pe / (pe - ek)) * st); break; }
+      if ((ek > 0.0) != on) { best = min(best, (float(k - 1) + pe / (pe - ek)) * st); break; }
       pe = ek;
     }
   }
   mz = mz0;
-  return (1.0 - ss(0.0, ${lkF(GAP_INH_TAPER_ARC)}, best)) * (1.0 - ss(${lkF(0.5 * GAP_INH_TAPER_DEPTH)}, ${lkF(GAP_INH_TAPER_DEPTH)}, -e));
-}
-// K1657 s2: the arm a corner label's gap is read on. A corner label read its gap at its nearer arm's fixed tangent
+  float r = ss(0.0, L, best);
+  return on ? r : (1.0 - r) * (1.0 - ss(${lkF(0.5 * GAP_INH_TAPER_DEPTH)}, ${lkF(GAP_INH_TAPER_DEPTH)}, -e));
+}// K1657 s2: the arm a corner label's gap is read on. A corner label read its gap at its nearer arm's fixed tangent
 // point with the corner's key (that arm's z there less zt), so a corner on a fading strip (an arm's flagged arc,
 // where the inherited windows name the over passes) took no cut while the strip's own pixels beside it did: a black
 // block across the fade's end (A_7 (1764,693): the strip's arm is the corner's OTHER arm) or a black notch on its
@@ -3266,22 +3270,6 @@ int lkCornerArm(int c, vec2 p, inout vec2 q, inout float key) {
   float mz0 = mz; float a = lkArc(cG, qG); key = depth(cG, a, keyBin(cG, a)) - uZt; mz = mz0;
   q = qG; lkCF = true;
   return cG;
-}
-// K1656 s1: a named inherited over's cut past its depth gate (e = pkey - key - zt > 0) eases in along the length:
-// ss(0, GAP_INH_NAMED_EASE, the arc along O from sN to where O falls back to the key), linear between steps.
-float lkInhRzOn(int o, float sN, float e, float key) {
-  float mz0 = mz; float st = ${lkF(GAP_INH_NAMED_EASE / GAP_INH_TAPER_STEPS)}; float best = ${lkF(GAP_INH_NAMED_EASE)};
-  for (int d = 0; d < 2; d++) {
-    float dir = d == 0 ? -1.0 : 1.0; float pe = e;
-    for (int k = 1; k <= ${GAP_INH_TAPER_STEPS}; k++) {
-      float s = sN + dir * float(k) * st;
-      float ek = depth(o, s, keyBin(o, s)) - key - uZt;
-      if (!(ek > 0.0)) { best = min(best, (float(k - 1) + pe / (pe - ek)) * st); break; }
-      pe = ek;
-    }
-  }
-  mz = mz0;
-  return ss(0.0, ${lkF(GAP_INH_NAMED_EASE)}, best);
 }
 vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
   float g = 0.0; float gA = 0.0;
@@ -3366,66 +3354,75 @@ vec2 lkGap(float key, vec2 p, vec2 qU, int cU) {
     oC = oIsA ? int(oK3.y) : int(oK3.x);
     oKey = max(key, (oIsA ? oK4.y : oK4.x) - uZt);
   }
-  for (int j = 0; j < np; j++) {
-    if (!(pkey[j] > key + uZt)) continue;
-    vec2 qO = lookQ(j, p);
-    if (cSelf && PC(j) == cU) { float da = lkArc(cU, qO) - aU; if (cPer > 0.0) da -= cPer * floor(da / cPer + 0.5); if (abs(da) < sx) continue; }
-    if (PC(j) == oC && !(pkey[j] > oKey + uZt)) continue;
-    vec2 to = lkTanS(PC(j), qO);
-    float sinT = abs(tu.x * to.y - tu.y * to.x);
-    float exg = uExLive > 0.5 ? exAt(PC(j), lkArc(PC(j), qO)).x : 1.0;
-    float cj = lkCut(pd[j], sinT, exg, wm, pxw, scA);
-    if (cS < 0 && !iF) gA = max(gA, cj); // K1561: inside a window (cS >= 0) the named piece adds its coverage cut below, with its outline cut
-    if (cS < 0 && !iF) g = max(g, cj);
-    else if (PC(j) == cS) { g = max(g, jf ? lkCut(pd[j], sinT, exg, wm, pxw, sc) : cj); g0 = max(g0, cj); gA = max(gA, cj); }
-    // K1604 s11: a named inherited over cuts by its own window, fading at the crossing's angle (E's cut edge is U's)
-    else if (iN > 0) {
-      for (int i = 0; i < iN; i++) {
-        if (iO[i] != PC(j)) continue;
-        float cI = lkCut(pd[j], iSx[i], exg, iW[i], pxw, iSc[i]);
-        if (cI > 0.0 && iTp[i] < 0.5) cI *= lkInhRzOn(PC(j), lkArc(PC(j), qO), pkey[j] - key - uZt, key);
-        g = max(g, cI); gA = max(gA, cI);
-        break;
-      }
-    }
-    // K1417: no casing term (the composite clears the gap to the background in every look).
-  }
+  // K1456 S16: lkGap's three loops in one, in their old order: trips a < np are the pieces (j = a), trip np the
+  // window slot's own over (run on the slot's old gate), trips past it the named inherited overs (i = a - np - 1,
+  // stopping once g >= 0.999 as before). lkTanS, lkArc, exAt, the two lkCut reads and the depth taper have one call
+  // site each for all three (the compiler inlines every site). Each trip is its old statements on the same values:
+  // the taper (lkInhRzT, lkInhRzOn's and lkInhRz's one body; it restores mz, so where it runs is no matter) runs
+  // where the old loops ran theirs; depth runs where it did (every inherited trip, the slot only on the corner's
+  // other arm oC); exAt and lkCut are pure, so a trip may read them before a test the old loop read them after.
   // K1458: the over thread past the candidate list's reach. A piece enters the list only within
-  // rc = h + W + 2aa of the pixel, so the loop above sees the over thread only about W past its edge:
+  // rc = h + W + 2aa of the pixel, so the piece trips see the over thread only about W past its edge:
   // the ramp stopped there, a hard edge whatever the fade. Inside a window, the bake names the over
   // pass and its arc near this sample; the pass's true nearest point gives today's distance.
-  if (uGwLive > 0.5 && wm > -pxw && g < 0.999) {
-    if (sl.x >= 0.0) {
-      int cO = int(sl.x + 0.5);
-      vec3 N = lkNearOn(cO, sl.y, sl.z, p, cO == cU ? aU : -1.0, sx);
-      bool nOk = true;
-      if (cO == oC && N.y >= 0.0) { float sN = lkArc(cO, N.yz); nOk = depth(cO, sN, keyBin(cO, sN)) - N.x * uZt / uH > oKey + uZt; }
-      if (N.y >= 0.0 && nOk) {
-        vec2 to = lkTanS(cO, N.yz);
-        float sinT = abs(tu.x * to.y - tu.y * to.x);
-        float exg = uExLive > 0.5 ? exAt(cO, lkArc(cO, N.yz)).x : 1.0;
-        float cN = lkCut(N.x, sinT, exg, wm, pxw, scA);
-        if (!fo) g = max(g, jf ? lkCut(N.x, sinT, exg, wm, pxw, sc) : cN);
-        if (gA < 0.999 && g0 < 0.999) gA = max(gA, cN);
-      }
-    }
-  }
   // K1604 s11: each named inherited over's far term, as the slot's own, where that over lies above the pixel
   // K1604 s14: and tapering where it lies a little below (lkInhRz; above, rz is 1 and the cut is stage 11's)
   // K1604 s16: the taper only on a window the gate cuts somewhere (iTp); elsewhere the gate alone, as before s14
-  for (int i = 0; i < iN; i++) {
-    if (g >= 0.999) break;
-    int o = iO[i];
-    if (iW[i] <= -pxw || o == cS) continue;
-    vec3 N = lkNearOn(o, iNk[i], iScn[i], p, o == cU ? aU : -1.0, sx);
-    if (N.y < 0.0) continue;
-    float sN = lkArc(o, N.yz); float zN = depth(o, sN, keyBin(o, sN));
-    if (o == oC && !lkCF && !(zN - N.x * uZt / uH > oKey + uZt)) continue;
-    float rz = zN > key + uZt ? 1.0 : (iTp[i] > 0.5 ? lkInhRz(o, sN, min(zN - key - uZt, 0.0), key) : 0.0);
-    if (!(rz > 0.0)) continue;
-    float exg = uExLive > 0.5 ? exAt(o, sN).x : 1.0;
-    float cN = lkCut(N.x, iSx[i], exg, iW[i], pxw, iSc[i]) * rz;
-    g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);
+  for (int a = 0; a < np + 1 + iN; a++) {
+    bool isP = a < np; bool w0 = a == np; bool inh = a > np;
+    int j = isP ? a : 0; int ii = max(a - np - 1, 0);
+    int o = -1; vec2 Q = vec2(0.0); float d = 0.0; float s = 0.0; float zN = 0.0;
+    if (isP) {
+      if (!(pkey[j] > key + uZt)) continue;
+      Q = lookQ(j, p); o = PC(j); d = pd[j]; s = lkArc(o, Q);
+      if (cSelf && o == cU) { float da = s - aU; if (cPer > 0.0) da -= cPer * floor(da / cPer + 0.5); if (abs(da) < sx) continue; }
+      if (o == oC && !(pkey[j] > oKey + uZt)) continue;
+    } else {
+      if (w0 && !(uGwLive > 0.5 && wm > -pxw && g < 0.999 && sl.x >= 0.0)) continue;
+      if (inh && g >= 0.999) break;
+      o = w0 ? int(sl.x + 0.5) : iO[ii];
+      if (inh && (iW[ii] <= -pxw || o == cS)) continue;
+      vec3 N = lkNearOn(o, w0 ? sl.y : iNk[ii], w0 ? sl.z : iScn[ii], p, o == cU ? aU : -1.0, sx);
+      if (N.y < 0.0) continue;
+      Q = N.yz; d = N.x; s = lkArc(o, Q);
+      if (inh || o == oC) zN = depth(o, s, keyBin(o, s));
+      if (o == oC && (w0 || !lkCF) && !(zN - N.x * uZt / uH > oKey + uZt)) continue;
+    }
+    // the piece's branch: 1 outside a window, 2 the window's named over, 3 a named inherited over (window fI)
+    int br = 0; int fI = -1;
+    if (isP) {
+      if (cS < 0 && !iF) br = 1;
+      else if (o == cS) br = 2;
+      else if (iN > 0) {
+        // K1604 s11: a named inherited over cuts by its own window, fading at the crossing's angle (E's cut edge is U's)
+        for (int i = 0; i < iN; i++) if (iO[i] == o) { fI = i; break; }
+        if (fI < 0) continue;
+        br = 3;
+      } else continue;
+    }
+    int fJ = max(fI, 0);
+    float sinT = iSx[ii];
+    if (!inh) { vec2 to = lkTanS(o, Q); sinT = abs(tu.x * to.y - tu.y * to.x); }
+    float exg = uExLive > 0.5 ? exAt(o, s).x : 1.0;
+    float c1 = lkCut(d, sinT, exg, inh ? iW[ii] : wm, pxw, inh ? iSc[ii] : scA);
+    bool c2i = br == 3; bool c2j = jf && (br == 2 || (w0 && !fo));
+    float c2 = c1;
+    if (c2i || c2j) c2 = lkCut(d, c2i ? iSx[fJ] : sinT, exg, c2i ? iW[fJ] : wm, pxw, c2i ? iSc[fJ] : sc);
+    float rz = 1.0;
+    if (inh && !(zN > key + uZt)) rz = 0.0;
+    bool rzOn = c2i && c2 > 0.0 && iTp[fJ] < 0.5;
+    if (rzOn || (inh && !(zN > key + uZt) && iTp[ii] > 0.5)) rz = lkInhRzT(o, s, rzOn ? pkey[j] - key - uZt : min(zN - key - uZt, 0.0), key, rzOn);
+    if (br == 1) { gA = max(gA, c1); g = max(g, c1); } // K1561: inside a window (cS >= 0) the named piece adds its coverage cut with its outline cut
+    else if (br == 2) { g = max(g, c2); g0 = max(g0, c1); gA = max(gA, c1); }
+    else if (br == 3) { c2 *= rz; g = max(g, c2); gA = max(gA, c2); }
+    else if (w0) {
+      if (!fo) g = max(g, c2);
+      if (gA < 0.999 && g0 < 0.999) gA = max(gA, c1);
+    } else {
+      if (!(rz > 0.0)) continue;
+      float cN = c1 * rz; g = max(g, cN); if (gA < 0.999) gA = max(gA, cN);
+    }
+    // K1417: no casing term (the composite clears the gap to the background in every look).
   }
   return vec2(g, gA);
 }

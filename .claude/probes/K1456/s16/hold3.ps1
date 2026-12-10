@@ -1,0 +1,4 @@
+# K1456 S16 lock sequence 3: gf pass time at rest and mid-drag on A_4 (S10's drag10.ps1, three rounds, one kept profile shared by both builds).
+$t0 = Get-Date
+& 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s10\drag10.ps1' -Root 'C:\Users\lsl\AppData\Local\Temp\k1456s16-b' -Tags 'm=3430eaa95,s=c3e7c9750' -Out 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\drag' -Port 5961 -Rounds 3 -Prof 'C:\Users\lsl\AppData\Local\Temp\k1456s16-prof-drag' *> 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\h3-drag.log'
+"drag done at $([int]((Get-Date) - $t0).TotalSeconds) s" | Out-File -Append 'C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s16\.claude\probes\K1456\s16\out\h3-drag.log'
