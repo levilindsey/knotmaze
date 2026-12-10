@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1757.
+Next free ID: K1759.
 
 ## Waiting on Levi
 
@@ -622,14 +622,6 @@ Next free ID: K1757.
   - evidence: docs/design/K1745_plan.md, .claude/probes/K1745/a0/
   - next: stage a = gf the only path, each failure cause hardened first (context loss restores and redraws, a failed link retries), the card as last resort (Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'); label/ and the field label/band code stay until cursive is ported to gf; write its brief from the plan once K1456 S12 has landed or stopped
   - brief: docs/design/K1745_plan.md (a0: docs/design/K1745_a0_brief.md)
-- **K1756** · Cold load, the parts every renderer pays (Levi 2026-12-08: 'We've really got to fix the initial
-  load time'): where the daily's ~8 s cold first picture goes outside shader compiles (white page K1753,
-  script load, generation, scene build, the K147 settle, loader), then cut the largest part
-  - owner: claude agent (stage 1), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1756-s1, worktree .claude/worktrees/k1756-s1 (from master); last commit: none yet (from 2e5409079)
-  - evidence: .claude/probes/K1756/ on the branch; K1749's tools .claude/probes/K1749/
-  - next: stage 1 (running): the table of a cold daily load outside shader compiles, plain and at 4x CPU throttle, then cut the largest renderer-independent part (bar: 1 s sooner, same maze bit for bit)
-  - brief: `docs/design/K1756_s1_brief.md`
 
 ## Next, in order
 
@@ -2548,14 +2540,15 @@ Every other item below waits on the trigger it names.
 - **K1752** · K1749 leftover: if a load throws before its first picture the panel is never shown (master
   showed it when the settle began); and `LOADER_FADE_MS` (250, src/app/chrome_gate.ts) repeats loader.ts's
   .25s by hand
-- **K1753** · every cold load shows a white page with nothing drawn for 0.29-0.44 s before the loader page
-  goes dark (dark at 0.54-0.84 s), master too (K1749 stage 3 captures, .claude/probes/K1749/)
 - **K1754** · K1745 a0 leftovers: RADII and RANGES' reach (RANGE_REACH 64) are still written but nothing reads
   them (dropping them changes gf's tables: needs its own 0 px check); src/render/samp_table.ts's header still
   says 'the SDF ribbons will read'
 - **K1755** · probe lore: today's renderer can differ by ~50.8k px between two loads of one build, all in the
   DOM chrome band (y 20..200: the Free play badge collapses at different times); pixel checks should mask that
   band or pin the badge (K1745 a0, .claude/probes/K1745/a0/)
+- **K1757** · at 4x CPU throttle today's renderer's wave-1 compile ends 1.4 s later though it starts only 0.13
+  s later: a busy main thread (3.0 s of long tasks) seems to delay the compile (K1756 s1; for K1456). Also at
+  most 0.4 s: start the shader warm-up before renderer setup finishes
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2982,9 +2975,13 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1741** · pin the reveal's dust puffs (seed + clock) so a mid-reveal A/B can be 0 px (K1456 S6 compared
   viewed frames; .claude/probes/K1456/s6/revpin.ps1)
 - **K1743** · rp=gf: make the early GfPass before the scene build (about 0.6 s, inferred; K1738 s1 Handoff)
+- **K1758** · the settled maze idles about 6.5 s waiting on the first compile; it could settle further
+  meanwhile (changes the physics state at first picture: a look question for Levi) (K1756 s1)
 
 ## Done
 
+- **K1756** · stage 1's table: on a cold daily load everything but shader compiles is done by 1.25 s (2.6 s at 4x CPU); the first picture waits on today's renderer's wave-1 compile (7.3 of 7.7 s), under rp=gf on gf's own (docs/design/K1756_s1_brief.md Handoff). Load time is the compile lane's (K1456, K1745); only the white-page fix landed. Done in 24acf4f4d (2026-12-09).
+- **K1753** · white page before the loader gone (0.30 s -> 0). Done in 24acf4f4d (2026-12-09).
 - **K1749** · loader no longer blinks on a cold load; panel hidden until the maze's first picture (Levi's pick). Done in aedd07542 (2026-12-09).
 - **K1746** · Levi 2026-12-08: failure card 'Sure. But let's really fix this to not happen?'; cursive continues, so label ink is NOT deleted (it is ported to gf); stage a still waits on the phone (K1740). Done in this commit (2026-12-08).
 - **K1738** · gf's compile worker starts at page load: cold first picture 5-7 s sooner on the desktop. Done in 9baf12445 (2026-12-08).
