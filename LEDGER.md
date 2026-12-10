@@ -503,11 +503,11 @@ Next free ID: K1766.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-10 00:55 (S16 landed; S17 to be briefed)
-  - branch: mainline; evidence branches k1456-s14, k1456-s16; last commit: `ed381d50f`
-  - evidence: .claude/probes/K1456/s14/ (offline compile timing), s16/ (hold*.ps1: px, drag, cold)
-  - next: S17: pass A (11.0 s offline, untouched); the pass C cut 1f450623a (0.97 s; find why it moves pixels at the cjPut gate); uniform-buffer tables after the K1745 flip lands. Levi's target: 12 s cold (desktop now about 19.5-22 s)
-  - brief: docs/design/K1456_S16_brief.md (three handoffs)
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S17 agent)
+  - branch: k1456-s17 (worktree .claude/worktrees/k1456-s17); last commit: none yet
+  - evidence: .claude/probes/K1456/s14/, s16/, s17/
+  - next: agent reports pass A's cut; then the next lever toward Levi's 12 s
+  - brief: `docs/design/K1456_S17_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -582,11 +582,11 @@ Next free ID: K1766.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: nobody since 2026-12-09 23:00: Levi 'Try again. This is important.'; fourth stage launches when K1456 S16 lands (same files)
-  - branch: k1424-s4, worktree .claude/worktrees/k1424-s4; last commit: 1c3214d7f (c8, fails; c5 = 740f2b732, c6 = 61944fb41)
-  - evidence: .claude/probes/K1424/s6/ (notes.md)
-  - next: write the stage 7 brief (gate the cover on which thread is on top at the pixel, from c6) and launch after S16 lands
-  - brief: `docs/design/K1424_s6_brief.md`
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage 7 agent)
+  - branch: k1424-s7 (worktree .claude/worktrees/k1424-s7); earlier tries on k1424-s4 (c5 740f2b732, c6 61944fb41, c8 1c3214d7f); last commit: none yet on k1424-s7
+  - evidence: .claude/probes/K1424/s6/ (notes.md, on k1424-s4), s7/
+  - next: agent reports; coordinator views the 109 and seed 7 crops before relaying
+  - brief: `docs/design/K1424_s7_brief.md`
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
   ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
