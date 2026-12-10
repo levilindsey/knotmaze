@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1768.
+Next free ID: K1771.
 
 ## Waiting on Levi
 
@@ -1016,24 +1016,19 @@ Every other item below waits on the trigger it names.
   - evidence: .claude/probes/K1762/ (hold_d.ps1, hold_checks.ps1, cjcount.mts), s2/
   - next: stage 1's join fixes spot 3 but slows the gf pass 17% at rest, 39% mid-drag; stage 2 finds why, makes it cheap, then tries the T corner (K1767)
   - brief: `docs/design/K1762_s2_brief.md`
-- **K1764** · Pixel, cold shader cache, gf: first pass at 3.3 s but the loader goes at 37 s (34-54; today's
-  renderer 10-13 s). The main thread blocks 23-32 s on program status checks while the queued gf compiles run:
-  no KHR_parallel_shader_compile and the compile worker fails there, so all 12 programs compile on main. Fix
-  after the K1745 flip lands (same file, gf_app.ts): without the extension, link only the first picture's
-  programs before showing, the rest one per idle slot or on demand, and never ask a status that blocks. Cold
-  was forced by a never-run branch in each source, so a true first visit may differ. Evidence:
-  docs/design/K1740_phone_brief.md Handoff, .claude/probes/K1740/.
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (phone cold-load agent)
-  - branch: k1764-s1 (worktree .claude/worktrees/k1764-s1); last commit: none yet
-  - evidence: .claude/probes/K1740/, .claude/probes/K1764/
-  - next: agent reports which calls block and its fix; coordinator lands if the phone and desktop checks hold
-  - brief: `docs/design/K1764_s1_brief.md`
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
   0.467h), so the two border sides meet in a V. Idea: cap the radius at the sag limit instead of dropping;
   moves the tables pins and about 40 dropped corners on A_4, each to be viewed. Also: Levi's spots 2, 4, 5 did
   not reproduce on desktop; capture them from the phone's own state. Evidence: docs/design/K1762_s1_brief.md
   Handoff (branch k1762-s1).
+- **K1769** · scripts/perf_lock.ps1 starves a waiter: twice on 2026-12-10 an owner released and another waiter
+  took the lock within 1 s, ahead of one polling for 30 min; a hold also ran past 20 min. Give it a FIFO
+  ticket and a hold-length warning. (K1762 s2 report.)
+- **K1770** · K1456, Pixel: the first picture's programs cost 15.7 s + 13.8 s + 2.7 s at first draw on the
+  PowerVR driver cold (loader gone 20-30 s). The lever is cheaper first programs or a smaller first-picture
+  program for drivers without parallel compile, not the queue. Evidence: docs/design/K1764_s1_brief.md
+  Handoff.
 
 ## Residuals (known, not fixed)
 
@@ -2569,6 +2564,10 @@ Every other item below waits on the trigger it names.
   stays; gfx=hang at 40 s); after a context restore on a settled page the threads are blank while the shaders
   recompile; a failed compile worker falls back to in-thread builds silently. Evidence:
   .claude/probes/K1745/a/ (faults.txt untracked), docs/design/K1745_a_brief.md Handoff.
+- **K1768** · Pixel without parallel shader compile (after K1764): switching mode (explore, fire, pluck)
+  compiles that mode's programs at that moment and blocks for seconds (not measured); an INVALID_OPERATION is
+  pending before the first draws of four programs on the Pixel only (0 errors on desktop with the extension
+  hidden, not attributed). Evidence: docs/design/K1764_s1_brief.md Handoff, .claude/probes/K1764/.
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3000,6 +2999,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1764** · the Pixel's freeze after the maze shows is gone (17.5 s to 0.3 s); the cold wait before it is shader cost, K1456. Done in ee90b416b (2026-12-10).
 - **K1730** · the renderer toggle is deleted. Done in 3fece77c8 (2026-12-10).
 - **K1729** · gfh=1 (the border join fix) is on for every link since the flip; Levi 2026-12-09 'Fine.'; the corners he still sees are K1762. Done in 3fece77c8 (2026-12-10).
 - **K1740** · Pixel under gf measured: warm first picture 1.5-1.6 s (today 1.25-1.35), mid-drag 20 fps (today 8), one pass 11% faster than two; cold is K1764. Done in 565cb0f61 (2026-12-09).
