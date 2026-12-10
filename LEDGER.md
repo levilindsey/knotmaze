@@ -1013,10 +1013,10 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: nobody since 2026-12-10 05:14 (stage 2 landed: spot 3's kind)
-  - branch: mainline; the T corner (sag cap) on k1762-s2-t3, worktree .claude/worktrees/k1762-s2-t3 (code 03afa5396, tip 8d3f3764c); last commit: `591b5885e`
-  - evidence: .claude/probes/K1762/s2/ (sheets3.ps1, hold3.ps1, ksag.mts)
-  - next: run sheets3.ps1 in k1762-s2-t3 under the perf lock, view every changed corner on A_4, L and seed 7, verdict per kind (K1767); two stages are spent on K1762: spots 2, 4, 5 (not reproduced on desktop) go back to Levi with the picture
+  - owner: nobody since 2026-12-10 06:05 (waiting on Levi: the sag cap rounds 49 sharp corners on A_4, a look pick)
+  - branch: mainline; the sag cap on k1762-s2-t3, worktree .claude/worktrees/k1762-s2-t3 (code 03afa5396, tip c23adfdf5; un-rebased, lacks pin commit 0c39c68cf; lands by cherry-pick of 03afa5396 only); last commit: `049fa1a3e`
+  - evidence: .claude/probes/K1762/s2/ (sheets3.ps1, sheet3.mjs; sheets in the worktree's out/sheet3/)
+  - next: Levi picks: round the 49 sharp corners (sheet on the Dec 10 status page) or keep them sharp. If round: cherry-pick 03afa5396 onto master, explain seed 7's 118 px off the listed corners first, pins, npm test. Spots 2, 4, 5 not reproduced on desktop
   - brief: docs/design/K1762_s2_brief.md (Handoff 2)
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
