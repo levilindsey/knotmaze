@@ -19,14 +19,9 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1773.
+Next free ID: K1776.
 
 ## Urgent
-
-- **K1771** · Drag may be slower on master since the flip (K1745 a, 3fece77c8): gf pass 19.2/17.0 ms before
-  against 23.0/22.6 ms after (K1762's tool, A_4), and K1456 S17's drag ran at 6.5 fps with the main thread 99%
-  busy, context lost in warm-up and the compile worker still compiling. Not isolated: may be the probes. Stage
-  1 diagnoses from the page's own records. (docs/design/K1771_s1_brief.md)
 
 ## Waiting on Levi
 
@@ -1036,6 +1031,8 @@ Every other item below waits on the trigger it names.
   PowerVR driver cold (loader gone 20-30 s). The lever is cheaper first programs or a smaller first-picture
   program for drivers without parallel compile, not the queue. Evidence: docs/design/K1764_s1_brief.md
   Handoff.
+- **K1774** · Perf lead: in a drag, gf_look.ts's CPU side (dAt, values, gapWindow) takes 57% of the main
+  thread's time (K1771 prof71.mjs, sourcemapped build): find what calls it per frame and cut it.
 
 ## Residuals (known, not fixed)
 
@@ -2575,6 +2572,10 @@ Every other item below waits on the trigger it names.
   compiles that mode's programs at that moment and blocks for seconds (not measured); an INVALID_OPERATION is
   pending before the first draws of four programs on the Pixel only (0 errors on desktop with the extension
   hidden, not attributed). Evidence: docs/design/K1764_s1_brief.md Handoff, .claude/probes/K1764/.
+- **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to
+  0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1).
+- **K1775** · On a warm profile gf's compile worker is still warming programs 51 s after load (14 warmed),
+  alongside play (K1771, lost71 tools): check it costs the drag nothing, or pace it.
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3011,6 +3012,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1771** · Not a regression: the drag probes ran physics in-thread (phw=0); four builds level on the default link; tools fixed. Done in 02307e9da (2026-12-10).
 - **K1764** · the Pixel's freeze after the maze shows is gone (17.5 s to 0.3 s); the cold wait before it is shader cost, K1456. Done in ee90b416b (2026-12-10).
 - **K1730** · the renderer toggle is deleted. Done in 3fece77c8 (2026-12-10).
 - **K1729** · gfh=1 (the border join fix) is on for every link since the flip; Levi 2026-12-09 'Fine.'; the corners he still sees are K1762. Done in 3fece77c8 (2026-12-10).
