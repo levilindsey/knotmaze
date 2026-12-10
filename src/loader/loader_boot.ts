@@ -42,6 +42,16 @@ if (el) {
     cfg = readLoaderMirror(null);
   }
   el.style.background = cfg.bg;
+  // K1756 (K1753): the page under the overlay wears the loader's color too,
+  // so the first frame, which comes before the overlay's delayed fade-in,
+  // is not the body's white. Cleared when the overlay leaves.
+  let rootBg = true;
+  document.documentElement.style.background = cfg.bg;
+  const clearRootBg = (): void => {
+    if (!rootBg) return;
+    rootBg = false;
+    document.documentElement.style.background = "";
+  };
 
   const reduced = (): boolean => {
     try {
@@ -122,11 +132,15 @@ if (el) {
     worker?.terminate();
     worker = null;
     el.style.opacity = "0";
-    removeTimer = window.setTimeout(() => el.remove(), 280);
+    removeTimer = window.setTimeout(() => {
+      el.remove();
+      clearRootBg();
+    }, 280);
   };
   const setConfig = (next: LoaderWireCfg): void => {
     cfg = { ...next };
     el.style.background = cfg.bg;
+    if (rootBg) document.documentElement.style.background = cfg.bg;
     try {
       worker?.postMessage({ type: "config", cfg });
     } catch {

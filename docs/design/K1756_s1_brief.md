@@ -67,3 +67,71 @@ brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and 
 verdict first (landable, yes or no), the where-the-time-goes tables (plain and throttled), the change, the
 cold and warm tables, each check's numbers, pins moved, what is left; then `Ledger items` and the handle
 fields.
+
+## Handoff (stage 1, 2026-12-09, 18:44-20:20)
+
+**Verdict: Done does not hold and cannot under this brief. No renderer-independent part is on the critical
+path.** Today's renderer: everything renderer-independent is finished by 1.19-1.25 s (2.3-2.6 s at 4x). The first
+picture waits on shader warm-up wave 1 until 7.66-7.71 s and comes 30 ms after it. Cutting every
+renderer-independent part to zero would move the picture by about 0. The only serial renderer-independent stretch
+ahead of the compile is navigation to the warm-up's start: 0.37-0.42 s, or 0.50 s at 4x (script, module run,
+`app.init`). Starting the compile at t=0 would save at most that. One change is on the branch, the white page
+(K1753). It is measured and checked, but it does not meet this brief's 1 s bar. Land it on its own or leave it.
+
+**Where the time goes**: one cold `?daily=1` load per row, today's renderer, `inst` build (`marks.ps1`). Times
+are s from navigation, from `tl.mjs` marks, nav timing and `__knotSettle`/`__knotPerf` at the picture.
+`.claude/probes/K1756/` holds the tools; outputs were under `%TEMP%\k1756s1\tbl1` (deleted).
+
+| part | plain (2 loads) | 4x CPU |
+|---|---|---|
+| first paint (the body's white) | 0.37 / 0.42 | 0.44 |
+| loader page dark (fc9 frames, n 12) | 0.71 (0.60-0.77) | - |
+| index chunk 548 KB (1.71 MB decoded), fetched | 0.08-0.13 | same |
+| module runs (`k:mod`) | 0.22 / 0.30 | 0.33 |
+| `app.init` + main up to the warm-up start | 0.23-0.37 / 0.30-0.42 | 0.36-0.50 |
+| shader warm-up wave 1 (stated, not worked on) | 0.37-7.66 / 0.42-7.71 | 0.50-9.11 |
+| generation on main (`buildSceneGraph`; the worker's prebuild is the same 81 ms in parallel) | 0.49-0.57 / 0.53-0.62 | 1.24-1.65 |
+| scene build (`host.build`) to `beginSettle` | 0.57-0.61 / 0.62-0.65 | 1.65-1.89 |
+| worker: spawn, ready (its clock), heard by main | 0.22, 0.44, 0.72 / 0.30, 0.49, 0.77 | 0.36, 0.51, 1.99 |
+| K147 load settle (0.43 sim s, 456 ms of work, ends by work) | 0.73-1.19 / 0.77-1.23 | 1.99-2.56 |
+| idle: settle done, waiting for wave 1 | 1.19-7.66 (6.5 s) | 2.56-9.11 (6.5 s) |
+| reveal start (`finishPresettle`), first picture | 7.66, 7.69 / 7.71, 7.74 | 9.11, 9.26 |
+| long tasks before the picture | 0.84 s | 3.03 s |
+
+Under `&rp=gf&gfh=1` (two plain loads, one at 4x) the shape is the same. The settle is done at 1.23-1.25 s (2.27 s
+at 4x) and wave 1 at 9.8-10.4 s (9.0 s). The first picture is gf's first pass at 27.0-28.3 s (30.3 s): gf's own
+compile, K1456's lane.
+
+Renderer-independent: the script, generation, the scene build, the worker and the settle. Renderer-dependent: wave
+1, gf's compile, the reveal. In a row: navigation, script, module, `app.init`, warm-up start. That is the only
+renderer-independent chain the picture waits on. Main's generation and scene build hold off hearing the worker's
+ready by about 0.3 s, but nothing waits on that. At 4x, wave 1 ends 1.4 s later than plain, though its start moves
+only 0.13 s. The GPU process is not throttled, so busy main-thread time (3.0 s of long tasks) seems to delay
+issuing or polling the compile. That belongs to the compile lane.
+
+**The change (`bd357c374`, src/loader/loader_boot.ts)**: the boot script gives `<html>` the loader's color
+(`cfg.bg`, the mirror's or #151b28) when it runs, during parse and before any frame. It clears that color when the
+overlay is removed after `hide()`, so the page at rest is master's.
+
+**Checks.** fc9 captures, interleaved master/fix, the bare daily URL unless marked.
+- White page (white.ps1). Cold n 12: master 0.30 s (0.24-0.38), first frame 0.42 s and white until 0.71 s; fix
+  0.00, first frame 0.43 s already the loader's color. Warm n 10: 0.25 s (0.25-0.29) → 0. gf cold n 6: 0.26 s
+  (0.24-0.38) → 0.
+- Cold first picture, today's renderer, n 12: fix 8.05 s (7.62-10.20), master 8.24 (7.48-10.08). gf
+  (`?daily=1&rp=gf&gfh=1`) n 6: fix 30.13 (27.65-30.85), master 29.33 (28.71-30.03). That reads 0.8 s later in
+  the median, inside both spreads, on a path the change does not touch.
+- 4x throttle, n 6 each (tl.mjs pic): today's renderer fix 7.99 s (7.59-8.46), master 8.54 (7.35-10.60); gf fix 29.03 (27.90-29.84), master 29.11 (27.73-30.13).
+- Warm, n 10: fix 1.06 s (0.93-1.06), master 1.06 (1.04-1.06).
+- Blinks 0, blank frames 0, panel rehides 0 and errors 0 on every load (stats3). Chrome-pic was 0.09-0.27 s on
+  today's renderer. One load each (master and fix) under gf had |d| > 0.4, so that predates the change.
+- Settled hashes at sim 20 s (`px/stills.mjs`, `phw=0`): daily 8e123b18 and A_4 92d5c758 were equal for m, m2 and b.
+- At rest, chrome band y 20..200 masked: A_4 0 px for m-m2 and m-b. Daily m-b 4030 px = the m-m2 control's 4030
+  px (top-right DOM chrome, y 10..19, on the profile's first load). m2-b: 0 px.
+- `npm test` (under the lock): 266 files and 3342 tests green. `npm run build`: green. No pins moved.
+
+**What the numbers say the next stage is.** The daily's first picture is the wave-1 compile (7.3 s of 7.7 s), on
+today's renderer and under gf (then gf's compile to about 28 s). The next cold-load stage belongs to the compile
+lane (K1456 / K1745), not here. Two smaller renderer-independent items:
+- Start the warm-up before `app.init` returns, or from the boot script: at most 0.4 s.
+- The 6.5 s the settled maze waits idle for wave 1 could settle further at no cost to the picture. That is a
+  physics-state change, so it is a look question for Levi.
