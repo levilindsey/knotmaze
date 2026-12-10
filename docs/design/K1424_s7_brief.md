@@ -65,3 +65,43 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and report in under 45 lines:
 verdict first (landable, yes or no), what the read showed, the gate, each bar's numbers, the crop paths, other
 junctions moved, checks, pins; then `Ledger items` and the handle fields.
+
+## Handoff (2026-12-10, stage 7, 01:01-02:40)
+
+Verdict: landable. Branch `k1424-s7` (worktree `.claude/worktrees/k1424-s7`), on 25d18a37a: 101bd6b9c re-applies
+c5 (clean), 1210b09c7 gates its cover. Only `src/render/gpu_field/gf_look.ts` changes (+31 lines on the base);
+origin/master has not touched that file since, so the two commits cherry-pick cleanly. No test changed.
+
+THE READ (debug builds: where the cover fires, raw bytes replace the look; `dbg7read.py`, out/dbg7_*.txt,
+out/dbgb_*.txt). Key `depth()` read 0 for both threads at every pixel, so "which thread is on top" by depth
+separates nothing. What does is the band thread's gap slot at the tube's nearest point (`lkGwSlot`):
+- A_4 ji109, 151 px: ji1's band on chain 39; label 65 (ji109's routed arm, uncrossed); the band's thread passes
+  UNDER another pass there: chain 39's own over pass (109 px) or chain 38 (42 px).
+- A_4 ji16, 7 px: ji107's band (39/72); label 4; band thread under chain 36.
+- seed 7 ji151, 8 px: ji152's band on chain 63, label 70; seed 7 ji153, 6 px: ji159's band on chain 66, label
+  63. Both: the band's thread is uncrossed (no over chain), on fan pixels the junction's own band had already
+  painted gold; c5's cover painted them non-gold (the dent).
+THE GATE: the neighbour-fan cover fires only where that slot names an over chain that is not the label (c5 also
+fired where the slot named no chain).
+
+BARS (same-state captures, BIG 2400x1600, s7 1200x800, PRELOAD warm profiles, view x/y/s bit-equal, walks equal):
+- ji109 (A_4 walk): new = c5 exactly (c5 vs new 0 px on the whole frame); master vs new 152 px there.
+  Crop master | c5 | new x8: `.claude/probes/K1424/s7/out/z/A4_ji109_m_c5_new_x8.png`.
+- seed 7 walk: master vs new 0 px on the whole frame (ji151, ji153 included).
+- ji16 (A_4 walk): 7 px, max 68 levels, at the inner corner of ji107's band shadow; no border moves; the corner
+  reads the same or cleaner (master has a light step there). Crops: out/z/A4_ji16_m_new_x8.png, _x12.png, and the
+  diff mask in out/z/jd_A4_m_new.png.
+- Off route at rest: A_4, L, D_1 0 px in the maze (the only differing pixels are the panel's build SHA text, x>2080).
+- Other junctions moved: none (A_4 walk: ji109, ji16 only; seed 7: none).
+
+CHECKS: gf pass GPU time on A_4 (time_ab, 2 rounds): routes on m 17.505/17.504 ms vs new 17.555/17.544 (+0.3%);
+at rest 17.142/17.116 vs 17.116/17.139 (level). FXC pass B (6 files in one parallel batch, out/cmp/fxc7.jsonl):
+look_b m 13108/14495 ms vs new 13428/14071 (-0.4%), lookrev_b m 14726 vs new 14376; FXC slots +2.6%
+(6350 -> 6518), compile time not up. `npm test` 266 files / 3352 tests green (under the lock); `npm run build`
+green. Pins moved: none; no golden re-frozen.
+
+NOTES: (1) on 25d18a37a gf without `gfh=1` fails to compile (gf_halves.ts uses `KXT`, defined only by
+`retryForm`), so cap.mjs's s7 and L links take `gfh=1`; moot after K1745 (gfh on everywhere). (2) jobs.ps1 writes
+out/<build>/<maze>/<mode>, so the rest captures overwrote the A_4 walk captures; the walk diffs and crops above
+were taken first. Re-capture a walk under an alias (`5995|m@w|A_4|gf|8`). (3) `dbg7_apply.py` anchors on c5's old
+line; point it at the new `if (gw.x >= 0.0 && ...)` line to re-run the read.

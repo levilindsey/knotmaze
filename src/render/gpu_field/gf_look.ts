@@ -2934,6 +2934,18 @@ int lkFan(int c, vec2 q) {
 // (band2) at the band's tube edge, lkRE the border look's edge fade measured from the band, lkRT its
 // weight (the tube's coverage). The label site takes the stroke into ink and the fade into lkE.
 float lkRI = 0.0; float lkRT = 0.0; float lkRE = 0.0;
+// K1424 s5: whether label lab at sample ls lies on a routed arm of disc d (an arm one of d's bands draws)
+bool lkFanArm(int lab, float ls, int d, int nB) {
+  for (int bj = 0; bj < 256; bj++) {
+    if (bj >= nB) break;
+    if (int(RT(6 + 6 * bj).x + 0.5) != d) continue;
+    vec4 J0 = RT(1 + 6 * bj); vec4 J1 = RT(2 + 6 * bj); vec4 J4 = RT(5 + 6 * bj);
+    int jA = int(J0.z + 0.5); int jB = int(J0.w + 0.5);
+    if (lab == jA && J1.w != 0.0 && (ls - J1.y) / J1.w > -0.25) return true;
+    if (jB >= 0 && lab == jB && J4.x != 0.0 && (ls - J1.z) / J4.x > -0.25) return true;
+  }
+  return false;
+}
 vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web, inout float gp) {
   lkRI = 0.0; lkRT = 0.0; lkRE = 0.0;
   vec4 hd = RT(0);
@@ -3022,6 +3034,25 @@ vec3 lkRoute(vec3 col, int lab, vec2 lq, vec2 p, bool web, inout float gp) {
         float st = ai == 0 ? Ds.x : ai == 1 ? Ds.y : ai == 2 ? Ds.z : Ds.w;
         if (ch >= 0.0 && int(ch + 0.5) == lab && st > 0.0 && abs(ls - s0) / st < H1.x) inFan = true;
       }
+    }
+    // K1424 s4: the tube can run over a NEIGHBOURING routed junction's fan (A_4 ji109: the turn's outer
+    // side); under the band's own width that pixel joins the band too, so the gold and the band's border
+    // run whole round the turn instead of stopping on the fans' seam. Not on the line's end cap (the tube
+    // ends inside the arm's gold there), so a band never spills into the next junction past its own end.
+    // K1424 s5: only where the label is a ROUTED arm of that fan's junction (an arm one of its bands
+    // draws), and not where the label crosses over the band's own thread (the label's gap window covers
+    // the band's thread at the tube's nearest point). A_4 ji15's gold block was ji16's band running under
+    // an off-route thread that crosses over it, inside ji132's fan; ji109's pixels are ji109's routed arm.
+    // K1424 s7: and only where the band's thread there passes UNDER another pass (its gap window names an
+    // over chain, not the label). Read in the shader at every pixel c5 changed: A_4 ji109's 151 px have the
+    // band's chain 39 under chain 39's own over pass (109 px) or chain 38 (42 px), label 65 uncrossed; seed
+    // 7's dents (ji151 8 px, ji152's band on chain 63; ji153 6 px, ji159's band on 66) have the band's
+    // thread uncrossed, over a fan pixel its own junction's band had already painted gold.
+    if (web && cB >= 0 && cov > 0.0 && !armPixel && !inFan && !atEnd && fanD >= 0 && fanD < nD && lkFanArm(lab, ls, fanD, nB)) {
+      float zz = nearA ? bA.y : bB.y;
+      float bs = zz <= 0.0 ? H1.y - zz * H1.w : H1.z + zz * H4.x;
+      vec3 gw = lkGwSlot(zz <= 0.0 ? cA : cB, vec2(floor(bs), fract(bs)));
+      if (gw.x >= 0.0 && int(gw.x + 0.5) != lab) inFan = true;
     }
     // K1424 s1: a web pixel in this band's fan draws whatever arm labels it (today's
     // band covers every field pixel within cov; a third arm's flank was a hard seam)
