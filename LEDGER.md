@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1756.
+Next free ID: K1757.
 
 ## Waiting on Levi
 
@@ -622,6 +622,14 @@ Next free ID: K1756.
   - evidence: docs/design/K1745_plan.md, .claude/probes/K1745/a0/
   - next: stage a = gf the only path, each failure cause hardened first (context loss restores and redraws, a failed link retries), the card as last resort (Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'); label/ and the field label/band code stay until cursive is ported to gf; write its brief from the plan once K1456 S12 has landed or stopped
   - brief: docs/design/K1745_plan.md (a0: docs/design/K1745_a0_brief.md)
+- **K1756** · Cold load, the parts every renderer pays (Levi 2026-12-08: 'We've really got to fix the initial
+  load time'): where the daily's ~8 s cold first picture goes outside shader compiles (white page K1753,
+  script load, generation, scene build, the K147 settle, loader), then cut the largest part
+  - owner: claude agent (stage 1), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1756-s1, worktree .claude/worktrees/k1756-s1 (from master); last commit: none yet (from 2e5409079)
+  - evidence: .claude/probes/K1756/ on the branch; K1749's tools .claude/probes/K1749/
+  - next: stage 1 (running): the table of a cold daily load outside shader compiles, plain and at 4x CPU throttle, then cut the largest renderer-independent part (bar: 1 s sooner, same maze bit for bit)
+  - brief: `docs/design/K1756_s1_brief.md`
 
 ## Next, in order
 
