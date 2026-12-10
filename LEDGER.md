@@ -322,11 +322,11 @@ Next free ID: K1761.
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
-  - owner: nobody since 2026-12-08 22:12 (resume stage done; waits on Levi, K1297)
-  - branch: mainline (status landed); k863-resume kept; last commit: 3e4cf3736 on the branch
-  - evidence: .claude/probes/K863/resume/ in the main checkout (K863_resume_review.png, resume_sheet.py, marks.json, details.ps1); kit .claude/probes/K863/trace/work38/
-  - next: Levi answers K1297 on the review sheet: export J3NV as his hand-edit template, or a look stage on the numbers he names (likely 1 and 4)
-  - brief: docs/design/K863_status.md, then docs/design/K863_cursive_j3n.md
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (o-tail agent)
+  - branch: k863-otail (worktree .claude/worktrees/k863-otail); kit untracked in the main checkout .claude/probes/K863/trace/ (work39, out39); last commit: none yet
+  - evidence: .claude/probes/K863/trace/out39/K863_o_tail_pick.png, cursive_template_a|b|c.svg (when built)
+  - next: agent reports three o-tail depths; coordinator views the pick sheet, sends it to Levi, lands the picked template
+  - brief: `docs/design/K863_o_tail_brief.md`
 - **K115** · Cursive text (Hershey Script Simplex + Greek; `docs/design/K115_cursive_text.md`). Stages 1b-6c done
   2026-10-18: 1b cacf586..19c585c, walk 90dd0da, title 1f8cd12, cartouche 879abee, emblems 171f49e+64d27dd,
   capitals 6351ff3, accents a5d858b, Greek 6d317d3 (suite 1521 green). Levi (2026-10-19, Daily #8): redesign first.
