@@ -1,0 +1,76 @@
+# K1456 S12: under rp=gf, today's ribbon programs compile after gf's first picture (rp=gf cold wait)
+
+Branch `k1456-s11` (change 326e3a9ce, handoff 995041b04 in `docs/design/K1456_S11_brief.md` there; tools
+`.claude/probes/K1456/s11/`: `t11.mjs`, `r11.ps1`, `sum11.mjs`, `prb_worker.patch`,
+`ribbon_defer_probe.patch`) links the first picture's three programs side by side: cold first gf picture
+28.60 -> 25.69 s on A_4, 27.30 -> 24.05 s on the daily (bar was 4 s; not landed). Its probe build on top
+(`ribbon_defer_probe.patch`): today's two big ribbon programs left out of the K307 warm-up's wave 1 and
+today's ribbons hidden at gf's held switch: 27.42 -> 21.63 s on A_4, 28.47 -> 20.89 s on the daily.
+
+## This stage
+
+Build that lead properly on top of 326e3a9ce, per the S11 handoff's "What a next stage needs":
+
+- Under the gf hold, on Direct3D only, the ribbon-only programs (section-rgb, arm-strip and their explore
+  variants; pick by registry name, not by length) leave wave 1 for a later group. The 39k program drawn
+  outside the ribbon layers stays in wave 1.
+- That group is submitted once gf's first composites have presented, or at once if the hold is dropped or gf
+  gives up.
+- After a dropped hold or a fallback, the show waits for that group (no freeze on cold blocking links, and
+  never a frame of today's renderer before gf's first picture when gf is healthy).
+- Today's ribbons stay hidden at the held switch (the loader covers them).
+- The extras if cheap and exact: poll every 16 to 30 ms instead of 250 ms while the first programs are gated
+  cache hits; start the compile worker before the scene build.
+
+Without `rp=gf`, and off Direct3D, nothing may get slower or change. You own the technique.
+
+**Checks:** cold first gf picture on A_4 (`?4.FGH1HtvQeDjm6e4BII&rp=gf&gfh=1`) and the daily
+(`?daily=1&rp=gf&gfh=1`), six fresh profiles each for master and the change, interleaved; cold first picture
+WITHOUT rp=gf on the daily, six each (no later than master by more than 0.3 s); time until every program is
+linked (no worse than +10%); warm return within 0.1 s (ten each); 0 px against master at rest on A_4, L
+(`?3.FCBQ1H6L4-6NPbeg8HHN09w&rp=gf&gfh=1`) and D_1 (`?1&tlk=border&rp=gf&gfh=1`) with a master-vs-master
+control, and with the path highlight shown on A_4; gf pass time mid-drag within 5%; three long frame
+captures per build (S8's `fc8.mjs` long mode, S10's `run10 fl`): no blank frame after the loader's first
+frame, no frame of today's renderer, 0 px across each swap, and no frame longer than master's worst by more
+than 50 ms (median of three; if within noise, run a fourth and say so); a forced gf failure and a dropped
+hold (the tools' or `__knotGfOpts` equivalents) each still reach a picture of today's renderer with no
+freeze over 1 s after the loader; `npm test` (run it only while you hold the perf lock), `npm run build`
+green; pins moved named (no golden re-frozen).
+
+**Done:** A_4's cold first gf picture at least 4 s sooner than master the same hour (median of six), the
+daily too, and the checks. Otherwise nothing lands: report the tables and what a next stage needs.
+
+## How to work
+
+`Get-Date` first. PowerShell. **Make your own worktree first:**
+`git fetch -q; git worktree add -b k1456-s12 C:\Users\lsl\Repositories\knotmaze\.claude\worktrees\k1456-s12 k1456-s11`,
+then `git rebase origin/master` there (master gained K1749: `src/app/chrome_gate.ts`, `frame_loop.ts`,
+`lifecycle.ts`, `main.ts`); work ONLY there; `node_modules` as a directory junction to the main checkout's
+(never `npm install`). Probe tools in `.claude/probes/K1456/s12/`. Ports 5970 to 5974. Another agent (K1745
+a0) is deleting `rp=sdf` and `gln`: do not touch those paths.
+
+**The perf lock is shared with that agent and goes stale at 30 minutes:** hold it at most 20 minutes at a
+time (`scripts/perf_lock.ps1`), release between batches, wait for it inside ONE blocking command. Never
+delete another owner's lock. Build and warm outside the lock.
+
+**Keep your context small:** long output to a file, read at most 40 lines; test and build output to a file,
+last 15 lines; Get-Content ranges of at most 60 lines; never read a json, log, trace, capture or shader
+source whole. Read code ONLY through the shell; the Read tool only just before an Edit, and for images.
+Wait for a batch inside ONE blocking command; do not end your turn while one runs.
+
+Real-time Chrome only (never `--virtual-time-budget`); under gf wait for `__knotGf.stats.passes > 0`; every
+timing and pixel-exact capture under the perf lock; a fresh `--user-data-dir` per cold load (never
+`$env:TEMP\k1482s27live-profile-20548`); refuse a busy port and check the listener is your build. Kill your
+servers and Chromes and delete your preview builds and profiles under `$env:TEMP` before you stop. **Never
+force-remove a git worktree or recursively delete a folder that holds a `node_modules` junction.** Never
+terminate the compile worker mid-link. Commit WIP at every milestone, the first within 30 minutes
+(`git add -f` for probe tools, never outputs). Never push, never bare `git stash`, never edit LEDGER.md,
+never touch the phone. Do not change any look. Helpers on sonnet, mechanical work only.
+
+## Stop rule
+
+Stop when Done holds or after 2 h of wall clock, whichever first. A compaction is not a stop: re-read this
+brief and `git log`. If the cap comes with the change built but checks unrun, say exactly which are unrun.
+On stopping: commit, append `## Handoff` here, commit, and report in under 60 lines: verdict first
+(landable, yes or no), the change, the cold and warm tables, each check's numbers, the sheet paths, pins
+moved, what is left; then `Ledger items` and the handle fields.
