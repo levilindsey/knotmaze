@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1761.
+Next free ID: K1762.
 
 ## Waiting on Levi
 
@@ -500,11 +500,11 @@ Next free ID: K1761.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agents (S15 the waits around the compile; S16 applies S14's compile cuts), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s15 (.claude/worktrees/k1456-s15, from master); k1456-s16 (.claude/worktrees/k1456-s16, from master); k1456-s14 kept (cost table only, handoff 4aa279964); last commit: 7169ee2c5 on mainline
-  - evidence: .claude/probes/K1456/s7/ .. s14/
-  - next: S14's table (docs/design/K1456_S14_brief.md on k1456-s14): FXC's optimizer is most of the 31.2 s summed; texture-load sites 28%, inline copies about 12%, pass B's gf_look.ts functions (lkGap 7.5 s, lkInhAt 4.7 s). S16 applies them (bar 25% offline, 3 s sooner, 0 px). S15: start and hear the compile sooner, K1752, K1759. gf must get under today's 7.7 s before K1745 stage a. Phone (K1740) waits on Chrome in the foreground on the Pixel
-  - brief: docs/design/K1456_S15_brief.md, docs/design/K1456_S16_brief.md
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S16 agent)
+  - branch: k1456-s16 (worktree .claude/worktrees/k1456-s16); last commit: 20216284d on master (S15 items 3+4)
+  - evidence: .claude/probes/K1456/s14/, s15/, s16/
+  - next: S16 reports its compile cuts; land if 0 px and drag held; then the next cut stage (pass A layers, uniform-buffer tables)
+  - brief: `docs/design/K1456_S16_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2533,24 +2533,19 @@ Every other item below waits on the trigger it names.
   (K1456 S10); needs a fixed reveal clock
 - **K1751** · rp=gf cold load: about one load in four has a ~230 ms frame at the reveal's end, on master and
   on the three-pass build alike (K1456 S10: 225.0 and 236.0 ms; median 87-124 ms)
-- **K1752** · K1749 leftover: if a load throws before its first picture the panel is never shown (master
-  showed it when the settle began); and `LOADER_FADE_MS` (250, src/app/chrome_gate.ts) repeats loader.ts's
-  .25s by hand
 - **K1754** · K1745 a0 leftovers: RADII and RANGES' reach (RANGE_REACH 64) are still written but nothing reads
   them (dropping them changes gf's tables: needs its own 0 px check); src/render/samp_table.ts's header still
   says 'the SDF ribbons will read'
 - **K1755** · probe lore: today's renderer can differ by ~50.8k px between two loads of one build, all in the
   DOM chrome band (y 20..200: the Free play badge collapses at different times); pixel checks should mask that
   band or pin the badge (K1745 a0, .claude/probes/K1745/a0/)
-- **K1757** · at 4x CPU throttle today's renderer's wave-1 compile ends 1.4 s later though it starts only 0.13
-  s later: a busy main thread (3.0 s of long tasks) seems to delay the compile (K1756 s1; for K1456). Also at
-  most 0.4 s: start the shader warm-up before renderer setup finishes
-- **K1759** · gf's 'all linked' signal never arrives on A_4 within 300-420 s: it waits for programs 10, 14 and
-  15, which that maze never draws. Make it mean the route's programs, or record the route's last link (program
-  4, about 230 s) as the metric (K1456 S13)
 - **K1760** · gf: the rv=off program swap changes 4-7 px (on master before S12 too). Probes: compare warm
   returns only on one shared, equally warmed profile (cache state alone moves the show 0.3 s); cap12's 'pre'
   still can catch the maze mid-reveal; the drag harness runs about 7 fps mid-drag at full view (K1456 S13)
+- **K1761** · K1456 S15: starting the compile worker at 0.3 s instead of 0.8 s and a 20 ms link poll gain
+  nothing (first link still starts at 0.8 s; evidence on k1456-s15, 304c3e1ce and 04b62a3db). Cold
+  first-picture loads spread 21 to 37 s within an hour, so six runs cannot show a 0.5 s change; master
+  measured 24 to 28 s there against 21 s earlier the same evening (cause not found).
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2982,6 +2977,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1757** · Dropped: not reproduced by S15 (4x throttle delays the worker's start 1.1 s but neither wave 1 nor the first picture). Done in 20216284d (2026-12-09).
+- **K1759** · stats.compileRouteAt stamps when the route's programs are linked (the worker's all is unchanged). Done in 20216284d (2026-12-09).
+- **K1752** · A load that throws before the first picture lifts the panel's hidden state; LOADER_FADE_MS one constant. Done in 20216284d (2026-12-09).
 - **K1297** · Answered by Levi 2026-12-09 on the review sheet: 1 the word-end o's tail should sweep down further along the o's border before sweeping up and away; 2-8 good as they are. One o-tail stage (brief 76b46d629), then the template export (K863). He also asked whether he still needs to hand-edit the SVG at all. Done in 76b46d629 (2026-12-09).
 - **K1756** · stage 1's table: on a cold daily load everything but shader compiles is done by 1.25 s (2.6 s at 4x CPU); the first picture waits on today's renderer's wave-1 compile (7.3 of 7.7 s), under rp=gf on gf's own (docs/design/K1756_s1_brief.md Handoff). Load time is the compile lane's (K1456, K1745); only the white-page fix landed. Done in 24acf4f4d (2026-12-09).
 - **K1753** · white page before the loader gone (0.30 s -> 0). Done in 24acf4f4d (2026-12-09).
