@@ -1018,11 +1018,11 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage 2 agent)
-  - branch: k1762-s2 (worktree .claude/worktrees/k1762-s2); stage 1 on k1762-s1 (fix b35cd206f, pins 0fa5945a9, tip e847258fa); last commit: none yet on k1762-s2
-  - evidence: .claude/probes/K1762/ (hold_d.ps1, hold_checks.ps1, cjcount.mts), s2/
-  - next: stage 1's join fixes spot 3 but slows the gf pass 17% at rest, 39% mid-drag; stage 2 finds why, makes it cheap, then tries the T corner (K1767)
-  - brief: `docs/design/K1762_s2_brief.md`
+  - owner: nobody since 2026-12-10 05:14 (stage 2 landed: spot 3's kind)
+  - branch: mainline; the T corner (sag cap) on k1762-s2-t3, worktree .claude/worktrees/k1762-s2-t3 (code 03afa5396, tip 8d3f3764c); last commit: `591b5885e`
+  - evidence: .claude/probes/K1762/s2/ (sheets3.ps1, hold3.ps1, ksag.mts)
+  - next: run sheets3.ps1 in k1762-s2-t3 under the perf lock, view every changed corner on A_4, L and seed 7, verdict per kind (K1767); two stages are spent on K1762: spots 2, 4, 5 (not reproduced on desktop) go back to Levi with the picture
+  - brief: docs/design/K1762_s2_brief.md (Handoff 2)
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
   0.467h), so the two border sides meet in a V. Idea: cap the radius at the sag limit instead of dropping;
