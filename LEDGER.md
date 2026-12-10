@@ -617,11 +617,11 @@ Next free ID: K1754.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: nobody since 2026-12-08 (stage 0 done; stage a queued behind K1456 S7, same file area)
-  - branch: mainline (plan landed); k1745-s0 kept; last commit: `3cf2f7482`
-  - evidence: docs/design/K1745_plan.md (its 100.3 s cold figure is stale: about 43 s now)
-  - next: Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'; cursive continues. So: stage a0 deletes only rp=sdf and gln (label/ and the field label/band code stay until cursive is ported to gf); stage a = gf the only path, with each failure cause hardened first (context loss restores and redraws, a failed link retries, the card only where the device truly cannot draw) and the card as last resort; built on a branch after S7, lands after the phone measurement (K1740)
-  - brief: `docs/design/K1745_plan.md`
+  - owner: claude agent (stage a0), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1745-a0, worktree .claude/worktrees/k1745-a0 (from master); last commit: 3cf2f7482 (mainline: plan)
+  - evidence: `docs/design/K1745_plan.md`
+  - next: stage a0 (running): delete only rp=sdf and gln, 0 px on both renderers; then stage a = gf the only path, each failure cause hardened first (context loss restores and redraws, a failed link retries), the card as last resort (Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'); label/ and the field label/band code stay until cursive is ported to gf; stage a lands after the phone measurement (K1740)
+  - brief: docs/design/K1745_a0_brief.md, plan docs/design/K1745_plan.md
 
 ## Next, in order
 
