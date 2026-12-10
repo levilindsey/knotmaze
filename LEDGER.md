@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1766.
+Next free ID: K1768.
 
 ## Waiting on Levi
 
@@ -598,14 +598,6 @@ Next free ID: K1766.
   - evidence: .claude/probes/K1709/ (notes.md; out/s3b/crops/ untracked in worktree k1709-s3)
   - next: ?1w&am=instant first sleep 9.1 s (7.8 before stage 3): the ownership rule covers chain 53's end across chain 40 within 0.8 of X171's contact (c40:33 x c53:0, 344 substeps); fix there, then close
   - brief: `docs/design/K1709_s3b_brief.md`
-- **K1729** · rp=gf: bits of black border stick out into junctions (Levi 2026-12-07, phone screenshot of A_4
-  in the Claude app: 'a couple bits of borders sticking out into junctions where they shouldn't, like this one
-  near the left side middle'); stage 1 brief docs/design/K1729_s1_brief.md
-  - owner: nobody since 2026-12-09 23:00: Levi 'Fine' on gfh=1; the K1745 flip makes gfh=1 the only rule
-  - branch: k1729-s1; last commit: `1406563ac`
-  - evidence: `.claude/probes/K1729/`
-  - next: close when the K1745 flip lands
-  - brief: `docs/design/K1745_a_brief.md`
 - **K1734** · rp=gf gfh=1: Levi 2026-12-08 'The traveled-path highlight should not have it's own border'. s1:
   find the band's own edge, remove it, thread borders and gaps untouched (docs/design/K1734_s1_brief.md)
   - owner: nobody since 2026-12-09 23:00: Levi 'Keep current look' for the start pulse
@@ -616,11 +608,11 @@ Next free ID: K1766.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (flip agent)
-  - branch: k1745-a (worktree .claude/worktrees/k1745-a); last commit: none yet
-  - evidence: docs/design/K1745_plan.md, .claude/probes/K1745/a/
-  - next: the flip stage reports; land if checks hold; then stage b (delete the drawing). Levi 2026-12-09: 'Delete now', 12 s cold target; no longer waits on K1740
-  - brief: `docs/design/K1745_a_brief.md`
+  - owner: nobody since 2026-12-10 01:20 (stage a landed; stage b to be briefed)
+  - branch: mainline; stage a's branch k1745-a kept; last commit: `3fece77c8`
+  - evidence: .claude/probes/K1745/a/ (cap_a.mjs, hold_f.ps1, shots, faults)
+  - next: stage b: delete the now-unreachable old drawing code (fills, fans, fillets, erases, label ink, the field band) and the gfh off path in gf_glsl.ts / gf_look.ts (after K1456 S17, K1424 s7 and K1762 leave those files); deferGroup unused (stage c). Before b: the in-game text's taper under gf (K1748)
+  - brief: docs/design/K1745_plan.md; docs/design/K1745_a_brief.md (Handoff)
 
 ## Next, in order
 
@@ -1019,10 +1011,10 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (corner agent)
-  - branch: k1762-s1 (worktree .claude/worktrees/k1762-s1); last commit: none yet
-  - evidence: `.claude/probes/K1762/`
-  - next: agent reports; coordinator views every sheet before relaying
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (corner agent, resumed for its checks)
+  - branch: k1762-s1 (worktree .claude/worktrees/k1762-s1); fix 91cf94517 (spot 3: a corner cut by a third thread now joins); last commit: c056e76c5 on the branch
+  - evidence: .claude/probes/K1762/ (hold_checks.ps1; sheets untracked in out/)
+  - next: agent runs hold_checks.ps1 -Hold B then -Hold A; land if they hold; then the T-corner stage (new item)
   - brief: `docs/design/K1762_s1_brief.md`
 - **K1764** · Pixel, cold shader cache, gf: first pass at 3.3 s but the loader goes at 37 s (34-54; today's
   renderer 10-13 s). The main thread blocks 23-32 s on program status checks while the queued gf compiles run:
@@ -1031,6 +1023,12 @@ Every other item below waits on the trigger it names.
   programs before showing, the rest one per idle slot or on demand, and never ask a status that blocks. Cold
   was forced by a never-run branch in each source, so a true first visit may differ. Evidence:
   docs/design/K1740_phone_brief.md Handoff, .claude/probes/K1740/.
+- **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
+  (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
+  0.467h), so the two border sides meet in a V. Idea: cap the radius at the sag limit instead of dropping;
+  moves the tables pins and about 40 dropped corners on A_4, each to be viewed. Also: Levi's spots 2, 4, 5 did
+  not reproduce on desktop; capture them from the phone's own state. Evidence: docs/design/K1762_s1_brief.md
+  Handoff (branch k1762-s1).
 
 ## Residuals (known, not fixed)
 
@@ -2517,9 +2515,6 @@ Every other item below waits on the trigger it names.
 - **K1727** · K1725's status line reads a stale 'on' while the WebGL context is lost or gf is disposed and not
   yet re-created (gf_app.ts onGlLost, dispose; frame_loop.ts); a real double context loss is untested
   (gfx=lost fakes the count)
-- **K1730** · rendererIsGf (src/ui/renderer_toggle.ts:29) ticks the panel's New renderer box for an rp=gf link
-  without gfh=1, so the box claims the approved look while the page draws the pre-K1438 one (found by K1729
-  s1); goes away if rp=gf implies gfh=1
 - **K1735** · FXC compiles run side by side slow each other 3 to 4 times even pinned to separate cores (K1456
   S3, 2026-12-08): any plan that compiles gf programs in parallel must allow for it
   (.claude/probes/K1456/s3/notes.md on k1456-s3)
@@ -2565,6 +2560,10 @@ Every other item below waits on the trigger it names.
 - **K1765** · K1740 phone run sent its drag as DevTools touch events into its own tab, not through page hooks
   as briefed (no device input, Levi's tabs untouched). Whether ?daily=1 with gf flags still counts as the
   daily on the phone is unchecked: the mode badge read back empty.
+- **K1766** · gf failure paths after the flip (K1745 a): a compile that hangs never gives up (the loader note
+  stays; gfx=hang at 40 s); after a context restore on a settled page the threads are blank while the shaders
+  recompile; a failed compile worker falls back to in-thread builds silently. Evidence:
+  .claude/probes/K1745/a/ (faults.txt untracked), docs/design/K1745_a_brief.md Handoff.
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2996,6 +2995,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1730** · the renderer toggle is deleted. Done in 3fece77c8 (2026-12-10).
+- **K1729** · gfh=1 (the border join fix) is on for every link since the flip; Levi 2026-12-09 'Fine.'; the corners he still sees are K1762. Done in 3fece77c8 (2026-12-10).
 - **K1740** · Pixel under gf measured: warm first picture 1.5-1.6 s (today 1.25-1.35), mid-drag 20 fps (today 8), one pass 11% faster than two; cold is K1764. Done in 565cb0f61 (2026-12-09).
 - **K1757** · Dropped: not reproduced by S15 (4x throttle delays the worker's start 1.1 s but neither wave 1 nor the first picture). Done in 20216284d (2026-12-09).
 - **K1759** · stats.compileRouteAt stamps when the route's programs are linked (the worker's all is unchanged). Done in 20216284d (2026-12-09).
