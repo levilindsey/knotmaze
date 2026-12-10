@@ -505,10 +505,10 @@ Next free ID: K1776.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S21 agent: compile contention; a sonnet check of S17's stack on L and D_1)
-  - branch: k1456-s21 (worktree .claude/worktrees/k1456-s21); S17's stack on k1456-s19 at 6f3e1c329 (+ pins f9999da96, bce82350d; tip 02edb6a1c); k1456-s18, k1456-s20 kept (nothing to land); last commit: none yet on k1456-s21
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S21 agent: compile contention)
+  - branch: k1456-s21 (worktree .claude/worktrees/k1456-s21); k1456-s18, -s19, -s20 kept (nothing more to land); last commit: 009431ecc on master (S17's loop merges landed, CI green: cold A_4 19.4 to 17.6 s)
   - evidence: .claude/probes/K1456/s19/, s20/ (pragma20.mjs), s21/
-  - next: land S17's stack once L and D_1 read 0 px. S20: a page cannot switch the D3D optimizer off (pragmas measured, ANGLE source read); B alone links in 9.3 s but is ready at 19 s in the page: S21 finds where that factor of two goes and orders the compiles. Then: split B, attribute A
+  - next: S21's report: where the factor of two between a lone link (9.3 s) and the page (19 s) goes; then split B, attribute A
   - brief: `docs/design/K1456_S21_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
@@ -610,11 +610,11 @@ Next free ID: K1776.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage b agent)
-  - branch: k1745-b (worktree .claude/worktrees/k1745-b); last commit: none yet on k1745-b
-  - evidence: .claude/probes/K1745/a/, b/
-  - next: stage b reports: old programs out of load and warm-up (cold table), the drawing code deleted; land if 0 px and the suite hold. Later: the gfh off path in the gf shaders, stage c (pluck port), K1748 taper
-  - brief: docs/design/K1745_b_brief.md; docs/design/K1745_plan.md
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (coordinator; stage b agent stopped 07:50; a sonnet run closes the fire control)
+  - branch: k1745-b (worktree .claude/worktrees/k1745-b); src landable at 75c90e4f6, tip f443ad686, based on e7d43c614; last commit: `f443ad686`
+  - evidence: .claude/probes/K1745/b/ (cap_b, hold1, hold1b, hold2, ctl_fire, t71b, cold_b)
+  - next: fire: master-vs-master pinned control (ctl_fire.ps1); if only the ash dots differ, squash k1745-b onto master (after 009431ecc: re-run render tests), CI. Then the rest of step 2: the thread-model split, the fans, junction_field GPU, arm_strip, explore_gaps GPU; samp_table and crossing_gaps GPU after the pluck port
+  - brief: docs/design/K1745_b_brief.md (Handoff on k1745-b)
 
 ## Next, in order
 
