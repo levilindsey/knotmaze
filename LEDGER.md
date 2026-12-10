@@ -582,11 +582,11 @@ Next free ID: K1768.
   ji157 show a new dull patch on the band. Next: off the route, gf reads its nearer arm only where today
   blends the two bracketing arms by angle; teach lkRoute that blend, then re-measure per junction and look
   at ji0 and ji157 first (Handoff 26C, docs/design/K1464_muse_batch26.md)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage 7 agent)
-  - branch: k1424-s7 (worktree .claude/worktrees/k1424-s7); earlier tries on k1424-s4 (c5 740f2b732, c6 61944fb41, c8 1c3214d7f); last commit: none yet on k1424-s7
-  - evidence: .claude/probes/K1424/s6/ (notes.md, on k1424-s4), s7/
-  - next: agent reports; coordinator views the 109 and seed 7 crops before relaying
-  - brief: `docs/design/K1424_s7_brief.md`
+  - owner: nobody since 2026-12-10 02:40 (s7 landed: junction 109's cover fixed)
+  - branch: mainline; k1424-s7 kept; last commit: `b64c3157e`
+  - evidence: .claude/probes/K1424/s7/ (crops untracked in out/z/)
+  - next: Levi looks at junction 109 on A_4 live; the item's older bars (seed 7 walk against the old renderer) no longer apply since the old renderer is gone (K1745): restate or close at the next status
+  - brief: docs/design/K1424_s7_brief.md (Handoff)
 - **K1709** · Sleepers stage 2: K595 rework on top of the anneal (police same-chain collision by rest
   material): `?14&am=instant` sleeps from load by 15 s and the 3 grid survivors sleep (?31&gs=6 R3.5 F30,
   ?19&gs=6 R3.5 F40, ?11&gs=6 R3.5 F50), nothing newly awake on either grid or the 83-seed census, KINK EYES
