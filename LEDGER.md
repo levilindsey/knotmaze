@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1752.
+Next free ID: K1754.
 
 ## Waiting on Levi
 
@@ -622,14 +622,6 @@ Next free ID: K1752.
   - evidence: docs/design/K1745_plan.md (its 100.3 s cold figure is stale: about 43 s now)
   - next: Levi 2026-12-08: card OK, 'But let's really fix this to not happen?'; cursive continues. So: stage a0 deletes only rp=sdf and gln (label/ and the field label/band code stay until cursive is ported to gf); stage a = gf the only path, with each failure cause hardened first (context loss restores and redraws, a failed link retries, the card only where the device truly cannot draw) and the card as last resort; built on a branch after S7, lands after the phone measurement (K1740)
   - brief: `docs/design/K1745_plan.md`
-- **K1749** · The loader blinks off and on (140-410 ms) on cold loads: beginSettle's loader.hide()
-  (src/app/lifecycle.ts ~328) tears down the boot loader, the lifecycle shows it again 300 ms later; 8 of 18
-  cold A_4 loads, master too (found by K1456 S8)
-  - owner: claude agent (stage 3), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1749-s1, worktree .claude/worktrees/k1749-s1; last commit: `0fcb4c861`
-  - evidence: .claude/probes/K1749/ on the branch
-  - next: Levi 2026-12-09: 'Panel hidden until maze'. Stage 3 makes the panel chrome hidden until the first picture on every load (no race), keeps the no-blink fix; then squash-merge and CI
-  - brief: docs/design/K1749_s1_brief.md (Handoffs on the branch)
 
 ## Next, in order
 
@@ -2545,6 +2537,11 @@ Every other item below waits on the trigger it names.
   (K1456 S10); needs a fixed reveal clock
 - **K1751** · rp=gf cold load: about one load in four has a ~230 ms frame at the reveal's end, on master and
   on the three-pass build alike (K1456 S10: 225.0 and 236.0 ms; median 87-124 ms)
+- **K1752** · K1749 leftover: if a load throws before its first picture the panel is never shown (master
+  showed it when the settle began); and `LOADER_FADE_MS` (250, src/app/chrome_gate.ts) repeats loader.ts's
+  .25s by hand
+- **K1753** · every cold load shows a white page with nothing drawn for 0.29-0.44 s before the loader page
+  goes dark (dark at 0.54-0.84 s), master too (K1749 stage 3 captures, .claude/probes/K1749/)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2974,6 +2971,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1749** · loader no longer blinks on a cold load; panel hidden until the maze's first picture (Levi's pick). Done in aedd07542 (2026-12-09).
 - **K1746** · Levi 2026-12-08: failure card 'Sure. But let's really fix this to not happen?'; cursive continues, so label ink is NOT deleted (it is ported to gf); stage a still waits on the phone (K1740). Done in this commit (2026-12-08).
 - **K1738** · gf's compile worker starts at page load: cold first picture 5-7 s sooner on the desktop. Done in 9baf12445 (2026-12-08).
 - **K1733** · gap shadow one width along a crossing (lkGap takes the wider of the two borders' coverage scales in the shadow look; A_4 44 crossings, seed 7 37, L 0). Done in 2fc081af7 (2026-12-08).
