@@ -104,7 +104,8 @@ export class ContextLossModel {
 // gf compiles again, and the kill repeats. A loss while gf has programs
 // compiling, or before or within GF_EARLY_MS of its first composite, counts;
 // at GF_LOSS_LIMIT gf stays off for the tab's session (sessionStorage, so the
-// cover's Reload does not start the loop over) and today's renderer draws.
+// cover's Reload does not start the loop over) and, since K1745 a, the page
+// shows the failure card (its Reload clears the count).
 export const GF_EARLY_MS = 10000;
 export const GF_LOSS_LIMIT = 2;
 export const GF_LOSS_KEY = "knotmaze.gfLosses";

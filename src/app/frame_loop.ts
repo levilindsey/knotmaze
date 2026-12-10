@@ -6,7 +6,7 @@ import type { BackgroundLayer } from "../render/background";
 import type { ConfettiLayer } from "../render/confetti";
 import type { LossFxLayer } from "../render/loss_fx";
 import type { FabricMazeRenderer } from "../render/fabric_maze_renderer";
-import { gfFault, gfStatusStart, parseGfFault, setGfStatus, type GfFault } from "../render/gpu_field/gf_status";
+import { gfFailed, gfFault, gfFaultHits, gfStatusStart, parseGfFault, setGfStatus, type GfFault } from "../render/gpu_field/gf_status";
 import { PLUCK_WHOLE_MAX } from "../render/pluck_model";
 import type { PluckRipples } from "../render/pluck_ripple";
 import type { ShaderWarmup } from "../render/shader_warmup";
@@ -210,67 +210,77 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
   // A one-shot render pass requested where nothing else would run
   // update() (a frozen physics-off scene: width / recolor changes).
   let renderDirty = false;
-  // K868 S3a2: the label pass (src/render/label/label_app.ts), loaded on
-  // the first repaint with the border look's label ink on and run before
-  // each app.render() (frame) and after it (after, S3a3: the ink over the
-  // canvas); with the flag off only this check runs.
-  // K1040 S4b: with `fieldBand` the same slot runs form B's passes
-  // (src/render/field/field_b_app.ts) instead; a flip swaps the two.
-  // K1618 (2026-11-25): the K1240 redesign `rp=outline` that also ran here
-  // is deleted; an `rp=outline` link now draws today's look.
+  // THE THREAD PASS: gf (src/render/gpu_field/gf_app.ts), the only thread renderer since the K1745 flip
+  // (2026-12-09): every link, no `rp` choice. Loaded on the first repaint, run before each app.render() (frame)
+  // and after it (after). Today's ribbon renderer stays as gf's data model in lean mode and never draws
+  // (app/scene.ts). The slot ran K868's label ink and K1040's form B before; their code stays on disk
+  // (src/render/label, src/render/field) until the cursive lanes port them to gf, unreachable from here.
   let labelApp: { frame(): void; after(): void; dispose(): void; busy?(): boolean } | null = null;
-  let labelKind: "label" | "field" | "gf" | null = null;
   let labelLoading = false;
-  // K1362 s2: `rp=gf`, form B's look per pixel on the GPU (src/render/gpu_field/gf_app.ts).
-  const gfFlag = typeof location !== "undefined" && new URLSearchParams(location.search).get("rp") === "gf";
-  // K1439: `gfh=1` under `rp=gf` draws junction membership from the arms' home intervals (K1438; gf_glsl.ts homeForm),
-  // its fade following the fadeLength slider live. Off by default: without it the programs and tables are master's.
-  if (gfFlag && new URLSearchParams(location.search).get("gfh") === "1") (globalThis as { __knotGfHome?: boolean }).__knotGfHome = true;
-  // K1482 s23: with `gfh=1` the gated second corner try (tables.ts GF_KRETRY, gf_glsl.ts retryForm) rounds the corners
+  // K1745: gf's failures so far this page. A failed load of its module (a dropped chunk fetch), a failed link or
+  // compile, or a throw in a frame starts the pass over once; the second failure, or one a retry cannot help (no
+  // WebGL 2, the context-loss guard's limit), ends at the failure card (gf_status.ts THE HOLD). A context
+  // restore's new pass (restorePending below) is not a failure.
+  let gfFails = 0;
+  let gfRestart = false;
+  const gfGiveUp = (why: string, gpu: string | undefined, retry: boolean): void => {
+    gfFails++;
+    if (retry && gfFails < 2) {
+      console.warn(`K1745 gf: ${why}; trying once more`);
+      setGfStatus({ phase: "loading" });
+      gfRestart = true;
+      flags.push(Flag.GEOM);
+      return;
+    }
+    setGfStatus({ phase: "off", why, gpu });
+  };
+  const search = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+  // K1439: home membership (K1438; gf_glsl.ts homeForm), its fade following the fadeLength slider live. The
+  // `gfh=1` link flag's look, the only one since the K1745 flip (Levi 2026-12-09, on its borders: "Fine"); the
+  // pre-K1438 off path in gf_glsl/gf_look is left for its own deletion.
+  (globalThis as { __knotGfHome?: boolean }).__knotGfHome = true;
+  // K1482 s23: the gated second corner try (tables.ts GF_KRETRY, gf_glsl.ts retryForm) rounds the corners
   // the first try leaves sharp. On by default (K1524, Levi 2026-11-19: "take the rounding"); `gfk=0` turns it off.
-  if (gfFlag && new URLSearchParams(location.search).get("gfh") === "1" && new URLSearchParams(location.search).get("gfk") !== "0") (globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry = true;
-  // K1725 s1: under `rp=gf` the panel (under the build line) and the stamp say whether gf draws and, when not, why
+  if (search.get("gfk") !== "0") (globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry = true;
+  // K1725 s1: the panel (under the build line) and the stamp say whether gf draws and, when not, why
   // (gf_status.ts); `gfx=<fault>` forces a path for checking it.
-  if (gfFlag) {
-    (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(location.search);
-    gfStatusStart((line) => {
-      panel.setRendererNote(line);
-      updateStamp();
-    });
-  }
+  (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(search.toString());
+  gfStatusStart((line) => {
+    panel.setRendererNote(line);
+    updateStamp();
+  });
   const labelFrame = (): void => {
-    const r = scene.renderer;
-    const kind = gfFlag ? "gf" : params.fieldBand ? "field" : "label";
-    const on = !!r && (gfFlag || (r.threadLook === 1 && r.labelInk));
-    if (!on || (labelApp && labelKind !== kind)) {
+    if (!scene.renderer) return;
+    if (gfRestart && !labelLoading) {
+      gfRestart = false;
       labelApp?.dispose();
       labelApp = null;
-      labelKind = null;
-      if (!on) return;
     }
     if (labelApp) labelApp.frame();
     else if (!labelLoading) {
       labelLoading = true;
       const ctx = { scene, app, root, params, host, physicsTuning };
       const again = (): void => flags.push(Flag.GEOM);
-      if (kind === "gf") setGfStatus({ phase: "loading" });
-      const load = kind === "gf"
-        ? (gfFault() === "load" ? Promise.reject(new Error("forced by gfx=load")) : import("../render/gpu_field/gf_app"))
-            .then((m) => m.createGfApp(ctx, again))
-        : kind === "field"
-        ? import("../render/field/field_b_app").then((m) => m.createFieldBApp(ctx, again))
-        : import("../render/label/label_app").then((m) => m.createLabelApp(ctx, again));
-      load
+      setGfStatus({ phase: "loading" });
+      (gfFaultHits("load") ? Promise.reject(new Error(`forced by gfx=${gfFault()}`)) : import("../render/gpu_field/gf_app"))
+        .then((m) => m.createGfApp(ctx, again, gfGiveUp))
         .then((made) => {
           labelLoading = false;
           labelApp = made;
-          labelKind = kind;
           flags.push(Flag.GEOM);
         })
-        // A failed load stays loading: no retry every frame.
         .catch((e: unknown) => {
-          console.error(`K868 ${kind} pass: load failed`, e);
-          if (kind === "gf") setGfStatus({ phase: "off", why: `failed (loading its code: ${e instanceof Error ? e.message : String(e)})` });
+          console.error("K1745 gf pass: load failed", e);
+          const why = `failed (loading its code: ${e instanceof Error ? e.message : String(e)})`;
+          gfGiveUp(why, undefined, true);
+          // The retry's load a second later (labelLoading stays true until then: no load every frame).
+          if (gfRestart) {
+            gfRestart = false;
+            setTimeout(() => {
+              labelLoading = false;
+              flags.push(Flag.GEOM);
+            }, 1000);
+          }
         });
     }
   };
@@ -518,10 +528,9 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
       restorePending = false;
       if (warmup.wave1Done) background.renderTexture();
       for (const fn of restoreHooks) fn();
-      // K868 S3a2: the lost context took the label's GL objects with it.
+      // K868 S3a2: the lost context took gf's GL objects with it: a new gf app compiles again (warm, the disk cache).
       labelApp?.dispose();
       labelApp = null;
-      labelKind = null;
       labelFrame();
       app.render();
       labelAfter();
@@ -555,10 +564,17 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
         if (deps.warmHoldFrom >= 0) warmHoldTick();
         else if (host.presettling) presettleTick();
         else loadingTick();
-        // K1732 s1: rp=gf's note under the trefoil from 3 s into gf's start, before the load's end holds too
+        // K1732 s1: gf's note under the trefoil from 3 s into gf's start, before the load's end holds too
         if (deps.physState === "loading") gfHoldTick();
       }
       if (deps.physState === "loading") deps.perfLine = " | loading";
+      updateStamp();
+      return;
+    }
+    // K1745: gf gave up after the maze showed (its retry failed too): the loader comes back with the failure
+    // card over a hidden scene (lifecycle.ts gfHoldTick), and the loading branch above holds it from here.
+    if (gfFailed()) {
+      gfHoldTick();
       updateStamp();
       return;
     }
@@ -913,12 +929,10 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
       );
       return;
     }
-    // K1369 s2: under rp=gf the ribbon's CPU update only feeds the gf build
-    // (gf draws from its own tables). While the gf app can neither install
-    // a build nor start one, skip it and the fabric overlay's (which then
-    // follows the knot gf shows); main's frame leaves the big core to the
-    // physics worker. Off rp=gf this is one boolean test.
-    if (!(gfFlag && labelKind === "gf" && labelApp?.busy?.())) {
+    // K1369 s2: the ribbon's CPU update only feeds the gf build (gf draws from its own tables). While the gf app
+    // can neither install a build nor start one, skip it and the fabric overlay's (which then follows the knot gf
+    // shows); main's frame leaves the big core to the physics worker.
+    if (!labelApp?.busy?.()) {
       handRendererLook(); // K239: a toggle between frames is worn at once.
       scene.renderer.update();
       renderDirty = false;

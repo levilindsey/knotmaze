@@ -624,14 +624,17 @@ declare global {
 }
 
 // Start the warm-up on the app's renderer: wave 1 now, wave 2 when main
-// asks. No WebGL (or a WebGPU renderer) means nothing to warm. `defer`
+// asks. No WebGL (or a WebGPU renderer) means nothing to warm. `skip`
+// (K1745) leaves the programs it names out of both waves and out of the
+// link check's registry, so a cold link of one is named. `defer`
 // (K1456 S12) holds the wave-1 programs it names back until its release
-// (deferGroup).
+// (deferGroup; unused since K1745).
 export function startShaderWarmup(
   renderer: unknown,
   ctxOf: (maxBatchTextures: number) => WarmContext,
   opts: WarmupOptions & {
     checkLinks?: boolean;
+    skip?: (name: string) => boolean;
     defer?: { name: (name: string) => boolean; release: () => boolean };
   } = {}
 ): ShaderWarmup {
@@ -641,9 +644,11 @@ export function startShaderWarmup(
   if (typeof window !== "undefined") window.__knotWarmup = () => warmup.report();
   if (!gl) return warmup;
   const ctx = ctxOf(r.limits?.maxBatchableTextures ?? 16);
-  const wave1 = wave1Sources(ctx);
+  const skip = opts.skip;
+  const kept = (list: WarmSource[]): WarmSource[] => (skip ? list.filter((s) => !skip(s.name)) : list);
+  const wave1 = kept(wave1Sources(ctx));
   let wave2: WarmSource[] | null = null;
-  const wave2Of = () => (wave2 ??= wave2Sources(ctx));
+  const wave2Of = () => (wave2 ??= kept(wave2Sources(ctx)));
   if (opts.checkLinks ?? import.meta.env.DEV) {
     const known = new Set<string>();
     for (const s of [...wave1, ...wave2Of()]) known.add(srcKey(s.vertex, s.fragment));

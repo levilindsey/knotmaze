@@ -2,7 +2,7 @@ import type { Container } from "pixi.js";
 import type { PhysicsTuning } from "../physics/particle_system";
 import { LOAD_SIM_CAP } from "../physics/physics_host";
 import type { PhysicsHost } from "../physics/physics_host";
-import { dropGfHold, gfAwaitsPresent, gfHolding, gfPresented, gfStatus } from "../render/gpu_field/gf_status";
+import { gfAwaitsPresent, gfFailed, gfHolding, gfStatus } from "../render/gpu_field/gf_status";
 import { RevealAnimator } from "../render/reveal";
 import { createGfHoldNote, gfNoteShows } from "../ui/gf_hold_note";
 import type { GfHoldNote } from "../ui/gf_hold_note";
@@ -224,13 +224,13 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     });
   }
 
-  // K1732 s1: THE HOLD (gf_status.ts). Under rp=gf a load's show waits here, the scene built and its reveal
-  // started at clock 0 but nothing stepped or shown, until gf can draw, gives up, or the viewer drops the
-  // hold. Meanwhile the frame loop's loading branch runs gfHoldTick each frame and its labelFrame drives gf's
-  // load and compiles. Without rp=gf (or once gf draws, as on a regenerate) the show runs at once.
+  // K1732 s1: THE HOLD (gf_status.ts). A load's show waits here, the scene built and its reveal started at
+  // clock 0 but nothing stepped or shown, until gf can draw. Meanwhile the frame loop's loading branch runs
+  // gfHoldTick each frame and its labelFrame drives gf's load and compiles. Once gf draws (as on a regenerate)
+  // the show runs at once. K1745: gf giving up keeps the hold, with the failure card under the trefoil.
   function showOrHold(show: () => void): void {
-    if (!gfHolding() && !gfAwaitsPresent() && ribbonsReady()) {
-      gfNote?.update(false, 0); // a note the pre-settle showed goes with the loader
+    if (!gfHolding() && !gfAwaitsPresent()) {
+      gfNote?.update(false, 0, null); // a note the pre-settle showed goes with the loader
       show();
       return;
     }
@@ -247,24 +247,30 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
 
   // One held frame: the note under the trefoil; the scene shown under the (opaque) loader once gf can
   // draw, so its first composites present; then the held show (the loader goes, the physics and the reveal
-  // start). gf giving up ("off") or the viewer's button ends the hold at once, onto today's renderer.
-  // Before the load's end holds (the warm-up and the hidden pre-settle, under the same trefoil) the frame
-  // loop calls it too, for the note alone: the count runs from gf's start, so a cold visit reads it from 3 s.
+  // start). Before the load's end holds (the warm-up and the hidden pre-settle, under the same trefoil) the
+  // frame loop calls it too, for the note alone: the count runs from gf's start, so a cold visit reads it
+  // from 3 s. K1745: gf giving up ("off") shows the failure card (ui/gf_hold_note.ts) at once, and after the
+  // maze has shown (the frame loop calls this on such a frame) brings the loader back over it for good.
   function gfHoldTick(): void {
     const s = gfStatus();
     const held = gfHolding();
+    const failed = gfFailed();
+    if (failed && physState !== "loading") {
+      gfShow = () => {}; // never runs: the card's way on is its Reload
+      physState = "loading";
+      root.visible = false;
+      deps.indicators.hideAll();
+      showLoader();
+      loaderShownAt = performance.now();
+    }
     if (s && (held || gfNote)) {
       const heldMs = performance.now() - s.since;
-      gfNote ??= createGfHoldNote(dropGfHold);
-      gfNote.update(gfNoteShows(held, heldMs), heldMs);
+      gfNote ??= createGfHoldNote();
+      gfNote.update(failed || gfNoteShows(held, heldMs), heldMs, failed ? (s.why ?? "") : null);
     }
     if (!gfShow || held) return;
     if (gfAwaitsPresent()) {
       root.visible = true;
-      return;
-    }
-    if (!ribbonsReady()) {
-      root.visible = false;
       return;
     }
     const show = gfShow;
@@ -272,17 +278,11 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
     show();
   }
 
-  // K1456 S12: today's ribbon programs can draw without a cold link: the warm-up never deferred them, gf
-  // presented (it hides them), or their deferred group is over. After a dropped hold or gf's fallback the
-  // show waits here under the loader (shader_warmup.ts deferGroup, gf_status.ts gfReleasesRibbons).
-  function ribbonsReady(): boolean {
-    return gfPresented() || warmup.deferDone;
-  }
-
   // A new load (a regenerate, a replay) drops a held show: its own end holds again.
   function clearGfHold(): void {
+    if (gfFailed()) return; // the card stays
     gfShow = null;
-    gfNote?.update(false, 0);
+    gfNote?.update(false, 0, null);
   }
 
   // "Replay settle": back to the lattice state, settle and appear again.

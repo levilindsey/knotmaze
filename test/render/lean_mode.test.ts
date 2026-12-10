@@ -111,13 +111,15 @@ const call = (r: Fake, index: number, over = { x: 1.5, y: -2.25 }): void =>
   );
 
 describe("K1369 s3 lean mode", () => {
-  it("is off unless rp=gf turns it on", () => {
+  it("is off on a bare renderer and on from the app's construction (K1745)", () => {
     const src = SRC("render/ribbon_renderer.ts");
     expect(src).toMatch(/^ {2}lean = false;$/m);
     expect(src.match(/\.lean = true/g) ?? []).toHaveLength(0);
+    // K1745 a: gf is the only path, so app/scene.ts makes the renderer lean at construction and gf never
+    // turns it on or off.
+    expect(SRC("app/scene.ts")).toMatch(/^ {4}renderer\.lean = true;$/m);
     const gf = SRC("render/gpu_field/gf_app.ts");
-    expect(gf).toMatch(/opts\(\)\.lean !== false/);
-    expect(gf).toMatch(/leanOn\.lean = false/);
+    expect(gf).not.toMatch(/\.lean\s*=[^=]/);
     // No instance patches: the mode lives on the renderer.
     expect(gf).not.toMatch(/\.computeGapSlot\s*=/);
     expect(gf).not.toMatch(/\.extrude\s*=/);

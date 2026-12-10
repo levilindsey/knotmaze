@@ -40,7 +40,7 @@ import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxR
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
-import { gfAwaitsPresent, gfFault, gfGpuName, gfRibbonsDeferred, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
+import { gfFault, gfFaultHits, gfGpuName, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -94,7 +94,13 @@ const gfLossGuard = (): GfLossGuard =>
 // K1725 s1: the GPU's name for the status line (gf_status.ts gfGpuName; main reads it too, K1456 S12).
 const gpuName = gfGpuName;
 
-export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfApp {
+// K1745: `failed(why, gpu, retry)` hears a fallback (frame_loop: one retry of the whole pass where `retry`, else
+// the failure card). Without it a fallback only says "off" in the status.
+export function createGfApp(
+  ctx: SceneExportCtx,
+  requestFrame: () => void,
+  failed?: (why: string, gpu: string, retry: boolean) => void,
+): GfApp {
   setGfStatus({ phase: "compiling" });
   let pass: GfPass | null = null;
   let target: GfTarget | null = null;
@@ -124,22 +130,19 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   let dynBox: PxRect | null = null;
   let reachT: GfTables | null = null;
   let reachV = Infinity;
-  let hidden: Container[] = [];
   // K1369 s2: the renderer whose fillet layer attach() took, and the layer.
   let filletsOff: { r: { filletLayer: Container | null }; layer: Container } | null = null;
-  // K1369 s3: the renderer attach() put in lean mode.
-  let leanOn: { lean: boolean } | null = null;
   // K1649 s2: the renderer whose flow gf's shader draws (frame() sets flowInShader, detach() clears it).
   let flowOn: { flowInShader: boolean } | null = null;
   // K1538: the pluck overlay attach() told that gf draws the outline (its border strokes match gf's).
   let gfPlucks: { gfLook: boolean } | null = null;
   let rc: RenderContainer | null = null;
-  // K1456: true once gf has taken the screen over from today's renderer (attach() has hidden it);
-  // until then today's ribbons draw every frame while gf's programs compile.
+  // K1456: true once gf has taken the screen over (attach() added its composite). K1745: today's ribbons never
+  // draw (app/scene.ts hides them and makes the renderer lean at construction), so before the switch the
+  // threads are simply not drawn; the hold's loader covers that stretch.
   let switched = false;
-  // K1456: attach() hides today's ribbons, but the composite's first presentation lags a frame or two
-  // (the RenderContainer's first render), so the hide lands only once composites have presented
-  // (in after()); until then today's last frame stays under the composite.
+  // K1456: the composite's first presentation lags a frame or two (the RenderContainer's first render): the
+  // hold's loader goes only once composites have presented (after(): markGfPresented).
   let hidePending = false;
   let compositesAtSwitch = 0;
   let drawn: (Float32Array | null)[] = [];
@@ -294,12 +297,11 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
   // without the build's CPU). K1369 s2: `depth` is the builds in flight
   // (default DEPTH); `gate: false` keeps main's ribbon update on every frame
   // (frame_loop.ts asks busy()); `fillets: true` keeps the joinery's fan
-  // rebuild, which attach() otherwise switches off (see there). K1369 s3:
-  // `lean: false` keeps the renderer's full gap solve and fill extrude,
-  // which attach() otherwise switches off (see there).
+  // rebuild, which attach() otherwise switches off (see there). (K1369 s3's
+  // `lean: false` went with K1745: the renderer is lean from its construction.)
   type GfOpts = {
     worker?: boolean; verify?: boolean; pool?: boolean; chanPool?: boolean | number; freeze?: boolean; redraw?: boolean; cap?: number;
-    depth?: number; gate?: boolean; fillets?: boolean; lean?: boolean; gesture?: boolean; chan?: boolean;
+    depth?: number; gate?: boolean; fillets?: boolean; gesture?: boolean; chan?: boolean;
     /** K1383 s1: false draws no reveal (the pre-K1383 gf look, for A/Bs). */
     reveal?: boolean;
     /** K1389 s1: false draws the pre-K1389 look (cream fill, ink outlines) in place of today's thread look. */
@@ -481,7 +483,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         // K1725 s1: `gfx=worker` fails at the worker's hello as a failed build reply would (below): a page at
         // rest may post no build to the worker at all, so the reply's own path cannot be relied on to run
         if (gfFault() === "worker") {
-          fallback("failed (worker: forced by gfx=worker)");
+          // K1745: a failed worker is not the end of gf: its builds run on main (dropWorker), as for onerror.
+          dropWorker("failed (forced by gfx=worker)");
+          force = true;
           return;
         }
         ready = true;
@@ -506,7 +510,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
           return;
         }
         if (d.error !== undefined || !d.T || !d.samples) {
-          fallback(`failed (worker channel: ${d.error ?? "no tables"})`);
+          // K1745: builds move to main (dropWorker) rather than gf giving up.
+          dropWorker(`failed (worker channel: ${d.error ?? "no tables"})`);
+          force = true;
           return;
         }
         stats.exportMs.push(d.exportMs ?? 0);
@@ -539,7 +545,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         return;
       }
       if (d.error !== undefined || !d.T) {
-        fallback(`failed (worker: ${d.error ?? "no tables"})`);
+        // K1745: builds move to main (dropWorker) rather than gf giving up.
+        dropWorker(`failed (worker: ${d.error ?? "no tables"})`);
+        force = true;
         return;
       }
       stats.exportMs.push(d.exportMs ?? 0);
@@ -612,8 +620,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     if (!r) return;
     detach();
     const root = r.root;
-    hidden = [root.children[0], root.children[1]].filter((c): c is Container => !!c && c.visible);
-    for (const c of hidden) c.visible = false;
+    // K1745: hidden since the renderer's construction (app/scene.ts); kept hidden here for any other caller.
+    for (const c of root.children.slice(0, 2)) c.visible = false;
     // K1369 s2: the fan layer (child 1) is hidden, so its rebuild (joinery
     // rebuildFillets, on every geometry change: ~7 ms of main's ~30 per
     // build on the desktop) draws nothing. A null layer is the renderer's
@@ -627,21 +635,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       filletsOff = { r, layer: r.filletLayer };
       r.filletLayer = null;
     }
-    // K1369 s3: the renderer's LEAN mode (ribbon_renderer.ts `lean`) by
-    // default. Of update()'s per-crossing gap solve (~8.8 ms of a desktop
-    // drag update) gf's gather reads only diagData's x, y (slottedEmergent's
-    // dedupe), and it reads none of the base fill meshes (~2.5 ms), which
-    // it hides; lean computes only the former and skips both. While a pluck
-    // is live the renderer solves in full only the slots on a plucked chain
-    // (their footprints and gap ids, what the pluck reads; K1648), and it
-    // refreshes before a pick or a pluck, so a pluck looks as it does
-    // without lean. `lean: false`
-    // keeps it off for A/Bs; detach() turns it off, and the next update
-    // re-solves.
-    if (opts().lean !== false) {
-      r.lean = true;
-      leanOn = r;
-    }
+    // K1369 s3: the renderer's LEAN mode (ribbon_renderer.ts `lean`). Of update()'s per-crossing gap solve
+    // (~8.8 ms of a desktop drag update) gf's gather reads only diagData's x, y (slottedEmergent's dedupe), and
+    // it reads none of the base fill meshes (~2.5 ms), which it hides; lean computes only the former and skips
+    // both. While a pluck is live the renderer solves in full only the slots on a plucked chain (their
+    // footprints and gap ids, what the pluck reads; K1648), and it refreshes before a pick or a pluck, so a
+    // pluck looks as it does without lean. K1745: on from the renderer's construction (app/scene.ts), never off.
     gfPlucks = r.pluckHost.plucks;
     gfPlucks.gfLook = true;
     rc = new RenderContainer({
@@ -684,26 +683,21 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       },
     });
     root.addChildAt(rc, Math.min(2, root.children.length));
-    // K1456: un-hide again until the first composites present (see hidePending). K1456 S12: not at a held
-    // switch whose ribbon programs the warm-up holds back (gf_status.ts): the loader covers the switch, and a
-    // draw of them there would link them cold.
+    // K1456: the loader goes once the first composites present (see hidePending). K1745: today's ribbons
+    // stay hidden (no un-hide until then: the loader covers the switch).
     hidePending = true;
     compositesAtSwitch = stats.composites;
-    if (!(gfRibbonsDeferred() && gfAwaitsPresent())) for (const c of hidden) c.visible = true;
   };
+  // K1745: today's ribbons stay hidden and the renderer stays lean after a detach (a rebuild, a dispose, a
+  // retry): nothing but gf ever draws the threads.
   const detach = (): void => {
     switched = false;
     hidePending = false;
-    for (const c of hidden) c.visible = true;
-    hidden = [];
     if (filletsOff) {
       if (filletsOff.r.filletLayer === null) filletsOff.r.filletLayer = filletsOff.layer;
       filletsOff = null;
     }
-    if (leanOn) {
-      leanOn.lean = false;
-      leanOn = null;
-    }
+
     if (flowOn) {
       flowOn.flowInShader = false;
       flowOn = null;
@@ -735,15 +729,19 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     detach();
   };
 
-  const fallback = (why: string): void => {
+  // K1745: gf gives up. `retry`: a failed link or compile, or a throw in a frame: frame_loop starts the pass over
+  // once (`failed`) before the failure card; without `retry` (no WebGL 2, the loss guard's limit) the card at once.
+  const fallback = (why: string, retry = false): void => {
     off = true;
     stats.fallback = why;
-    setGfStatus({ phase: "off", why, gpu: gpuName((ctx.app.renderer as unknown as { gl?: unknown }).gl) });
+    const gpu = gpuName((ctx.app.renderer as unknown as { gl?: unknown }).gl);
     if (!warned) {
       warned = true;
-      console.warn(`K1362 gf: ${why}; rp=gf off`);
+      console.warn(`K1362 gf: ${why}`);
     }
     release();
+    if (failed) failed(why, gpu, retry);
+    else setGfStatus({ phase: "off", why, gpu });
     requestFrame();
   };
 
@@ -1080,7 +1078,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   // K1369 s4: the snapshot channel's open, close, and what its skeleton
   // depends on per frame (the camera and the look; the rest is per scene).
   type Rnd = NonNullable<SceneExportCtx["scene"]["renderer"]>;
-  // K1643 s4: open once gf has taken over (before that today's renderer draws and its update runs anyway).
+  // K1643 s4: open once gf has taken over (before that main's renderer update runs anyway; since K1745 a it never draws).
   const chanWanted = (r: Rnd): boolean =>
     opts().chan !== false && switched && !!worker && ready && !!T && chanRefused !== r &&
     // K1649 s2: flow closes it only while the sway is baked into main's samples (the shader warps channel builds)
@@ -1190,9 +1188,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     }
   };
   // K1456: the routed set's full program and its composite are ready (gf can take the screen over).
-  // K1725 s1: `gfx=hang` holds it false (a compile that never finishes: today's renderer draws on).
+  // K1725 s1: `gfx=hang` holds it false (a compile that never finishes: since K1745 a the hold's note stays up).
   const canDraw = (): boolean => gfFault() !== "hang" && pass!.drawReady() && (pass!.looking ? comp!.lookReady : comp!.ready);
-  // K1725 s1: the status line while today's renderer still draws: compiling, or ready and waiting for the reveal's end.
+  // K1725 s1: the status line before gf takes the screen (K1745 a: the hold's loader covers it): compiling, or ready and
+  // waiting for the reveal's end.
   const noteWait = (): void => {
     if (canDraw()) { setGfStatus({ phase: "waiting" }); return; }
     const ci = pass!.compileInfo();
@@ -1211,8 +1210,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const ci = pass!.compileInfo();
     stats.compileIssued = ci.issued; stats.compileReady = ci.ready; stats.compileFirstMs = ci.firstMs;
     // K1725 s1: `gfx=compile` fails the first poll as a driver's compile error would
-    const compileFailed = (gfFault() === "compile" ? "forced by gfx=compile" : null) ?? pass!.compileError() ?? comp!.compileError();
-    if (compileFailed) { fallback(`failed (shader compile: ${compileFailed})`); return true; }
+    const compileFailed = (gfFaultHits("compile") ? `forced by gfx=${gfFault()}` : null) ?? pass!.compileError() ?? comp!.compileError();
+    if (compileFailed) { fallback(`failed (shader compile: ${compileFailed})`, true); return true; }
     // a poll that issued or finished a program asks for the next frame at once (a warm visit's links
     // run one a frame, as before); a poll that only waited on the driver waits for the timer
     if (pass!.pendingCompile()) {
@@ -1515,7 +1514,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       dirty = false;
     } catch (e) {
       ctx.app.renderer.resetState();
-      fallback(`failed (${e instanceof Error ? e.message : String(e)})`);
+      fallback(`failed (${e instanceof Error ? e.message : String(e)})`, true);
       return;
     } finally {
       // K1472 s2: every exit, the early returns included. The frame's table uploads (setLook, setReveal,
@@ -1527,10 +1526,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   };
 
   const after = (): void => {
-    // K1456: composites have presented since the switch: today's ribbons may go now.
+    // K1456: composites have presented since the switch.
     if (hidePending && stats.composites > compositesAtSwitch + 1) {
       hidePending = false;
-      for (const c of hidden) c.visible = false;
       markGfPresented(); // K1732 s1: the hold's loader may go now
     }
   };

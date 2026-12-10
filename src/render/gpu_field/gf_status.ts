@@ -1,15 +1,15 @@
-// K1725 s1: what the page says about `rp=gf`, readable and screenshottable without DevTools (a phone's
-// in-app browser has none). One short line in the panel under the build line and in the bottom-left
-// stamp: "New renderer: compiling, 42 s (3/5 programs)" while today's renderer still draws,
-// "New renderer off: <fallback(why)> · <GL renderer>" once gf gave up, "New renderer: on" once it draws.
-// Nothing at all when the link did not ask for gf: the line exists only after gfStatusStart.
+// K1725 s1: what the page says about gf, readable and screenshottable without DevTools (a phone's in-app
+// browser has none). One short line in the panel under the build line and in the bottom-left stamp:
+// "New renderer: compiling, 42 s (3/5 programs)" while the hold's loader is up, "New renderer off: <why> ·
+// <GL renderer>" once gf gave up (K1745: the failure card shows then), "New renderer: on" once it draws.
+// The line exists from gfStatusStart, which frame_loop calls at boot on every page since the K1745 flip.
 //
-// Writers: app/frame_loop.ts (start, the module's load and a failed load) and gf_app.ts (each frame
-// before the switch, the switch, fallback). Readers: app/stamp.ts (gfStatusLine) and the panel note
-// (frame_loop subscribes; a 1 s tick while gf is not drawing keeps the seconds moving).
+// Writers: app/frame_loop.ts (start, the module's load, a failed load or try) and gf_app.ts (each frame
+// before the switch, the switch). Readers: app/stamp.ts (gfStatusLine) and the panel note (frame_loop
+// subscribes; a 1 s tick while gf is not drawing keeps the seconds moving).
 //
-// `gfx=<fault>` (a debug flag, no param; read once at load by frame_loop) forces a path so each line
-// can be checked: compile, nogl2, lost, worker, load, hang (see gfFault).
+// `gfx=<fault>` (a debug flag, no param; read once at load by frame_loop) forces a path so each outcome
+// can be checked: compile, compile1, nogl2, lost, worker, load, load1, hang (see gfFault).
 
 export type GfPhase = "loading" | "compiling" | "waiting" | "on" | "off";
 
@@ -34,9 +34,20 @@ export interface GfStatusUpdate {
   issued?: number;
 }
 
-/** The faults `gfx=` can force (K1725 s1 step 2). */
-export type GfFault = "compile" | "nogl2" | "lost" | "worker" | "load" | "hang";
-const FAULTS: readonly GfFault[] = ["compile", "nogl2", "lost", "worker", "load", "hang"];
+/** The faults `gfx=` can force (K1725 s1 step 2). K1745: `compile1` and `load1` fail the first try only, so
+ * the retry that follows can be seen to land. */
+export type GfFault = "compile" | "compile1" | "nogl2" | "lost" | "worker" | "load" | "load1" | "hang";
+const FAULTS: readonly GfFault[] = ["compile", "compile1", "nogl2", "lost", "worker", "load", "load1", "hang"];
+const faultsUsed = new Set<string>();
+
+/** True when this try of `what` fails by `gfx=`: always under `gfx=<what>`, the first time under `gfx=<what>1`. */
+export function gfFaultHits(what: "compile" | "load"): boolean {
+  const f = gfFault();
+  if (f === what) return true;
+  if (f !== `${what}1` || faultsUsed.has(what)) return false;
+  faultsUsed.add(what);
+  return true;
+}
 
 /** The `gfx` value of a query string, when it names a fault. */
 export function parseGfFault(search: string): GfFault | null {
@@ -44,7 +55,7 @@ export function parseGfFault(search: string): GfFault | null {
   return (FAULTS as readonly string[]).includes(v ?? "") ? (v as GfFault) : null;
 }
 
-/** The fault the page was loaded with (frame_loop sets it under rp=gf), or null. */
+/** The fault the page was loaded with (frame_loop sets it at boot), or null. */
 export function gfFault(): GfFault | null {
   return (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault ?? null;
 }
@@ -109,49 +120,42 @@ const syncTick = (): void => {
   }
 };
 
-// K1732 s1: THE HOLD. Under rp=gf the page shows no maze until gf can draw (Levi, 2026-12-08, on today's
-// renderer drawing the maze while gf compiled: "It should not do that!"). The lifecycle keeps the loader up
-// and the scene hidden, steps nothing and leaves the reveal's clock at 0 (app/lifecycle.ts holdForGf) while
-// gfHolding(); gf then takes the screen over at the reveal's start (gf_app.ts reads gfTakesReveal), and the
-// loader stays over it until gf's first composites have presented and today's ribbons are hidden
-// (gfAwaitsPresent; gf_app's after() calls markGfPresented). The viewer can drop the hold for the page load
-// (the loader's "Show it with the old renderer", ui/gf_hold_note.ts), and gf giving up ("off") drops it by
-// itself. Without rp=gf (no gfStatusStart) nothing holds.
-let holdDropped = false;
+// K1732 s1: THE HOLD. The page shows no maze until gf can draw (Levi, 2026-12-08, on today's renderer drawing
+// the maze while gf compiled: "It should not do that!"). The lifecycle keeps the loader up and the scene
+// hidden, steps nothing and leaves the reveal's clock at 0 (app/lifecycle.ts showOrHold) while gfHolding();
+// gf then takes the screen over at the reveal's start (gf_app.ts reads gfTakesReveal), and the loader stays
+// over it until gf's first composites have presented (gfAwaitsPresent; gf_app's after() calls
+// markGfPresented). K1745 (the flip, 2026-12-09): gf is the only renderer, so there is no way out of the hold
+// to today's renderer ("Delete now--the old is worse than [showing] nothing at all"): gf giving up ("off",
+// after its one retry: app/frame_loop.ts) keeps the loader up with the failure card (ui/gf_hold_note.ts),
+// and an "off" after the maze has shown brings the loader and the card back.
 let presented = false;
 
-/** True while the page holds the maze back for gf: rp=gf, not dropped, gf still loading or compiling. */
+/** True while the page holds the maze back for gf: gf loading, compiling, or given up (the card). */
 export function gfHolding(): boolean {
-  if (holdDropped || !cur) return false;
-  return cur.phase === "loading" || cur.phase === "compiling";
+  if (!cur) return false;
+  return cur.phase === "loading" || cur.phase === "compiling" || cur.phase === "off";
+}
+
+/** True once gf gave up for good: the failure card shows. */
+export function gfFailed(): boolean {
+  return cur?.phase === "off";
 }
 
 /** True while gf can draw (or draws) but its first composites have not presented: the loader stays up. */
 export function gfAwaitsPresent(): boolean {
-  if (holdDropped || !cur || presented) return false;
+  if (!cur || presented) return false;
   return cur.phase === "waiting" || cur.phase === "on";
 }
 
-/** gf_app: the switch's first composites presented and today's ribbons are hidden. */
+/** gf_app: the switch's first composites presented. */
 export function markGfPresented(): void {
   presented = true;
 }
 
-/** True when gf takes the screen over at the reveal's start (the hold kept today's renderer off it). */
+/** True when gf takes the screen over at the reveal's start (the hold kept the reveal's clock at 0). */
 export function gfTakesReveal(): boolean {
-  return !holdDropped && cur !== null;
-}
-
-/** The viewer's "Show it with the old renderer": today's renderer draws until gf is ready (as before K1732). */
-export function dropGfHold(): void {
-  if (holdDropped) return;
-  holdDropped = true;
-  notify(true);
-}
-
-/** True once the hold was dropped for this page load. */
-export function gfHoldDropped(): boolean {
-  return holdDropped;
+  return cur !== null;
 }
 
 /** True once gf's first composites have presented (markGfPresented). */
@@ -159,35 +163,15 @@ export function gfPresented(): boolean {
   return presented;
 }
 
-// K1456 S12: TODAY'S RIBBON PROGRAMS WAIT FOR GF. Under the hold on Direct3D, the warm-up's wave 1 leaves out
-// the programs only today's ribbon layers draw (the base fills' section shader and the fans' junction field,
-// with their explore and root variants; root children 0 and 1, which gf hides), so their FXC compiles stop
-// competing with gf's first programs for the GPU process. The arm strips stay in wave 1: ArmStripSystem
-// renders them into a texture outside those layers. The group links once gfReleasesRibbons(); after a dropped
-// hold or a fallback the lifecycle's show waits for it (warmup.deferDone), so today's renderer never draws
-// them cold. Off Direct3D, or without rp=gf, wave 1 is as before. `__knotGfOpts.rdefer` forces it either way.
-let ribbonsDeferred = false;
-
-/** The programs the deferral holds back, by registry name. */
+// K1456 S12 held today's ribbon-only programs back on Direct3D until gf presented. K1745: today's ribbons never
+// draw, so main.ts leaves them out of the warm-up altogether (shader_warmup.ts `skip`), on every GPU: the base
+// fills' section shader and the fans' junction field, with their explore and root variants (root children 0
+// and 1, hidden from construction: app/scene.ts). The arm strips stay: ArmStripSystem renders them into a
+// texture gf reads. Should anything still draw one, Pixi links it on first use (the dev build's link check
+// names it).
+/** The programs only today's ribbon layers draw, by registry name. */
 export function gfRibbonOnlyProgram(name: string): boolean {
   return /^(section-rgb|junction-field)(-|$)/.test(name);
-}
-
-/** main.ts: whether this rp=gf page defers today's ribbon programs (Direct3D, or `__knotGfOpts.rdefer`). */
-export function gfDefersRibbons(gl: unknown): boolean {
-  const o = (globalThis as { __knotGfOpts?: { rdefer?: boolean } }).__knotGfOpts;
-  ribbonsDeferred = o?.rdefer ?? /Direct3D/.test(gfGpuName(gl));
-  return ribbonsDeferred;
-}
-
-/** True when the warm-up holds today's ribbon programs back (gf_app keeps them hidden at a held switch). */
-export function gfRibbonsDeferred(): boolean {
-  return ribbonsDeferred;
-}
-
-/** The held ribbon programs may link: gf presented, the hold dropped, or gf gave up (or never started). */
-export function gfReleasesRibbons(): boolean {
-  return presented || holdDropped || cur === null || cur.phase === "off";
 }
 
 // K1725 s1: the GPU's name for the status line: the unmasked renderer where the browser gives it (Chrome's RENDERER
@@ -208,7 +192,8 @@ export function gfGpuName(g: unknown): string {
   }
 }
 
-/** rp=gf was asked for: the line exists from here ("loading"). `listen` hears every change of the line. */
+/** frame_loop at boot (every page since K1745): the line exists from here ("loading"). `listen` hears every
+ * change of the line. */
 export function gfStatusStart(listen?: (line: string) => void): void {
   if (listen) listeners.push(listen);
   if (!cur) cur = nextGfStatus(null, { phase: "loading" }, nowMs());
@@ -216,7 +201,7 @@ export function gfStatusStart(listen?: (line: string) => void): void {
   notify(true);
 }
 
-/** A writer's update; ignored until gfStatusStart (no line without rp=gf). */
+/** A writer's update; ignored until gfStatusStart. */
 export function setGfStatus(u: GfStatusUpdate): void {
   if (!cur) return;
   if (u.phase === cur.phase && u.phase !== "compiling") return;
@@ -231,7 +216,7 @@ export function gfStatus(): GfStatus | null {
   return cur;
 }
 
-/** The current line, "" without rp=gf. */
+/** The current line, "" before gfStatusStart. */
 export function gfStatusLine(): string {
   return formatGfStatus(cur, nowMs());
 }
@@ -240,9 +225,8 @@ export function gfStatusLine(): string {
 export function resetGfStatus(): void {
   cur = null;
   lastLine = "";
-  holdDropped = false;
   presented = false;
-  ribbonsDeferred = false;
+  faultsUsed.clear();
   listeners.length = 0;
   if (tick !== null) clearInterval(tick);
   tick = null;

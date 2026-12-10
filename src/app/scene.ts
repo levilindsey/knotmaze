@@ -491,6 +491,12 @@ export function createScene(deps: SceneDeps): Scene {
     // Order: head glow UNDER the weave, ribbons, the fabric gameplay
     // overlay, debug.
     if (fabric) root.addChild(fabric.underContainer);
+    // K1745 (the flip, 2026-12-09): gf draws the threads (gpu_field/gf_app.ts) and this renderer is its data
+    // model. It never draws its ribbons: its base fills and fan layer (root children 0 and 1) are hidden from
+    // construction, and it updates LEAN from its first update (ribbon_renderer.ts LEAN MODE; a pick or a pluck
+    // refreshes in full first). gf composites at child index 2; the pluck overlay above it still draws.
+    renderer.lean = true;
+    for (const c of renderer.root.children.slice(0, 2)) c.visible = false;
     root.addChild(renderer.root);
     if (fabric) root.addChild(fabric.overContainer);
     root.addChild(debug.container);
