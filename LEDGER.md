@@ -1011,11 +1011,11 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (corner agent, resumed for its checks)
-  - branch: k1762-s1 (worktree .claude/worktrees/k1762-s1); fix 91cf94517 (spot 3: a corner cut by a third thread now joins); last commit: c056e76c5 on the branch
-  - evidence: .claude/probes/K1762/ (hold_checks.ps1; sheets untracked in out/)
-  - next: agent runs hold_checks.ps1 -Hold B then -Hold A; land if they hold; then the T-corner stage (new item)
-  - brief: `docs/design/K1762_s1_brief.md`
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage 2 agent)
+  - branch: k1762-s2 (worktree .claude/worktrees/k1762-s2); stage 1 on k1762-s1 (fix b35cd206f, pins 0fa5945a9, tip e847258fa); last commit: none yet on k1762-s2
+  - evidence: .claude/probes/K1762/ (hold_d.ps1, hold_checks.ps1, cjcount.mts), s2/
+  - next: stage 1's join fixes spot 3 but slows the gf pass 17% at rest, 39% mid-drag; stage 2 finds why, makes it cheap, then tries the T corner (K1767)
+  - brief: `docs/design/K1762_s2_brief.md`
 - **K1764** · Pixel, cold shader cache, gf: first pass at 3.3 s but the loader goes at 37 s (34-54; today's
   renderer 10-13 s). The main thread blocks 23-32 s on program status checks while the queued gf compiles run:
   no KHR_parallel_shader_compile and the compile worker fails there, so all 12 programs compile on main. Fix
