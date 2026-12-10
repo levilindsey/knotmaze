@@ -504,11 +504,11 @@ Next free ID: K1761.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S14 offline FXC cost), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s14 (.claude/worktrees/k1456-s14, from k1456-s12; S11-S13 landed in 7169ee2c5); last commit: 7169ee2c5 on mainline
+  - owner: claude agents (S14 offline FXC cost; S15 the waits around the compile), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s14 (.claude/worktrees/k1456-s14, from k1456-s12); k1456-s15 (.claude/worktrees/k1456-s15, from master); last commit: 7169ee2c5 on mainline
   - evidence: .claude/probes/K1456/s7/ .. s14/
   - next: S14 (offline): what makes FXC slow on pass C, A', B and a restructure worth 40% (cold gf first picture is 21 s; today's renderer shows at 7.7 s, gf must get under it before K1745 stage a). Then the gate extras (S15). Phone (K1740) waits on Chrome in the foreground on the Pixel
-  - brief: `docs/design/K1456_S14_brief.md`
+  - brief: docs/design/K1456_S14_brief.md, docs/design/K1456_S15_brief.md
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
