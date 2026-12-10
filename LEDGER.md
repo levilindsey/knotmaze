@@ -1023,6 +1023,11 @@ Every other item below waits on the trigger it names.
   programs before showing, the rest one per idle slot or on demand, and never ask a status that blocks. Cold
   was forced by a never-run branch in each source, so a true first visit may differ. Evidence:
   docs/design/K1740_phone_brief.md Handoff, .claude/probes/K1740/.
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (phone cold-load agent)
+  - branch: k1764-s1 (worktree .claude/worktrees/k1764-s1); last commit: none yet
+  - evidence: .claude/probes/K1740/, .claude/probes/K1764/
+  - next: agent reports which calls block and its fix; coordinator lands if the phone and desktop checks hold
+  - brief: `docs/design/K1764_s1_brief.md`
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
   0.467h), so the two border sides meet in a V. Idea: cap the radius at the sag limit instead of dropping;
