@@ -74,3 +74,21 @@ brief and `git log`. If the cap comes with the change built but checks unrun, sa
 On stopping: commit, append `## Handoff` here, commit, and report in under 60 lines: verdict first
 (landable, yes or no), the change, the cold and warm tables, each check's numbers, the sheet paths, pins
 moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+2026-12-09, 19:10, claude session_01SUPGULDxvE5gKXozfaFaFG (stopped at the 2 h cap). Not landable: the timings meet Done, but checks are unrun and one failed.
+
+The change (b2858d682, on S11's fpar 312c49dcc): under rp=gf on Direct3D (`gfDefersRibbons`, `__knotGfOpts.rdefer` overrides it), wave 1 leaves out section-rgb* and junction-field* (`gfRibbonOnlyProgram`). That group links later as a child ShaderWarmup on its own OffscreenCanvas WebGL2 context, with its own late enable, so the binary still persists (a later load links it in 0.01-0.18 s). It is submitted once gf has presented, or the hold is dropped, or gf goes off (`gfReleasesRibbons`). gf_app keeps root children 0 and 1 hidden while gf awaits its present. lifecycle.ts's show waits on `ribbonsReady()` (`gfPresented() || warmup.deferDone`). arm-strip stays in wave 1, because it draws outside root children 0 and 1.
+
+Measured (probes in `.claude/probes/K1456/s12/`, outputs in `out/`, untracked):
+- Cold first gf picture, six each, interleaved (`out/cold/sum-h1.txt`, `sum-h1d.txt`): A_4 master 27.62 s, the change 20.84 (6.78 s sooner); the daily 28.13 against 21.58 (6.55 s sooner). Without gf, the daily is shown at 7.67 against 7.44.
+- Warm return, ten each (`out/h2-warm.log`): pass1 1.51 against 1.49; shown 1.78 against 2.06 (+0.28 s, over the 0.1 s bar: open).
+- A forced failure and a dropped hold, three on the change and one on master each (`out/h2-fault.log`): each reached today's renderer. On the change, gapAfterShown was 0-163 ms and maxGap 292-346 ms, with no freeze over 1 s.
+- Long captures, one per build of three (`out/fl/*/fc.json`, `out/fl-sum.txt`): both capped at 300 s, with gf's "all" never arriving. nNotLoader 0, nBlank 0, lost 0. Worst frame 238.9 ms (master) against 270.5 ms (+31.6 ms). gf's last link was at 276.4 s against 281.6 s (+1.9%).
+- 0 px at rest (`out/h3-cap.log`): A_4's control is not 0 (3073 px in bbox 483,63..568,149), and master against the change matches it (3075-3080), so it reads as noise. L FAILS: master against master is 480 px with max 1, master against the change is 622 px with 502 over 24 and max 44, in bbox 477,108..514,145 (pre, on and nogold all show it). It is not attributed. D_1 was not captured (killed at the 8-minute cap).
+- `npm test`: green after the lifecycle test's warm-up fake gained `deferDone` (7da0056e3). `npm run build`: green.
+
+Unrun: long captures 2 and 3 per build; "no frame of today's renderer" and 0 px across each swap (fc12's root and progs fields were never read); D_1's pixels; drag (the gf pass mid-drag); the all-linked time (master capped, so there is nothing to compare).
+
+Next: attribute L's 37x37 px difference (bbox 477,108..514,145: a marker or a junction field's first frames?) and fix it. Find why the warm return's shown time is +0.28 s; inferred, not tested: the show waits for the deferred child's first poll. Then rerun D_1's pixels, three long captures with a longer cap, and drag.

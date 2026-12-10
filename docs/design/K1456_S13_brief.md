@@ -65,3 +65,46 @@ brief and `git log`. If the cap comes with checks unrun, say exactly which. On s
 `## Handoff` here, commit, and report in under 55 lines: verdict first (landable, yes or no), the two
 causes and fixes, the cold and warm tables, each check's numbers, the sheet and crop paths, pins moved, what
 is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+(2026-12-09 20:56, claude session_01SUPGULDxvE5gKXozfaFaFG, branch k1456-s13. No code changes this stage: src is still
+24ad8c339. Probe tools are in `.claude/probes/K1456/s13/`; their outputs are untracked under `out/`.)
+
+**Verdict: landable at 24ad8c339, provided the route's last link stands in for "all linked".** Every other
+check holds. The all-linked signal never arrives in either build: it waits for sources 10, 14 and 15, which
+A_4 never draws, and they were still unlinked at 300-420 s.
+
+- **Step 1, L's box.** It is the start marker's dot (K98/K390): its ring color changes between loads of the
+  same build. Plain diffs inside the box: L m-vs-m2 624 px, m-vs-m3 624, s2-vs-s3 624 (max 116); D_1 m-vs-m2
+  1383; A_4 m-vs-m2 3063. cap13.ps1 masks it as `start-dot`. With the mask, 0 px:
+  - L: m, m2, m3, s, s2 and s3 against each other.
+  - D_1: m and m2 against s and s2.
+  - A_4: m and m2 against s, in all three views (pre, on = path highlight, nogold).
+  D_1's m3 "pre" still caught master mid-reveal (401685 px against every other load); its on and nogold
+  stills are 0 px. Crops: out/capL/L_dot_m-m2-m3-s-s2-s3.png, out/capL2/L_dot_s2-s3.png,
+  out/capD2/D_1_dot_m3-s-s2.png, out/capA/A_4_dot_m-m2-s.png.
+- **Step 2, warm return.** S12's +0.28 s came from its per-build profiles, not from the change. They were in
+  different cache states: the change's profile held all 16 programs, master's lacked the 7th onward. When a
+  profile holds them all, the worker posts every link quickly and gf issues 7-9 more programs between pass1
+  and the held show, and both builds show later. Ten interleaved loads each on one shared profile (shown, median):
+  15 of 16 cached: m 1.825 s, s 1.715 s; all 16 cached: m 2.060 s, s 2.065 s. Both within 0.1 s.
+- **Cold:** S12's table stands, since the code is unchanged. A_4 27.62 -> 20.84 s, daily 28.13 -> 21.58 s,
+  daily without gf 7.67 vs 7.44 s. Here, S13's long captures give pass1: m 30.50 / 27.76 / 27.19 s,
+  s 23.54 / 23.24 / 22.07 s.
+- **Long captures** (fc13, cold A_4, each ends 5 s after the swap that follows source 4's link). Three per
+  build, out/fl1-3; sum13.mjs summarizes them.
+  - No blank frame after the loader's first inked frame (the blanks counted come before it), no notLoader
+    frame, no ribbon-layer frame.
+  - Swaps: the full swap and the last swap are 0 px. The rv=off swap is 4-7 px in both builds, master
+    included (pre-existing).
+  - Worst frame: m 197.6 / 196.9 / 185.9 (median 196.9) vs s 285.3 / 194.9 / 202.3 (median 202.3), +5.4 ms.
+    The 285 is in the show window, where the deferred group compiles.
+  - Source 4's link: m 234.5 / 223.4 / 230.1 s, s 228.3 / 233.6 / 225.1 s (median -0.8%).
+- **gf pass, mid-drag on A_4** (GPU time per pass, three rounds each, median): m 15.37 ms, s 15.44 ms (+0.5%).
+  At rest: 17.25 vs 15.41 ms. Both builds run about 7 fps mid-drag (frame p50 143 ms) on this harness.
+- **Forced gf failure and dropped hold:** S12's results stand (same code): no freeze over 1 s.
+- **npm test** (under the lock): 266 files and 3347 tests passed. **npm run build:** green.
+- **Pins moved:** none. S12's only test edit adds `deferDone: true` to a lifecycle fake. No golden re-frozen.
+- **Left:** all-linked as defined (never reached). Ledger suggestion: make gf's "all linked" mean the route's
+  programs, or record the route's last link as the metric.

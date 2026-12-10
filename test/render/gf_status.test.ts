@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   GF_WHY_MAX,
+  dropGfHold,
   formatGfStatus,
+  gfReleasesRibbons,
+  gfRibbonOnlyProgram,
+  markGfPresented,
   gfStatus,
   gfStatusLine,
   gfStatusStart,
@@ -128,5 +132,35 @@ describe("parseGfFault", () => {
     for (const f of ["nogl2", "lost", "worker", "load", "hang"]) expect(parseGfFault(`?gfx=${f}`)).toBe(f);
     expect(parseGfFault("?rp=gf")).toBe(null);
     expect(parseGfFault("?gfx=boom")).toBe(null);
+  });
+});
+
+// K1456 S12: under rp=gf on Direct3D, the warm-up holds these back until gfReleasesRibbons().
+describe("the ribbon programs gf defers", () => {
+  afterEach(() => resetGfStatus());
+  it("names today's ribbon-only programs and nothing else", () => {
+    const deferred = ["section-rgb", "section-rgb-explore", "section-rgb-root", "section-rgb-explore-root"];
+    for (const n of [...deferred, "junction-field", "junction-field-explore"]) expect(gfRibbonOnlyProgram(n)).toBe(true);
+    for (const n of ["arm-strip", "arm-strip-explore", "batch", "knot-marker", "pluck-blur", "section-rgbx", "bg-fog"]) {
+      expect(gfRibbonOnlyProgram(n)).toBe(false);
+    }
+  });
+  it("releases them once gf presented, the hold dropped or gf gave up, and without rp=gf", () => {
+    expect(gfReleasesRibbons()).toBe(true); // no gfStatusStart: nothing to wait for
+    gfStatusStart();
+    expect(gfReleasesRibbons()).toBe(false);
+    setGfStatus({ phase: "compiling", ready: 1, issued: 3 });
+    setGfStatus({ phase: "waiting" });
+    expect(gfReleasesRibbons()).toBe(false);
+    markGfPresented();
+    expect(gfReleasesRibbons()).toBe(true);
+    resetGfStatus();
+    gfStatusStart();
+    dropGfHold();
+    expect(gfReleasesRibbons()).toBe(true);
+    resetGfStatus();
+    gfStatusStart();
+    setGfStatus({ phase: "off", why: "compile" });
+    expect(gfReleasesRibbons()).toBe(true);
   });
 });

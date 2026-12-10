@@ -48,7 +48,7 @@ function fakes() {
     } as unknown as UrlParams,
     host: host as unknown as LifecycleDeps["host"],
     root: { visible: true } as LifecycleDeps["root"],
-    warmup: { wave1Done: true, releaseBlocking: () => released.n++ } as unknown as LifecycleDeps["warmup"],
+    warmup: { wave1Done: true, deferDone: true, releaseBlocking: () => released.n++ } as unknown as LifecycleDeps["warmup"],
     loader: { show: () => ld.show++, hide: () => ld.hide++, upSince: () => ld.since, liftChromeGate: () => ld.lift++ },
     physicsTuning: () => ({
       slack: 0, drag: 0, repulsion: 1, bend: 1, smooth: 0,

@@ -90,9 +90,18 @@ export interface WarmupOptions {
   parallel?: boolean;
 }
 
+// Wave 3 is the deferred group (deferGroup): wave-1 programs held back until a release.
+type Wave = 1 | 2 | 3;
+
+// K1456 S12: a fresh context for the deferred group (open; null when none can be made) and its release.
+export interface DeferContext {
+  open: () => WarmGl | null;
+  close: (gl: WarmGl) => void;
+}
+
 interface Job {
   src: WarmSource;
-  wave: 1 | 2;
+  wave: Wave;
   program: WebGLProgram;
   vs: WebGLShader;
   fs: WebGLShader;
@@ -114,6 +123,12 @@ export interface WarmupReport {
   gateOpenAt: number | null;
   wave1: Omit<WaveState, "left"> | null;
   wave2: Omit<WaveState, "left"> | null;
+  // K1456 S12: the deferred group once released, and the names still held.
+  deferred: Omit<WaveState, "left"> | null;
+  deferHeld: string[];
+  // It linked on a context of its own (deferGroup's `own`), and its failures there.
+  deferOwnContext: boolean;
+  deferFailures: Array<{ name: string; log: string }>;
   wave2Skipped: string | null;
   submitMs: number[];
   firstPollMs: number | null;
@@ -146,7 +161,14 @@ export class ShaderWarmup {
   private readonly own = new WeakSet<WebGLProgram>();
   // Pending jobs in poll order: longest source first, relinks at the back.
   private pending: Job[] = [];
-  private waves: { 1: WaveState | null; 2: WaveState | null } = { 1: null, 2: null };
+  private waves: { 1: WaveState | null; 2: WaveState | null; 3: WaveState | null } = { 1: null, 2: null, 3: null };
+  // K1456 S12: the deferred group's sources until its release says go (then wave 3).
+  private deferSrc: WarmSource[] | null = null;
+  private deferRelease: () => boolean = () => true;
+  private deferOwn: DeferContext | null = null;
+  // The deferred group's own warm-up, on a context of its own (deferGroup).
+  private child: ShaderWarmup | null = null;
+  private childGl: WarmGl | null = null;
   private gateOpen = false;
   private gateOpenAt: number | null = null;
   private callbacks: Array<() => void> = [];
@@ -193,7 +215,57 @@ export class ShaderWarmup {
 
   // Nothing left to poll.
   get idle(): boolean {
-    return this.pending.length === 0;
+    return this.pending.length === 0 && this.deferSrc === null && (this.child === null || this.child.idle);
+  }
+
+  // K1456 S12: the deferred group has linked, failed, timed out or been
+  // aborted (true when nothing was deferred).
+  get deferDone(): boolean {
+    if (this.aborted) return true;
+    if (this.deferSrc !== null) return false;
+    if (this.child) return this.child.wave1Done;
+    const st = this.waves[3];
+    return st === null || st.doneAt !== null || st.timedOut;
+  }
+
+  // K1456 S12: hold `sources` (wave-1 programs) back until `release()` is
+  // true at a poll; they then link, never gating the first frame (deferDone
+  // says when it is over). A link issued on this context after the late
+  // enable stays memory-only (the header), so with `own` the group links on
+  // a fresh context of its own, late enable and all, as wave 1 does here:
+  // its binaries reach the disk cache and pixi's later links on the page's
+  // context are hits. Without `own`, or when it gives no context, the group
+  // links here as wave 3. Off the poll path it goes at the next poll: the
+  // blocking reads would read it with wave 1 anyway.
+  deferGroup(sources: readonly WarmSource[], release: () => boolean, own?: DeferContext): void {
+    if (sources.length === 0 || this.aborted) return;
+    this.deferSrc = [...sources];
+    this.deferRelease = release;
+    this.deferOwn = own ?? null;
+  }
+
+  private submitDeferred(src: WarmSource[]): void {
+    const own = this.parallel && this.deferOwn ? this.deferOwn.open() : null;
+    if (own) {
+      this.childGl = own;
+      this.child = new ShaderWarmup(own, { now: this.now, timeoutMs: this.timeoutMs, log: this.log });
+      this.child.releaseBlocking();
+      this.child.submit(1, src);
+      return;
+    }
+    if (!this.gl || this.gl.isContextLost()) this.abort("context lost");
+    else this.submit(3, src);
+  }
+
+  // The deferred group's own warm-up: poll it, and free its context once it is over.
+  private pollChild(): void {
+    const c = this.child;
+    if (!c || this.childGl === null) return;
+    c.poll();
+    if (c.wave1Done && c.idle) {
+      this.deferOwn?.close(this.childGl);
+      this.childGl = null;
+    }
   }
 
   // Run `cb` once wave 1 is done (at once if it is).
@@ -232,7 +304,7 @@ export class ShaderWarmup {
 
   // Compile and link every source not yet submitted, in the given order,
   // without reading a status.
-  submit(wave: 1 | 2, sources: readonly WarmSource[]): void {
+  submit(wave: Wave, sources: readonly WarmSource[]): void {
     const t0 = this.now();
     const st: WaveState = { names: [], submitAt: t0, doneAt: null, left: 0, timedOut: false };
     this.waves[wave] = st;
@@ -280,6 +352,12 @@ export class ShaderWarmup {
   // is not (each query is a round trip to the GPU process). Blocking: read
   // every status, once released (the wait is the longest compile).
   poll(): void {
+    if (this.deferSrc !== null && !this.aborted && (!this.parallel || this.deferRelease())) {
+      const src = this.deferSrc;
+      this.deferSrc = null;
+      this.submitDeferred(src);
+    }
+    this.pollChild();
     if (this.pending.length === 0 && this.gateOpen) return;
     const gl = this.gl;
     const t0 = this.now();
@@ -313,6 +391,11 @@ export class ShaderWarmup {
       );
       this.blockingReleased = true;
       this.openGate(t1);
+    }
+    const w3 = this.waves[3];
+    if (w3 && w3.doneAt === null && !w3.timedOut && t1 - w3.submitAt >= this.timeoutMs) {
+      w3.timedOut = true;
+      this.log(`[K307 warm-up] the deferred group timed out after ${Math.round(t1 - w3.submitAt)} ms; ${w3.left} still compiling`);
     }
     if (held) return; // No status read: not a counted poll.
     const ms = t1 - t0;
@@ -359,7 +442,7 @@ export class ShaderWarmup {
     if (st && --st.left === 0) this.waveDone(job.wave, t);
   }
 
-  private waveDone(wave: 1 | 2, t: number): void {
+  private waveDone(wave: Wave, t: number): void {
     const st = this.waves[wave];
     if (st && st.doneAt === null) st.doneAt = t;
     if (wave === 1) this.openGate(t);
@@ -401,6 +484,10 @@ export class ShaderWarmup {
       gateOpenAt: this.gateOpenAt,
       wave1: strip(this.waves[1]),
       wave2: strip(this.waves[2]),
+      deferred: this.child ? strip(this.child.waves[1]) : strip(this.waves[3]),
+      deferHeld: (this.deferSrc ?? []).map((s) => s.name),
+      deferOwnContext: this.child !== null,
+      deferFailures: this.child ? [...this.child.failures] : [],
       wave2Skipped: this.wave2Skipped,
       submitMs: [...this.submitMs],
       firstPollMs: this.firstPollMs,
@@ -537,11 +624,16 @@ declare global {
 }
 
 // Start the warm-up on the app's renderer: wave 1 now, wave 2 when main
-// asks. No WebGL (or a WebGPU renderer) means nothing to warm.
+// asks. No WebGL (or a WebGPU renderer) means nothing to warm. `defer`
+// (K1456 S12) holds the wave-1 programs it names back until its release
+// (deferGroup).
 export function startShaderWarmup(
   renderer: unknown,
   ctxOf: (maxBatchTextures: number) => WarmContext,
-  opts: WarmupOptions & { checkLinks?: boolean } = {}
+  opts: WarmupOptions & {
+    checkLinks?: boolean;
+    defer?: { name: (name: string) => boolean; release: () => boolean };
+  } = {}
 ): ShaderWarmup {
   const r = renderer as { gl?: WebGL2RenderingContext; limits?: { maxBatchableTextures?: number } };
   const gl = r.gl ?? null;
@@ -558,6 +650,32 @@ export function startShaderWarmup(
     installLinkCheck(gl, warmup, known);
   }
   warmup.setWave2(wave2Of);
-  warmup.submit(1, wave1);
+  const defer = opts.defer;
+  warmup.submit(1, defer ? wave1.filter((s) => !defer.name(s.name)) : wave1);
+  if (defer) warmup.deferGroup(wave1.filter((s) => defer.name(s.name)), defer.release, ownContextOf(gl));
   return warmup;
+}
+
+// K1456 S12: a 1x1 WebGL2 context beside the page's, with its attributes (the GPU it picks), for the
+// deferred group; lost again once the group is over.
+function ownContextOf(page: WebGL2RenderingContext): DeferContext {
+  return {
+    open: () => {
+      try {
+        const attrs = page.getContextAttributes() ?? undefined;
+        const c: OffscreenCanvas | HTMLCanvasElement =
+          typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
+        return (c.getContext("webgl2", attrs) as WebGL2RenderingContext | null) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    close: (g) => {
+      try {
+        (g as unknown as WebGL2RenderingContext).getExtension("WEBGL_lose_context")?.loseContext();
+      } catch {
+        // nothing to free
+      }
+    },
+  };
 }

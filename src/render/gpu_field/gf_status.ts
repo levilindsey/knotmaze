@@ -154,6 +154,60 @@ export function gfHoldDropped(): boolean {
   return holdDropped;
 }
 
+/** True once gf's first composites have presented (markGfPresented). */
+export function gfPresented(): boolean {
+  return presented;
+}
+
+// K1456 S12: TODAY'S RIBBON PROGRAMS WAIT FOR GF. Under the hold on Direct3D, the warm-up's wave 1 leaves out
+// the programs only today's ribbon layers draw (the base fills' section shader and the fans' junction field,
+// with their explore and root variants; root children 0 and 1, which gf hides), so their FXC compiles stop
+// competing with gf's first programs for the GPU process. The arm strips stay in wave 1: ArmStripSystem
+// renders them into a texture outside those layers. The group links once gfReleasesRibbons(); after a dropped
+// hold or a fallback the lifecycle's show waits for it (warmup.deferDone), so today's renderer never draws
+// them cold. Off Direct3D, or without rp=gf, wave 1 is as before. `__knotGfOpts.rdefer` forces it either way.
+let ribbonsDeferred = false;
+
+/** The programs the deferral holds back, by registry name. */
+export function gfRibbonOnlyProgram(name: string): boolean {
+  return /^(section-rgb|junction-field)(-|$)/.test(name);
+}
+
+/** main.ts: whether this rp=gf page defers today's ribbon programs (Direct3D, or `__knotGfOpts.rdefer`). */
+export function gfDefersRibbons(gl: unknown): boolean {
+  const o = (globalThis as { __knotGfOpts?: { rdefer?: boolean } }).__knotGfOpts;
+  ribbonsDeferred = o?.rdefer ?? /Direct3D/.test(gfGpuName(gl));
+  return ribbonsDeferred;
+}
+
+/** True when the warm-up holds today's ribbon programs back (gf_app keeps them hidden at a held switch). */
+export function gfRibbonsDeferred(): boolean {
+  return ribbonsDeferred;
+}
+
+/** The held ribbon programs may link: gf presented, the hold dropped, or gf gave up (or never started). */
+export function gfReleasesRibbons(): boolean {
+  return presented || holdDropped || cur === null || cur.phase === "off";
+}
+
+// K1725 s1: the GPU's name for the status line: the unmasked renderer where the browser gives it (Chrome's RENDERER
+// reads "WebKit WebGL" everywhere), "WebGL1: ..." on a WebGL1 context, "" with none or a lost one.
+export function gfGpuName(g: unknown): string {
+  try {
+    if (typeof WebGLRenderingContext === "undefined") return "";
+    const gl1 = g instanceof WebGLRenderingContext;
+    const gl2 = typeof WebGL2RenderingContext !== "undefined" && g instanceof WebGL2RenderingContext;
+    if (!gl1 && !gl2) return "";
+    const c = g as WebGLRenderingContext;
+    const ext = c.getExtension("WEBGL_debug_renderer_info");
+    const name = (ext ? c.getParameter(ext.UNMASKED_RENDERER_WEBGL) : c.getParameter(c.RENDERER)) as unknown;
+    if (typeof name !== "string" || !name) return "";
+    return gl2 ? name : `WebGL1: ${name}`;
+  } catch {
+    return "";
+  }
+}
+
 /** rp=gf was asked for: the line exists from here ("loading"). `listen` hears every change of the line. */
 export function gfStatusStart(listen?: (line: string) => void): void {
   if (listen) listeners.push(listen);
@@ -188,6 +242,7 @@ export function resetGfStatus(): void {
   lastLine = "";
   holdDropped = false;
   presented = false;
+  ribbonsDeferred = false;
   listeners.length = 0;
   if (tick !== null) clearInterval(tick);
   tick = null;

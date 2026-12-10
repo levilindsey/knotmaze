@@ -361,6 +361,73 @@ describe("shader warm-up (K307)", () => {
     expect(w.wave1Done).toBe(true);
   });
 
+  // K1456 S12: rp=gf's deferred ribbon programs.
+  it("holds a deferred group until its release, then links it late-enable on its own context", () => {
+    const { gl, w } = setup();
+    const own = new FakeGl(true);
+    let go = false;
+    let opened = 0;
+    let closed = 0;
+    w.submit(1, [src("a")]);
+    w.deferGroup([src("big")], () => go, {
+      open: () => (opened++, own),
+      close: (g) => {
+        expect(g).toBe(own);
+        closed++;
+      },
+    });
+    expect(w.deferDone).toBe(false);
+    gl.finish("a");
+    w.poll();
+    expect(w.wave1Done).toBe(true); // the group never gates the first frame
+    w.poll();
+    expect(opened).toBe(0);
+    expect(w.report().deferHeld).toEqual(["big"]);
+    expect(w.idle).toBe(false);
+    go = true;
+    w.poll();
+    expect(opened).toBe(1);
+    expect(own.events).toEqual(["link", "ext"]); // late enable on the fresh context too
+    expect(gl.programs).toHaveLength(1); // nothing more on the page's context
+    expect(w.deferDone).toBe(false);
+    own.finish("big");
+    w.poll();
+    expect(w.deferDone).toBe(true);
+    expect(closed).toBe(1);
+    const r = w.report();
+    expect(r.deferOwnContext).toBe(true);
+    expect(r.deferred?.names).toEqual(["big"]);
+    expect(r.deferHeld).toEqual([]);
+    w.poll();
+    expect(closed).toBe(1);
+  });
+
+  it("links a deferred group on the page's context when no context of its own opens, and times it out", () => {
+    const { gl, w, advance, logs } = setup();
+    w.submit(1, [src("a")]);
+    w.deferGroup([src("big")], () => true, { open: () => null, close: () => {} });
+    gl.finish("a");
+    w.poll();
+    expect(gl.programs.map((p) => gl.nameOf(p))).toEqual(["a", "big"]);
+    expect(w.deferDone).toBe(false);
+    advance(15000);
+    w.poll();
+    expect(w.deferDone).toBe(true);
+    expect(w.report().deferred?.timedOut).toBe(true);
+    expect(logs.some((m) => m.includes("deferred group timed out"))).toBe(true);
+    expect(w.report().deferOwnContext).toBe(false);
+  });
+
+  it("is deferDone with nothing deferred, and a lost context ends a held group", () => {
+    const { gl, w } = setup();
+    expect(w.deferDone).toBe(true);
+    w.submit(1, [src("a")]);
+    w.deferGroup([src("big")], () => false);
+    gl.lost = true;
+    w.poll();
+    expect(w.deferDone).toBe(true);
+  });
+
   it("builds the context the page's settings need", () => {
     const daily = {
       mazeFabric: true,

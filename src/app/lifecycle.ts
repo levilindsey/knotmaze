@@ -2,7 +2,7 @@ import type { Container } from "pixi.js";
 import type { PhysicsTuning } from "../physics/particle_system";
 import { LOAD_SIM_CAP } from "../physics/physics_host";
 import type { PhysicsHost } from "../physics/physics_host";
-import { dropGfHold, gfAwaitsPresent, gfHolding, gfStatus } from "../render/gpu_field/gf_status";
+import { dropGfHold, gfAwaitsPresent, gfHolding, gfPresented, gfStatus } from "../render/gpu_field/gf_status";
 import { RevealAnimator } from "../render/reveal";
 import { createGfHoldNote, gfNoteShows } from "../ui/gf_hold_note";
 import type { GfHoldNote } from "../ui/gf_hold_note";
@@ -229,7 +229,7 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
   // hold. Meanwhile the frame loop's loading branch runs gfHoldTick each frame and its labelFrame drives gf's
   // load and compiles. Without rp=gf (or once gf draws, as on a regenerate) the show runs at once.
   function showOrHold(show: () => void): void {
-    if (!gfHolding() && !gfAwaitsPresent()) {
+    if (!gfHolding() && !gfAwaitsPresent() && ribbonsReady()) {
       gfNote?.update(false, 0); // a note the pre-settle showed goes with the loader
       show();
       return;
@@ -263,9 +263,20 @@ export function createLifecycle(deps: LifecycleDeps, scene: SceneRef) {
       root.visible = true;
       return;
     }
+    if (!ribbonsReady()) {
+      root.visible = false;
+      return;
+    }
     const show = gfShow;
     gfShow = null;
     show();
+  }
+
+  // K1456 S12: today's ribbon programs can draw without a cold link: the warm-up never deferred them, gf
+  // presented (it hides them), or their deferred group is over. After a dropped hold or gf's fallback the
+  // show waits here under the loader (shader_warmup.ts deferGroup, gf_status.ts gfReleasesRibbons).
+  function ribbonsReady(): boolean {
+    return gfPresented() || warmup.deferDone;
   }
 
   // A new load (a regenerate, a replay) drops a held show: its own end holds again.

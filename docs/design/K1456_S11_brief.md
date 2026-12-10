@@ -62,3 +62,58 @@ Stop when Done holds or after 2 h of wall clock, whichever first. A compaction i
 brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and report in under 60 lines:
 verdict first (landable, yes or no), the where-the-time-goes table, the offline table, the change, the cold
 and warm tables, each check's numbers, pins moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+Claude agent, 2026-12-09, 16:08-17:20. **Not landable**: the change (326e3a9ce, `fpar`) cut the cold first
+picture 2.9 s on A_4 and 3.25 s on the daily, short of the 4 s bar, so the stage stopped before the checks.
+The probe of the next lead cut it 5.8 s (A_4) and 7.6 s (daily). Nothing pushed; branch `k1456-s11`.
+
+**Where the 29 s goes** (cold A_4, master, par 2; t11.mjs): DCL 0.37 s; gf chunk imported 0.78 s; compile
+worker made 0.9-1.0 s (main-thread long tasks before it 0.6-0.8 s); first worker link 0.02-0.08 s later.
+Then C 1.0 -> 13-15 s beside A' (1.0 -> 17-21 s); B starts only once C is done, ends 26-32 s; the app's
+cache-hit links and the 250 ms poll put gf's first pass about 0.45 s after the worker's last link. In the
+browser, solo (par 1): C 11.3 s, A' 12.2 s, B 13.1 s (first picture 38.2 s). The K307 warm-up's wave 1
+links today's big ribbon programs (fragments of 62k, 39k and 37k chars) at 0.4 s, beside gf's three.
+
+**Offline (FXC, S9's numbers, not re-run):** base A 27.0/24.4 s; A' 11.3/11.4; C 8.8/8.6; B 11.8/11.6.
+
+**The change, 326e3a9ce:** the compile worker links the first picture's programs side by side (`fpar`,
+default all of them: C, A' and B together) while any is undone, then `par` again. Off halves `first` is
+empty, so nothing changes off Direct3D. Cold A/B (c1, 16:30-16:42, interleaved, six each):
+
+| build | link | runs (s) | median |
+|---|---|---|---|
+| master ca78389 | A_4 | 27.03 27.16 27.18 30.02 31.31 32.68 | 28.60 |
+| 326e3a9 | A_4 | 23.16 24.05 24.73 26.65 29.44 53.89* | 25.69 |
+| master | daily | 26.73 26.76 27.18 27.43 28.37 29.77 | 27.30 |
+| 326e3a9 | daily | 22.43 23.38 23.45 24.66 25.85 25.95 | 24.05 |
+
+*CPU load 54-99% from another process during that run. Not run: all-linked, warm return, pixels, drag,
+frame captures, npm test/build (no Done, so nothing lands).
+
+**The next lead, measured (probe build, `.claude/probes/K1456/s11/ribbon_defer_probe.patch` on 326e3a9):**
+with the 62k and 37k programs left out of wave 1 and today's ribbons (root children 0 and 1) left hidden at
+gf's HELD switch (the loader covers them anyway), the worker's three finish by 19-22 s instead of 27-28 s:
+
+| build | link | runs (s) | median |
+|---|---|---|---|
+| master | A_4 (b6, 17:10) | 26.95 27.42 27.45 | 27.42 |
+| probe | A_4 | 20.32 21.63 22.68 | 21.63 |
+| master | daily (b7, 17:14) | 27.97 28.47 28.58 | 28.47 |
+| probe | daily | 20.84 20.89 24.74 | 20.89 |
+
+Without the hidden switch (b5) the probe still drew today's ribbons at the switch: pixi linked them cold and
+blocking (6-7 s each) and pass 1 came at 26-27 s. Skipping all of wave 1 (b4) also left the background etc.
+cold: 34-37 s. So the 39k program (drawn outside children 0 and 1) must stay in wave 1.
+
+**Next stage (brief):** under the gf hold on halves only, move the programs only today's ribbons draw
+(section-rgb and arm-strip and their explore variants: identify by registry name, not by length) out of
+wave 1 into a deferred group, submitted once gf's first composites present (markGfPresented), or at once
+when the hold drops or gf gives up; then the show after a drop or a fallback waits for that group (or it
+freezes on cold blocking links); and the held switch keeps today's ribbons hidden. Then the brief's checks.
+Small extras worth 0.2-0.5 s each: a 16-30 ms poll while the first picture's programs are gated cache hits
+(not 250 ms), and starting the compile worker before the scene build.
+
+Evidence: `.claude/probes/K1456/s11/` (t11.mjs, r11.ps1, sum11.mjs, prb_worker.patch,
+ribbon_defer_probe.patch); outputs untracked in `out/` (b1-b7, c1).

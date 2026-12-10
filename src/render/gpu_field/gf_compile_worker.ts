@@ -23,9 +23,12 @@
 //
 // K1456 S7: `first` (with the sources) names the programs the first picture waits for: until each is
 // linked, nothing else starts beside them (cold, a third link beside pass A slowed it by a third).
+//
+// K1456 S11: `fpar` (with the sources) links that many of the first programs side by side while any is
+// undone (then `par` again): the halves' three (C, A', B) start together instead of B waiting for C.
 import { COMPLETION_STATUS_KHR, finishProgram, startProgram } from "./gf_pass";
 
-interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number; first?: number[] }
+interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number; first?: number[]; fpar?: number }
 
 const ctx = globalThis as unknown as {
   onmessage: ((e: MessageEvent<CompileMsg>) => void) | null;
@@ -38,6 +41,7 @@ const done = new Set<number>();
 let running = false;
 let par = 1;
 let first: number[] = [];
+let fpar = 0;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -72,9 +76,10 @@ async function run(): Promise<void> {
     const i = order.find(free) ?? sources.findIndex((_, k) => free(k));
     return i >= sources.length ? -1 : i;
   };
+  const lim = (): number => (fpar > 0 && first.some((k) => !done.has(k)) ? fpar : par);
   try {
     for (;;) {
-      while (busy.size < par) {
+      while (busy.size < lim()) {
         const i = next();
         if (i < 0) break;
         busy.set(i, linkOne(sources[i][0], sources[i][1]).then((ok) => ({ i, ok })));
@@ -100,6 +105,7 @@ ctx.onmessage = (e: MessageEvent<CompileMsg>): void => {
   if (e.data?.sources) {
     sources = e.data.sources; order = sources.map((_, k) => k);
     first = (e.data.first ?? []).filter((k) => k >= 0 && k < sources.length);
+    fpar = typeof e.data.fpar === "number" ? Math.max(0, Math.min(4, Math.floor(e.data.fpar))) : 0;
   }
   if (e.data?.order) order = e.data.order;
   void run();

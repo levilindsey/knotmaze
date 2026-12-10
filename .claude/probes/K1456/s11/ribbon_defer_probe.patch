@@ -1,0 +1,26 @@
+diff --git a/src/render/gpu_field/gf_app.ts b/src/render/gpu_field/gf_app.ts
+index 58c620a59..553a0316f 100644
+--- a/src/render/gpu_field/gf_app.ts
++++ b/src/render/gpu_field/gf_app.ts
+@@ -690,7 +690,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
+     // K1456: un-hide again until the first composites present (see hidePending).
+     hidePending = true;
+     compositesAtSwitch = stats.composites;
+-    for (const c of hidden) c.visible = true;
++    if (!(globalThis as { __k11NoWarm?: boolean }).__k11NoWarm) for (const c of hidden) c.visible = true;
+   };
+   const detach = (): void => {
+     switched = false;
+diff --git a/src/render/shader_warmup.ts b/src/render/shader_warmup.ts
+index 6eee75ba8..065251447 100644
+--- a/src/render/shader_warmup.ts
++++ b/src/render/shader_warmup.ts
+@@ -551,7 +551,7 @@ export function startShaderWarmup(
+   if (typeof window !== "undefined") window.__knotWarmup = () => warmup.report();
+   if (!gl) return warmup;
+   const ctx = ctxOf(r.limits?.maxBatchableTextures ?? 16);
+-  const wave1 = wave1Sources(ctx);
++  const wave1 = (globalThis as { __k11NoWarm?: boolean }).__k11NoWarm ? wave1Sources(ctx).filter((s) => s.fragment.length < 20000 || (s.fragment.length > 38000 && s.fragment.length < 41000)) : wave1Sources(ctx);
+   let wave2: WarmSource[] | null = null;
+   const wave2Of = () => (wave2 ??= wave2Sources(ctx));
+   if (opts.checkLinks ?? import.meta.env.DEV) {

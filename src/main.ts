@@ -120,6 +120,7 @@ import {
 } from "./render/confetti_model";
 import { PluckRipples } from "./render/pluck_ripple";
 import { startShaderWarmup, warmContextFor } from "./render/shader_warmup";
+import { gfDefersRibbons, gfReleasesRibbons, gfRibbonOnlyProgram } from "./render/gpu_field/gf_status";
 import { openDailyStats } from "./ui/daily_stats_view";
 import { setToastAvoid, shareOrCopy, showToast } from "./ui/share";
 import { SHEET_QUERY } from "./ui/panel_sheet";
@@ -420,6 +421,12 @@ async function main(): Promise<void> {
   // draw the -root programs, every other page never compiles them.
   const warmRoots = GLYPHS2 !== "" && !GLYPHS2.split(",").includes("notaper");
   const warmRoot = warmRoots && (params.text.trim() !== "" || sceneTitle(launch.daily, params) !== "");
+  // K1456 S12: under rp=gf on Direct3D, today's ribbon programs wait for gf's first picture (gf_status.ts).
+  const warmDefer =
+    new URLSearchParams(location.search).get("rp") === "gf" &&
+    gfDefersRibbons((app.renderer as unknown as { gl?: unknown }).gl)
+      ? { defer: { name: gfRibbonOnlyProgram, release: gfReleasesRibbons } }
+      : {};
   const warmup = startShaderWarmup(app.renderer, (n) =>
     warmContextFor(
       params,
@@ -428,7 +435,8 @@ async function main(): Promise<void> {
       n,
       warmRoots,
       warmRoot
-    )
+    ),
+    warmDefer
   );
   background.container.renderable = false;
   warmup.afterWave1(() => {

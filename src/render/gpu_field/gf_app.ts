@@ -40,7 +40,7 @@ import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxR
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
-import { gfFault, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
+import { gfAwaitsPresent, gfFault, gfGpuName, gfRibbonsDeferred, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -91,23 +91,8 @@ let lossGuard: GfLossGuard | null = null;
 const gfLossGuard = (): GfLossGuard =>
   (lossGuard ??= new GfLossGuard(gfFault() === "lost" ? { read: () => String(GF_LOSS_LIMIT), write: () => {} } : sessionLossStore()));
 
-// K1725 s1: the GPU's name for the status line: the unmasked renderer where the browser gives it (Chrome's RENDERER
-// reads "WebKit WebGL" everywhere), "WebGL1: ..." on a WebGL1 context, "" with none or a lost one.
-function gpuName(g: unknown): string {
-  try {
-    if (typeof WebGLRenderingContext === "undefined") return "";
-    const gl1 = g instanceof WebGLRenderingContext;
-    const gl2 = typeof WebGL2RenderingContext !== "undefined" && g instanceof WebGL2RenderingContext;
-    if (!gl1 && !gl2) return "";
-    const c = g as WebGLRenderingContext;
-    const ext = c.getExtension("WEBGL_debug_renderer_info");
-    const name = (ext ? c.getParameter(ext.UNMASKED_RENDERER_WEBGL) : c.getParameter(c.RENDERER)) as unknown;
-    if (typeof name !== "string" || !name) return "";
-    return gl2 ? name : `WebGL1: ${name}`;
-  } catch {
-    return "";
-  }
-}
+// K1725 s1: the GPU's name for the status line (gf_status.ts gfGpuName; main reads it too, K1456 S12).
+const gpuName = gfGpuName;
 
 export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfApp {
   setGfStatus({ phase: "compiling" });
@@ -321,6 +306,8 @@ export function createGfApp(ctx: SceneExportCtx, requestFrame: () => void): GfAp
     sflow?: boolean;
     /** K1456 S6: programs the compile worker links side by side (1: one at a time, as before S6). */
     cpar?: number;
+    /** K1456 S11: the first picture's programs linked side by side (default: all of them; 0: `cpar`, as before S11). */
+    cfpar?: number;
     /** K1456 S7: false lets the compile worker start other programs beside the first picture's (as before S7). */
     cgate?: boolean;
     /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
@@ -429,7 +416,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       // beside the first picture's pass A, the other look set's pass A, slowed it by a third).
       const first = opts().cgate === false ? [] : (route ? pass.firstSources(...route) : pass.firstSources())
         .map((s) => cwIndex.get(s)).filter((i): i is number => i !== undefined);
-      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR, first });
+      // K1456 S11: and all of them side by side (cold A_4, par 2: C beside A', then B alone after C, 28.5 s;
+      // all three at once, 25.5 s, medians of five). Off halves `first` is empty: `par` alone, as before.
+      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR, first, fpar: opts().cfpar ?? first.length });
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }
@@ -683,10 +672,12 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       },
     });
     root.addChildAt(rc, Math.min(2, root.children.length));
-    // K1456: un-hide again until the first composites present (see hidePending).
+    // K1456: un-hide again until the first composites present (see hidePending). K1456 S12: not at a held
+    // switch whose ribbon programs the warm-up holds back (gf_status.ts): the loader covers the switch, and a
+    // draw of them there would link them cold.
     hidePending = true;
     compositesAtSwitch = stats.composites;
-    for (const c of hidden) c.visible = true;
+    if (!(gfRibbonsDeferred() && gfAwaitsPresent())) for (const c of hidden) c.visible = true;
   };
   const detach = (): void => {
     switched = false;
