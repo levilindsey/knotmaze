@@ -504,11 +504,11 @@ Next free ID: K1759.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S13), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s13, worktree .claude/worktrees/k1456-s13 (from k1456-s12, 30f302444); last commit: 30f302444 on k1456-s12 (not landed); mainline 0aabaa434
-  - evidence: .claude/probes/K1456/s7/ .. s12/
-  - next: S12 (not landed): ribbon-only programs compile after gf's first picture, cold 27.6 -> 20.8 s A_4, 28.1 -> 21.6 s daily. S13: L's 37x37 px difference (change or a flipping marker?), the +0.28 s warm loader hide, then D_1 pixels, three long captures, drag, highlight; land when all hold. Phone (K1740) waits on Chrome in the foreground on the Pixel
-  - brief: `docs/design/K1456_S13_brief.md`
+  - owner: claude agents (S13 finishing S12's checks; S14 offline FXC cost), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s13 (.claude/worktrees/k1456-s13, from k1456-s12 30f302444); k1456-s14 (.claude/worktrees/k1456-s14, from k1456-s12); last commit: 11e59d11d on k1456-s13 (not landed); mainline 0aabaa434
+  - evidence: .claude/probes/K1456/s7/ .. s13/
+  - next: S13: land S11+S12 (cold 27.6 -> 20.8 s) once L's box, the +0.28 s warm loader hide and the unrun checks hold. S14 (offline): what makes FXC slow on pass C, A', B and a restructure worth 40% (K1756: the first picture waits only on compiles; today's renderer shows at 7.7 s, gf must get under it before K1745 stage a). Phone (K1740) waits on Chrome in the foreground on the Pixel
+  - brief: docs/design/K1456_S13_brief.md, docs/design/K1456_S14_brief.md
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
