@@ -504,11 +504,11 @@ Next free ID: K1752.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-09 10:55: S7-S10 landed, next stage not started
-  - branch: mainline (k1456-s7..s10 kept); last commit: `0aabaa434`
+  - owner: claude agent (S11), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s11, worktree .claude/worktrees/k1456-s11 (from master); last commit: 0aabaa434 (mainline: S7-S10)
   - evidence: .claude/probes/K1456/s7/ .. s10/
-  - next: landed: compile gate + three-pass split, desktop cold first gf picture ~44 -> ~31 s (A_4, daily). Next: measure on the phone (K1740); then the next cut of pass A' (11 s offline) and pass B (11.7 s): S7's table names the corner faces loop (27%)
-  - brief: docs/design/K1456_S10_brief.md (Handoff), docs/design/K1456_S7_brief.md (offline table)
+  - next: landed: compile gate + three-pass split, desktop cold first gf picture ~44 -> ~29 s. S11: table of where the 29 s goes, then cut the largest part (bar: 4 s sooner, 0 px). Phone (K1740) waits on Chrome in the foreground on the Pixel
+  - brief: `docs/design/K1456_S11_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
