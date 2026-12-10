@@ -610,11 +610,11 @@ Next free ID: K1776.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: nobody since 2026-12-10 01:20 (stage a landed; stage b to be briefed)
-  - branch: mainline; stage a's branch k1745-a kept; last commit: `3fece77c8`
-  - evidence: .claude/probes/K1745/a/ (cap_a.mjs, hold_f.ps1, shots, faults)
-  - next: stage b: delete the now-unreachable old drawing code (fills, fans, fillets, erases, label ink, the field band) and the gfh off path in gf_glsl.ts / gf_look.ts (after K1456 S17, K1424 s7 and K1762 leave those files); deferGroup unused (stage c). Before b: the in-game text's taper under gf (K1748)
-  - brief: docs/design/K1745_plan.md; docs/design/K1745_a_brief.md (Handoff)
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage b agent)
+  - branch: k1745-b (worktree .claude/worktrees/k1745-b); last commit: none yet on k1745-b
+  - evidence: .claude/probes/K1745/a/, b/
+  - next: stage b reports: old programs out of load and warm-up (cold table), the drawing code deleted; land if 0 px and the suite hold. Later: the gfh off path in the gf shaders, stage c (pluck port), K1748 taper
+  - brief: docs/design/K1745_b_brief.md; docs/design/K1745_plan.md
 
 ## Next, in order
 
