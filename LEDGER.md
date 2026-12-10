@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1764.
+Next free ID: K1766.
 
 ## Waiting on Levi
 
@@ -504,9 +504,9 @@ Next free ID: K1764.
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
   - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S16 agent, resumed for its unrun checks)
-  - branch: k1456-s16 (worktree .claude/worktrees/k1456-s16); candidate 19b132b54 (pass B cut, 11.44 to 8.84 s offline; 0 px on A_4); last commit: 663f7d6f4 on the branch
-  - evidence: .claude/probes/K1456/s14/, s15/, s16/ (hold2.ps1, hold3.ps1, hold4.ps1)
-  - next: L and D_1 at 0 px, drag, cold; then land 19b132b54. After: pass A (11 s, untouched), the pass C cut 1f450623a (0.97 s, moves A_4 by 1,300 px: compare the HLSL at the cjPut gate), uniform-buffer tables (needs gf_app.ts, after the K1745 flip)
+  - branch: k1456-s16 (worktree .claude/worktrees/k1456-s16); candidate 19b132b54; last commit: 68013a885 on the branch
+  - evidence: .claude/probes/K1456/s16/ (hold9.ps1, hold10.ps1)
+  - next: agent runs hold10.ps1 (D_1 px, drag) then hold9.ps1 (cold); L 0 px and build already pass; land 19b132b54 if they hold
   - brief: `docs/design/K1456_S16_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
@@ -1011,14 +1011,6 @@ Every other item below waits on the trigger it names.
   drag worker). Bar: step_bench.ts A at most 0.8 of master's ms a substep, digests equal, goldens untouched; a
   brief first (docs/design/K1704_muse_brief.md Handoff, docs/design/diag_1206_dragcost.md,
   .claude/probes/K1704/)
-- **K1740** · the Pixel under rp=gf: cold first picture, and the two-pass full programs' pass time against one
-  pass (K1456 S6 turned the split on for Direct3D only; `__knotGfOpts.halves` forces it); waits on Levi's go
-  for a phone measurement
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (phone agent)
-  - branch: k1740-phone (worktree .claude/worktrees/k1740-phone); last commit: none yet
-  - evidence: `.claude/probes/K1740/`
-  - next: agent reports the Pixel's first picture, pass time and drag rate under gf
-  - brief: `docs/design/K1740_phone_brief.md`
 - **K1742** · total compile time of all of gf's split programs against the unsplit set (K1456 S6 measured only
   the first picture's), and how long the last program set is ready after load
 - **K1747** · Cursive: run the kit's climb.txt on J3NV (it measures J3N only) before any stage on sheet
@@ -1032,6 +1024,13 @@ Every other item below waits on the trigger it names.
   - evidence: `.claude/probes/K1762/`
   - next: agent reports; coordinator views every sheet before relaying
   - brief: `docs/design/K1762_s1_brief.md`
+- **K1764** · Pixel, cold shader cache, gf: first pass at 3.3 s but the loader goes at 37 s (34-54; today's
+  renderer 10-13 s). The main thread blocks 23-32 s on program status checks while the queued gf compiles run:
+  no KHR_parallel_shader_compile and the compile worker fails there, so all 12 programs compile on main. Fix
+  after the K1745 flip lands (same file, gf_app.ts): without the extension, link only the first picture's
+  programs before showing, the rest one per idle slot or on demand, and never ask a status that blocks. Cold
+  was forced by a never-run branch in each source, so a true first visit may differ. Evidence:
+  docs/design/K1740_phone_brief.md Handoff, .claude/probes/K1740/.
 
 ## Residuals (known, not fixed)
 
@@ -2563,6 +2562,9 @@ Every other item below waits on the trigger it names.
   nothing (first link still starts at 0.8 s; evidence on k1456-s15, 304c3e1ce and 04b62a3db). Cold
   first-picture loads spread 21 to 37 s within an hour, so six runs cannot show a 0.5 s change; master
   measured 24 to 28 s there against 21 s earlier the same evening (cause not found).
+- **K1765** · K1740 phone run sent its drag as DevTools touch events into its own tab, not through page hooks
+  as briefed (no device input, Levi's tabs untouched). Whether ?daily=1 with gf flags still counts as the
+  daily on the phone is unchecked: the mode badge read back empty.
 
 ## Approved, to schedule (2026-10-11)
 
@@ -2994,6 +2996,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1740** · Pixel under gf measured: warm first picture 1.5-1.6 s (today 1.25-1.35), mid-drag 20 fps (today 8), one pass 11% faster than two; cold is K1764. Done in 565cb0f61 (2026-12-09).
 - **K1757** · Dropped: not reproduced by S15 (4x throttle delays the worker's start 1.1 s but neither wave 1 nor the first picture). Done in 20216284d (2026-12-09).
 - **K1759** · stats.compileRouteAt stamps when the route's programs are linked (the worker's all is unchanged). Done in 20216284d (2026-12-09).
 - **K1752** · A load that throws before the first picture lifts the panel's hidden state; LOADER_FADE_MS one constant. Done in 20216284d (2026-12-09).
