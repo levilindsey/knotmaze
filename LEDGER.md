@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1759.
+Next free ID: K1761.
 
 ## Waiting on Levi
 
@@ -504,11 +504,11 @@ Next free ID: K1759.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agents (S13 finishing S12's checks; S14 offline FXC cost), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
-  - branch: k1456-s13 (.claude/worktrees/k1456-s13, from k1456-s12 30f302444); k1456-s14 (.claude/worktrees/k1456-s14, from k1456-s12); last commit: 11e59d11d on k1456-s13 (not landed); mainline 0aabaa434
-  - evidence: .claude/probes/K1456/s7/ .. s13/
-  - next: S13: land S11+S12 (cold 27.6 -> 20.8 s) once L's box, the +0.28 s warm loader hide and the unrun checks hold. S14 (offline): what makes FXC slow on pass C, A', B and a restructure worth 40% (K1756: the first picture waits only on compiles; today's renderer shows at 7.7 s, gf must get under it before K1745 stage a). Phone (K1740) waits on Chrome in the foreground on the Pixel
-  - brief: docs/design/K1456_S13_brief.md, docs/design/K1456_S14_brief.md
+  - owner: claude agent (S14 offline FXC cost), coordinated by claude session 01SUPGULDxvE5gKXozfaFaFG
+  - branch: k1456-s14 (.claude/worktrees/k1456-s14, from k1456-s12; S11-S13 landed in 7169ee2c5); last commit: 7169ee2c5 on mainline
+  - evidence: .claude/probes/K1456/s7/ .. s14/
+  - next: S14 (offline): what makes FXC slow on pass C, A', B and a restructure worth 40% (cold gf first picture is 21 s; today's renderer shows at 7.7 s, gf must get under it before K1745 stage a). Then the gate extras (S15). Phone (K1740) waits on Chrome in the foreground on the Pixel
+  - brief: `docs/design/K1456_S14_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2549,6 +2549,12 @@ Every other item below waits on the trigger it names.
 - **K1757** · at 4x CPU throttle today's renderer's wave-1 compile ends 1.4 s later though it starts only 0.13
   s later: a busy main thread (3.0 s of long tasks) seems to delay the compile (K1756 s1; for K1456). Also at
   most 0.4 s: start the shader warm-up before renderer setup finishes
+- **K1759** · gf's 'all linked' signal never arrives on A_4 within 300-420 s: it waits for programs 10, 14 and
+  15, which that maze never draws. Make it mean the route's programs, or record the route's last link (program
+  4, about 230 s) as the metric (K1456 S13)
+- **K1760** · gf: the rv=off program swap changes 4-7 px (on master before S12 too). Probes: compare warm
+  returns only on one shared, equally warmed profile (cache state alone moves the show 0.3 s); cap12's 'pre'
+  still can catch the maze mid-reveal; the drag harness runs about 7 fps mid-drag at full view (K1456 S13)
 
 ## Approved, to schedule (2026-10-11)
 
