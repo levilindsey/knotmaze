@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1789.
+Next free ID: K1790.
 
 ## Urgent
 
@@ -634,10 +634,10 @@ Next free ID: K1789.
 - **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
   above or below, or from a direction kept within rules (Levi, 2026-10-27).
   `K863_trace.md` ## Levi's calls, "Capitals, later".
-  - owner: claude agent (stage 2: branch retraces, ball ends) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 04:05, 2 h cap
-  - branch: k931-s2, worktree .claude/worktrees/k931-s2; last commit: `6020444b4`
+  - owner: nobody since 2026-12-11 05:01: s2 landed, waiting on Levi's review
+  - branch: mainline (k931-s2 worktree kept); last commit: `110f8c2c7`
   - evidence: .claude/probes/K863/caps/ (tools, cursive_capitals.svg; sheets in the worktree's out/), docs/design/cursive_audit.md
-  - next: s2 reports; Levi reviews the stage 1 sheets (https://claude.ai/artifact/815CjAWitsJhBA8RA8PHHz: any wrong capital, G's long entry from above); then wire into src after K1249
+  - next: Levi reviews https://claude.ai/artifact/815CjAWitsJhBA8RA8PHHz; then wire into src after K1249 (OFL credit for Playwrite US Trad in notices/credits.ts)
   - brief: `docs/design/K931_s2_brief.md`
 
 ## Next, in order
@@ -2625,6 +2625,9 @@ Every other item below waits on the trigger it names.
   timeout). Maybe the same as K1782's stalls. Also L's mazeRight varies between loads (955.09 vs 961.04)
 - **K1786** · Cursive: the lowercase word build places the letter after a capital left of where the font does
   (E3 misses of 6-14 u after I J R U Y; .claude/probes/K863/caps/out/still_failing.md in the k931-s1 worktree)
+- **K1789** · K931 s2 left (docs/design/K931_s2_brief.md Handoff): A B K Y keep stage 1's inexact stem retrace
+  (K's P3 19.5 u; exact retrace broke B S5, K E1, Y S3); fork crotch F1/F2 misses on B M N P U W Y declared,
+  not fixed; S3 wiggles A B E F I P R; F2 on I 1.0 and J 1.4; J E1, Z C2; U's E3 7.7 to 9.8 (K1786)
 
 ## Approved, to schedule (2026-10-11)
 
