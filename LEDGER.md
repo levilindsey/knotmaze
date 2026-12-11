@@ -627,6 +627,14 @@ Next free ID: K1781.
   discontinuous and bumpy' on i j k p u v m h r w n s x t y; and audit every letter for bumpiness or
   discontinuity where there should be none. Runs inside K863 stage 40 (docs/design/K863_s40_brief.md; handle
   on K863); supersedes K991's wording
+- **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
+  above or below, or from a direction kept within rules (Levi, 2026-10-27).
+  `K863_trace.md` ## Levi's calls, "Capitals, later".
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 1: audit rules + traced capitals + review sheets, started 2026-12-11 02:00, 3 h cap)
+  - branch: k931-s1, worktree .claude/worktrees/k931-s1; last commit: none yet
+  - evidence: .claude/probes/K863/caps/, docs/design/cursive_audit.md
+  - next: Levi 2026-12-11: make the capitals ready for his final review, with a robust self-audit from his feedback patterns. View every sheet, then publish a phone page for Levi
+  - brief: `docs/design/K931_s1_brief.md`
 
 ## Next, in order
 
@@ -786,9 +794,6 @@ Every other item below waits on the trigger it names.
 - **K919** · K525's TELE paint item costs the phone +11.0 ms on dense (+2.8 max-fabric, +3.1 knot;
   T1 `9d23dab1`, round 2026-10-27c): try a K905-style compile-out (no TELE item on pages that draw
   no telegraph; an analogy, unverified) and measure it. `docs/design/K156.md` round 27c.
-- **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
-  above or below, or from a direction kept within rules (Levi, 2026-10-27).
-  `K863_trace.md` ## Levi's calls, "Capitals, later".
 - **K935** · K922's follow-ups (endSnap is unconditional since K934): the 23 crossing-cut free ends; the 9 span-end
   triples the walk never starts; d2-d4's fill-outline and z-tie cuts; probe fixes (fe_mech R = 2W, K915's `h.ts`
   FULL_DIR). `K922_junction_extent.md` ## Handoff.
