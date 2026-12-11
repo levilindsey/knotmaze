@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1783.
+Next free ID: K1784.
 
 ## Urgent
 
@@ -502,11 +502,11 @@ Next free ID: K1783.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (two agents: S23 quick-tier borders + default on; S24 full-look cold seconds; started 2026-12-11, 2 h cap each)
-  - branch: k1456-s23 and k1456-s24, worktrees .claude/worktrees/k1456-s23, k1456-s24; last commit: 6d06fa539 (S22, mainline)
+  - owner: claude agents (K1456 S23 quick tier borders; S25 compile seconds) under claude session 01SUPGULDxvE5gKXozfaFaFG, S25 started 2026-12-11 03:40
+  - branch: k1456-s23, k1456-s25 (worktrees under .claude/worktrees/); k1456-s24 kept unlanded (switches w2hold/tpre/fpoll pass checks, gain within noise, 7d4f57a04); last commit: 6d06fa539 (S22, mainline)
   - evidence: `.claude/probes/K1456/s22/`
-  - next: S23: view its quick | yours | full sheets on all four mazes before landing the default flip. S24: land the winning switches if checks hold
-  - brief: docs/design/K1456_s23_brief.md, docs/design/K1456_s24_brief.md
+  - next: S24 found the cold load is the D3D compiles of full0/1/2 (15-23 s each); S25 attributes and cuts them; S23 reports the quick tier's borders
+  - brief: docs/design/K1456_s25_brief.md, docs/design/K1456_s23_brief.md
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2605,6 +2605,11 @@ Every other item below waits on the trigger it names.
 - **K1782** · K1777 residuals on the phone: warm loads get a 0.23-0.25 s frame gap about 8 s in (deferred
   program compiling while idle); 4 of 10 back-to-back cold loads stall 7-14 s before the first pass on master
   and the fix alike, cause unknown (docs/design/K1777_s2_brief.md)
+- **K1783** · K1456 S24 residuals (docs/design/K1456_s24_brief.md Handoff, branch k1456-s24): the quick intro
+  burns 7-8 cores while the programs compile (about 3 of them V8 recompiling, functions unknown) and delays
+  the full look; a 20 fps cap during the compiles measured 41.0 vs 46.8 s (n=2, inside noise; changes the
+  intro's look, so Levi's call if it proves real); warm load waits 1 s between programs linked (0.7-0.8 s) and
+  first pass (1.7-1.9 s); idea: send the compile worker its sources before the scene build (~0.5 s)
 
 ## Approved, to schedule (2026-10-11)
 
