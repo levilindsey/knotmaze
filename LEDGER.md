@@ -1033,11 +1033,11 @@ Every other item below waits on the trigger it names.
   Handoff.
 - **K1774** · Perf lead: in a drag, gf_look.ts's CPU side (dAt, values, gapWindow) takes 57% of the main
   thread's time (K1771 prof71.mjs, sourcemapped build): find what calls it per frame and cut it.
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage 1 agent)
-  - branch: k1774-s1 (worktree .claude/worktrees/k1774-s1); last commit: none yet
-  - evidence: .claude/probes/K1771/ (prof71.mjs), .claude/probes/K1774/
-  - next: the agent's report: who calls gf_look's CPU functions per frame, and the cut's drag table
-  - brief: `docs/design/K1774_s1_brief.md`
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (stage 2 agent)
+  - branch: k1774-s2 (worktree .claude/worktrees/k1774-s2); k1774-s1 kept (tools and handoff on master); last commit: none yet on k1774-s2
+  - evidence: .claude/probes/K1774/ (t74.ps1, prof74.mjs, same74.mjs)
+  - next: stage 2's report: the gap table baked in the build worker (stage 1: GfGapTable.values runs on main at each install, 18/s in a drag, 16 ms each, no exact skip), its drag table and in-motion sheets
+  - brief: `docs/design/K1774_s2_brief.md`
 
 ## Residuals (known, not fixed)
 

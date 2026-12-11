@@ -59,3 +59,45 @@ last 45 minutes for the checks. A compaction is not a stop: re-read this brief a
 commit, append `## Handoff` here, commit, and report in under 45 lines: verdict first (landable, yes or no,
 which commit), the caller and why it ran per frame, the change, the tables, each check, pins moved, what is
 left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+2026-12-10, claude agent (stage 1), 08:06-08:30. Stopped on the second stop line: step 1 shows the calls are
+needed at every install. No src/ change; branch k1774-s1 holds only probe tools (`.claude/probes/K1774/`).
+
+**Observed** (master 4f157c737, A_4 default link, worker host; profiles mapped through a sourcemapped build,
+`prof74.mjs` callers, `lt74.mjs` lines on an unminified build):
+- The caller: `GfGapTable.values` (gf_look.ts 987; gapWindow 595, march 730, dAt 660) <- `gwSnap` (gf_app.ts 854)
+  <- `install` (1057, line 1064) <- `frame` (1265) <- frame_loop labelFrame. Not per frame: once per INSTALLED
+  tables build, about 18 a second in the drag (255 in the 14.5 s window, 775 frames: 0.33 a frame), 16.1 ms mean each
+  unprofiled (p95 21). In the drag the channel is closed ("pluck, flow or bend"), so installs come from flights
+  (gf_app.ts 603), whose lk/pt/dyn/rt were snapped at the flight's start (1092); gw alone is baked at install.
+- Drag frame, main thread (profiled, 787 frames, 10.2 ms busy a frame): install 6.6 ms (gwSnap 5.6: values 4.9 of
+  which gapWindow 3.0; gfInheritGw 0.5; dyn/rt/lk/pt snaps, pack and upload 1.0), the rest of gf's frame 1.5 (chanFrame,
+  fxSnap), everything else 2.1 (pixi render 0.5, camera, pulses, GC). The install lands as one 19-20 ms block on
+  every third frame. gwSnap = 54.7% of busy profiled; gwMs total = 54% of CDP task time unprofiled.
+- Rest: the knot sleeps (unprofiled: asleep, 0 installs, main 0.95 ms a frame, 5.2% busy); the gap bake costs
+  nothing at rest. (The profiled run's "rest" was still settling, sim/wall 0.52: the profiler's overhead, not A_4.)
+- Needed at every install (`same74.mjs`, A_4 and the daily, 5 s windows): in the drag 0 of 129 (A_4) / 166 (daily)
+  installs had a gap table bit-identical to the last one, and 0 of 11,481 / 14,608 chain comparisons had
+  bit-identical samples: every chain moves at every install, so no exact cache or skip exists. 92% / 82% of the
+  table's floats repeat (the far fill and padding, not whole crossings). After release both links sleep.
+- Master table (one unprofiled k71 run; no ABBA, nothing to compare against): rest 55.1 fps, main 0.95 ms/frame, gf pass 7.14 ms, asleep; drag 53.6 fps,
+  main 9.74 ms/frame (52% busy), gf pass 13.54 ms, sim/wall 0.59, 255 installs, gw 16.1 ms, main 19.3 ms an install.
+- Hot lines inside the bake (drag): dAt's lazy bound test (669) 10%, gapPointAt 7%, the over-arc descent (d2,
+  1291) 8%, gfInheritGw 10%, the per-crossing loop over EVERY sample of its under chain (1233-1246) about 6%.
+
+**Inferred** (not measured): the bake is already bit-exact-tuned (K1643 s3/s13, K1654 s1); exact micro-cuts would
+take perhaps 20-30% of it. The cheaper form is to move it, not to skip it: bake gw in the gf build worker from
+the build's own input, as K1604 s12 did for the inherited rows (GfTables.inhR; gfKeysFor), and have gwSnap take
+T's table when the look's (fillHalf, margin, fade) still match, else bake as today. The flight's lean input holds
+what it needs (chains: positions, totalLength, controlArcLengths; crossings: ctrl, displayF); still to carry: the
+renderer's junctionArcCtrls and gfJointClear's inputs, and KData's float32 rounding of total, arcPer and the ctrl
+arcs (kChain, kArcOfCtrl) so the worker's arcs match main's bit for bit. Saves about 16 ms an install, about half
+of main's drag time, and should remove the 20 ms block every third frame. It CHANGES what is drawn in motion:
+master pairs the flight-start positions (lk) with gap windows from install-time samples and crossings; a worker bake
+pairs them with the same moment's (consistent, arguably a fix); at rest both are identical. That pairing change
+is the decision a stage 2 needs (the brief forbade any change to what is drawn).
+
+Tools: `t74.ps1` (ABBA runner, k71), `prof74.mjs` (callers; match a file or "file fn:line"), `lt74.mjs`,
+`same74.mjs/.ps1`, `sum74.mjs` (table lines). Outputs stay untracked under `.claude/probes/K1774/out/`.
