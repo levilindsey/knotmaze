@@ -103,7 +103,7 @@ const arm = (cfg) => page.evaluateOnNewDocument((cfg) => {
   if (cfg.gfo) globalThis.__knotGfOpts = cfg.gfo;
   if (cfg.cont) globalThis.__knotLoopMode = "continuous";
   const now = () => performance.now();
-  const K = (globalThis.__k1740 = { pass1: -1, shown: -1, lup: 0, fr: [], tt: [], wk: { created: -1, srcAt: -1, n: 0, links: 0, all: -1, nonced: 0, mainNonced: 0 } });
+  const K = (globalThis.__k1740 = { pass1: -1, shown: -1, rvOn: -1, rvOff: -1, lup: 0, fr: [], tt: [], wk: { created: -1, srcAt: -1, n: 0, links: 0, all: -1, nonced: 0, mainNonced: 0 } });
   // The cold attempt salts EVERY shader source (both renderers: a first visit has no program cached) with a #define
   // (not a comment, which a translator may strip before the cache key), so each is a program-cache miss.
   const tag = (f) => f + "\n#define K1740_" + cfg.nonce + " 1\n";
@@ -161,6 +161,8 @@ const arm = (cfg) => page.evaluateOnNewDocument((cfg) => {
     .observe({ type: "long-animation-frame", buffered: true }); } catch {}
   setInterval(() => {
     if (K.pass1 < 0 && (globalThis.__knotGf?.stats?.passes ?? 0) > 0) K.pass1 = now();
+    // round 2: when the reveal set started and stopped standing in for the rest set (K1764: the rest compiles at first need)
+    if (cfg.wrap) { const c = globalThis.__knotGf?.compileLog; if (c) { if (c.rv && K.rvOn < 0) K.rvOn = now(); if (!c.rv && K.rvOn >= 0 && K.rvOff < 0) K.rvOff = now(); } }
     const l = document.getElementById("knot-loading");
     if (l && l.style.opacity === "1") K.lup = 1;
     if (K.shown < 0 && K.lup && l && l.style.opacity === "0") K.shown = now();
@@ -255,10 +257,10 @@ try {
     const quiet = nonce ? 5000 : 2000;
     for (;;) {
       s = await page.evaluate(() => { const K = globalThis.__k1740, G = globalThis.__knotGf; const c = G?.compileLog;
-        return { pass1: K.pass1, shown: K.shown, now: performance.now(), fb: G?.stats?.fallback, pending: !!c?.pending,
+        return { pass1: K.pass1, shown: K.shown, now: performance.now(), fb: G?.stats?.fallback, pending: !!c?.pending, rv: !!c?.rv,
           lastDone: Math.max(-1, ...(c?.pass ?? []).map((e) => e.done), ...(c?.comp ?? []).map((e) => e.done)) }; });
       const since = s.now - Math.max(s.pass1, s.shown, s.lastDone);
-      if (s.pass1 > 0 && s.shown > 0 && !s.pending && since > quiet) break;
+      if (s.pass1 > 0 && s.shown > 0 && !s.pending && (!s.rv || !nonce) && since > quiet) break; // cold: also wait out the reveal set
       if (s.pass1 > 0 && s.shown > 0 && since > 20000) { s.stillPending = true; break; }
       if (s.fb && s.shown > 0 && s.now - s.shown > 1500) break;
       if (Date.now() - t0 > 180000) { s.capped = true; break; }
@@ -270,7 +272,7 @@ try {
       const gaps = (a, b) => { let mx = 0, at = -1, n = 0, fr = 0; for (let i = 1; i < K.fr.length; i++) { const x = K.fr[i - 1], y = K.fr[i]; if (y <= a || x >= b) continue;
         const d = y - x; fr++; if (d > 100) n++; if (d > mx) { mx = d; at = x; } } return { max: Math.round(mx), at: Math.round(at), over100: n, frames: fr }; };
       const p1 = K.pass1 > 0 ? K.pass1 : end, sh = K.shown > 0 ? K.shown : end;
-      return { pass1: K.pass1, shown: K.shown, raf0: K.fr[0] ?? -1, end: Math.round(end), wk: K.wk, gl: { n: K.gl.n, ms: Math.round(K.gl.ms), big: K.gl.big.length },
+      return { pass1: K.pass1, shown: K.shown, rvOn: K.rvOn, rvOff: K.rvOff, gapRv: K.rvOff > 0 ? gaps(K.rvOff - 2000, end) : null, raf0: K.fr[0] ?? -1, end: Math.round(end), wk: K.wk, gl: { n: K.gl.n, ms: Math.round(K.gl.ms), big: K.gl.big.length },
         gw: [...K.gw].sort((x, y) => y[1] - x[1]).slice(0, 6), gwN: K.gw.length, gwMs: K.gw.reduce((s, x) => s + x[1], 0),
         lt: [...K.lt].sort((x, y) => y[1] - x[1]).slice(0, 5), ltN: K.lt.length, ltMs: K.lt.reduce((s, x) => s + x[1], 0),
         loaf: [...K.loaf].sort((x, y) => y[1] - x[1]).slice(0, 4),

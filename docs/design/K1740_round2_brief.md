@@ -29,3 +29,36 @@ kit changes (`git add -f`, tools only), append `## Handoff round 2` to THIS file
 there from `git show origin/master:docs/design/K1740_round2_brief.md`), commit, and report in under 30 lines:
 the tables beside round 1's numbers, the build stamp, what could not be measured, the screenshot path; then
 `Ledger items`.
+
+## Handoff round 2
+
+Run 2026-12-10 09:28-09:42 PT on the live site, build stamp `P4 v0.4.0 4596d50 2026-12-10 16:05`; one CDP
+tab opened and closed by the kit (page targets 12 before and after), the phone lock taken and released.
+Chrome 159. Thermal status 0 for the warm loads, 1 (light) from the cold loads on. Seconds from navigation.
+
+| | round 1 | round 2 (median, range) |
+|---|---|---|
+| warm A_4 first pass / loader gone (n=5) | 1.62 (1.36-1.75) / 1.82 (1.51-1.97) | 1.67 (1.61-1.96) / 1.80 (1.68-2.03) |
+| warm daily=1 (n=5) | 1.49 (1.47-1.67) / 1.66 (1.59-1.85) | 1.74 (1.68-1.78) / 1.80 (1.75-1.87) |
+| cold A_4 (n=3) | 3.35 (3.15-4.38) / 37.1 (36.7-54.3) | 2.62 (2.16-16.3) / 18.9 (16.3-29.1) |
+| cold daily=1 (n=2) | 3.14 / 34.5 | 1.91, 2.26 / 17.5, 21.5 |
+| first load after the deploy, A_4 (no salt) | - | 7.01 / 19.26 |
+| drag (n=3): fps, sim/wall, main ms/f | 20.4, 0.35 (0.28-0.54), 17.1 | 19.6 (19.5-20.0), 0.29 (0.27-0.45), 16.7 (15.0-18.1) |
+
+- Cold, the longest main-thread block is ONE call: `getProgramParameter` on Pixi's batch program
+  (`SHADER_NAME batch-vertex` / `batch-fragment`; 2027+1604 chars unsalted), 14.2-26.1 s on every cold load
+  (12.2 s on the first unsalted load after the deploy), inside a requestAnimationFrame callback
+  (`Geometry-*.js:79328`, the bundled chunk). gf's own picture programs (2 of 12, no KHR) were ready at
+  1.9-2.5 s and are no longer the cold cost; no other program call over 1 s. On c2 the block began before
+  gf's first pass was counted (first pass 16.3). Warm: longest block 262-318 ms, no GL call over 30 ms.
+- Usable during a cold load: no. From gf's first pass to loader gone no frame draws for the whole block (one
+  gap of 14-26 s). After loader gone: longest gap 117-317 ms (1-4 gaps over 100 ms in 5-7 s), and none over
+  100 ms in the 2 s before the reveal stopped (6-7 s after loader gone). Warm after loader gone: 67-100 ms.
+- Last program ready: gf's compile log stays at 2/12 ready through the end of each load (5-7 s after loader
+  gone); the other 10 did not compile in that window.
+- Not measured: c1's reveal end (the kit learnt to wait for it after c1). Daily got 2 cold loads (asked: 1).
+- Screenshot: `.claude/probes/K1740/out/A4_r2_rest_crop.png` (untracked; 1080x1977, the flat strip past the
+  viewport cropped; raw `A4_r2_rest.png`). At rest, link badge, move pad, no artifacts seen.
+- Kit changes (committed): no `rp=`/`gfh=` (K1745), wraps every WebGL2 call to log those over 30 ms (with the
+  shader/program source lengths, and the source saved when over 1 s), Long Animation Frame attribution, frame
+  gaps per phase, a cold load waits for the reveal to end; `table.mjs` summarises `out/rows.jsonl`.
