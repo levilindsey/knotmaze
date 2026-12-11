@@ -320,10 +320,10 @@ Next free ID: K1783.
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 40: state of play on J3NW_a + worst joins, started 2026-12-11 01:35, 2 h cap)
-  - branch: k863-s40, worktree .claude/worktrees/k863-s40; last commit: e25cf95a0 on the branch
+  - owner: nobody since 2026-12-11 03:00: stage 40 done
+  - branch: k863-s40, worktree .claude/worktrees/k863-s40; last commit: `50ae61a01`
   - evidence: .claude/probes/K863/otail/ (tools, on the branch); untracked .claude/probes/K863/trace/work39/, out39/ in the main checkout
-  - next: Levi 2026-12-11 resumed cursive ('fix any remaining cursive issues'). View the before | after sheet, land what is closer to the font and no worse by eye, show Levi the sheet
+  - next: after Levi's look at K1780: K1249 port of J3NW_a into src (the app still draws Hershey / K115 glyphs); 76 pieces over the 2.5 u budget and 27 rough FAILs ranked in docs/design/K863_s40_brief.md Handoff; j missing from 'fghij' on the kit word sheet
   - brief: `docs/design/K863_s40_brief.md`
 - **K115** · Cursive text (Hershey Script Simplex + Greek; `docs/design/K115_cursive_text.md`). Stages 1b-6c done
   2026-10-18: 1b cacf586..19c585c, walk 90dd0da, title 1f8cd12, cartouche 879abee, emblems 171f49e+64d27dd,
@@ -627,6 +627,10 @@ Next free ID: K1783.
   discontinuous and bumpy' on i j k p u v m h r w n s x t y; and audit every letter for bumpiness or
   discontinuity where there should be none. Runs inside K863 stage 40 (docs/design/K863_s40_brief.md; handle
   on K863); supersedes K991's wording
+  - owner: nobody since 2026-12-11 03:00: refit done, waits on Levi's look at the before/after page
+  - branch: mainline (k863-s40 kept); last commit: `50ae61a01`
+  - evidence: .claude/probes/K863/s40/, .claude/probes/K863/trace/out39/cursive_template_s40.svg
+  - next: Levi compares Before/After on https://claude.ai/artifact/WuwSKXMru85Dmp7BvDm5Sj; left: k (needs a moved attach port), m and n first-downstroke wave (approved body, his call), word-end tails of g h i k l n t u z, small bumps on w p t; if adopted, port fair_s40's rule in K1249
 - **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
   above or below, or from a direction kept within rules (Levi, 2026-10-27).
   `K863_trace.md` ## Levi's calls, "Capitals, later".
