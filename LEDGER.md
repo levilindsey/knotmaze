@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1785.
+Next free ID: K1787.
 
 ## Urgent
 
@@ -634,10 +634,10 @@ Next free ID: K1785.
 - **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
   above or below, or from a direction kept within rules (Levi, 2026-10-27).
   `K863_trace.md` ## Levi's calls, "Capitals, later".
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 1: audit rules + traced capitals + review sheets, started 2026-12-11 02:00, 3 h cap)
-  - branch: k931-s1, worktree .claude/worktrees/k931-s1; last commit: none yet
-  - evidence: .claude/probes/K863/caps/, docs/design/cursive_audit.md
-  - next: Levi 2026-12-11: make the capitals ready for his final review, with a robust self-audit from his feedback patterns. View every sheet, then publish a phone page for Levi
+  - owner: nobody since 2026-12-11 03:46 (stage 1 landed)
+  - branch: mainline; k931-s1 worktree kept (.claude/worktrees/k931-s1); last commit: `6020444b4`
+  - evidence: .claude/probes/K863/caps/ (tools, cursive_capitals.svg; sheets in the worktree's out/), docs/design/cursive_audit.md
+  - next: s2: fix the branch retraces (A B K M N P R U W Y; R and P first) and the ball terminals (V W R); Levi's review of the capitals and words sheets; then wire into src after K1249 (OFL credit in notices/credits.ts when traced data ships)
   - brief: `docs/design/K931_s1_brief.md`
 
 ## Next, in order
@@ -1034,10 +1034,10 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 3: the corner param, started 2026-12-11, 2 h cap)
-  - branch: k1762-s3, worktree .claude/worktrees/k1762-s3 (from k1762-s2-t3's rounding); last commit: `049fa1a3e`
-  - evidence: .claude/probes/K1762/s2/ (sheets3.ps1, sheet3.mjs; sheets in the worktree's out/sheet3/)
-  - next: Levi 2026-12-11: 'Do it'. View the sharp | round | mixed sheets on five mazes, land with the default sharp, then show Levi mixed
+  - owner: nobody since 2026-12-11 03:38 (stage 3 landed: the tcn setting, default sharp)
+  - branch: mainline; k1762-s3 worktree kept (.claude/worktrees/k1762-s3); last commit: `d2843176f`
+  - evidence: .claude/probes/K1762/s3/ (sheets in the worktree's out/sheets, out/sheets_s7)
+  - next: Levi picks sharp, round or mixed (live: add &tcn=round or &tcn=mixed); explain why seed 7's round and mixed change no pixel at its 11 capped corners; make the daily's sheet (LINKS=dy, tags r/x, TMO=240000)
   - brief: `docs/design/K1762_s3_brief.md`
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
@@ -2615,6 +2615,11 @@ Every other item below waits on the trigger it names.
   the full look; a 20 fps cap during the compiles measured 41.0 vs 46.8 s (n=2, inside noise; changes the
   intro's look, so Levi's call if it proves real); warm load waits 1 s between programs linked (0.7-0.8 s) and
   first pass (1.7-1.9 s); idea: send the compile worker its sources before the scene build (~0.5 s)
+- **K1785** · Probe loads that never reach a first gf pass: the daily with tcn=round on k1762-s3 (14 min) and
+  master's D_1 in .claude/probes/K1762/s3 cap_a3.mjs; cause not diagnosed (the tool now records page state on
+  timeout). Maybe the same as K1782's stalls. Also L's mazeRight varies between loads (955.09 vs 961.04)
+- **K1786** · Cursive: the lowercase word build places the letter after a capital left of where the font does
+  (E3 misses of 6-14 u after I J R U Y; .claude/probes/K863/caps/out/still_failing.md in the k931-s1 worktree)
 
 ## Approved, to schedule (2026-10-11)
 
