@@ -4707,3 +4707,19 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1659 (Done 2026-12-02)
 
 - **K1659** · Levi 2026-12-02: 'The right version seems better' - keep what master draws; closed with K1656's ease. Done in 21845e385 (2026-12-02).
+
+## K1604 (Done 2026-12-03)
+
+- **K1604** · stage 17 twist rule landed (Levi 2026-12-03: all cases better). Done in ee15842d6 (2026-12-03).
+
+## K1649 (Done 2026-12-03)
+
+- **K1649** · stages 1 and 2 landed: pulses redraw their region, flow's sway in the shader (leftovers K1689, K1692, K1693). Done in a8b447d8f (2026-12-03).
+
+## K1688 (Done 2026-12-03)
+
+- **K1688** · crossing gaps draw as a shadow by default (look c, Levi 2026-12-03), old look behind gapLook=background; dotted edge line fixed. Done in 735584142 (2026-12-03).
+
+## K1687 (Done 2026-12-03)
+
+- **K1687** · the jag's border rounds the corner (A_5 (1197,469)); far corner kept only at notches, 2 places change on ten mazes. Done in 8b7fb1eaf (2026-12-03).
