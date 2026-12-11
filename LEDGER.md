@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1787.
+Next free ID: K1788.
 
 ## Urgent
 
@@ -1037,7 +1037,7 @@ Every other item below waits on the trigger it names.
   - owner: nobody since 2026-12-11 03:38 (stage 3 landed: the tcn setting, default sharp)
   - branch: mainline; k1762-s3 worktree kept (.claude/worktrees/k1762-s3); last commit: `d2843176f`
   - evidence: .claude/probes/K1762/s3/ (sheets in the worktree's out/sheets, out/sheets_s7)
-  - next: Levi picks sharp, round or mixed (live: add &tcn=round or &tcn=mixed); explain why seed 7's round and mixed change no pixel at its 11 capped corners; make the daily's sheet (LINKS=dy, tags r/x, TMO=240000)
+  - next: Levi picks sharp, round or mixed in the border look (A_4 &tcn=mixed); then the fill look's rounding (the K1762-left item)
   - brief: `docs/design/K1762_s3_brief.md`
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
@@ -1061,6 +1061,11 @@ Every other item below waits on the trigger it names.
   after S25, then show Levi the quick/full sheets before the default flips (the flip is 80eb5491e on
   k1456-s23). Small faults left: grey nubs at D_1 j98 j41 j119 and A_4 j91, thick joins A_4 j19 j148, notch
   A_4 j37 (1740,578), hard-edged crossing shadows (.claude/probes/K1456/s23/)
+- **K1787** · K1762 left: tcn round/mixed change nothing in the default fill look (seed 7, the daily: 0 px at
+  every capped corner). Every corner the cap adds is a retry corner (kExt 1), which changes ink only, and the
+  fill look paints coverage only (gf_look.ts LOOK_COMP_FS). For the rounding to show there a retry corner must
+  fill coverage. Evidence: .claude/probes/K1762/s3/cpx.mts on k1762-s3 (e694ae3f7), sheets out/sheets_dy,
+  out/s7b
 
 ## Residuals (known, not fixed)
 
