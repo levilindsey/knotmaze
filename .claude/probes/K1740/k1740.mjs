@@ -23,7 +23,9 @@ mkdirSync(OUT, { recursive: true });
 const CDP = "http://127.0.0.1:9222";
 const SITE = "https://levi.dev/knotmaze/";
 const A4 = "4.FGH1HtvQeDjm6e4BII";
-const GFQ = "&rp=gf&gfh=1";
+// Round 2 (2026-12-10): `rp=` and `gfh=` no longer exist (K1745: the old renderer is gone, plain links are gf), so
+// "gf" adds nothing to a link; "today" is gone (the same plain link).
+const GFQ = "";
 const SND = "&snd=none"; // K704: every phone link is silent (a CDP touch unlocks audio; Levi may be playing an audiobook)
 const [, , mode, ...args] = process.argv;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -141,6 +143,22 @@ const arm = (cfg) => page.evaluateOnNewDocument((cfg) => {
       return src.replace(MAIN, (m) => m + (frag ? ` if (gl_FragCoord.x < -${N}.0) discard;` : ` if (gl_VertexID < -${N}) gl_PointSize = 1.0;`)); };
     WebGL2RenderingContext.prototype.shaderSource = function (sh, src) { K.wk.mainNonced++; return s0.call(this, sh, salt2(this, sh, src)); };
   }
+  // Round 2 (load mode): where the main thread blocks, by call. Every WebGL2 method is timed (K1764's wrap): a call over
+  // 30 ms is kept [start, ms, fn, what] (what = "sh<len>" for a shader arg, "pr<vertLen+fragLen>" for a program). Long
+  // animation frames over 150 ms keep their top two scripts (invoker | function | file:char | ms) for blocks outside GL.
+  K.gw = []; K.loaf = [];
+  if (cfg.wrap && globalThis.WebGL2RenderingContext) {
+    const P = WebGL2RenderingContext.prototype; const gas = P.getAttachedShaders;
+    const what = (gl, r) => { const a = r[0]; try { if (a instanceof WebGLShader) return "sh" + (SRC.get(a)?.length ?? "?");
+      if (a instanceof WebGLProgram) return "pr" + (gas.call(gl, a) || []).map((s) => SRC.get(s)?.length ?? "?").join("+"); } catch {} return typeof a === "number" ? String(a) : ""; };
+    for (const fn of Object.getOwnPropertyNames(P)) {
+      const d = Object.getOwnPropertyDescriptor(P, fn); if (fn === "constructor" || typeof d?.value !== "function") continue; const o = d.value;
+      P[fn] = function (...r) { const a = now(); const v = o.apply(this, r); const t = now() - a; if (t > 30 && K.gw.length < 400) K.gw.push([Math.round(a), Math.round(t), fn, what(this, r)]); return v; };
+    }
+  }
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 150 && K.loaf.length < 300) K.loaf.push([Math.round(e.startTime), Math.round(e.duration), Math.round(e.blockingDuration ?? -1),
+    [...(e.scripts || [])].sort((x, y) => y.duration - x.duration).slice(0, 2).map((s) => `${s.invokerType}:${String(s.invoker).slice(0, 40)}|${s.sourceFunctionName}|${(s.sourceURL || "").split("/").pop()}:${s.sourceCharPosition}|${Math.round(s.duration)}`)]); })
+    .observe({ type: "long-animation-frame", buffered: true }); } catch {}
   setInterval(() => {
     if (K.pass1 < 0 && (globalThis.__knotGf?.stats?.passes ?? 0) > 0) K.pass1 = now();
     const l = document.getElementById("knot-loading");
@@ -225,29 +243,54 @@ const fps = (fr) => { const d = []; for (let i = 1; i < fr.length; i++) d.push(f
 try {
   if (mode === "load") {
     const [tag, link, rend, nonce] = args;
-    await arm({ nonce: nonce || null });
+    await arm({ nonce: nonce || null, wrap: true });
     const url = `${SITE}?${link}${SND}${rend === "gf" ? GFQ : ""}`;
     const th = thermal();
     const t0 = Date.now();
     await goto(url);
+    // Round 2: wait until the first pass and the loader's hide, then until the compile queue is idle (no program
+    // pending; K1764: without parallel compile the rest wait for an idle slot or first need) and quiet for 2 s warm /
+    // 5 s cold after the last program was ready; 20 s quiet with programs still pending ends it too (noted).
     let s;
+    const quiet = nonce ? 5000 : 2000;
     for (;;) {
-      s = await page.evaluate(() => { const K = globalThis.__k1740; return { pass1: K.pass1, shown: K.shown, now: performance.now(), fb: globalThis.__knotGf?.stats?.fallback, route: globalThis.__knotGf?.stats?.compileRouteAt ?? -1, linked: (globalThis.__knotGf?.stats?.compileIssued ?? 0) > 0 && globalThis.__knotGf.stats.compileReady >= globalThis.__knotGf.stats.compileIssued }; });
-      if (rend === "gf" && s.pass1 > 0 && s.shown > 0 && (s.route > 0 || s.linked) && s.now - Math.max(s.pass1, s.shown) > 1500) break;
-      if (rend !== "gf" && s.shown > 0 && s.now - s.shown > 1500) break;
+      s = await page.evaluate(() => { const K = globalThis.__k1740, G = globalThis.__knotGf; const c = G?.compileLog;
+        return { pass1: K.pass1, shown: K.shown, now: performance.now(), fb: G?.stats?.fallback, pending: !!c?.pending,
+          lastDone: Math.max(-1, ...(c?.pass ?? []).map((e) => e.done), ...(c?.comp ?? []).map((e) => e.done)) }; });
+      const since = s.now - Math.max(s.pass1, s.shown, s.lastDone);
+      if (s.pass1 > 0 && s.shown > 0 && !s.pending && since > quiet) break;
+      if (s.pass1 > 0 && s.shown > 0 && since > 20000) { s.stillPending = true; break; }
       if (s.fb && s.shown > 0 && s.now - s.shown > 1500) break;
-      if (Date.now() - t0 > 150000) { s.capped = true; break; }
+      if (Date.now() - t0 > 180000) { s.capped = true; break; }
       if ((await visible()) !== "visible") await stop("tab hidden during a load");
       await sleep(250);
     }
-    const K = await page.evaluate(() => { const K = globalThis.__k1740; return { pass1: K.pass1, shown: K.shown, raf0: K.fr[0] ?? -1, wk: K.wk, gl: { n: K.gl.n, ms: K.gl.ms, big: K.gl.big }, lt: K.lt, slow: K.gl.slow || [] }; });
-    for (const [i, s] of K.slow.entries()) writeFileSync(join(OUT, `slow_${tag}_${i}_${s.ms}ms.glsl`), s.src || ""); if (K.slow.length) console.log("slow:", K.slow.map((s) => `${s.fn} ${s.ms}ms len ${s.src?.length}`).join("; ")); delete K.slow;
+    const K = await page.evaluate(() => { const K = globalThis.__k1740, G = globalThis.__knotGf, c = G?.compileLog ?? {}; const end = performance.now();
+      // rAF gaps over a window: the longest, where, how many over 100 ms, frames counted
+      const gaps = (a, b) => { let mx = 0, at = -1, n = 0, fr = 0; for (let i = 1; i < K.fr.length; i++) { const x = K.fr[i - 1], y = K.fr[i]; if (y <= a || x >= b) continue;
+        const d = y - x; fr++; if (d > 100) n++; if (d > mx) { mx = d; at = x; } } return { max: Math.round(mx), at: Math.round(at), over100: n, frames: fr }; };
+      const p1 = K.pass1 > 0 ? K.pass1 : end, sh = K.shown > 0 ? K.shown : end;
+      return { pass1: K.pass1, shown: K.shown, raf0: K.fr[0] ?? -1, end: Math.round(end), wk: K.wk, gl: { n: K.gl.n, ms: Math.round(K.gl.ms), big: K.gl.big.length },
+        gw: [...K.gw].sort((x, y) => y[1] - x[1]).slice(0, 6), gwN: K.gw.length, gwMs: K.gw.reduce((s, x) => s + x[1], 0),
+        lt: [...K.lt].sort((x, y) => y[1] - x[1]).slice(0, 5), ltN: K.lt.length, ltMs: K.lt.reduce((s, x) => s + x[1], 0),
+        loaf: [...K.loaf].sort((x, y) => y[1] - x[1]).slice(0, 4),
+        gapPre: gaps(0, p1), gapMid: gaps(Math.min(p1, sh), Math.max(p1, sh)), gapAfter: gaps(Math.max(p1, sh), end),
+        cl: { total: c.total, ready: c.ready, pending: !!c.pending, rv: !!c.rv, noKhr: c.noKhr ?? null, presentedAt: c.presentedAt ?? null,
+          pass: (c.pass ?? []).map((e) => [e.set, e.kind, e.len, Math.round(e.at), Math.round(e.done), Math.round(e.finMs)]), comp: (c.comp ?? []).map((e) => [e.prog, Math.round(e.done), Math.round(e.finMs)]) },
+        slow: K.gl.slow || [] }; });
+    for (const [i, s] of K.slow.entries()) writeFileSync(join(OUT, `slow_${tag}_${i}_${s.ms}ms.glsl`), s.src || ""); delete K.slow;
     const I = await info(), G = await gfStats();
-    const r = { mode, tag, link, rend, nonce: nonce || null, url: url.replace(SITE, ""), thermal: th, ...I, k: K, gf: G, capped: !!s.capped };
+    const lastReady = Math.max(-1, ...K.cl.pass.map((e) => e[4]), ...K.cl.comp.map((e) => e[1]));
+    const r = { mode, tag, link, rend, nonce: nonce || null, url: url.replace(SITE, ""), thermal: th, ...I, k: K, gf: G, lastReady, capped: !!s.capped, stillPending: !!s.stillPending };
     row(r);
     const f = (v) => (v == null || v < 0 ? "-" : (v / 1000).toFixed(2));
-    console.log(`${tag} ${link.slice(0, 8)} ${rend}${nonce ? " cold?" : ""}: raf0 ${f(K.raf0)} pass1 ${f(K.pass1)} shown ${f(K.shown)} | cw ${f(K.wk.created)} src ${f(K.wk.srcAt)} route ${f(G?.compileRouteAt)} all ${f(K.wk.all)} links ${K.wk.links}/${K.wk.n}` +
-      ` switched ${f(G?.switchedMs)} firstMs ${G?.compileFirstMs ?? "-"} fb ${G?.fallback || "-"} nonced ${K.wk.nonced}/${K.wk.mainNonced} s2 ${K.wk.salt2 ?? 0} | GLQ ${K.gl?.n} ${Math.round(K.gl?.ms ?? 0)}ms big ${K.gl?.big.length} last ${K.gl?.big.length ? f(K.gl.big[K.gl.big.length - 1][0]) : "-"} LT ${K.lt?.length} ${K.lt?.reduce((s, x) => s + x[1], 0)}ms top ${JSON.stringify([...(K.lt || [])].sort((x, y) => y[1] - x[1]).slice(0, 3))} | ${I.vw}x${I.vh}@${I.dpr} ${th?.status ?? "?"} ${s.capped ? "CAPPED" : ""}`);
+    // the longest block: the longest long task, the GL calls inside it and the long animation frame over it
+    const top = K.lt[0]; const inTop = top ? K.gw.filter((g) => g[0] >= top[0] - 5 && g[0] + g[1] <= top[0] + top[1] + 5).slice(0, 2) : [];
+    const lf = top ? K.loaf.find((x) => x[0] <= top[0] + 5 && x[0] + x[1] >= top[0] + top[1] - 5) : null;
+    const g = (x) => `${x.max}ms@${f(x.at)} n>100 ${x.over100}/${x.frames}`;
+    console.log(`${tag} ${link.slice(0, 8)}${nonce ? " COLD" : ""}: pass1 ${f(K.pass1)} shown ${f(K.shown)} lastReady ${f(lastReady)} (${K.cl.ready}/${K.cl.total} pend ${K.cl.pending} rv ${K.cl.rv} noKhr ${K.cl.noKhr}) end ${f(K.end)}` +
+      ` | LT ${K.ltN} ${K.ltMs}ms top ${top ? `${top[1]}ms@${f(top[0])}` : "-"} gl[${inTop.map((x) => `${x[2]} ${x[3]} ${x[1]}ms`).join("; ")}] loaf[${lf ? lf[3].join(" ; ") : "-"}]` +
+      ` | gaps pre ${g(K.gapPre)} | mid ${g(K.gapMid)} | after ${g(K.gapAfter)} | GLwrap ${K.gwN} ${K.gwMs}ms | s2 ${K.wk.salt2 ?? 0} | ${I.vw}x${I.vh}@${I.dpr} th ${th?.status ?? "?"}${s.capped ? " CAPPED" : ""}${s.stillPending ? " PENDING" : ""}`);
   } else if (mode === "pass") {
     const [tag, halves] = args;
     // halves "x": today's renderer, the same continuous loop (the baseline the forced passes sit on)
