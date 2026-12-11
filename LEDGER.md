@@ -610,11 +610,11 @@ Next free ID: K1776.
 - **K1745** · Delete today's (pixi ribbon) renderer entirely; gf becomes the only renderer, no fallback to the
   old one (Levi 2026-12-08: 'we should delete the old rendered logic entirely. It is unusably broken'). Stage
   0: inventory + staged plan (docs/design/K1745_s0_brief.md)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (coordinator; stage b agent stopped 07:50; a sonnet run closes the fire control)
-  - branch: k1745-b (worktree .claude/worktrees/k1745-b); src landable at 75c90e4f6, tip f443ad686, based on e7d43c614; last commit: `f443ad686`
-  - evidence: .claude/probes/K1745/b/ (cap_b, hold1, hold1b, hold2, ctl_fire, t71b, cold_b)
-  - next: fire: master-vs-master pinned control (ctl_fire.ps1); if only the ash dots differ, squash k1745-b onto master (after 009431ecc: re-run render tests), CI. Then the rest of step 2: the thread-model split, the fans, junction_field GPU, arm_strip, explore_gaps GPU; samp_table and crossing_gaps GPU after the pluck port
-  - brief: docs/design/K1745_b_brief.md (Handoff on k1745-b)
+  - owner: nobody since 2026-12-10 08:00 (stage b landed; the next stage is not briefed)
+  - branch: mainline; k1745-b kept (worktree .claude/worktrees/k1745-b); last commit: 598057363 (stage b on master)
+  - evidence: `.claude/probes/K1745/b/`
+  - next: brief stage c: the thread-model split (gf and gameplay read RibbonRenderer directly), then the fans, junction_field GPU, arm_strip, explore_gaps GPU; samp_table and crossing_gaps GPU after the pluck overlay is ported off the SAMP tables. The fire capture is not repeatable master against master (87,864 px with FXPIN=1): pin the ash clock in cap_b before using fire as a 0 px check
+  - brief: docs/design/K1745_b_brief.md (Handoff), docs/design/K1745_plan.md
 
 ## Next, in order
 
