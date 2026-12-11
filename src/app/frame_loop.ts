@@ -6,7 +6,7 @@ import type { BackgroundLayer } from "../render/background";
 import type { ConfettiLayer } from "../render/confetti";
 import type { LossFxLayer } from "../render/loss_fx";
 import type { FabricMazeRenderer } from "../render/fabric_maze_renderer";
-import { gfFailed, gfFault, gfFaultHits, gfStatusStart, parseGfFault, setGfStatus, type GfFault } from "../render/gpu_field/gf_status";
+import { gfFailed, gfFault, gfFaultHits, gfGpuBusy, gfStatusStart, parseGfFault, setGfStatus, type GfFault } from "../render/gpu_field/gf_status";
 import { PLUCK_WHOLE_MAX } from "../render/pluck_model";
 import type { PluckRipples } from "../render/pluck_ripple";
 import type { ShaderWarmup } from "../render/shader_warmup";
@@ -416,6 +416,9 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
   let continuous = false;
   let stopped = false;
   let emptyStreak = 0;
+  // K1777 s1: a draw put off while gf's first draw of a program may still be compiling (gfGpuBusy): the next free
+  // frame draws, and the ticker runs until it has
+  let gfDeferred = false;
   let cadenceAccumMs = 0;
   let idleTimer: ReturnType<typeof setInterval> | null = null;
   // K456 (docs/design/K456.md, Design): a lost WebGL context suspends the
@@ -504,7 +507,12 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
     } else {
       cadenceAccumMs = 0;
     }
-    warmup.poll(); // K307: the warm-up's compiles, once a frame.
+    // K1777 s1: without KHR_parallel_shader_compile, while a program gf drew first may still be compiling on the GPU
+    // process's main thread, the frame runs no warm-up compile and draws nothing: each would wait behind that compile
+    // (the Pixel froze 14-26 s in Pixi's first link after gf's first picture). The rAF keeps coming, and the loader
+    // keeps spinning; the next free frame draws. Always false with the extension.
+    const gpuBusy = gfGpuBusy();
+    if (!gpuBusy) warmup.poll(); // K307: the warm-up's compiles, once a frame.
     tick(eff);
     // K307: wave 2 once the intro is over (the reveal done, or asleep).
     if (warmup.wave1Done && deps.physState !== "loading" && (host.asleep || !introPlaying())) {
@@ -535,14 +543,22 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
       app.render();
       labelAfter();
       afterRender();
-    } else if (continuous || (closed.need & VISUAL) !== 0) {
-      labelFrame();
-      app.render();
-      labelAfter();
-      afterRender();
+    } else if (continuous || gfDeferred || (closed.need & VISUAL) !== 0) {
+      // K1777 s1: gf's frame may make the first draw of a program, so Pixi's render (its own first links, the
+      // canvas's readback) waits for the next free frame too
+      gfDeferred = gpuBusy;
+      if (!gpuBusy) {
+        labelFrame();
+        gfDeferred = gfGpuBusy();
+        if (!gfDeferred) {
+          app.render();
+          labelAfter();
+          afterRender();
+        }
+      }
     }
     if (!continuous) {
-      emptyStreak = hasWork(closed.need) || hasWork(closed.polls) ? 0 : emptyStreak + 1;
+      emptyStreak = gfDeferred || hasWork(closed.need) || hasWork(closed.polls) ? 0 : emptyStreak + 1;
       if (emptyStreak >= 2) stopTicker();
     } else {
       emptyStreak = 0;

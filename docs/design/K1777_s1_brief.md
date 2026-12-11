@@ -55,3 +55,49 @@ first. A compaction is not a stop: re-read this brief and `git log`. On stopping
 `## Handoff` here, commit, and report in under 40 lines: verdict first (landable, yes or no), what the
 block waited on (observed), the fix, the tables, each check's numbers, pins moved; then `Ledger items` and
 the handle fields.
+
+## Handoff (stage 1, 2026-12-10, claude agent; branch `k1777-s1`, fix ceaa3b5e0, tools 16232635c + 52bfed211)
+
+**Verdict: a candidate for the phone re-measure, not landable on desktop numbers alone.** The page keeps
+drawing after gf's first pass on the desktop's no-KHR repro; the loader bar (gone within 1 s of the first
+pass) does NOT hold where the driver compiles at the first draw, and gf's later programs arrive later.
+
+**What the block waits on (observed).** The phone records (K1740 round 2): Pixi's batch LINK_STATUS read
+blocked 14.2-26.1 s right after gf's first pass with 2 of 12 programs issued, so "it queues behind gf's ten
+later compiles" is false for the phone. Desktop: ANGLE D3D11 compiles at link (`D3DCompile` on a GPU-process
+ThreadPoolForegroundWorker, the read waits in `MainLinkLoadEvent::wait`); ANGLE Vulkan, like PowerVR (K1764,
+inferred for the phone), builds the pipeline at the FIRST DRAW, on CrGpuMain. Vulkan needs salted shaders
+for a cold run (its pipeline cache is outside the Chrome profile; `SALT=1` in the kit). Master on Vulkan
+`gfx=nokhr` salted: all programs link by 1.2-1.3 s, then gf's first pass blocks main 2.8 s from 1.13 s (its
+GL waits on one WebGL Flush task of 2.5 s on CrGpuMain: the pipeline build), so master counts pass1 at 3.9 s:
+the desktop's copy of the phone's shape, smaller.
+
+**The fix (gf_pass.ts, gf_app.ts, gf_status.ts, frame_loop.ts; the KHR path is code-identical).** Without
+KHR: (1) before the first draw only the full programs compile (`lazyNext`); (2) the draw that first uses a
+program sets a `fenceSync` + flush; (3) while that fence is unsignaled (`getSyncParameter`, never blocks),
+gf issues and polls nothing and the frame loop skips warmup polls, labels and app.render (the frame stays
+"deferred", the loop keeps ticking, emptyStreak held at 0), so no main-thread GL call waits on the compile.
+
+**Tables (cold, fresh profile each, interleaved; `.claude/probes/K1777/out/`, gapsum.mjs).**
+Vulkan nokhr salted, 3 rounds (vks3), pass1 / shown / last prog / longest frame gap from the first frame:
+a4 master pass1 3.89-3.97 s, shown 4.05-4.13, last prog 1.28-1.30, 2783-2833 ms at 1.13 s; a4 branch 1.25-1.27 / 3.57-3.93 / 9.57-9.90 / 267 ms (r1: one 2167 ms
+gap at 1.25 s, a LoAF in Pixi's Ticker with no GL call over 30 ms; unexplained). daily master 3.87-3.95 /
+3.96-4.05 / 1.22-1.24 / 2767-2850 ms; daily branch 1.20-1.21 / 3.85-3.90 / 10.91-10.97 / 233 ms. Traced rerun
+(vkt, 6 loads): max gap 233-283 ms; during the 2.5 s first-draw compile VizCompositorThread presented
+156-159 frames (longest 25-59 ms) because this desktop's compositor is software; the phone's is unknown.
+D3D11 nokhr, 1 round (d3n): master shows at 102 s (an 82 s gap at 20 s: tc's link read 72-73 s, before
+pass1); branch shows at 29 s, then one 75.8-80.1 s gap at 35-36 s = the same program's own D3DCompile
+(`getProgramParameter` on tc, 75.5-79.9 s), the bar's allowed "one compile itself blocks"; last prog 111-116 s.
+
+**Checks.** Default (D3D11, KHR), 3 interleaved rounds: cold pass1 a4 master 16.12 s mean (15.92-16.41),
+branch 16.76 (15.87-17.50); daily master 16.50 (16.19-16.81), branch 16.49 (15.60-17.87); warm 1.40-1.54 s
+both; no gap over 300 ms. 0 px (cap_a, perf lock): A_4 and the daily, pre / on / nogold, master vs master
+and master vs branch all 0 px (A_4 masked and unmasked). Drag during the late compiles (drag77, Vulkan
+nokhr salted): branch a4 moved 23 px at 1 s, longest held gap 183 ms, daily 19 px / 236 ms; master 22 px /
+167 ms, 18 px / 233 ms; no errors, losses or fallback. But gf's deferred program never issued during the
+120 s hold (progs 1/1, pending) nor 1.5 s after release: it waits for idle. `npm test` green under the lock
+(264 files, 3333 tests); `npm run build` green. Pins moved: none; no golden re-frozen.
+
+**Open.** Phone re-measure of this branch (the coordinator). The loader bar on first-draw compilers.
+The deferred program's wait through a long interaction. On link-time compilers (D3D11), the tc read still
+blocks 75-80 s after the picture: an idea is to delay its status read by the program's age.

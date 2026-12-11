@@ -168,6 +168,21 @@ export function markGfPresented(): void {
   presented = true;
 }
 
+// K1777 s1: without KHR_parallel_shader_compile a GPU may compile a program at its first draw (the Pixel: K1764), on
+// the GPU process's main thread, and the page's next status read (Pixi's first link of a program, a readback) waits
+// for it. gf_app.ts registers gf's fence on the frame a program first drew (GfPass.gpuBusy, a read that never waits);
+// while it is pending frame_loop.ts draws nothing and runs no compile, so the page keeps its frames (and the loader
+// its spin) until the GPU is free. Null (never busy) with the extension, before gf starts and after it ends.
+let gpuBusyProbe: (() => boolean) | null = null;
+/** gf_app: the probe that says a first draw's compile is still running on the GPU (null: none). */
+export function setGfGpuBusy(f: (() => boolean) | null): void {
+  gpuBusyProbe = f;
+}
+/** True while a program gf drew for the first time may still be compiling (no-KHR contexts only). */
+export function gfGpuBusy(): boolean {
+  return gpuBusyProbe !== null && gpuBusyProbe();
+}
+
 /** True when gf takes the screen over at the reveal's start (the hold kept the reveal's clock at 0). */
 export function gfTakesReveal(): boolean {
   return cur !== null;

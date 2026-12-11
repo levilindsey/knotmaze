@@ -41,7 +41,7 @@ import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxR
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
-import { gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
+import { gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfGpuBusy, setGfStatus } from "./gf_status";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -429,6 +429,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     khrCtx = gfFault() !== "nokhr" && (g.getSupportedExtensions() ?? []).includes("KHR_parallel_shader_compile");
     pass.forceNoKhr = gfFault() === "nokhr";
     if (!khrCtx) { watchInput(); pass.idleGate = idleSlot; }
+    // K1777 s1: the page draws nothing while a program gf drew first may still be compiling (no extension only)
+    setGfGpuBusy(khrCtx ? null : () => pass?.gpuBusy() ?? false);
     target = new GfTarget(g, 1, false, true);
     comp = new GfComposite(g, { packed: true });
     return pass;
@@ -1742,6 +1744,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   };
 
   const dispose = (): void => {
+    setGfGpuBusy(null);
     release();
     applyCap(0);
     off = true;

@@ -307,6 +307,10 @@ export class GfPass {
   private drawn = false;
   // K1764: the sets draw() has drawn from (activeProgs' stand-in without the extension)
   private drawnSets = new Set<GfProg[]>();
+  // K1777 s1: without the extension, the programs draw() has drawn, and the fence after a draw that used one for the
+  // first time (gpuBusy)
+  private drawnProgs = new WeakSet<GfProg>();
+  private drawFence: WebGLSync | null = null;
   /**
    * K1456 S22: the quick first tier (gf_quick.ts; `gfx=quick`, gf_app.ts): one cheap look + reveal program, issued
    * first, that draws while no full set can, until a full set first draws (then never again: no flicker back) or
@@ -622,6 +626,8 @@ export class GfPass {
     if (!this.asyncCompile || this.compileErr) return;
     const gl = this.gl;
     if (this.khr === null) this.khr = !this.forceNoKhr && !!gl.getExtension("KHR_parallel_shader_compile");
+    // K1777 s1: no status read (it would wait) and no new compile while a first draw's compile runs
+    if (this.khr === false && this.gpuBusy()) return;
     for (const set of this.allSets()) {
       for (const g of set ?? []) {
         if (g.state !== "compiling" || !g.job) continue;
@@ -693,11 +699,30 @@ export class GfPass {
     const tier = active.filter((g) => !full.includes(g) && (!g.when || (g.when === "corners") === this.cellCorners));
     const g = [...full, ...tier].find((x) => x.state === "spec");
     if (!g) return null;
-    if (!this.drawn) return { g, now: true };
+    // K1777 s1: before the first picture, the full program(s) alone: the tier waits for the idle slot after it (cold,
+    // it was a second compile in front of the picture: 63 s of FXC on the desktop, half the Pixel's first draw)
+    if (!this.drawn) return full.includes(g) ? { g, now: true } : null;
     if (!full.includes(g)) return { g, now: false };
     const ready = (set: GfProg[] | null): boolean => !!set && GfPass.fullsOf(set).every((x) => x.state === "ready");
     const standIn = (active === this.lprogs[0] && ready(this.lprogs[1])) || (active === this.progs && ready(this.rprogs));
     return { g, now: !standIn };
+  }
+
+  /**
+   * K1777 s1: without the extension, true while the GPU may still be compiling a program draw() used for the first
+   * time (its fence has not signalled). Never waits: Chrome answers a sync's status from a cache the GPU process
+   * fills once it is free. The app draws nothing while it is true (gf_status.ts gfGpuBusy).
+   */
+  gpuBusy(): boolean {
+    const f = this.drawFence;
+    if (!f) return false;
+    const gl = this.gl;
+    // a lost context answers null forever: never hold the page on it
+    if (gl.isContextLost()) { this.drawFence = null; return false; }
+    if (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED) return true;
+    gl.deleteSync(f);
+    this.drawFence = null;
+    return false;
   }
 
   /** K1764: the queue runs without KHR_parallel_shader_compile (null until the first poll). */
@@ -1286,6 +1311,14 @@ export class GfPass {
     }
     gl.bindVertexArray(null);
     gl.disable(gl.SCISSOR_TEST);
+    // K1777 s1: without the extension a program's first draw may compile it (the Pixel), so fence the draw: until it
+    // signals nothing reads a status that would wait behind that compile (gpuBusy)
+    if (this.khr === false && progs.some((g) => !this.drawnProgs.has(g))) {
+      for (const g of progs) this.drawnProgs.add(g);
+      if (this.drawFence) gl.deleteSync(this.drawFence);
+      this.drawFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+    }
     return true;
   }
 
