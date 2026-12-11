@@ -618,10 +618,10 @@ Next free ID: K1781.
   phone). Try: link/warm the batch program before queueing gf's later programs, or queue those only after the
   loader goes, one per idle slice. Warm 1.7/1.8 s, drag 19.6 fps unchanged (docs/design/K1740_round2_brief.md
   Handoff round 2; kit .claude/probes/K1740/)
-  - owner: nobody since 2026-12-10 13:50: stage 2 (phone measure) not started, the phone's DevTools did not answer; start it when Levi says the phone is on its charger
+  - owner: claude agent (K1777 s2 phone measure) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 01:50
   - branch: k1777-s1, worktree .claude/worktrees/k1777-s1 (fix, unlanded); k1777-s2 (phone measure); last commit: `8a7ac2978`
   - evidence: .claude/probes/K1777/, .claude/probes/K1740/
-  - next: stage 1: the phone's block is NOT a queue behind gf's later programs (2 of 12 issued); it is the first draw's compile. Fix on k1777-s1 keeps the page ticking (desktop Vulkan nokhr: longest gap 2.8 -> 0.27 s; default path unchanged, 0 px). Stage 2 measures it on the Pixel; land if the freeze is gone there. Open: loader still waits on the first-draw compile; the deferred program waits through a long drag; one unexplained 2.2 s frame
+  - next: stage 2 reports the Pixel numbers; land k1777-s1 by squash if the phone confirms
   - brief: `docs/design/K1777_s2_brief.md`
 - **K1780** · Cursive entries bumpy (Levi 2026-12-11, on the J3NW_a sheet): 'Entry segments ... look
   discontinuous and bumpy' on i j k p u v m h r w n s x t y; and audit every letter for bumpiness or
