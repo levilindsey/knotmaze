@@ -320,11 +320,11 @@ Next free ID: K1780.
 - **K863** · Cursive clean slate: trace a real school model's lowercase (Playwrite US Trad, OFL;
   credit it in `notices/credits.ts` if traced data ships) into `cursive_template.svg`'s format, for
   Levi to edit instead of drawing all 26 (Levi, 2026-10-26). Muse's prototype parked at abc135e7.
-  - owner: nobody since 2026-12-09 23:23 (o-tail stage done; waits on Levi's pick)
-  - branch: k863-otail (worktree .claude/worktrees/k863-otail); last commit: e25cf95a0 on the branch
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 40: state of play on J3NW_a + worst joins, started 2026-12-11 01:35, 2 h cap)
+  - branch: k863-s40, worktree .claude/worktrees/k863-s40; last commit: e25cf95a0 on the branch
   - evidence: .claude/probes/K863/otail/ (tools, on the branch); untracked .claude/probes/K863/trace/work39/, out39/ in the main checkout
-  - next: Levi picks a, b or c; land the pick's template (out39/cursive_template_<x>.svg) and wire the pipeline to read it
-  - brief: docs/design/K863_o_tail_brief.md (handoff on the branch)
+  - next: Levi 2026-12-11 resumed cursive ('fix any remaining cursive issues'). View the before | after sheet, land what is closer to the font and no worse by eye, show Levi the sheet
+  - brief: `docs/design/K863_s40_brief.md`
 - **K115** · Cursive text (Hershey Script Simplex + Greek; `docs/design/K115_cursive_text.md`). Stages 1b-6c done
   2026-10-18: 1b cacf586..19c585c, walk 90dd0da, title 1f8cd12, cartouche 879abee, emblems 171f49e+64d27dd,
   capitals 6351ff3, accents a5d858b, Greek 6d317d3 (suite 1521 green). Levi (2026-10-19, Daily #8): redesign first.
