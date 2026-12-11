@@ -11,7 +11,7 @@ import { GF_TW, packTables, type GfPacked } from "./gf_pack";
 import { buildKeys, type GfKeys } from "./gf_keys";
 import { GfPieces } from "./gf_split";
 import { GfHalf, gfHalves } from "./gf_halves";
-import { quickForm } from "./gf_quick";
+import { quickForm, type QuickOpts } from "./gf_quick";
 import { revealForm, type GfRevealTable } from "./gf_reveal";
 import type { GfExploreTable } from "./gf_explore";
 import { knotUniformValues } from "../paint_model";
@@ -391,7 +391,7 @@ export class GfPass {
    * tiers: GF_TIERS by default; [] draws the full program alone (stage 2's pass). fs: a program's source override
    * (benches; split programs get their pass as the second argument). split (K1362 s7): the one tier as two passes.
    */
-  constructor(gl: WebGL2RenderingContext, probe: boolean, tiers: GfTier[] = GF_TIERS, fs?: (tier: GfTier | null, split?: 1 | 2) => string, split: boolean | "skip" | GfSplitForm = false, opts: { home?: boolean; pack?: boolean; kRetry?: boolean; quick?: boolean } = {}) {
+  constructor(gl: WebGL2RenderingContext, probe: boolean, tiers: GfTier[] = GF_TIERS, fs?: (tier: GfTier | null, split?: 1 | 2) => string, split: boolean | "skip" | GfSplitForm = false, opts: { home?: boolean; pack?: boolean; kRetry?: boolean; quick?: boolean; quickForm?: QuickOpts } = {}) {
     this.gl = gl; this.probe = probe; this.home = !!opts.home; this.kRetry = this.home && !!opts.kRetry;
     const hf = this.kRetry ? (src: string): string => retryForm(homeForm(src)) : this.home ? homeForm : (src: string): string => src; // K1439, K1482 s23
     // K1468: the app's programs write one packed output (packForm) into a GfTarget(1, false, true)
@@ -428,7 +428,7 @@ export class GfPass {
     // K1456 S22: the quick tier, cut from the look + reveal form's unsplit full program (a text it cannot cut: none)
     if (opts.quick && this.pack && this.asyncCompile) {
       try {
-        const src = quickForm(pf(lookForm(revealForm(hf(gfFs(false, true, undefined))))));
+        const src = quickForm(pf(lookForm(revealForm(hf(gfFs(false, true, undefined))))), opts.quickForm);
         this.quick = [{ prog: null, u: new Map(), tier: null, state: "spec", job: null, src }];
       } catch { this.quick = null; }
     }

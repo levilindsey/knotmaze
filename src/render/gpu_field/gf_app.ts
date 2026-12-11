@@ -37,6 +37,7 @@ import { kArcU, kChain, kWrap, type KChain, type KData } from "../paint_math";
 import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
 import { gfGapHeadsOf, type GfGapArg } from "./gf_gap"; // K1774 s2
 import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
+import type { QuickOpts } from "./gf_quick";
 import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
@@ -348,6 +349,8 @@ export function createGfApp(
     cgate?: boolean;
     /** K1456 S22: the quick first tier (gf_quick.ts); unset: `gfx=quick`. */
     quick?: boolean;
+    /** K1456 S23: probes only: the quick program's form (gf_quick.ts QuickOpts: S22's, the first S23 form, cuts). */
+    qform?: QuickOpts;
     /** K1456 S22: "alone" links the quick program first and alone; default "with": beside the first picture's full
      * ones (cold A_4 / daily, medians of 3: full look 22.6 / 22.1 s against 24.4 / 24.3, first picture 3.8 / 4.4
      * against 3.4 / 3.6). */
@@ -423,7 +426,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // second pass's cost is unmeasured (the Pixel: K1740)
     GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
     // K1456 S22: `gfx=quick` adds the quick first tier (gf_quick.ts), off by default
-    pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry(), quick: opts().quick ?? gfQuick() });
+    pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry(), quick: opts().quick ?? gfQuick(), quickForm: opts().qform });
     // K1764: without KHR_parallel_shader_compile (the Pixel's Chrome; `gfx=nokhr` hides it) the pass compiles the
     // first picture's programs, then the rest only when wanted and in an idle slot; no compile worker
     khrCtx = gfFault() !== "nokhr" && (g.getSupportedExtensions() ?? []).includes("KHR_parallel_shader_compile");

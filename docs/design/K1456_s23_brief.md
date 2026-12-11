@@ -57,3 +57,79 @@ Stop when Done holds or after 2 h of wall clock (the last 40 minutes for checks)
 compaction is not a stop: re-read this brief and `git log`. On stopping: commit, append `## Handoff` here,
 commit, and report in under 40 lines: verdict first (landable, yes or no), the tables, the picture paths,
 each check's numbers, pins moved; then `Ledger items` and the handle fields.
+
+## Handoff
+
+Stopped 2026-12-11 at step 2: the borders are whole, but they miss the budget. S23's quick first picture is
++1.37 s over S22's on A_4 and +1.41 s on the daily, against a budget of 1.0 s. Step 3 was built
+(80eb5491e: the quick tier on by default, `gfx=full` turning it off) and then reverted (0a297c4d5), so the
+default stays off. The S23 quick programs ship behind `gfx=quick` only. Branch `k1456-s23`; tools and
+captures are in `.claude/probes/K1456/s23/` (`out/` is untracked).
+
+**What the S23 quick tier draws** (`gf_quick.ts`, SURF_Q form, `cut`/`qa` options for the cost table):
+- Each face is buried at its outline point (`qD`, the distance from the point to its foot) instead of by
+  pieceD.
+- Sector burial runs without `qOutsideArms`, using one merged arc and tangent-point loop. The corner's own
+  arms are excluded.
+- GAP_Q is a windowless crossing gap: one loop with the lkCut ramp, the over-corner exception and the cSelf
+  skip. In the shadow look, the gap shadow is the dark line at a crossing.
+- The over edge is computed inside that same loop (`qOE`).
+
+**Border differences, quick vs the full look** (luminance > 40):
+
+| Maze | S22 | S23 | Breakdown of S23 |
+|---|---|---|---|
+| A_4 | 98,044 px / 940 blobs | 2,092 / 126 | 90 junction, 35 crossing, 1 end |
+| daily | 57,844 / 655 | 522 / 8 | — |
+| L | 40,300 / 372 | 9,075 / 698 | 696 crossing: the shadow's hard edge |
+| D_1 | 66,128 / 1,052 | 3,936 / 447 | 435 crossing, 11 junction, 1 end |
+
+At luminance > 120 the S23 counts are: A_4 1,189 px, D_1 103, the daily 0, L 0.
+
+Places that still differ, named:
+- Junction specks and nubs where the gap shadow meets: D_1 j98, j41, j119; A_4 j91.
+- Thicker vertex joins: A_4 j19, j148.
+- A pointier corner: A_4 j37.
+- Every crossing: the shadow has a hard edge instead of a soft one, because there is no window.
+- A_4 (1740,578): a thinner dark wedge and a small notch.
+
+None of these is a flat end, a nick, a spike, or contact without a dark line.
+
+**Cost table** (cold seconds to the quick picture, A_4; cold1 is 2 rounds, coldF is 3 interleaved rounds;
+FXC is the compile-time proxy):
+
+| Variant | cold1 | coldF | FXC ms |
+|---|---|---|---|
+| S22 | 4.98 | 4.36 | 3,887 |
+| S23 | 6.30 | 5.73 | 6,565 |
+| S23 without the crossing gap (`cut gap`) | 5.99 | — | 5,650 |
+| S23 without sector burial (`cut sec`) | 6.96 | — | 7,115 |
+
+What each part costs:
+- Crossings (the dark line): about +0.3 s (FXC +0.9 s).
+- Outline-point burial (junction tips, folds, corners and ends): about +1.0 s (FXC +1.8 s).
+- Sector burial: no saving from removing it. Cutting it is slower and adds far more junction notches
+  (A_4 at luminance > 120 goes to 7,207 px, D_1 to 8,573).
+- On the daily (coldF): S22 4.13 s, S23 5.54 s.
+- The full look (coldF): A_4 29.57 vs 29.58 s; daily 27.61 vs 25.24 s.
+- Warm loads, shown: A_4 1.57 vs 1.52 s; daily 1.53 vs 1.50 s.
+
+**Checks:**
+- After the swap, master and S23 differ by 0 px in pre, on and nogold on all four mazes:
+  - A_4 has the master-vs-master control, also 0 px (`out/onF`);
+  - the daily (`out/onF`, `out/onF2`);
+  - L (`out/onF3`);
+  - D_1 (`out/onF3` against `out/onF4`, two capture sessions).
+- A drag started on the quick tier: moved 22 px, held through the swap at 41 s, moved 32 px after it,
+  with 0 contexts lost and 0 errors (`out/checks/checks.txt`).
+- `npm test`: 264 files and 3,333 tests pass (exit 0).
+- `npm run build`: green.
+- Pins moved: `gf_quick.test.ts` (the S23 quick text). `gf_status.test.ts` is back to master's. No golden
+  re-frozen.
+
+**Sheets:** `out/sheets/<maze>_{junction,crossing,end}_{s22worst,mineworst,sample}.png` and
+`<maze>_pair_quick_full.png`. Blobs and places are in `out/mine5/`.
+
+**Next**, one of:
+- Cut the burial's compile cost, for example by burying only the faces of a sector that has a corner.
+- Re-measure after S24's compile order lands, then revert 0a297c4d5 to turn the default on.

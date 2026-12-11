@@ -18,9 +18,25 @@ describe("quickForm", () => {
     expect(q).toContain("void layersQ(vec2 p) {");
     expect(q).toContain("      layersQ(p);\n");
     expect(q).not.toContain("      layers(p);\n");
-    // the stubs: no crossing gap, no route band
-    expect(q).toMatch(/vec2 lkGap\(float key, vec2 p, vec2 qU, int cU\) \{\n {2}return vec2\(0\.0\);\n\}/);
+    // K1456 S23: the faces buried at their outline points (qD), the crossing gap without windows, no route band
+    expect(q).toContain("float qD(int m, vec2 q) {");
+    expect(q).toMatch(/vec2 lkGap\(float key, vec2 p, vec2 qU, int cU\) \{\n {2}lkGF = false; float g = 0\.0;/);
+    expect(q).not.toContain("lkWinSl(cU, qU");
+    // the shadow's over edge comes out of the gap's one loop
+    expect(q).toMatch(/float lkOverEdge\(float kL, float gp\) \{\n {2}return qOE;\n\}/);
+    expect(q).toContain("float qOE = 0.0;\nvec2 lkGap(");
+    expect(q).toMatch(/vec3 lkRoute\([^)]*\) \{\n {2}lkRI = 0\.0;/);
     expect(q.length).toBeLessThan(full.length);
+    // S22's tier and the cost-table cuts still build
+    const q22 = quickForm(full, { s22: true });
+    expect(q22).toMatch(/vec2 lkGap\(float key, vec2 p, vec2 qU, int cU\) \{\n {2}return vec2\(0\.0\);\n\}/);
+    expect(q22).not.toContain("float qD(");
+    expect(q).not.toContain("qOutsideArms(");
+    for (const cut of ["sec", "gap", "oe"]) expect(quickForm(full, { cut }).length).toBeLessThan(q.length);
+    expect(quickForm(full, { cut: "gap" })).toMatch(/float lkOverEdge\(float kL, float gp\) \{\n {2}return 0\.0;\n\}/);
+    const qa = quickForm(full, { qa: true });
+    expect(qa).toContain("qOutsideArms(k, PC(j), q)");
+    for (const cut of ["sec", "arm", "tan", "gap"]) expect(quickForm(full, { qa: true, cut }).length).toBeLessThan(qa.length);
   });
 
   it("throws on text it does not expect", () => {
