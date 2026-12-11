@@ -211,7 +211,9 @@ def c_rules(X, sk, B, TY, cusps):
         Bq = side(P, s, c["s0"], 0.3, 15.0)
         if len(A) > 1 and len(Bq) > 1 and seg_cross(A, Bq):
             # a retrace (the passes coincide, median gap under 0.5 u) crosses by rounding only; P3 judges it
-            gap = np.median(np.min(np.linalg.norm(Bq[:, None, :] - A[None, :, :], axis=2), axis=1))
+            # (K931 s2: gaps to the incoming pass resampled at 0.1 u; on the 40-per-segment samples two coincident
+            # passes read up to half the sample spacing, about 0.9 u, apart)
+            gap = np.median(cKDTree(C.resample(A, 0.1 / U)).query(Bq)[0])
             if gap >= 0.5 / U:
                 n_x += 1
     if not cusps:
@@ -235,7 +237,9 @@ def p3(cusps):
         Bq = side(P, s, c["s0"], 0.0, 60.0)
         if len(A) < 2 or len(Bq) < 2:
             continue
-        tr = cKDTree(A)
+        # K931 s2: the incoming pass resampled at 0.1 u (point-to-point on 40-per-segment samples read two
+        # coincident passes up to ~0.9 u apart, a doubled line that is not there)
+        tr = cKDTree(C.resample(A, 0.1 / U))
         d = tr.query(Bq)[0] * U
         ds = np.r_[0.0, np.linalg.norm(np.diff(Bq, axis=0), axis=1) * U]
         ghost = float(ds[(d > 0.5) & (d <= 3.0)].sum())
@@ -400,8 +404,10 @@ def f2(sk, P, conn_ref, zones=()):
     if bad.any():
         # a round terminal (a bulb) is wider than the stroke it ends, and the skeleton is pruned short of its
         # centre: an uncovered pixel's half width is also read as its local thickness, the radius of the largest
-        # disk inside the ink that holds it (centres at the EDT's ridge pixels). A stroke left out stays uncovered.
-        ridge = sk.ink & (ndimage.maximum_filter(sk.edt, size=3) <= sk.edt + 1e-9)
+        # disk inside the ink that holds it. A stroke left out stays uncovered. K931 s2: the centres are every ink
+        # pixel, not the EDT's 3x3 local maxima: a medial axis that rises toward a bulb's centre has no 3x3 maxima,
+        # so a bulb's rim pixel just outside its largest disk (V, W 0.2 u) was read at a far smaller radius.
+        ridge = sk.ink
         r2, c2 = np.nonzero(ridge)
         Q = sk.R.to_fu(np.stack([c2, r2], -1).astype(float))
         eq = sk.edt[r2, c2]

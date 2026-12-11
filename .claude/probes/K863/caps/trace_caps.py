@@ -20,7 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from scipy.ndimage import gaussian_filter1d  # noqa: E402
-from scipy.interpolate import make_lsq_spline  # noqa: E402
+from scipy.interpolate import BSpline, make_lsq_spline  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 import capslib as C  # noqa: E402
 
@@ -408,6 +408,210 @@ def piece_fit(P, zones, tol=FIT_TOL, prev=None):
     return spl, knots, emax, Qs
 
 
+# ------------------------------------------------------------------ K931 s2 retraces: exact shared run + G2 branch
+
+BRANCH_STEP_U = 4.0     # u between branch-point candidates along the shared run
+SPLIT_MIN_U = 6.0       # S5: a split never leaves a segment shorter than this (it snaps to the segment's end)
+RETRACE_ERR_SLACK = 2.0  # fu the exact retrace's branch may fit worse than s1's snapped fit of the same piece
+# letters that keep s1's snapped retrace (prev = the piece before's spline): the exact retrace broke B's S5 (a
+# 5.1 u segment), K's E1 (its exit cut at -21.8 deg, the capped branch's tail) and Y's S3; A's falls back anyway
+S1_RETRACE = set("ABKY")
+
+
+def bez_split(b, t):
+    p0, p1, p2, p3 = (np.asarray(v, float) for v in b)
+    a, bb, c = p0 + (p1 - p0) * t, p1 + (p2 - p1) * t, p2 + (p3 - p2) * t
+    d, e = a + (bb - a) * t, bb + (c - bb) * t
+    f = d + (e - d) * t
+    return (p0, a, d, f), (f, e, c, p3)
+
+
+def bz_reverse(bzs):
+    return [tuple(np.asarray(p, float) for p in b[::-1]) for b in reversed(bzs)]
+
+
+def bz_samples(bzs, n=200):
+    """Points, arc length (fu), segment index and local t of a cubic chain."""
+    P, seg, tt = [], [], []
+    for i, b in enumerate(bzs):
+        t = np.linspace(0, 1, n + 1)[(0 if i == 0 else 1):]
+        P.append(C.bez_pt(b, t))
+        seg.append(np.full(len(t), i))
+        tt.append(t)
+    P = np.vstack(P)
+    return P, C.arclen(P), np.concatenate(seg), np.concatenate(tt)
+
+
+def bz_frame(b, t):
+    d1, d2 = C.bez_d1(b, t), C.bez_d2(b, t)
+    sp = max(1e-12, float(np.linalg.norm(d1)))
+    return C.bez_pt(b, t), d1 / sp, float((d1[0] * d2[1] - d1[1] * d2[0]) / sp ** 3)
+
+
+def _g2_solve(u, Q, w, knots, B, T, k0, iters=5):
+    """Weighted least-squares cubic B-spline (clamped, interior knots knots[1:-1]) that starts at B with unit tangent
+    T and signed curvature k0: c0 = B, c1 = B + a T, c2 = B + b T + g N with N = rot90(T) and
+    g = 1.5 k0 a^2 t5 / t4 (the start curvature of a clamped cubic), g iterated from the previous a."""
+    t = np.r_[[0.0] * 4, knots[1:-1], [1.0] * 4]
+    nc = len(t) - 4
+    A = BSpline.design_matrix(u, t, 3).toarray()
+    N = np.array([-T[1], T[0]])
+    t4, t5 = t[4], t[5]
+    n = len(u)
+    M = np.zeros((2 * n, 2 + 2 * (nc - 3)))
+    for d in (0, 1):
+        r = slice(d * n, (d + 1) * n)
+        M[r, 0] = A[:, 1] * T[d]
+        M[r, 1] = A[:, 2] * T[d]
+        for j in range(3, nc):
+            M[r, 2 + 2 * (j - 3) + d] = A[:, j]
+    sw = np.sqrt(np.r_[w, w])
+    Mw = M * sw[:, None]
+    base = (A[:, 0] + A[:, 1] + A[:, 2])[:, None] * B
+    a_min = 1.5 / U
+    g, x = 0.0, None
+    for _ in range(iters):
+        R = Q - base - A[:, 2][:, None] * (g * N)
+        rr = np.r_[R[:, 0], R[:, 1]]
+        x = np.linalg.lstsq(Mw, rr * sw, rcond=None)[0]
+        if x[0] < a_min:   # the tangent arm held at its S5 minimum
+            x = np.r_[a_min, np.linalg.lstsq(Mw[:, 1:], (rr - M[:, 0] * a_min) * sw, rcond=None)[0]]
+        g = 1.5 * k0 * x[0] ** 2 * t5 / t4
+    a, b = x[0], x[1]
+    ctrl = [B, B + a * T, B + b * T + g * N] + [x[2 + 2 * (j - 3):4 + 2 * (j - 3)] for j in range(3, nc)]
+    return BSpline(t, np.asarray(ctrl), 3)
+
+
+def _g2_reparam(u, Q, w, knots, B, T, k0, iters=PARAM_ITERS):
+    spl = _g2_solve(u, Q, w, knots, B, T, k0)
+    for _ in range(iters):
+        d0, d1, d2 = spl(u) - Q, spl(u, 1), spl(u, 2)
+        den = np.sum(d1 * d1, 1) + np.sum(d0 * d2, 1)
+        du = -np.sum(d0 * d1, 1) / np.where(den > 1e-12, den, 1e-12)
+        un = np.clip(u + np.clip(du, -0.02, 0.02), 0.0, 1.0)
+        un[0], un[-1] = 0.0, 1.0
+        un = np.maximum.accumulate(un) + np.arange(len(un)) * 1e-9
+        un = (un - un[0]) / (un[-1] - un[0])
+        u, spl = un, _g2_solve(un, Q, w, knots, B, T, k0)
+    return u, spl
+
+
+def g2_fit(Q, w, B, T, k0, tol, max_spans):
+    """fit_lsq's knot removal and parameter correction for a branch that starts G2 on a shared run."""
+    s = C.arclen(Q)
+    L = float(s[-1])
+    u = s / L
+    nd = max(1, int(L * U // (2 * MIN_SPAN_U)))
+    knots = list(np.linspace(0.0, 1.0, nd + 1))
+    u, spl = _g2_reparam(u, Q, w, knots, B, T, k0, 3)
+    sub = np.r_[np.arange(0, len(Q) - 1, 2), len(Q) - 1]   # removal reads every 2nd sample (speed)
+    while len(knots) > 2:
+        best = None
+        for j in range(1, len(knots) - 1):
+            kk = knots[:j] + knots[j + 1:]
+            sp = _g2_solve(u[sub], Q[sub], w[sub], kk, B, T, k0, 3)
+            e = _err(sp, u[sub], Q[sub], w[sub])
+            if best is None or e < best[0]:
+                best = (e, j)
+        if best[0] > tol and len(knots) - 1 <= max_spans:
+            break
+        knots.pop(best[1])
+    u, spl = _g2_reparam(u, Q, w, knots, B, T, k0)
+    return spl, knots, _err(spl, u, Q, w)
+
+
+def retrace_piece(P, zones, prev_bz, tol=FIT_TOL):
+    """A piece after a reversal that runs back over the piece before it (prev_bz, that piece's Beziers in its own
+    direction). The shared run IS the previous piece's curve, reversed and split where this pass leaves it, so the
+    two passes coincide exactly (P3); the rest is a least-squares B-spline that starts there with the shared run's
+    tangent and curvature (G2, a smooth node). The branch point is the candidate whose branch fits the route best.
+    Returns None when the passes share less than RETRACE_MIN_U (a ball end: the piece is fitted on its own)."""
+    Q = C.resample(P, 1.0)
+    if len(Q) < 8:
+        return None
+    Q, weak = bridge_zones(Q, zones)
+    Qs = gaussian_filter1d(Q, SMOOTH, axis=0, mode="nearest")
+    Qs[0], Qs[-1] = Q[0], Q[-1]
+    w = np.ones(len(Qs))
+    w[weak] = 0.02
+    rev = bz_reverse(prev_bz)
+    Pr, sr, segr, tr = bz_samples(rev)
+    dp = cKDTree(Pr).query(Qs)[0]
+    far = np.nonzero(dp > RETRACE_U / U)[0]
+    run = int(far[0]) if len(far) else len(Qs)
+    sQ = C.arclen(Qs)
+    s_run = float(sQ[max(0, run - 1)])
+    print(f"   retrace: passes within {RETRACE_U:.0f} u for {s_run * U:.1f} u")
+    if s_run * U < RETRACE_MIN_U:
+        return None
+    # candidates: every BRANCH_STEP_U and every segment end of the reversed piece, up to where the passes part
+    seg_end = np.array([sr[np.nonzero(segr == j)[0][-1]] for j in range(len(rev))])
+    cand = list(np.arange(RETRACE_MIN_U / U, min(s_run, sr[-1]), BRANCH_STEP_U / U))
+    cand += [float(v) for v in seg_end if RETRACE_MIN_U / U <= v <= min(s_run, sr[-1])]
+    seen, scan = set(), []
+    for sig in sorted(cand):
+        i = min(int(np.searchsorted(sr, sig)), len(sr) - 1)
+        j = int(segr[i])
+        s0 = 0.0 if j == 0 else float(seg_end[j - 1])
+        s1 = float(seg_end[j])
+        if sig - s0 < SPLIT_MIN_U / U:
+            if j == 0:
+                continue
+            shared, bb, tb, sig = rev[:j], rev[j], 0.0, s0
+        elif s1 - sig < SPLIT_MIN_U / U:
+            shared, bb, tb, sig = rev[:j + 1], rev[j], 1.0, s1
+        else:
+            tb = float(tr[i])
+            shared, bb = rev[:j] + [bez_split(rev[j], tb)[0]], rev[j]
+        key = (len(shared), round(tb, 4))
+        if key in seen:
+            continue
+        seen.add(key)
+        B, T, k0 = bz_frame(bb, tb)
+        iB = int(np.argmin(np.linalg.norm(Qs[:min(len(Qs), run + 40)] - B, axis=1)))
+        if len(Qs) - iB < 12:
+            continue
+        Qb = Qs[iB:].copy()
+        Qb[0] = B
+        wb = w[iB:].copy()
+        wb[0] = wb[-1] = 1e3
+        L_tot = (sig + float(C.arclen(Qb)[-1])) * U
+        max_sp = max(1, int(math.ceil(L_tot / 70.0)) + 1 - len(shared))
+        # the scan: knots every 2 x MIN_SPAN_U, every 2nd sample, a short parameter correction
+        sb = C.arclen(Qb)
+        sub = np.r_[np.arange(0, len(Qb) - 1, 2), len(Qb) - 1]
+        nd = max(1, int(sb[-1] * U // (2 * MIN_SPAN_U)))
+        uu, sp_ = _g2_reparam(sb[sub] / sb[-1], Qb[sub], wb[sub], list(np.linspace(0, 1, nd + 1)), B, T, k0, 2)
+        err = _err(sp_, uu, Qb[sub], wb[sub])
+        # the doubled line it leaves: branch length at 0.5-3 u from the rest of the stem (a branch that leaves
+        # early and runs on beside the stem fits the merged skeleton as well, but draws two lines)
+        rest = Pr[sr >= sig]
+        Db = sp_(np.linspace(0.0, 1.0, 600))
+        gd = cKDTree(C.resample(rest, 0.1 / U) if len(rest) > 1 else Pr[-1:]).query(Db)[0] * U
+        ds = np.r_[0.0, np.linalg.norm(np.diff(Db, axis=0), axis=1)] * U
+        ghost = float(ds[(gd >= 0.5) & (gd <= 3.0)].sum())
+        score = err + ghost / 10.0 * (1.0 / U) * U   # fu: 10 u of doubled line costs 1 fu of fit
+        print(f"   branch at {sig * U:6.1f} u ({len(shared)} shared segs): scan err {err:.2f} fu ghost {ghost:.1f} u")
+        scan.append((score, -sig, dict(Qs=Qb, w=wb, shared=shared, B=B, T=T, k0=k0, L_sh=sig, max_sp=max_sp,
+                                       ghost=ghost)))
+    if not scan:
+        return None
+    scan.sort(key=lambda q: (q[0], q[1]))
+    best = None
+    for err0, _, d in scan[:2]:
+        spl, knots, err = g2_fit(d["Qs"], d["w"], d["B"], d["T"], d["k0"], tol, d["max_sp"])
+        Dd = spl(np.linspace(0.0, 1.0, 4000))
+        e = cKDTree(Dd).query(d["Qs"])[0]
+        e[d["w"] < 0.5] = 0
+        q = d["Qs"][int(np.argmax(e))]
+        print(f"   branch fit at {d['L_sh'] * U:.1f} u: err {err:.2f} fu at ({q[0]:.0f},{q[1]:.0f}) spans "
+              f"{len(knots) - 1} of {d['max_sp']}, ghost {d['ghost']:.1f} u")
+        if best is None or err + d["ghost"] / 10.0 < best["emax"] + best["ghost"] / 10.0 - 1e-6:
+            best = dict(d, spl=spl, knots=knots, emax=err)
+    print(f"   branch best at {best['L_sh'] * U:.1f} u, err {best['emax']:.2f} fu")
+    return best
+
+
 def cut_exit(spl, L, cls, target):
     """Dense samples of the fitted exit piece cut where its frame best matches the class's exit frame."""
     n = int(math.ceil(L)) + 1
@@ -479,17 +683,42 @@ def trace_letter(font, X, exits):
         is_exit = cls is not None and si == ex_i
         raw, cusps = route_stroke(sk, wps, free_end=not is_exit)
         cuts = [0] + cusps + [len(raw) - 1]
-        pieces, emax_all, prev_spl = [], 0.0, None
+        pieces, emax_all = [], 0.0
         for pi, (a, b) in enumerate(zip(cuts[:-1], cuts[1:])):
             if b - a < 1:
                 continue
-            prev = None
+            rt = None
             if pieces and a >= 6 and a + 6 < len(raw):
                 ti, to = raw[a] - raw[a - 6], raw[a + 6] - raw[a]
                 cosang = float(np.dot(ti, to) / max(1e-9, np.linalg.norm(ti) * np.linalg.norm(to)))
-                if cosang <= math.cos(math.radians(150.0)):
+                if cosang <= math.cos(math.radians(150.0)) and X in S1_RETRACE:
+                    rt = "s1"
+                elif cosang <= math.cos(math.radians(150.0)):
+                    # a retrace: the shared run is the piece before, reversed exactly; the branch leaves it G2
+                    rt = retrace_piece(raw[a:b + 1], zones, pieces[-1])
+                    if isinstance(rt, dict):
+                        # s1's snapped fit as the reference: the exact retrace is kept unless its branch fits the
+                        # route worse than both 3 x FIT_TOL and the snapped fit + RETRACE_ERR_SLACK (a pointed turn
+                        # the passes only touch at, or a branch the S4 cap leaves too few spans)
+                        pb = pieces[-1]
+                        snap = piece_fit(raw[a:b + 1], zones,
+                                         prev=(lambda uu, pb=pb: bz_samples(pb, max(10, len(uu) // len(pb)))[0]))
+                        if rt["emax"] > max(3 * FIT_TOL, snap[2] + RETRACE_ERR_SLACK):
+                            print(f"   exact retrace err {rt['emax']:.2f} fu vs snapped {snap[2]:.2f} fu: snapped")
+                            rt = "snap"
+                        else:
+                            print(f"   exact retrace err {rt['emax']:.2f} fu vs snapped {snap[2]:.2f} fu: exact")
+            if isinstance(rt, dict):
+                spl, knots, emax, Qs, shared = rt["spl"], rt["knots"], rt["emax"], rt["Qs"], rt["shared"]
+            else:
+                prev = None
+                if rt == "snap":
+                    pb = pieces[-1]
+                    prev = (lambda uu, pb=pb: bz_samples(pb, max(10, len(uu) // len(pb)))[0])
+                elif rt == "s1":
                     prev = prev_spl
-            spl, knots, emax, Qs = piece_fit(raw[a:b + 1], zones, prev=prev)
+                spl, knots, emax, Qs = piece_fit(raw[a:b + 1], zones, prev=prev)
+                shared, rt = [], None
             if is_exit and pi == len(cuts) - 2:
                 L = float(C.arclen(Qs)[-1])
                 Dc, conn_ref, u_cut = cut_exit(spl, L, cls, exits[cls])
@@ -499,14 +728,19 @@ def trace_letter(font, X, exits):
                 if len(kk) > 1 and (u_cut - kk[-1]) * L * U < MIN_SPAN_U:
                     kk = kk[:-1]
                 knots = kk + [u_cut]
-                if len(knots) - 1 > int(math.ceil(float(C.arclen(Dc)[-1]) * U / 70.0)) + 1:
+                L_sh = rt["L_sh"] if rt is not None else 0.0
+                cap = int(math.ceil((float(C.arclen(Dc)[-1]) + L_sh) * U / 70.0)) + 1
+                if len(knots) - 1 + len(shared) > cap:
                     # over the S4 cap once cut: refit the cut path, its first sample and last 4 fu held (end frame)
                     wc = np.ones(len(Dc))
                     wc[0] = 1e3
                     wc[-5:] = 1e3
-                    spl, knots, _ = fit_lsq(Dc, wc, 1.0)
+                    if rt is not None:
+                        spl, knots, _ = g2_fit(Dc, wc, rt["B"], rt["T"], rt["k0"], 1.0, max(1, cap - len(shared)))
+                    else:
+                        spl, knots, _ = fit_lsq(Dc, wc, 1.0)
             prev_spl = spl
-            pieces.append(spline_beziers(spl, knots))
+            pieces.append(shared + spline_beziers(spl, knots))
             emax_all = max(emax_all, emax)
         bz, types = [], []
         for pi, pc in enumerate(pieces):
