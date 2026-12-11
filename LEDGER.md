@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1777.
+Next free ID: K1778.
 
 ## Urgent
 
@@ -631,6 +631,12 @@ Binding for every stage:
   new, and pause running agents with their WIP committed.
 
 Running agents are listed under In progress, each with its own next step.
+- **K1777** · Pixel cold load (K1740 round 2, build 4596d50): gf's first pass at 1.9-2.6 s, then no frame for
+  14-26 s: one blocking getProgramParameter on Pixi's batch program inside a rAF (Geometry chunk); loader gone
+  16-29 s (was 37). Inferred, not shown: it waits behind gf's 10 queued compiles (no parallel compile on the
+  phone). Try: link/warm the batch program before queueing gf's later programs, or queue those only after the
+  loader goes, one per idle slice. Warm 1.7/1.8 s, drag 19.6 fps unchanged (docs/design/K1740_round2_brief.md
+  Handoff round 2; kit .claude/probes/K1740/)
 - **K1587** · rp=gf: A_3 b1 near the top-right, a junction with a crossing just above it - before the crossing
   only one threads border shows where two should (Levi, Nov 23: the two threads may also sit too close, but it
   looks wrong). Located by Levi Nov 24: the junction beside crossing x305. After
