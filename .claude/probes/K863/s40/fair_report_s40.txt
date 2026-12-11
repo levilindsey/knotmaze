@@ -1,0 +1,52 @@
+a in: sign changes 1 <= 1 forced; left
+b in: REFIT  sign changes 2 -> 0 (forced 0); pull 30; total turning 62.8 -> 49.4 deg; fairness 267 -> 292; cubics 4 -> 4; ends moved 1.14e-13 u; kmax 0.066/u speed 0.68 dip 0.00 u; crossings 1 -> 1; prm [1.049, 0.771, -1.191, -4.073] -> [0.789, 0.685, -0.347, -0.748]
+c in: sign changes 1 <= 1 forced; left
+d in: sign changes 1 <= 1 forced; left
+e in: REFIT  sign changes 2 -> 0 (forced 0); pull 30; total turning 66.0 -> 54.4 deg; fairness 275 -> 293; cubics 4 -> 5; ends moved 2.27e-13 u; kmax 0.075/u speed 0.69 dip 0.00 u; crossings 1 -> 1; prm [1.067, 0.762, -1.169, -3.427] -> [0.849, 0.703, -0.348, -0.761]
+f in: REFIT  sign changes 2 -> 0 (forced 0); pull 30; total turning 62.8 -> 49.4 deg; fairness 270 -> 295; cubics 4 -> 4; ends moved 1.14e-13 u; kmax 0.066/u speed 0.68 dip 0.00 u; crossings 1 -> 1; prm [1.047, 0.78, -1.183, -4.016] -> [0.787, 0.688, -0.331, -0.586]
+g in: sign changes 1 <= 1 forced; left
+h in: REFIT  sign changes 1 -> 0 (forced 0); pull 0; total turning 56.1 -> 51.8 deg; fairness 365 -> 367; cubics 4 -> 5; ends moved 2.27e-13 u; kmax 0.065/u speed 0.64 dip 0.00 u; crossings 1 -> 1; prm [0.8, 0.765, -1.169, -9.751] -> [0.686, 0.776, -0.851, -9.478]
+i in: REFIT  sign changes 2 -> 0 (forced 0); pull 30; total turning 74.6 -> 52.3 deg; fairness 525 -> 607; cubics 5 -> 7; ends moved 2.27e-13 u; kmax 0.060/u speed 0.63 dip 0.00 u; crossings 0 -> 0; prm [0.988, 0.798, -1.235, -3.629] -> [0.69, 0.632, -0.066, 0.038]
+j in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 79.1 -> 64.6 deg; fairness 727 -> 777; cubics 5 -> 5; ends moved 2.27e-13 u; kmax 0.061/u speed 0.73 dip 0.00 u; crossings 0 -> 0; prm [0.979, 0.875, -1.107, -1.307] -> [0.794, 0.742, -0.17, 0.295]
+k in: sign changes 2 <= 2 forced; left
+l in: REFIT  sign changes 2 -> 0 (forced 0); pull 30; total turning 62.7 -> 48.4 deg; fairness 273 -> 299; cubics 4 -> 3; ends moved 2.27e-13 u; kmax 0.065/u speed 0.66 dip 0.00 u; crossings 1 -> 1; prm [1.041, 0.777, -1.173, -4.105] -> [0.798, 0.665, -0.002, -0.003]
+m in: sign changes 1 <= 1 forced; left
+n in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 106.6 -> 96.9 deg; fairness 1.32e+03 -> 1.35e+03; cubics 5 -> 6; ends moved 6.82e-13 u; kmax 0.068/u speed 0.82 dip 0.00 u; crossings 0 -> 0; prm [1.05, 0.944, -1.281, 1.297] -> [0.939, 0.842, -0.494, 0.936]
+o in: sign changes 1 <= 1 forced; left
+p in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 87.6 -> 79.7 deg; fairness 978 -> 1e+03; cubics 5 -> 5; ends moved 1.71e-13 u; kmax 0.062/u speed 0.75 dip 0.00 u; crossings 0 -> 0; prm [0.97, 0.846, -1.012, -0.37] -> [0.888, 0.768, -0.037, 0.199]
+q in: sign changes 1 <= 1 forced; left
+r in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 78.3 -> 57.8 deg; fairness 787 -> 857; cubics 4 -> 4; ends moved 2.27e-13 u; kmax 0.060/u speed 0.68 dip 0.00 u; crossings 0 -> 0; prm [0.967, 0.926, -1.157, -0.967] -> [0.737, 0.684, -0.177, 0.144]
+s in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 77.5 -> 51.2 deg; fairness 801 -> 919; cubics 4 -> 3; ends moved 4.55e-13 u; kmax 0.060/u speed 0.53 dip 0.00 u; crossings 0 -> 0; prm [0.948, 0.988, -1.179, -1.171] -> [0.728, 0.537, 0.095, -1.353]
+t in: REFIT  sign changes 2 -> 0 (forced 0); pull 30; total turning 110.8 -> 79.4 deg; fairness 796 -> 1.07e+03; cubics 6 -> 6; ends moved 0.00e+00 u; kmax 0.069/u speed 0.50 dip 0.00 u; crossings 1 -> 1; prm [0.511, 2.203, 0.387, 7.331] -> [0.81, 0.515, -1.259, -0.846]
+u in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 74.8 -> 55.9 deg; fairness 574 -> 641; cubics 5 -> 4; ends moved 2.27e-13 u; kmax 0.061/u speed 0.69 dip 0.00 u; crossings 0 -> 0; prm [0.99, 0.865, -1.187, -2.354] -> [0.739, 0.719, -0.085, 0.926]
+v in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 105.4 -> 94.3 deg; fairness 1.3e+03 -> 1.33e+03; cubics 5 -> 5; ends moved 4.55e-13 u; kmax 0.067/u speed 0.82 dip 0.00 u; crossings 0 -> 0; prm [1.044, 0.938, -1.292, 1.227] -> [0.898, 0.84, -0.655, 0.737]
+w in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 85.9 -> 77.4 deg; fairness 908 -> 938; cubics 6 -> 5; ends moved 4.55e-13 u; kmax 0.062/u speed 0.75 dip 0.00 u; crossings 0 -> 0; prm [0.965, 0.839, -0.997, -0.822] -> [0.863, 0.767, -0.032, 0.034]
+x in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 104.7 -> 89.9 deg; fairness 1.28e+03 -> 1.32e+03; cubics 3 -> 4; ends moved 2.27e-13 u; kmax 0.062/u speed 0.79 dip 0.00 u; crossings 0 -> 0; prm [1.004, 0.976, -1.285, 1.225] -> [0.808, 0.835, -0.543, 0.564]
+y in: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 70.8 -> 52.5 deg; fairness 565 -> 622; cubics 5 -> 4; ends moved 0.00e+00 u; kmax 0.061/u speed 0.66 dip 0.00 u; crossings 0 -> 0; prm [0.985, 0.923, -1.19, -2.088] -> [0.749, 0.675, -0.117, 0.407]
+z in: sign changes 1 <= 1 forced; left
+a out: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 105.1 -> 88.7 deg; fairness 1.32e+03 -> 1.37e+03; cubics 4 -> 4; ends moved 1.71e-13 u; kmax 0.068/u speed 0.79 dip 0.00 u; crossings 0 -> 0; prm [1.009, 0.965, -1.139, 1.27] -> [0.801, 0.826, -0.475, 0.59]
+b out: no solved port join (k863m exit high); left
+c out: no solved port join (group low-smooth); left
+d out: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 103.8 -> 88.6 deg; fairness 1.26e+03 -> 1.3e+03; cubics 3 -> 4; ends moved 8.53e-13 u; kmax 0.068/u speed 0.80 dip 0.00 u; crossings 0 -> 0; prm [1.021, 0.963, -1.075, 1.286] -> [0.813, 0.848, -0.586, 0.497]
+e out: sign changes 1 <= 1 forced; left
+f out: sign changes 1 <= 1 forced; left
+g out: no solved port join (group low-smooth); left
+h out: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 103.5 -> 87.0 deg; fairness 1.26e+03 -> 1.31e+03; cubics 4 -> 4; ends moved 3.41e-13 u; kmax 0.068/u speed 0.78 dip 0.00 u; crossings 0 -> 0; prm [1.014, 0.965, -1.058, 1.276] -> [0.792, 0.823, -0.424, 0.498]
+i out: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 104.6 -> 94.4 deg; fairness 1.24e+03 -> 1.26e+03; cubics 5 -> 5; ends moved 4.55e-13 u; kmax 0.068/u speed 0.84 dip 0.00 u; crossings 0 -> 0; prm [1.052, 0.953, -1.155, 1.314] -> [0.907, 0.86, -0.642, 0.826]
+j out: no solved port join (group low-smooth); left
+k out: no solved port join (class cnct.cnt_n_n); left
+l out: no solved port join (class cnct.cnt_n_n); left
+m out: no solved port join (class cnct.cnt_n_n); left
+n out: REFIT  sign changes 3 -> 1 (forced 1); pull 30; total turning 106.5 -> 96.9 deg; fairness 1.31e+03 -> 1.33e+03; cubics 5 -> 5; ends moved 4.55e-13 u; kmax 0.068/u speed 0.86 dip 0.00 u; crossings 0 -> 0; prm [1.053, 0.946, -1.288, 1.306] -> [0.905, 0.875, -0.898, 0.658]
+o out: sign changes 2 <= 2 forced; left
+p out: no solved port join (class cnct.cnt_n_n); left
+q out: no solved port join (class cnct.cnt_n_n); left
+r out: no solved port join (class cnct.cnt_n_n); left
+s out: no solved port join (class cnct.cnt_n_n); left
+t out: no solved port join (class cnct.cnt_n_n); left
+u out: no solved port join (class cnct.cnt_n_n); left
+v out: no solved port join (k863m exit high); left
+w out: no solved port join (k863m exit high); left
+x out: no solved port join (class cnct.cnt_n_n); left
+y out: no solved port join (group low-smooth); left
+z out: no solved port join (group low-smooth); left

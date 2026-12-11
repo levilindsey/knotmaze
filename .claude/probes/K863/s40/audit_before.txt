@@ -1,0 +1,208 @@
+K863 s40 / K1780 (a): smoothness audit of every letter's pen strokes in a cursive template (out39 layout).
+
+bounds: brk 2.0 deg (corner > 25.0); dk 0.006 + 0.35*|k| /u; wiggle lobe < 70.0 u, |k| > 0.004 /u; bump: a secondary peak in a lobe, prominence > 0.004 /u; wave: sign changes > forced (connectors); seg < 2.0 u; arm < 0.4 u or < 0.04 chord. Band 0.002 /u.
+
+X   score                   entry (grey)                seam + 60 u run                               body               exit               tail
+k*   37.3                    wig1:0.0133                    wig2:0.0237 corner1:100.0 wig8:0.0237 bump3:0.0206                  -            wave1:1
+w*   22.6            wig1:0.0167 wave1:2                              -           wig5:0.0592 bump2:0.0581                  -                  -
+n*   22.4            wave1:2 wig1:0.0061                    wig1:0.0116                        wig4:0.0165 wave1:2 wig1:0.006 wig1:0.0175 wave1:2
+q    18.1                   bump1:0.0134                              -           wig4:0.1073 bump2:0.0826                  -       bump1:0.0224
+l    17.9            wave1:2 wig1:0.0053                              -             arm1:3.58 bump1:0.0066                  - wig1:0.9931 wave1:1 seg2:1.53 dk1:0.0202
+i*   17.8            wave1:2 wig1:0.0059                      seg1:0.43                        wig1:0.0066 wave1:2 wig1:0.006 wig1:0.1608 wave1:2
+p*   17.2            wig1:0.0151 wave1:2                              -           wig3:0.0663 bump2:0.0176                  -       bump1:0.0109
+d    16.4                   bump1:0.0173                   bump1:0.0176           wig2:0.0087 bump2:0.0176 wave1:2 wig2:0.0061       bump1:0.0202
+u*   16.2            wave1:2 wig2:0.0089                    wig1:0.0045            wig4:0.011 bump1:0.0075                  -            wave1:1
+h*   16.0                        wave1:1                              -           bump1:0.0649 wig3:0.0102 wave1:2 wig2:0.006            wave1:1
+v*   15.7            wave1:2 wig1:0.0063                     wig1:0.094            wig1:0.0244 bump3:0.026                  -                  -
+m*   15.0                              -                    wig1:0.0103           wig3:0.0103 bump4:0.0471                  -        bump1:0.021
+z    12.7                              -                              -         corner1:147.9 bump2:0.0447                  -            wave1:1
+f    12.4            wave1:2 wig1:0.0051                              - bump2:0.0629 dk1:0.0578 wig1:0.0077                  -                  -
+a    10.1                   bump1:0.0168                              -           bump1:0.0101 wig1:0.0084 wave1:2 wig2:0.0061                  -
+b     9.9            wave1:2 wig1:0.0051                              -           bump2:0.0178 wig2:0.0129                  -                  -
+s*    9.8            wave1:2 wig2:0.0055                              -                        wig2:0.0202                  -                  -
+o     9.3                   bump1:0.0067                              -                       bump2:0.0331        wig1:0.0275                  -
+y*    9.2            wave1:2 wig2:0.0069                              -           wig1:0.0063 bump1:0.0066                  -        wig1:0.0083
+t*    9.1            wave1:2 wig1:0.0069                              -                        wig1:0.0616                  -            wave1:1
+e     7.7 wave1:2 bump1:0.0092 wig1:0.0052                              -                       bump1:0.0487                  -       bump1:0.0248
+c     6.5                   bump1:0.0221                              -                       bump1:0.0255                  -       bump1:0.0282
+g     6.4                   bump1:0.0165                              -                       bump1:0.0073                  - wave1:1 wig1:0.0074
+j*    6.1            wig1:0.0122 wave1:2                              -                                  -                  -        wig1:0.0097
+x*    5.6             wave1:2 wig2:0.005                              -                                  -                  -       bump1:0.0222
+r*    4.8            wave1:2 wig2:0.0083                              -                                  -                  -                  -
+
+(* = an entry Levi named. cell = measure+count:worst value)
+named entries NOT flagged: none
+unnamed entries flagged: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'l', 'o', 'q']
+
+All flags (ratio > 1), by letter:
+  k entry    wig      0.0133 ratio  3.32 at s   77.1 (173.5, 1369.3) {'len': 66.6}
+  k body s1  corner    100.0 ratio 50.00 at s  760.7 (208.6, 1376.5) {'kind': 'corner', 'node': 15}
+  k body s1  wig      0.0237 ratio  5.92 at s   16.5 (217.8, 1338.7) {'len': 27.5}
+  k body s1  wig      0.0207 ratio  5.17 at s  540.5 (209.0, 1363.5) {'len': 49.4}
+  k body s1  wig      0.0202 ratio  5.05 at s  367.7 (215.7, 1331.4) {'len': 26.0}
+  k body s1  wig      0.0131 ratio  3.28 at s  458.0 (188.9, 1417.4) {'len': 30.3}
+  k body s1  wig      0.0131 ratio  3.28 at s  482.8 (188.9, 1417.4) {'len': 38.5}
+  k body s1  bump     0.0134 ratio  3.08 at s  782.3 (220.2, 1395.1) {'prom': 0.0123}
+  k body s1  bump     0.0206 ratio  2.73 at s  726.0 (241.6, 1367.3) {'prom': 0.0109}
+  k body s1  wig      0.0103 ratio  2.56 at s   40.1 (231.3, 1319.5) {'len': 39.7}
+  k body s1  bump     0.0118 ratio  2.43 at s  735.0 (232.9, 1369.0) {'prom': 0.0097}
+  k body s1  wig      0.0091 ratio  2.27 at s  401.7 (206.9, 1364.2) {'len': 22.6}
+  k body s1  wig      0.0072 ratio  1.79 at s  359.6 (218.9, 1323.9) {'len': 20.6}
+  k tail     wave          1 ratio  2.00 at s   25.1 (284.0, 1408.9) {'sign_changes': 1, 'forced': 0, 'infl_s': [15.2]}
+  w entry    wig      0.0167 ratio  4.17 at s  116.8 (1040.1, 2301.5) {'len': 54.3}
+  w entry    wave          2 ratio  3.00 at s   59.6 (1001.4, 2343.4) {'sign_changes': 3, 'forced': 1, 'infl_s': [50.9, 85.9, 140.4]}
+  w body s1  wig      0.0592 ratio 14.81 at s    2.3 (1055.7, 2262.1) {'len': 24.4}
+  w body s1  wig      0.0245 ratio  6.12 at s  589.5 (1185.9, 2265.1) {'len': 12.4}
+  w body s1  bump     0.0581 ratio  5.49 at s  132.1 (1035.8, 2382.1) {'prom': 0.022}
+  w body s1  wig      0.0142 ratio  3.55 at s   32.1 (1045.4, 2289.7) {'len': 58.4}
+  w body s1  wig      0.0133 ratio  3.33 at s  310.6 (1123.5, 2273.3) {'len': 36.5}
+  w body s1  wig      0.0133 ratio  3.33 at s  283.8 (1123.5, 2273.3) {'len': 28.5}
+  w body s1  bump     0.0194 ratio  3.24 at s  559.5 (1190.2, 2294.7) {'prom': 0.013}
+  n entry    wave          2 ratio  3.00 at s   66.1 (1437.2, 1379.2) {'sign_changes': 3, 'forced': 1, 'infl_s': [55.5, 85.7, 126.1]}
+  n entry    wig      0.0061 ratio  1.53 at s  100.0 (1458.4, 1352.8) {'len': 40.2}
+  n body s1  wig      0.0165 ratio  4.12 at s  124.7 (1478.8, 1415.9) {'len': 42.8}
+  n body s1  wig      0.0165 ratio  4.12 at s  153.8 (1478.8, 1415.9) {'len': 28.5}
+  n body s1  wig      0.0116 ratio  2.89 at s   57.2 (1498.4, 1351.4) {'len': 51.3}
+  n body s1  wig       0.009 ratio  2.25 at s  397.5 (1572.7, 1385.1) {'len': 26.0}
+  n out      wave          2 ratio  3.00 at s   66.1 (1622.5, 1379.0) {'sign_changes': 3, 'forced': 1, 'infl_s': [56.1, 85.5, 125.8]}
+  n out      wig       0.006 ratio  1.51 at s   99.4 (1643.2, 1352.9) {'len': 40.0}
+  n tail     wig      0.0175 ratio  4.39 at s   13.9 (1591.3, 1417.8) {'len': 8.2}
+  n tail     wave          2 ratio  3.00 at s   13.9 (1591.3, 1417.8) {'sign_changes': 2, 'forced': 0, 'infl_s': [11.2, 19.5]}
+  q entry    bump     0.0134 ratio  1.36 at s   78.4 (602.7, 1863.5) {'prom': 0.0055}
+  q body s1  wig      0.1073 ratio 26.82 at s  756.1 (689.8, 1907.3) {'len': 31.1}
+  q body s1  bump     0.0826 ratio  7.46 at s  616.5 (655.0, 2020.1) {'prom': 0.0298}
+  q body s1  wig      0.0138 ratio  3.45 at s  724.1 (691.0, 1938.2) {'len': 34.2}
+  q body s1  wig      0.0082 ratio  2.06 at s  697.9 (689.7, 1964.3) {'len': 7.0}
+  q body s1  bump     0.0112 ratio  1.95 at s  329.1 (710.0, 1817.5) {'prom': 0.0078}
+  q body s1  wig      0.0053 ratio  1.32 at s  349.7 (716.4, 1798.0) {'len': 24.6}
+  q tail     bump     0.0224 ratio  4.92 at s   13.1 (717.4, 1899.9) {'prom': 0.0197}
+  l entry    wave          2 ratio  3.00 at s   52.1 (616.9, 1395.6) {'sign_changes': 2, 'forced': 0, 'infl_s': [38.3, 75.1]}
+  l entry    wig      0.0053 ratio  1.32 at s   52.1 (616.9, 1395.6) {'len': 36.6}
+  l body s1  arm        3.58 ratio  1.39 at s  125.8 (727.5, 1266.5) {'chord': 124.8, 'node': 1}
+  l body s1  bump     0.0066 ratio  1.22 at s  124.7 (727.3, 1266.8) {'prom': 0.0049}
+  l tail     wig      0.9931 ratio 248.28 at s   24.1 (683.5, 1403.3) {'len': 2.9}
+  l tail     wave          1 ratio  2.00 at s   24.1 (683.5, 1403.3) {'sign_changes': 2, 'forced': 1, 'infl_s': [21.4, 24.3]}
+  l tail     seg        1.45 ratio  1.38 at s   23.0 (683.1, 1404.4) {'node': 5}
+  l tail     seg        1.53 ratio  1.30 at s   21.5 (682.4, 1405.8) {'node': 4}
+  l tail     dk       0.0202 ratio  1.19 at s   23.0 (683.1, 1404.4) {'k0': 0.0113, 'k1': 0.0315, 'node': 5}
+  i entry    wave          2 ratio  3.00 at s   69.2 (1491.5, 896.1) {'sign_changes': 2, 'forced': 0, 'infl_s': [47.2, 98.6]}
+  i entry    wig      0.0059 ratio  1.48 at s   69.2 (1491.5, 896.1) {'len': 51.1}
+  i body s1  wig      0.0066 ratio  1.65 at s   79.4 (1519.7, 901.6) {'len': 36.1}
+  i out      wave          2 ratio  3.00 at s   63.5 (1567.8, 902.5) {'sign_changes': 3, 'forced': 1, 'infl_s': [53.2, 83.3, 124.8]}
+  i out      wig       0.006 ratio  1.51 at s   97.4 (1588.9, 876.0) {'len': 41.3}
+  i tail     wig      0.1608 ratio 40.21 at s    0.2 (1526.8, 947.3) {'len': 22.2}
+  i tail     wave          2 ratio  3.00 at s    0.2 (1526.8, 947.3) {'sign_changes': 2, 'forced': 0, 'infl_s': [0.2, 22.4]}
+  p entry    wig      0.0151 ratio  3.79 at s  115.3 (200.3, 1823.6) {'len': 51.9}
+  p entry    wave          2 ratio  3.00 at s   59.4 (163.2, 1865.1) {'sign_changes': 3, 'forced': 1, 'infl_s': [53.2, 85.4, 137.5]}
+  p body s1  wig      0.0663 ratio 16.57 at s    2.5 (218.5, 1784.2) {'len': 30.0}
+  p body s1  wig      0.0167 ratio  4.17 at s  774.4 (207.6, 1903.4) {'len': 47.4}
+  p body s1  wig       0.011 ratio  2.74 at s  808.0 (241.1, 1903.4) {'len': 24.7}
+  p body s1  bump     0.0176 ratio  2.15 at s  706.0 (221.7, 1903.8) {'prom': 0.0086}
+  p body s1  bump     0.0083 ratio  1.54 at s  425.6 (191.8, 1864.3) {'prom': 0.0062}
+  p tail     bump     0.0109 ratio  1.34 at s   62.7 (270.5, 1895.2) {'prom': 0.0053}
+  d entry    bump     0.0173 ratio  2.38 at s   79.5 (1464.7, 429.4) {'prom': 0.0095}
+  d body s1  wig      0.0087 ratio  2.18 at s  689.9 (1558.8, 419.7) {'len': 28.0}
+  d body s1  bump     0.0176 ratio  1.81 at s   43.1 (1535.5, 350.7) {'prom': 0.0072}
+  d body s1  bump      0.008 ratio  1.63 at s  327.1 (1569.2, 385.3) {'prom': 0.0065}
+  d body s1  wig      0.0051 ratio  1.28 at s  657.5 (1568.2, 388.8) {'len': 28.5}
+  d out      wave          2 ratio  3.00 at s   61.7 (1604.3, 424.4) {'sign_changes': 3, 'forced': 1, 'infl_s': [46.7, 81.3, 124.5]}
+  d out      wig      0.0061 ratio  1.53 at s   94.6 (1625.4, 399.1) {'len': 42.8}
+  d out      wig      0.0042 ratio  1.06 at s   61.7 (1604.3, 424.4) {'len': 34.3}
+  d tail     bump     0.0202 ratio  3.64 at s   29.3 (1584.9, 449.9) {'prom': 0.0146}
+  u entry    wave          2 ratio  3.00 at s   67.8 (160.7, 2332.9) {'sign_changes': 3, 'forced': 1, 'infl_s': [46.8, 94.8, 151.7]}
+  u entry    wig      0.0089 ratio  2.23 at s  116.7 (193.9, 2297.0) {'len': 56.7}
+  u entry    wig      0.0051 ratio  1.27 at s   67.8 (160.7, 2332.9) {'len': 47.8}
+  u body s1  wig       0.011 ratio  2.76 at s  286.7 (290.9, 2272.9) {'len': 30.9}
+  u body s1  wig       0.011 ratio  2.76 at s  317.8 (290.9, 2272.9) {'len': 56.7}
+  u body s1  wig      0.0087 ratio  2.18 at s  380.6 (272.5, 2332.9) {'len': 37.9}
+  u body s1  bump     0.0075 ratio  1.41 at s  252.0 (277.5, 2304.9) {'prom': 0.0056}
+  u body s1  wig      0.0045 ratio  1.13 at s   59.2 (194.5, 2316.0) {'len': 37.1}
+  u tail     wave          1 ratio  2.00 at s   29.6 (299.2, 2360.7) {'sign_changes': 1, 'forced': 0, 'infl_s': [20.9]}
+  h entry    wave          1 ratio  2.00 at s   48.7 (1007.9, 917.1) {'sign_changes': 1, 'forced': 0, 'infl_s': [40.9]}
+  h body s1  bump     0.0649 ratio  5.43 at s  195.2 (1128.3, 708.2) {'prom': 0.0217}
+  h body s1  wig      0.0102 ratio  2.56 at s  711.0 (1134.2, 898.6) {'len': 24.8}
+  h body s1  wig      0.0077 ratio  1.92 at s  476.3 (1036.1, 937.8) {'len': 24.6}
+  h body s1  wig      0.0077 ratio  1.92 at s  448.1 (1036.1, 937.8) {'len': 51.9}
+  h out      wave          2 ratio  3.00 at s   60.6 (1177.9, 902.7) {'sign_changes': 3, 'forced': 1, 'infl_s': [44.1, 80.7, 124.5]}
+  h out      wig       0.006 ratio  1.50 at s   94.1 (1199.4, 877.0) {'len': 43.5}
+  h out      wig      0.0046 ratio  1.15 at s   60.6 (1177.9, 902.7) {'len': 36.3}
+  h tail     wave          1 ratio  2.00 at s   31.8 (1161.5, 925.9) {'sign_changes': 1, 'forced': 0, 'infl_s': [14.3]}
+  v entry    wave          2 ratio  3.00 at s   65.4 (593.7, 2335.4) {'sign_changes': 3, 'forced': 1, 'infl_s': [53.8, 85.9, 127.1]}
+  v entry    wig      0.0063 ratio  1.57 at s  100.8 (616.1, 2308.0) {'len': 40.9}
+  v body s1  wig      0.0244 ratio  6.11 at s  301.0 (734.0, 2265.8) {'len': 12.2}
+  v body s1  bump      0.026 ratio  5.65 at s  280.5 (739.3, 2285.5) {'prom': 0.0226}
+  v body s1  bump     0.0128 ratio  1.50 at s  225.5 (722.3, 2337.1) {'prom': 0.006}
+  v body s1  bump     0.0065 ratio  1.02 at s   46.4 (658.6, 2297.7) {'prom': 0.0041}
+  m body s1  wig      0.0103 ratio  2.57 at s   56.9 (1029.8, 1352.4) {'len': 39.5}
+  m body s1  wig      0.0082 ratio  2.05 at s  121.0 (1011.1, 1413.5) {'len': 54.1}
+  m body s1  wig      0.0082 ratio  2.05 at s  154.6 (1011.1, 1413.5) {'len': 34.2}
+  m body s1  bump      0.009 ratio  2.05 at s  489.9 (1105.4, 1380.5) {'prom': 0.0082}
+  m body s1  bump     0.0059 ratio  1.48 at s  683.3 (1184.2, 1376.8) {'prom': 0.0059}
+  m body s1  bump     0.0073 ratio  1.27 at s  186.6 (1023.5, 1384.1) {'prom': 0.0051}
+  m body s1  bump     0.0471 ratio  1.04 at s  599.8 (1181.0, 1305.8) {'prom': 0.0041}
+  m tail     bump      0.021 ratio  3.56 at s   29.5 (1209.3, 1406.6) {'prom': 0.0142}
+  z body s1  corner    147.9 ratio 73.97 at s  141.0 (207.7, 2828.9) {'kind': 'corner', 'node': 2}
+  z body s1  bump     0.0447 ratio 11.17 at s  173.8 (238.6, 2839.2) {'prom': 0.0447}
+  z body s1  bump     0.0424 ratio  3.55 at s   21.1 (266.5, 2745.9) {'prom': 0.0142}
+  z tail     wave          1 ratio  2.00 at s    8.7 (254.2, 2848.6) {'sign_changes': 1, 'forced': 0, 'infl_s': [10.0]}
+  f entry    wave          2 ratio  3.00 at s   52.4 (181.7, 917.7) {'sign_changes': 2, 'forced': 0, 'infl_s': [38.8, 74.5]}
+  f entry    wig      0.0051 ratio  1.27 at s   52.4 (181.7, 917.7) {'len': 35.5}
+  f body s1  bump     0.0629 ratio 15.35 at s  217.0 (302.0, 708.8) {'prom': 0.0614}
+  f body s1  bump     0.0594 ratio  2.35 at s  598.6 (174.6, 1058.5) {'prom': 0.0094}
+  f body s1  dk       0.0578 ratio  2.35 at s  752.8 (228.4, 947.5) {'k0': -0.0046, 'k1': 0.0532, 'node': 8}
+  f body s1  wig      0.0077 ratio  1.92 at s  740.9 (227.1, 959.1) {'len': 19.9}
+  a entry    bump     0.0168 ratio  2.26 at s   79.1 (175.1, 429.7) {'prom': 0.009}
+  a body s1  bump     0.0101 ratio  2.39 at s  313.6 (274.5, 397.6) {'prom': 0.0096}
+  a body s1  wig      0.0084 ratio  2.10 at s  437.2 (269.8, 419.4) {'len': 30.4}
+  a out      wave          2 ratio  3.00 at s   61.9 (313.6, 423.8) {'sign_changes': 3, 'forced': 1, 'infl_s': [44.7, 81.4, 124.7]}
+  a out      wig      0.0061 ratio  1.51 at s   94.5 (334.5, 398.8) {'len': 43.0}
+  a out      wig      0.0046 ratio  1.16 at s   61.9 (313.6, 423.8) {'len': 36.3}
+  b entry    wave          2 ratio  3.00 at s   52.8 (599.9, 439.5) {'sign_changes': 2, 'forced': 0, 'infl_s': [38.6, 74.4]}
+  b entry    wig      0.0051 ratio  1.27 at s   52.8 (599.9, 439.5) {'len': 35.6}
+  b body s1  bump     0.0178 ratio  3.30 at s  628.6 (727.9, 373.8) {'prom': 0.0132}
+  b body s1  wig      0.0129 ratio  3.23 at s  650.5 (723.6, 352.5) {'len': 7.6}
+  b body s1  bump     0.0065 ratio  1.21 at s  110.4 (703.0, 323.2) {'prom': 0.0048}
+  b body s1  wig      0.0041 ratio  1.02 at s  402.9 (645.5, 393.3) {'len': 20.4}
+  s entry    wave          2 ratio  3.00 at s   71.7 (1467.2, 1851.3) {'sign_changes': 3, 'forced': 1, 'infl_s': [47.8, 102.1, 151.4]}
+  s entry    wig      0.0055 ratio  1.39 at s  121.3 (1501.8, 1815.8) {'len': 49.0}
+  s entry    wig      0.0053 ratio  1.33 at s   71.7 (1467.2, 1851.3) {'len': 53.9}
+  s body s1  wig      0.0202 ratio  5.06 at s  229.3 (1506.1, 1904.8) {'len': 45.4}
+  s body s1  wig      0.0176 ratio  4.41 at s  252.2 (1529.0, 1903.0) {'len': 21.1}
+  o entry    bump     0.0067 ratio  1.67 at s   88.2 (1915.8, 1366.0) {'prom': 0.0067}
+  o body s1  bump     0.0331 ratio  5.86 at s  195.7 (1936.4, 1424.1) {'prom': 0.0234}
+  o body s1  bump     0.0278 ratio  3.01 at s   29.5 (1991.1, 1305.4) {'prom': 0.012}
+  o out      wig      0.0275 ratio  6.88 at s   61.1 (2044.9, 1320.0) {'len': 55.0}
+  y entry    wave          2 ratio  3.00 at s   67.8 (1879.8, 2332.4) {'sign_changes': 3, 'forced': 1, 'infl_s': [48.3, 94.6, 147.1]}
+  y entry    wig      0.0069 ratio  1.73 at s  115.3 (1911.3, 2296.8) {'len': 52.3}
+  y entry    wig      0.0047 ratio  1.18 at s   67.8 (1879.8, 2332.4) {'len': 46.1}
+  y body s1  wig      0.0063 ratio  1.58 at s   59.0 (1914.3, 2315.6) {'len': 38.9}
+  y body s1  bump     0.0066 ratio  1.24 at s  262.1 (2002.1, 2296.4) {'prom': 0.005}
+  y tail     wig      0.0083 ratio  2.08 at s   10.4 (1986.8, 2384.0) {'len': 24.0}
+  t entry    wave          2 ratio  3.00 at s   74.0 (1911.4, 1850.4) {'sign_changes': 2, 'forced': 0, 'infl_s': [48.5, 115.0]}
+  t entry    wig      0.0069 ratio  1.73 at s   74.0 (1911.4, 1850.4) {'len': 66.2}
+  t body s1  wig      0.0616 ratio 15.39 at s    1.7 (1986.6, 1732.2) {'len': 25.5}
+  t tail     wave          1 ratio  2.00 at s   24.6 (1976.7, 1883.2) {'sign_changes': 1, 'forced': 0, 'infl_s': [14.0]}
+  e entry    wave          2 ratio  3.00 at s   45.7 (1894.9, 453.5) {'sign_changes': 2, 'forced': 0, 'infl_s': [35.5, 63.9]}
+  e entry    bump     0.0092 ratio  1.46 at s   86.3 (1931.4, 435.8) {'prom': 0.0058}
+  e entry    wig      0.0052 ratio  1.30 at s   45.7 (1894.9, 453.5) {'len': 28.3}
+  e body s1  bump     0.0487 ratio  1.30 at s  132.6 (1966.2, 349.7) {'prom': 0.0052}
+  e tail     bump     0.0248 ratio  1.95 at s   48.9 (1962.4, 471.0) {'prom': 0.0078}
+  c entry    bump     0.0221 ratio  3.64 at s   79.0 (1045.2, 431.8) {'prom': 0.0145}
+  c body s1  bump     0.0255 ratio  2.05 at s   25.8 (1129.3, 350.7) {'prom': 0.0082}
+  c tail     bump     0.0282 ratio  4.62 at s   54.4 (1135.9, 442.6) {'prom': 0.0185}
+  g entry    bump     0.0165 ratio  2.12 at s   79.0 (603.8, 907.5) {'prom': 0.0085}
+  g body s1  bump     0.0073 ratio  1.38 at s  316.3 (703.6, 874.1) {'prom': 0.0055}
+  g tail     wave          1 ratio  2.00 at s   11.7 (694.3, 949.2) {'sign_changes': 2, 'forced': 1, 'infl_s': [3.2, 33.5]}
+  g tail     wig      0.0074 ratio  1.84 at s   11.7 (694.3, 949.2) {'len': 30.1}
+  j entry    wig      0.0122 ratio  3.05 at s  117.2 (1970.0, 864.4) {'len': 54.0}
+  j entry    wave          2 ratio  3.00 at s   65.9 (1935.3, 902.1) {'sign_changes': 3, 'forced': 1, 'infl_s': [47.0, 92.0, 146.2]}
+  j tail     wig      0.0097 ratio  2.42 at s   10.4 (1958.6, 949.3) {'len': 23.9}
+  x entry    wave          2 ratio  3.00 at s   67.9 (1444.2, 2333.9) {'sign_changes': 3, 'forced': 1, 'infl_s': [50.9, 87.3, 130.6]}
+  x entry    wig       0.005 ratio  1.26 at s   99.6 (1465.4, 2310.3) {'len': 42.9}
+  x entry    wig      0.0042 ratio  1.06 at s   67.9 (1444.2, 2333.9) {'len': 36.1}
+  x tail     bump     0.0222 ratio  1.27 at s   19.1 (1590.3, 2371.5) {'prom': 0.0051}
+  r entry    wave          2 ratio  3.00 at s   72.8 (1032.6, 1850.1) {'sign_changes': 3, 'forced': 1, 'infl_s': [50.2, 99.4, 149.6]}
+  r entry    wig      0.0083 ratio  2.06 at s  122.8 (1065.5, 1812.6) {'len': 50.1}
+  r entry    wig      0.0041 ratio  1.02 at s   72.8 (1032.6, 1850.1) {'len': 48.8}
+
+Entry seams (template): a -180.0 deg gap 0.0 conn infl 1; b -0.0 deg gap 0.043 conn infl 2; c 180.0 deg gap 0.055 conn infl 1; d -180.0 deg gap 0.036 conn infl 1; e -0.0 deg gap 0.041 conn infl 2; f 0.0 deg gap 0.098 conn infl 2; g 180.0 deg gap 0.0 conn infl 1; h 0.0 deg gap 0.04 conn infl 1; i -180.0 deg gap 0.009 conn infl 2; j -180.0 deg gap 0.02 conn infl 3; k 0.0 deg gap 0.011 conn infl 2; l -0.0 deg gap 0.067 conn infl 2; m -0.0 deg gap 0.002 conn infl 1; n -0.0 deg gap 0.0 conn infl 3; o 180.0 deg gap 0.003 conn infl 1; p 180.0 deg gap 0.007 conn infl 3; q -180.0 deg gap 0.0 conn infl 1; r 180.0 deg gap 0.0 conn infl 3; s -180.0 deg gap 0.0 conn infl 3; t -180.0 deg gap 0.006 conn infl 2; u 180.0 deg gap 0.01 conn infl 3; v -0.0 deg gap 0.0 conn infl 3; w 180.0 deg gap 0.01 conn infl 3; x -0.2 deg gap 0.048 conn infl 3; y 180.0 deg gap 0.027 conn infl 3; z -0.1 deg gap 0.027 conn infl 1
