@@ -314,10 +314,6 @@ Next free ID: K1780.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
-- **K1778** · Quick first picture (K1456 S22, gfx=quick, landed off in 6d06fa539): ship it on? Cold first
-  picture 18.8 -> 3.8 s on the desktop; until the full look swaps in (about 22 s) there are no crossing gaps
-  or shadows and junction tips are sharp; on borderless looks threads of like colour touch with no dark line.
-  Pictures on the Dec 10 status page
 
 ## In progress
 
@@ -506,11 +502,11 @@ Next free ID: K1780.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: nobody since 2026-12-10 10:45 (S22 landed switch-off; waits on Levi's pick)
-  - branch: mainline; last commit: `6d06fa539`
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (two agents: S23 quick-tier borders + default on; S24 full-look cold seconds; started 2026-12-11, 2 h cap each)
+  - branch: k1456-s23 and k1456-s24, worktrees .claude/worktrees/k1456-s23, k1456-s24; last commit: 6d06fa539 (S22, mainline)
   - evidence: `.claude/probes/K1456/s22/`
-  - next: Levi picks from the status page whether the quick first tier (gfx=quick) ships on: cold first picture 18.8 -> 3.8 s, full look 22.6 s (3.8 s later than master). If yes: default on, then test whether the delay is compile contention (step22 kind n against w) and whether the full set can start after the quick link. Phone: K1777
-  - brief: `docs/design/K1456_S22_brief.md`
+  - next: S23: view its quick | yours | full sheets on all four mazes before landing the default flip. S24: land the winning switches if checks hold
+  - brief: docs/design/K1456_s23_brief.md, docs/design/K1456_s24_brief.md
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -3029,6 +3025,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1778** · Quick first picture: Levi 2026-12-11 keeps it, but its border notches are 'awful' and the full look must still get faster; S23 fixes the notches then ships it on, S24 goes after the full look's seconds. Done in none (2026-12-11).
 - **K1774** · Drag: the gap table bakes in the workers (main 9.7 -> 5.3 ms/frame, 53-58 ms tasks gone; installs 18.0 -> 16.7/s accepted by the coordinator). Done in 3de278fa4 (2026-12-10).
 - **K1763** · Cursive word-end o tail: Levi picked J3NW_a (parts a quarter down), 2026-12-10; template at .claude/probes/K863/trace/out39/cursive_template.svg. Done in 28edcb22e (2026-12-10).
 - **K1771** · Not a regression: the drag probes ran physics in-thread (phw=0); four builds level on the default link; tools fixed. Done in 02307e9da (2026-12-10).
