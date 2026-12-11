@@ -396,7 +396,6 @@ describe("K299 the render GLSL's rounded quotients", () => {
       .map((f) => String(f).replace(/\\/g, "/"))
       .filter((f) => f.endsWith(".ts"))
       .sort();
-    expect(files).toContain("ribbon/ribbon_shader.ts");
     expect(files).toContain("ribbon/sampling.ts");
     expect(files).toContain("ribbon/crossing_gaps.ts");
     expect(files).toContain("ribbon/explore_gaps.ts");

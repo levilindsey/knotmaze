@@ -59,7 +59,6 @@ import type {
 } from "../../game/explore_view";
 import { setStripExplore } from "../arm_strip";
 import { GAP_UPLOAD_STATS } from "../gap_mask";
-import { sectionShader, sectionShaderExplore } from "./ribbon_shader";
 import * as sampling from "./sampling";
 import { MARKER_SLOTS } from "./crossing_gaps";
 import type { RibbonRenderer } from "../ribbon_renderer";
@@ -382,10 +381,6 @@ export class ExploreGaps {
         }
       }
     }
-    for (const c of touched) {
-      if (c < 0 || c >= r.fills.length) continue;
-      r.fills[c].mesh.renderable = r.exploreByChain.has(c);
-    }
     if (flagsChanged) r.paintScene.setExploreFlags(r.exploreWhole, charred);
     if (r.style.paletteMode) r.writePaintItemsExplore(touched);
     this.declareStats.chains += touched.size;
@@ -476,13 +471,6 @@ export class ExploreGaps {
       // K290 stage 3b: kCharAt scans these chains for FRONT and SMOLDER too.
       for (const f of fronts) if (f.chain < n) charred[f.chain] = 1;
       for (const s of smolder) if (s.chain < n && s.b1 > s.b0) charred[s.chain] = 1;
-    }
-    const root = this.r.rootPaint;
-    const sh = pieces ? sectionShaderExplore(root) : sectionShader(root);
-    for (let c = 0; c < this.r.fills.length; c++) {
-      const m = this.r.fills[c].mesh;
-      if (m.shader !== sh) m.shader = sh;
-      m.renderable = !pieces || this.r.exploreByChain.has(c);
     }
     // K268 stage 2 (K275): the arm strips write the visibility as
     // premultiplied alpha, and the fans read them so (a web fades with its

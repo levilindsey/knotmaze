@@ -58,7 +58,6 @@ export class PluckHostPart {
     return this.r.ctrlAtArc(samples, arc);
   }
   private get fadeLength() { return this.r.fadeLength; }
-  private get fills() { return this.r.fills; }
   private sampleAt(samples: SplineSamples, arc: number, out: Float32Array, offset: number): void {
     sampling.sampleAt(samples, arc, out, offset);
   }
@@ -337,7 +336,7 @@ export class PluckHostPart {
         this.reextrude(c);
       },
       geomRev: () => this.geomRev,
-      baseSampleCount: (c) => this.fills[c].sampleCount,
+      baseSampleCount: (c) => this.r.passCounts[c],
       gapIds: (c) => this.idScratch.get(c) ?? null,
     };
   }

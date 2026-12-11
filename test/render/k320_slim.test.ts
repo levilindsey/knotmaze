@@ -11,41 +11,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STRIP_FRAG, withExploreStrip } from "../../src/render/arm_strip";
-import { withExplore } from "../../src/render/explore_glsl";
-import { GAP_FRAG, GAP_FRAG_LIB, GAP_FRAG_LIB_FAN } from "../../src/render/gap_mask";
+import { GAP_FRAG_LIB, GAP_FRAG_LIB_FAN } from "../../src/render/gap_mask";
 import { JUNCTION_FRAG, withExploreField } from "../../src/render/junction_field";
-import * as G from "../../src/render/paint_glsl";
 import {
   PAINT_GATE_GLSL,
   PAINT_GATE_THREAD_GLSL,
 } from "../../src/render/paint_glsl";
 import { PLUCK_STILL_FRAG, withExploreStill } from "../../src/render/pluck_overlay";
-import { G3_CHAIN_GLSL, JUNCTION_CUT_GLSL } from "../../src/render/fabric_sdf";
 import { bandEdgeSources } from "../../src/render/label/label_band_gpu";
 import { labelSources } from "../../src/render/label/label_glsl";
 import { DATA_W } from "../../src/render/label/label_pieces";
 import { TBL_W } from "../../src/render/label/label_tables";
 
-// The section fragment as ribbon/ribbon_shader.ts writes it (the same
-// slice paint_explore.test.ts and the K320 probe use), interpolated with
-// the chunks it names.
-const src = readFileSync(new URL("../../src/render/ribbon/ribbon_shader.ts", import.meta.url), "utf8").replace(
-  /\r\n/g,
-  "\n"
-);
-const start = src.indexOf("const SECTION_FRAG = /* glsl */ `");
-const SECTION_FRAG = src
-  .slice(start, src.indexOf("`;", start))
-  .replace(/\$\{(\w+)\}/g, (_, k: string) => {
-    if (k === "GAP_FRAG") return GAP_FRAG;
-    if (k === "G3_CHAIN_GLSL") return G3_CHAIN_GLSL;
-    if (k === "JUNCTION_CUT_GLSL") return JUNCTION_CUT_GLSL;
-    const v = (G as unknown as Record<string, string>)[k];
-    if (typeof v !== "string") throw new Error(`unknown interpolation ${k}`);
-    return v;
-  });
-
-const SECTION_EXPLORE_FRAG = withExplore(SECTION_FRAG);
 const STRIP_EXPLORE_FRAG = withExploreStrip(STRIP_FRAG);
 const JUNCTION_EXPLORE_FRAG = withExploreField(JUNCTION_FRAG);
 const STILL_EXPLORE_FRAG = withExploreStill(PLUCK_STILL_FRAG);
@@ -137,7 +114,6 @@ describe("K320 stage 1: char budgets", () => {
     // 1,269 to the pair (60,889 -> 62,158 and 77,351 -> 78,620) and to the
     // strips (37,302 -> 38,571), measured here; the junction field (37,278)
     // and the still pluck (20,528) keep their text.
-    expect(SECTION_FRAG.length).toBeLessThanOrEqual(62_200);
     // K1139 S5 (2026-11-05): the head-carry uniform (uKHead, in the
     // shared KNOT_UNIFORMS_GLSL) and its CREST_RAMP branch in
     // kPulseCrestK bring the section-explore fragment to 75,456 and
@@ -147,7 +123,6 @@ describe("K320 stage 1: char budgets", () => {
     // K268 far-flag fix (2026-11-10): the profile's flags held in a
     // global (exProfFl) for the far branch's cover add 47 (75,456 ->
     // 75,503 measured here); the explore variants only.
-    expect(SECTION_EXPLORE_FRAG.length).toBeLessThanOrEqual(78_650);
     // K1220 S4 (2026-11-06): the root arm's per-side K620 paint in
     // chainMaterial (the root table read, its two foot sections and the
     // spur's, the ease blend; modes 3-8) adds 1,276 to the strips
@@ -308,7 +283,7 @@ describe("K320 stage 1: char budgets", () => {
 
 describe("K320 stage 1: dead text stays out of its non-consumers", () => {
   it("drops the fan gate chain from the thread programs, keeps it for fans", () => {
-    for (const t of [SECTION_FRAG, SECTION_EXPLORE_FRAG, STRIP_FRAG]) {
+    for (const t of [STRIP_FRAG]) {
       expect(t).not.toContain("float knotFanAlpha(");
       expect(t).not.toContain("float kFanAlpha(");
       expect(t).not.toContain("float kFxWeight(");
@@ -319,16 +294,12 @@ describe("K320 stage 1: dead text stays out of its non-consumers", () => {
   });
 
   it("drops each compose form from the program that never calls it", () => {
-    expect(SECTION_FRAG).not.toContain("vec3 kComposePaintFlat(");
-    expect(SECTION_FRAG).toContain("vec3 kComposePaintAcross(");
     expect(STRIP_FRAG).not.toContain("vec3 kComposePaintAcross(");
     expect(STRIP_FRAG).toContain("vec3 kComposePaintFlat(");
   });
 
   it("ships no kArcScale or gapPt anywhere (explore calls gapOverPt)", () => {
     for (const t of [
-      SECTION_FRAG,
-      SECTION_EXPLORE_FRAG,
       STRIP_FRAG,
       STRIP_EXPLORE_FRAG,
       JUNCTION_FRAG,
@@ -339,8 +310,6 @@ describe("K320 stage 1: dead text stays out of its non-consumers", () => {
       expect(t).not.toContain("kArcScale");
       expect(t).not.toContain("gapPt(");
     }
-    expect(SECTION_EXPLORE_FRAG).toContain("gapOverPt(exT4, exT9, bk)");
-    expect(SECTION_EXPLORE_FRAG).toContain("gapOverPt(t4, t9, bk2)");
   });
 
   it("gives fans the fan gap library (no ribbon arm, no protect chain)", () => {
@@ -351,15 +320,5 @@ describe("K320 stage 1: dead text stays out of its non-consumers", () => {
     expect(GAP_FRAG_LIB_FAN).not.toContain("gapInterval(");
     expect(GAP_FRAG_LIB_FAN).not.toContain("fa = turn * t1.x;");
     expect(JUNCTION_FRAG).toContain("bool fan = true;");
-    expect(SECTION_FRAG).toContain("bool fan = false;");
-  });
-});
-
-// K832: the strip's junction cut in the border look (moved from
-// sdf_gap_bind.test.ts when K1745 deleted the SDF pass).
-describe("K832 strip junction cut", () => {
-  it("cuts inside a fused junction's fan reach, reading the G3 CHAIN table", () => {
-    expect(src).toContain("lookA *= 1.0 - kJunctionCut(kc.closed, kc.total, kpt.x, g3ChainAt(kc.ch, 0), pxW);");
-    expect(src).toContain("uG3Chain: g3ChainSource(),");
   });
 });

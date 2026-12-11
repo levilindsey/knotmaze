@@ -1549,8 +1549,7 @@ export class CrossingGaps {
     // pass-independently in update()). The SDF pass that needed it was
     // deleted by K1745; the loop is kept as is.
     for (let c = 0; c < this.r.chainSamples.length; c++) {
-      const fill = this.r.fills[c];
-      const count = fill ? fill.sampleCount : (this.r.chainSamples[c]?.count ?? 0);
+      const count = this.r.passCounts[c] ?? this.r.chainSamples[c]?.count ?? 0;
       let ids = this.r.idScratch.get(c);
       if (!ids) {
         ids = new Float32Array(count * GAP_SLOTS);
@@ -1616,7 +1615,6 @@ export class CrossingGaps {
         }
         this.r.g3NJunc[c] = nj;
       }
-      if (fill) fill.setMaskIds(ids);
     }
     if (g3) this.r.g3WriteRanges(entries);
   }

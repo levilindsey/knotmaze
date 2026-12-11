@@ -2927,53 +2927,6 @@ export class Joinery {
       };
       for (const r of rec.routes) cornerOf(r);
       setFanMask(rec.mask);
-      for (let i = 0; i < n; i++) {
-        const X = arms[i];
-        // A band's arm is covered a half-width past its turn; every other
-        // arm past the farthest turn (a band's edge can cross its start).
-        const want =
-          dArm[i] >= 0
-            ? Math.max(dArm[i] + 0.5 * fillHalf, 1.5 * fillHalf)
-            : Math.max(1.25 * fillHalf, dMax + fillHalf);
-        const R = Math.min(want, coverCap(X));
-        if (!(R > 0)) continue;
-        const samples = this.r.chainSamples[X.chain];
-        const fill = this.r.fills[X.chain];
-        if (!samples || !fill || fill.sampleCount !== samples.count) continue;
-        const cnt = samples.count;
-        const sp = samples.totalLength / (X.closed ? cnt : cnt - 1);
-        if (!(sp > 0)) continue;
-        // The ribbon samples from the joint out to R (nearest first, at
-        // most COVER_STRIP_PTS), emitted in INCREASING sample order so the
-        // strip's triangles are the ribbon's own (same diagonals).
-        let kLo: number;
-        let kHi: number;
-        if (X.dir > 0) {
-          kLo = Math.floor(X.arc0 / sp);
-          kHi = Math.min(Math.ceil((X.arc0 + R) / sp), kLo + COVER_STRIP_PTS - 1);
-        } else {
-          kHi = Math.ceil(X.arc0 / sp);
-          kLo = Math.max(Math.floor((X.arc0 - R) / sp), kHi - COVER_STRIP_PTS + 1);
-        }
-        if (!X.closed) {
-          kLo = Math.max(0, kLo);
-          kHi = Math.min(cnt - 1, kHi);
-        }
-        if (kHi - kLo < 1) continue;
-        const pts: number[] = [];
-        for (let k = kLo; k <= kHi; k++) {
-          const kk = X.closed ? ((k % cnt) + cnt) % cnt : k;
-          // K580 s3: a round join's sample brings its fan's pairs, as long
-          // as the strip stays within COVER_STRIP_PTS pairs (its share of
-          // the mesh's capacity): one pair is kept for every later sample.
-          fill.coverPairs(kk, pts, COVER_STRIP_PTS - pts.length / 4 - (kHi - k));
-        }
-        for (let q = 0; q < pts.length; q += 2) {
-          const r = Math.hypot(pts[q] - rec.jx, pts[q + 1] - rec.jy);
-          if (r > rec.rMax) rec.rMax = r;
-        }
-        fm.pushStrip(pts, rec.rb);
-      }
       fm = fmBottom;
     }
     setFanMask(null);

@@ -68,3 +68,58 @@ is landable; say exactly what remains). A compaction is not a stop: re-read this
 stopping: commit, append `## Handoff` here, commit, and report in under 45 lines: verdict first (landable, yes
 or no, which commit), step 1's list and cold table, files deleted and lines removed, what remains, each
 check, pins moved; then `Ledger items` and the handle fields.
+
+## Handoff
+
+(K1745 b agent, claude session 09c7a672-a414-402a-97da-b3176839a2e5, 2026-12-10 06:02-07:50.)
+
+**Verdict:** landable as a clean PARTIAL deletion, at 75c90e4f6 (src and tests; the later commits add probe tools and this handoff). Step 2 is not finished: see "What remains". Do not land 8ca0f0f67 or 747a9fe52 alone: their `npm run typecheck` fails (TS6192, the unused fabric_sdf import in k320_slim.test.ts; the step checks ran the root `tsc --noEmit`, not tsconfig.tests.json). 75c90e4f6 fixes it.
+
+**Commits** (branch `k1745-b`, worktree `.claude/worktrees/k1745-b`, on e7d43c614):
+- f1d3529a4 step 1: nothing of the old drawing code at load. ArmStripSystem and G3DataSystem are off the load,
+  and `gfRibbonOnlyProgram` (gf_status.ts) is `/^(section-rgb|junction-field|arm-strip)(-|$)/`. Gone from a cold
+  A_4 load on master: the arm-strip link (0.85 s), the G3 tables (4 texImage2D, 352 KB), the 1024x34 arm_strip RT,
+  5 strip textures (272 KB), 55 strip-table uploads (440 KB), 201 float_rows uploads (4.3 MB), ~106 paint uploads
+  (~440 KB). Cold table (`out/cold1.log`, pass1 s): master 21.18 / 19.55 / 18.72 (mean 19.82), step 1
+  19.00 / 17.80 / 17.90 (18.23).
+- 8ca0f0f67 step 2a: deleted `ribbon/strip_pass.ts` (148 lines), `ribbon/ribbon_shader.ts` (445), RibbonMesh
+  (ribbon_mesh.ts 1405 -> ~322 lines, TriFanMesh only) and three tests (ribbon_inner, ribbon_lean, ribbon_round).
+  The tuck moved into ribbon_renderer.ts, reextrude writes the G3 radii, and bindFieldGap / bindPluckGap replace
+  bindGap. 19 files, +80 / -3028.
+- 747a9fe52 step 3: CLAUDE.md's Project Structure (two lines). No rules `paths:` or lore_index row named a deleted file.
+- 75c90e4f6: k320_slim.test.ts's unused fabric_sdf import (the typecheck fix above).
+- e9394db69, 99911146a and the handoff commit: probe tools only.
+
+Pins moved (step 2a): program_registry.test, k320_slim, paint_explore, paint_ring_lap, lean_mode, samp_table
+(stub), gf_status.test (step 1). byte_identity.test.ts is untouched; no golden re-frozen.
+
+**End checks** (all run, under the perf lock; tools in `.claude/probes/K1745/b/`, outputs untracked in its `out/`)
+- `npm test` at 75c90e4f6: exit 0, 262 files passed / 2 skipped, 3324 tests passed / 9 skipped. `npm run build`
+  exit 0. byte_identity.test.ts: 0 diff lines against master, green. No golden re-frozen.
+- gf at rest against master, frozen same-state shots (cap_b: PRELOAD, freeze at SIMT 40, `__knotPinClocks(100)`,
+  one recorded walk replayed), views pre / on / nogold: **0 px** (plain, and start-dot masked where it applies) on
+  A_4, L, D_1, the daily, knot, explore and minotaur. Master-vs-master control 0 px on every one of those (daily
+  and minotaur nogold controls missing: hold1's streams were killed for time).
+- Fire: unpinned, the burn FX moves every shot (control a vs a2: 5,488 / 256,394 / 148,466 px). With the burn FX
+  pinned (probes.md K550; cap_b FXPIN=1): pre 0 px, nogold 0 px, on 88,022 px, all in the drifting ash/ember dots
+  of the lower half (tiles rise with y; a native-resolution crop shows the threads identical). Pinned
+  master-vs-master control: NOT RUN. The perf lock was busy until the cap (K1456 S19, then S21 from 07:45:57; ctl_fire.ps1 gave up after 8 min). So the fire "on" view is 0 px on the threads by inspection only; the dots are inferred to be an unpinned particle clock. To close it: build master into `$env:TEMP\k1745b-bld` (`pwsh scripts/preview.ps1 -Ref e7d43c614 -Root $env:TEMP\k1745b-bld -BuildOnly`, as K1456 `s1/s1e_build.ps1` does), then run `ctl_fire.ps1` through perf_lock.ps1. It shoots a2 into `out/end_c_firepin` next to hold1b's pinned a. If a vs a2 "on" also differs only in the dots, fire passes.
+- Pluck and finish (A_4, live, `pf_A_4_{a,s}_*`): the pluck's blur on the same run, the Solved banner (0:08,
+  936 / 836, 89%, three stars, 12 junctions) and the confetti alike on both. Their px counts (pluck1 6,683, fin
+  378k-539k) are the live animations' phases, not a same-state comparison.
+- Drag (t71b, worker host, warm profile, 2 ABBA rounds): dragGf 13.54 -> 13.65 ms (+0.8%), dragFps 53.5 -> 53.6,
+  restGf 7.15 -> 7.17, dragScr 9.6 -> 9.1 ms. Within 3%.
+- Cold table (cold_b, a fresh profile per load, gf pass1 s): master 18.88 / 19.28 / 18.70 (mean 18.95), change
+  17.05 / 18.65 / 17.94 (mean 17.88), -1.07 s.
+- Bundle (dist js): master 3,091,979 B, step 1 3,089,739 B, 75c90e4f6 3,053,515 B (-38,464 B, -1.24%).
+
+**What remains of step 2** (not done):
+- The thread-model split: gf and gameplay still read RibbonRenderer itself (lean).
+- The fan code, junction_field's GPU half, arm_strip and explore_gaps' GPU half are entangled with
+  rebuildFillets, which also produces what gf reads (junctionCutEntries, routes, recordData). Split those
+  outputs into the thread model first, then delete the fans.
+- samp_table and crossing_gaps' GPU half wait on the pluck overlay's port off gap_mask / paint_glsl / fabric_sdf
+  (out of scope here): bindPluckGap reads the SAMP tables.
+- gf_look still imports CUT_BIAS from crossing_gaps (left, per the brief).
+
+Probe tools: `.claude/probes/K1745/b/` (cap_b.mjs/.ps1, hold1.ps1, hold1b.ps1, hold2.ps1, ctl_fire.ps1, t71b.ps1, cold_b.ps1, load_b.mjs).

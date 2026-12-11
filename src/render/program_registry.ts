@@ -19,7 +19,6 @@ import { junctionProgram } from "./junction_field";
 import { markerProgram } from "./marker_mesh";
 import { pluckBlurProgram, pluckStillProgram } from "./pluck_overlay";
 import { rippleProgram } from "./pluck_ripple";
-import { sectionProgram } from "./ribbon/ribbon_shader";
 
 // Program sites per file under src/ (the test's scan, comments stripped):
 // matches of GlProgram.from | new GlProgram( | Shader.from | new Filter |
@@ -34,8 +33,6 @@ export const PROGRAM_SITES: Readonly<Record<string, number>> = {
   "src/render/marker_mesh.ts": 1, // knot-marker
   "src/render/pluck_overlay.ts": 3, // pluck-blur, pluck-still, pluck-still-explore
   "src/render/pluck_ripple.ts": 2, // pluck-ripple: its program and its Filter
-  // section-rgb, section-rgb-explore, and their -root variants (K905)
-  "src/render/ribbon/ribbon_shader.ts": 4,
 };
 
 // What the current page draws, as the warm-up needs to know it.
@@ -126,7 +123,6 @@ function displacementProgram(): GlProgram {
   return DISPLACEMENT;
 }
 
-const RIBBON = "src/render/ribbon/ribbon_shader.ts";
 const STRIP = "src/render/arm_strip.ts";
 const FIELD = "src/render/junction_field.ts";
 const BG = "src/render/background.ts";
@@ -149,35 +145,6 @@ export function programRegistry(): readonly ProgramEntry[] {
       files: [],
       wave1: () => true,
       build: (c) => batchProgram(c.maxBatchTextures),
-    },
-    {
-      name: "section-rgb",
-      files: [RIBBON],
-      wave1: (c) => !c.explore,
-      build: () => sectionProgram(false),
-    },
-    {
-      name: "section-rgb-explore",
-      files: [RIBBON],
-      wave1: (c) => c.explore || c.burn,
-      build: () => sectionProgram(true),
-    },
-    // K905: the K620 root variants (paint_glsl withRoot), drawn only by a
-    // scene that paints a glyph root; a page that cannot build one never
-    // compiles them.
-    {
-      name: "section-rgb-root",
-      files: [RIBBON],
-      when: (c) => c.roots,
-      wave1: (c) => c.root && !c.explore,
-      build: () => sectionProgram(false, true),
-    },
-    {
-      name: "section-rgb-explore-root",
-      files: [RIBBON],
-      when: (c) => c.roots,
-      wave1: (c) => c.root && (c.explore || c.burn),
-      build: () => sectionProgram(true, true),
     },
     {
       name: "arm-strip",

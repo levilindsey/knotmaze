@@ -184,7 +184,6 @@ export class PaintState {
   private get explorePieces() { return this.r.explorePieces; }
   private get nextJointCache() { return this.r.nextJointCache; }
   private get junctionArcCtrls() { return this.r.junctionArcCtrls; }
-  private get fills() { return this.r.fills; }
   private get routeKey() { return this.r.routeKey; }
   private set routeKey(v: string) { this.r.routeKey = v; }
   private get cuspRadius() { return this.r.cuspRadius; }
@@ -470,9 +469,7 @@ export class PaintState {
       // nothing to repaint (the gameplay U does not depend on them).
       this.setSectionRuns(sr, scheme, seed, blendDist);
     } else {
-      this.fills.forEach((_, i) => {
-        this.knotRgb[i] = this.knotChainRgb(i);
-      });
+      for (let i = 0; i < this.r.passCounts.length; i++) this.knotRgb[i] = this.knotChainRgb(i);
       this.installRuns(null);
     }
   }

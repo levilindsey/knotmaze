@@ -22,12 +22,7 @@
 // gap table: a fan whose arm dives under a crossing near the joint is
 // masked by that crossing's slot exactly like the arm's own ribbon.
 
-import {
-  Container,
-  ExtensionType,
-  extensions,
-} from "pixi.js";
-import type { Renderer } from "pixi.js";
+import { Container } from "pixi.js";
 import { createNoise3D } from "simplex-noise";
 import { FLOW_AMP, FLOW_FREQ, FLOW_OX, FLOW_OY, FLOW_TIME_SCALE, flowRngSeed } from "./gpu_field/gf_flow";
 import type { ParticleSystem, CrossingPass } from "../physics/particle_system";
@@ -42,7 +37,7 @@ import {
   sampleOpenSpline,
   splineBend,
 } from "../geometry/spline_generator";
-import { ProbeTriMesh, RibbonMesh, TriFanMesh } from "./ribbon_mesh";
+import { TriFanMesh } from "./ribbon_mesh";
 import {
   PaintScene,
   kData,
@@ -60,7 +55,7 @@ import {
   type KIgn,
 } from "./paint_math";
 import { PAINT_CONST } from "./paint_const";
-import { PluckOverlay } from "./pluck_overlay";
+import { PluckOverlay, bindPluckGap } from "./pluck_overlay";
 import { WebFade } from "./web_fade";
 import type { ClipBand } from "./clip_band";
 import type { ExploreCut } from "./explore_glsl";
@@ -96,7 +91,7 @@ import {
 } from "./samp_table";
 import { setFabricGapBrute, setG3ChainSource, setRangesSource, setSampSource } from "./fabric_sdf";
 import { EMERGENT_MAX, EMERGENT_ROW } from "../physics/particle_system";
-import { bindGap, sectionShader } from "./ribbon/ribbon_shader";
+import { bindFieldGap } from "./junction_field";
 import * as sampling from "./ribbon/sampling";
 import type { PassNeighbors } from "./ribbon/sampling";
 import {
@@ -109,7 +104,7 @@ import { ExploreGaps } from "./ribbon/explore_gaps";
 import { RevealFx } from "./ribbon/reveal_fx";
 import { PaintState, type PulseCapture } from "./ribbon/paint_state";
 import { PluckHostPart } from "./ribbon/pluck_host";
-import { StripPass } from "./ribbon/strip_pass";
+import { tipStrokeWrite } from "./ribbon/tip_stadium";
 import { FILLET_REACH_PER_HALF, Joinery } from "./ribbon/joinery";
 import {
   cornerWedgeKey,
@@ -146,9 +141,9 @@ import type { G3Layout } from "./samp_table";
 
 // G3-0 DATA PLANE (K8 stage 2; samp_table.ts is the format): the four
 // page-lifetime tables - SAMP, RADII, G3 CHAIN,
-// RANGES. Nothing samples them yet, so no shader binds them: G3DataSystem
-// makes each one GPU-resident on the current context (initSource:
-// allocate + full upload) and uploads dirty rows before every render.
+// RANGES. Since K1745 b no system makes them resident at load: a table gets
+// its GL texture when a shader first binds it (the pluck overlay binds
+// SAMP: allocate + full upload), and flushes upload its dirty rows after.
 // RibbonRenderer.update() writes the mirrors and flushes (dirty rows only;
 // nothing while asleep, when update() does not run). One live renderer at
 // a time writes them (like the G2 paint tables).
@@ -179,36 +174,6 @@ function g3List(t: G3Tables): FloatRows[] {
 function g3Flush(): void {
   if (G3) for (const t of g3List(G3)) t.flush();
 }
-class G3DataSystem {
-  static extension = {
-    type: [ExtensionType.WebGLSystem],
-    name: "knotG3Data",
-    priority: 0,
-  };
-  private readonly renderer: Renderer;
-  // Tables with a GL texture on the current context.
-  private readonly resident = new Set<FloatRows>();
-  constructor(renderer: Renderer) {
-    this.renderer = renderer;
-  }
-  prerender(): void {
-    if (!G3) return;
-    for (const t of g3List(G3)) {
-      if (!this.resident.has(t)) {
-        this.renderer.texture.initSource(t.source);
-        this.resident.add(t);
-      } else {
-        t.flush();
-      }
-    }
-  }
-  // A restored context starts without textures: re-create and re-upload.
-  contextChange(): void {
-    this.resident.clear();
-  }
-  destroy(): void {}
-}
-extensions.add(G3DataSystem);
 
 export interface RibbonStyle {
   threadWidth: number; // In lattice units.
@@ -477,13 +442,16 @@ export class RibbonRenderer {
   readonly paintState = new PaintState(this);
   // K5 R4: the render-only plucks' host (ribbon/pluck_host.ts).
   readonly pluckHost = new PluckHostPart(this);
-  // K5 R4: the strip pass (ribbon/strip_pass.ts).
-  readonly stripPass: StripPass;
-  get fills(): readonly RibbonMesh[] {
-    return this.stripPass.fills;
-  }
+  // A pluck's collapse re-writes the chain's G3 radii (K1745 b: the strip pass and its fills are gone).
   /** @internal ribbon */ reextrude(chain: number): void {
-    this.stripPass.collapse(chain);
+    const samples = this.chainSamples[chain];
+    if (!samples) return;
+    const mul = this.pluckHost.withPluckCollapse(chain, samples.count, this.widthLast[chain] ?? null);
+    if (this.g3Data && this.g3Active()) {
+      this.g3WriteRadii(chain, mul);
+      this.g3WriteChainRecords();
+      this.g3FlushNow();
+    }
   }
   /** @internal ribbon */ paintTmp: KPaintState = { p: 0, band: false, v: 0, rim: 0, tele: 0 };
   /** @internal ribbon */ g3Active(): boolean {
@@ -501,9 +469,8 @@ export class RibbonRenderer {
   // each slot's under march alone (the façade's computeGapSlot ->
   // crossing_gaps.ts leanSlot, K1387): the binding point for gf, and the
   // under-gap hiding the maze's overlays read (underWindows, chainCuts),
-  // as the full solve writes them; and it skips the base fill mesh's
-  // extrude (strip_pass.ts). The gap slots, KGEOM's gap windows, chainWins,
-  // the fill meshes and the pluck footprints keep their last full values.
+  // as the full solve writes them. The gap slots, KGEOM's gap windows, chainWins
+  // and the pluck footprints keep their last full values.
   // K1648: while a pluck is live (a fading one too) update() stays lean but
   // runs the full solve for every slot whose over or under pass lies on a
   // plucked chain (`leanFull`): that is all a live pluck reads (its chain's
@@ -1076,9 +1043,6 @@ export class RibbonRenderer {
   /** @internal ribbon */ widthLast: (Float32Array | null)[] = [];
   // K580: per-chain scratch for withTaper's composed multiplier.
   private taperScratch = new Map<number, Float32Array>();
-  // K829: per-chain scratches for taperLeanFor (lean + radius profile).
-  private leanScratch = new Map<number, Float32Array>();
-  private leanRScratch = new Map<number, Float32Array>();
   // update() calls so far (probes: a render-only pluck must add none).
   updateCount = 0;
   // G3-0 DATA PLANE (module G3 above): this scene's layout in the tables,
@@ -1107,11 +1071,9 @@ export class RibbonRenderer {
   /** @internal ribbon */ g3RangeScratch = new Float32Array(256 * RANGE_FLOATS);
   // G2 SHADER PAINT: this scene's data-texture layout, the debug view
   // (probes: 0 off, 1 = ctrl, 2 = arc, 3 / 4 = the fans' per-arm views,
-  // 5 = the ribbons' paint terms - see SECTION_FRAG) and the probe
-  // triangle mesh (lazily built by probeTris).
+  // 5 = the ribbons' paint terms).
   /** @internal ribbon */ paintScene: PaintScene;
   paintDebug = 0;
-  private probeMesh: ProbeTriMesh | null = null;
   /** @internal ribbon */ filletMesh: TriFanMesh | null = null;
   // G2.2 SECTION RUNS (core/section_colors; evaluated by the vertex shader):
   // the noise scheme's field, junctionBlend (lattice units; a uniform), and
@@ -1158,7 +1120,6 @@ export class RibbonRenderer {
   // the same number; gf reads it).
   /** @internal ribbon */ passCounts: number[] = [];
   constructor(ps: ParticleSystem, style: RibbonStyle) {
-    this.stripPass = new StripPass(this);
     this.ps = ps;
     this.style = style;
     // K620: a root paint table per chain with a tapered root (entries; 0 =
@@ -1243,12 +1204,7 @@ export class RibbonRenderer {
       const count = Math.max(MIN_SAMPLES, Math.round(arc / SAMPLE_SPACING));
       this.passCounts[i] = count;
 
-      // An already-carved chain (maze mode) renders as an OPEN ribbon: no
-      // closing quad across the removed seam.
-      const closed = ps.chainBreakAfter[i] < 0;
-      const fill = this.stripPass.build(i, count, closed);
       this.knotRgb.push(this.knotChainRgb(i));
-      if (fill) baseLayer.addChild(fill.mesh);
       // The material's control positions at construction (the renderer is
       // built before the first physics step: these are ps.initial).
       const ic = new Float32Array(chain.length * 2);
@@ -1316,7 +1272,8 @@ export class RibbonRenderer {
     this.emergentBase = ps.crossings.length;
     this.markerBase = this.emergentBase + EMERGENT_POOL;
     this.gaps = new GapMaskTable(this.markerBase + MARKER_SLOTS);
-    bindGap(this.gaps.tex);
+    bindFieldGap(this.gaps.tex);
+    bindPluckGap(this.gaps.tex);
     this.slotOverChain = new Int32Array(this.gaps.slots).fill(-1);
     this.slotOverArc = new Float32Array(this.gaps.slots);
     this.slotOverCtrl = new Float64Array(this.gaps.slots);
@@ -1510,12 +1467,12 @@ export class RibbonRenderer {
     this.initG3Tables();
     // G3-1: point every gap reader at this scene's SAMP table.
     setSampSource(g3Tables().samp.source as never);
-    // K832: and the section shader at this scene's G3 CHAIN table
-    // (bindGap's list re-points both; see ribbon/ribbon_shader.ts).
+    // K832: and the readers of this scene's G3 CHAIN table.
     setG3ChainSource(g3Tables().chain.source as never);
     // K846: and at this scene's RANGES table (the junction side cut).
     setRangesSource(g3Tables().ranges.source as never);
-    bindGap(this.gaps.tex);
+    bindFieldGap(this.gaps.tex);
+    bindPluckGap(this.gaps.tex);
   }
 
   // Size the G3 tables for this scene and clear its regions (a previous
@@ -1882,22 +1839,53 @@ export class RibbonRenderer {
     }
     return vis;
   }
-
-  // ---- G2 PROBE HOOKS (diagnostics only) --------------------------------
-
-  // The probe triangle mesh (ribbon_mesh.ts ProbeTriMesh), created on first
-  // use with `capacity` triangles, drawn with the section shader above every
-  // ribbon layer. Hidden (renderable false) until a probe enables it.
-  probeTris(capacity: number): ProbeTriMesh {
-    if (!this.probeMesh || this.probeMesh.capacity < capacity) {
-      if (this.probeMesh) this.probeMesh.mesh.destroy();
-      this.probeMesh = new ProbeTriMesh(capacity);
-      this.probeMesh.mesh.shader = sectionShader(this.rootPaint);
-      this.root.addChild(this.probeMesh.mesh);
+  // Collapse the samples within one host half-width of a fused terminal
+  // onto the tuck point, so the ribbon ends flush at the host's near edge.
+  private tuck(
+    samples: SplineSamples,
+    atStart: boolean,
+    atEnd: boolean,
+    chain: number
+  ): void {
+    const total = samples.totalLength;
+    // Tuck 3/4 of the way to the host's near edge: the remaining overlap
+    // hides under the fillets, so no background sliver can open between
+    // the tucked cap and the (curved) host edge.
+    const trim = sampling.tuckTrim(this.style.threadWidth, total);
+    const arcPer = total / (samples.count - 1);
+    // K580 s5: a glyph chain keeps each tucked end's untucked stroke, J to
+    // T, for the stadium cap cover (joinery.ts), copied before any clamp.
+    if (this.style.glyph && this.style.glyph[chain]) {
+      const S = this.sampleScratch;
+      if (atStart) {
+        const kEnd = Math.min(samples.count - 1, Math.ceil(trim / arcPer));
+        let buf = this.glyphTipStroke[chain * 2] ?? null;
+        for (let k = 0; k < kEnd; k++) {
+          const p = samples.positions;
+          const t = samples.tangents;
+          buf = tipStrokeWrite(buf, k, p[k * 2], p[k * 2 + 1], t[k * 2], t[k * 2 + 1]);
+        }
+        sampling.sampleAt(samples, trim, S, 0);
+        buf = tipStrokeWrite(buf, kEnd, S[0], S[1], S[2], S[3]);
+        this.glyphTipStroke[chain * 2] = buf;
+      }
+      if (atEnd) {
+        const k0 = Math.max(1, samples.count - Math.ceil(trim / arcPer));
+        let buf = this.glyphTipStroke[chain * 2 + 1] ?? null;
+        let i = 0;
+        // k0 can sit at or past T (its range rounds outward): stop at T.
+        for (let k = samples.count - 1; k >= k0 && k * arcPer > total - trim; k--, i++) {
+          const p = samples.positions;
+          const t = samples.tangents;
+          buf = tipStrokeWrite(buf, i, p[k * 2], p[k * 2 + 1], -t[k * 2], -t[k * 2 + 1]);
+        }
+        sampling.sampleAt(samples, total - trim, S, 0);
+        buf = tipStrokeWrite(buf, i, S[0], S[1], -S[2], -S[3]);
+        this.glyphTipStroke[chain * 2 + 1] = buf;
+      }
     }
-    return this.probeMesh;
+    sampling.tuckClamp(samples, atStart, atEnd, trim, this.sampleScratch);
   }
-
 
   update(): void {
     const { positions } = this.ps;
@@ -1937,7 +1925,7 @@ export class RibbonRenderer {
       // crossing. The fillet pass rounds the resulting butt joint.
       if (brk >= 0) {
         const [fusedA, fusedB] = this.chainTipFused[i];
-        if (fusedA || fusedB) this.stripPass.tuck(samples, fusedA, fusedB, i);
+        if (fusedA || fusedB) this.tuck(samples, fusedA, fusedB, i);
       }
       this.chainSamples[i] = samples;
       // G2: this frame's arc table for the shaders (KGEOM), and the
@@ -1953,7 +1941,7 @@ export class RibbonRenderer {
       this.kcv[i] = kChain(this.kd, i, this.kcv[i]);
       const width = this.withTaper(i, samples, this.revealFx.widthMulFor(i, samples));
       this.widthLast[i] = width;
-      const mul = this.stripPass.extrude(i, samples, width, this.taperLeanFor(i, samples));
+      const mul = this.pluckHost.withPluckCollapse(i, samples.count, width);
       if (this.g3Data) this.g3WriteChain(i, samples, mul);
     });
     this.updateGaps();
@@ -2391,56 +2379,6 @@ export class RibbonRenderer {
       buf[k] = (base ? base[k] : 1) * m;
     }
     return buf;
-  }
-
-  // K829: per-sample envelope lean for one chain (null: no tapered root
-  // here, or the lean is off). k = -dr/ds of the root's half-width over
-  // its arc (the same sep profile withTaper composes), clamped so the
-  // tilt stays sane; 0 from the joint on. The strip tilts its offset
-  // axis by asin(k) (ribbon_mesh extrudeRibbon), which draws the swept
-  // discs' true envelope instead of the square offset - the K718 a's-J
-  // bite was the difference. Rebuilt per call from this frame's arc
-  // table, like withTaper.
-  /** @internal ribbon */ taperLeanFor(
-    chain: number,
-    samples: SplineSamples
-  ): Float32Array | null {
-    const tp = this.style.taper?.[chain];
-    if (!tp) return null;
-    const count = samples.count;
-    let lean = this.leanScratch.get(chain);
-    if (!lean || lean.length !== count) {
-      lean = new Float32Array(count);
-      this.leanScratch.set(chain, lean);
-    }
-    let rad = this.leanRScratch.get(chain);
-    if (!rad || rad.length !== count) {
-      rad = new Float32Array(count);
-      this.leanRScratch.set(chain, rad);
-    }
-    const c = this.kcv[chain];
-    const arcJ = kCA(this.kd, c, 2 * tp.joint);
-    const n = tp.sep.length - 1;
-    const tw = this.style.threadWidth;
-    const h = tw / 2;
-    for (let k = 0; k < count; k++) {
-      const a = kSampleArc(c, k);
-      let r = h;
-      if (arcJ > 0 && a < arcJ) {
-        const f = (a / arcJ) * n;
-        const i0 = Math.min(n - 1, Math.floor(f));
-        r = h * (1 + (tp.sep[i0] + (tp.sep[i0 + 1] - tp.sep[i0]) * (f - i0)) / tw);
-      }
-      rad[k] = r;
-    }
-    for (let k = 0; k < count; k++) {
-      const i0 = Math.max(0, k - 1);
-      const i1 = Math.min(count - 1, k + 1);
-      const ds = kSampleArc(c, i1) - kSampleArc(c, i0);
-      const slope = ds > 1e-6 ? -(rad[i1] - rad[i0]) / ds : 0;
-      lean[k] = Math.min(0.85, Math.max(-0.85, slope));
-    }
-    return lean;
   }
 
   // K620: each tapered root's paint table (PaintScene.setRootTable; layout

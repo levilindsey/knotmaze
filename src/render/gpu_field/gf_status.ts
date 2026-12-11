@@ -167,12 +167,11 @@ export function gfPresented(): boolean {
 // K1456 S12 held today's ribbon-only programs back on Direct3D until gf presented. K1745: today's ribbons never
 // draw, so main.ts leaves them out of the warm-up altogether (shader_warmup.ts `skip`), on every GPU: the base
 // fills' section shader and the fans' junction field, with their explore and root variants (root children 0
-// and 1, hidden from construction: app/scene.ts). The arm strips stay: ArmStripSystem renders them into a
-// texture gf reads. Should anything still draw one, Pixi links it on first use (the dev build's link check
-// names it).
+// and 1, hidden from construction: app/scene.ts), and the arm strips only the fans read (K1745 b). Should
+// anything still draw one, Pixi links it on first use (the dev build's link check names it).
 /** The programs only today's ribbon layers draw, by registry name. */
 export function gfRibbonOnlyProgram(name: string): boolean {
-  return /^(section-rgb|junction-field)(-|$)/.test(name);
+  return /^(section-rgb|junction-field|arm-strip)(-|$)/.test(name);
 }
 
 // K1725 s1: the GPU's name for the status line: the unmasked renderer where the browser gives it (Chrome's RENDERER

@@ -423,7 +423,7 @@ describe("K832 RANGES for chains without strip fills", () => {
     const stub = {
       g3Data: true,
       G3: {},
-      fills: [] as never[],
+      passCounts: [] as number[],
       chainSamples: [
         { count: 40, closed: false, totalLength: 20 },
         { count: 40, closed: false, totalLength: 20 },

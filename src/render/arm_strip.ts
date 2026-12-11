@@ -36,11 +36,8 @@
 //     (junction_field.ts withExploreField, stripAtP) fades a web with its
 //     arms and a cap with its thread. A solid texel is master's texel.
 //
-// SCHEDULING: a pixi WebGL SYSTEM (registered at module load, like the
-// float-rows uploader) re-renders the strips in its `prerender` hook -
-// before any frame that might draw a fan - whenever an input changed: the
-// table, the paint data textures, or any knot uniform. A static scene
-// re-renders nothing.
+// SCHEDULING: none since K1745 b (the fans that read the strips never draw
+// under gf); renderStrips renders them on a probe's call.
 //
 // LIFETIME: the table, the render texture, the pass mesh and its shader
 // live for the PAGE (grown in place, never destroyed - the PALETTE_CACHE
@@ -48,7 +45,6 @@
 
 import {
   Container,
-  ExtensionType,
   Geometry,
   GlProgram,
   Mesh,
@@ -56,7 +52,6 @@ import {
   Shader,
   Texture,
   UniformGroup,
-  extensions,
 } from "pixi.js";
 import type { Renderer } from "pixi.js";
 import { EXPLORE_VIS_GLSL } from "./explore_glsl";
@@ -445,8 +440,8 @@ function setQuad(lines: number): void {
   b.update(b.data.byteLength);
 }
 
-// Anything the materials read changed since the last pass?
-function dirty(): boolean {
+// Anything the materials read changed since the last pass? (Probes.)
+export function stripsDirty(): boolean {
   const r = STATE.lastRevs;
   const revs = [
     STATE.tableRev,
@@ -508,35 +503,3 @@ export function renderStrips(renderer: Renderer): void {
   STATE.stats.rows = rows;
   STATE.stats.lines = lines;
 }
-
-// The pixi system: before every render that is not our own pass, refresh
-// the strips if any input changed. Last in the prerender runner (priority).
-class ArmStripSystem {
-  static extension = {
-    type: [ExtensionType.WebGLSystem],
-    name: "knotArmStrips",
-    priority: -100,
-  };
-  private readonly renderer: Renderer;
-  private busy = false;
-  constructor(renderer: Renderer) {
-    this.renderer = renderer;
-  }
-  prerender(options: { container: Container }): void {
-    if (this.busy || STATE.rows <= 0 || options.container === SCENE) return;
-    if (!dirty()) return;
-    this.busy = true;
-    try {
-      renderStrips(this.renderer);
-    } finally {
-      this.busy = false;
-    }
-  }
-  // A lost and restored GL context drops the render texture's contents:
-  // the next frame re-renders whatever the dirty key says.
-  contextChange(): void {
-    invalidateStrips();
-  }
-  destroy(): void {}
-}
-extensions.add(ArmStripSystem);

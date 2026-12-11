@@ -136,8 +136,8 @@ describe("parseGfFault", () => {
 describe("the ribbon programs the warm-up skips", () => {
   it("names today's ribbon-only programs and nothing else", () => {
     const skipped = ["section-rgb", "section-rgb-explore", "section-rgb-root", "section-rgb-explore-root"];
-    for (const n of [...skipped, "junction-field", "junction-field-explore"]) expect(gfRibbonOnlyProgram(n)).toBe(true);
-    for (const n of ["arm-strip", "arm-strip-explore", "batch", "knot-marker", "pluck-blur", "section-rgbx", "bg-fog"]) {
+    for (const n of [...skipped, "junction-field", "junction-field-explore", "arm-strip", "arm-strip-explore"]) expect(gfRibbonOnlyProgram(n)).toBe(true);
+    for (const n of ["arm-stripx", "batch", "knot-marker", "pluck-blur", "pluck-still", "section-rgbx", "bg-fog"]) {
       expect(gfRibbonOnlyProgram(n)).toBe(false);
     }
   });

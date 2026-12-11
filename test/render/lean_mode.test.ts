@@ -8,7 +8,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { RibbonRenderer } from "../../src/render/ribbon_renderer";
 import { CrossingGaps } from "../../src/render/ribbon/crossing_gaps";
-import { StripPass } from "../../src/render/ribbon/strip_pass";
 import * as PLUCK from "../../src/render/pluck_overlay";
 
 const SRC = (p: string): string => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
@@ -299,26 +298,6 @@ describe("K1369 s3 lean mode", () => {
     expect(SRC("app/auto_audio.ts")).toMatch(/renderer\.pluckSiteTester\(\)/);
     expect(SRC("app/input_pointer.ts")).not.toMatch(/plucks\.siteTester\(\)/);
     expect(SRC("app/auto_audio.ts")).not.toMatch(/plucks\.siteTester\(\)/);
-  });
-
-  it("a lean extrude skips the fill mesh and returns the same multiplier", () => {
-    const mul = new Float32Array([0.5, 1]);
-    for (const leanNow of [true, false]) {
-      let updates = 0;
-      const pass = {
-        r: { leanNow, pluckHost: { withPluckCollapse: () => mul } },
-        fills: [{ update: () => updates++ }],
-        style: { threadWidth: 0.5 },
-      };
-      const got = StripPass.prototype.extrude.call(
-        pass as unknown as StripPass,
-        0,
-        { count: 2, positions: new Float32Array(4), tangents: new Float32Array(4) } as never,
-        null
-      );
-      expect(got).toBe(mul);
-      expect(updates).toBe(leanNow ? 0 : 1);
-    }
   });
 
   it("leanFresh runs one full update after a lean one, and keeps the mode", () => {
