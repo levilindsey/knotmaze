@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1776.
+Next free ID: K1777.
 
 ## Urgent
 
@@ -505,11 +505,11 @@ Next free ID: K1776.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S21 agent: compile contention)
-  - branch: k1456-s21 (worktree .claude/worktrees/k1456-s21); k1456-s18, -s19, -s20 kept (nothing more to land); last commit: 009431ecc on master (S17's loop merges landed, CI green: cold A_4 19.4 to 17.6 s)
-  - evidence: .claude/probes/K1456/s19/, s20/ (pragma20.mjs), s21/
-  - next: S21's report: where the factor of two between a lone link (9.3 s) and the page (19 s) goes; then split B, attribute A
-  - brief: `docs/design/K1456_S21_brief.md`
+  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S22 agent: quick first tier)
+  - branch: k1456-s22 (worktree .claude/worktrees/k1456-s22); k1456-s18..s21 kept (nothing more to land); last commit: none yet on k1456-s22; S17's loop merges on master at 009431ecc
+  - evidence: .claude/probes/K1456/s19/, s20/, s21/ (step1c, step3x, step3y, cold21.mjs), s22/
+  - next: S22's report: a simplified first picture from cheap programs behind gfx=quick, its cold table and pictures; shipping it is Levi's look pick. S21: no ordering gain (three compiles at once already, 1.6-1.8x slower each on one CCD; holding the GPU process across both CCDs gives 14.6 s but a page cannot); cold first pass swings 17.3-20.7 s on one build: interleave, 3 loads or more
+  - brief: `docs/design/K1456_S22_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2581,6 +2581,9 @@ Every other item below waits on the trigger it names.
   0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1).
 - **K1775** · On a warm profile gf's compile worker is still warming programs 51 s after load (14 warmed),
   alongside play (K1771, lost71 tools): check it costs the drag nothing, or pace it.
+- **K1776** · Cold loads in the real page run 1.3 to 3.2 s slower than the same three links in a bare page,
+  not physics (phy=0 kept the gap); and one bare BB pair took 24.8 s against 11.5 s, not repeated (K1456 S21
+  handoff).
 
 ## Approved, to schedule (2026-10-11)
 
