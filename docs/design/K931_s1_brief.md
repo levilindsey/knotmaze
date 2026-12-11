@@ -59,3 +59,28 @@ Stop when Done holds or after 3 h of wall clock, whichever first. A compaction i
 brief and `git log`. On stopping: commit, append `## Handoff` here, commit, and report in under 40 lines:
 verdict first (ready for Levi's review, yes or no), the audit rules' kinds, the table's summary, which
 capitals join, what still fails, the sheet paths; then `Ledger items` and the handle fields.
+## Handoff
+
+2026-12-11, 03:45 (agent K931 s1; run restarted 01:40 after the 01:30 reboot). Stage done: 26 capitals traced,
+audited, every remaining failure listed with its number. Ready for Levi's review.
+
+- **Correction applied.** Levi's 2026-10-27 call ("Capitals, later" in `K863_trace.md`) overrides "Capitals take
+  no entry": each capital carries entry modes `below` and `above`, each a half-plane cone at stroke 1's start
+  (smooth if T0 lies in it, else a cusp turning >= 120 deg), proved by a fitted test lead that stays 9 u clear,
+  never touches or crosses the letter (E2) and is clean; a mode that cannot is declared none (`cone`, `blocked`,
+  `unfair`). Every capital has at least one mode (table in `cursive_capitals.svg`'s frames and the audit table).
+- **Joins.** Exit classes n: A I K L M N Q R U X; c: C E; g: J Y Z. Free (end the strand): B D F G H O P S T V W.
+- **Audit.** Rules in `docs/design/cursive_audit.md` (S shape, C cusps/crossings, E entry/exit/join incl. E3
+  word centreline, F fidelity incl. F2 local thickness and F3 extent, P pen order/retrace). 62 failing checks
+  over 23 letters; C, D, S pass all. Causes: shallow Y-merge retraces (A B K M N P R U W Y: P3 ghost, F1/F2 at the
+  branch), ball terminals a centreline cannot cover (V W R: F2 2-3.5 u), small F2 overs, S3 wiggles, E3 on
+  I J R U Y (the lowercase build places the next letter left of the font), J E1 (-1.8 u), Z C2 (the font's turn).
+- **Tools** (`.claude/probes/K863/caps/`, tracked): `trace_caps.py` (K931_CACHE, K931_FROM_CACHE=1 assembles),
+  `audit_caps.py`, `sheets_caps.py`, `view_caps.py`, `capslib.py`, `words_caps.py`. Outputs (untracked):
+  `out/caps_1..5.png`, `out/words_1..5.png`, `out/audit_table.{md,png,json}`, `out/still_failing.md`.
+- **Next (s2).** The Y-merge retraces: trace the shared run as the exact reversed sub-curve, then a G1 branch
+  (R's least-ghost cutback still bent the branch, so cutbacks now apply only within the ghost bound); ball
+  terminals; then Levi's look review (incl. G's long above-lead). Wiring into `src/` waits for K863's lowercase:
+  paths u -> glyph units, exit frames per class into the same join builder (fair_join / fit_prm), entry leads
+  fitted by the cone rule for mid-word capitals, non-joiners end the strand, the text path picks capital glyphs;
+  then the OFL credit for Playwrite US Trad in `notices/credits.ts` (only once traced data ships in `src/`).
