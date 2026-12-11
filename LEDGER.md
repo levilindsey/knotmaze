@@ -2462,7 +2462,7 @@ Every other item below waits on the trigger it names.
   tools in .claude/probes/K1395/s2/ before showing Levi the strip. 2026-12-07 (Levi: 'Clean before nov 28'):
   5,100 pre-Nov-28 probe pictures of closed items (4.5 GB), the K212 preview worktree and the leftover folders
   agent-ab9da9e8941a20b97, muse-k1239, muse-k1362-t2 deleted; 35.3 GB of older pictures under open items' K
-  folders and 11 older worktrees open items name are kept; unregistered folder k1395-s2 (Dec 2) remains
+  folders and 11 older worktrees open items name are kept; unregistered folder k1395-s2 (Dec 2) remains. 2026-12-10 (Levi: 'delete'): 36,171 untracked pre-Nov-28 probe pictures deleted (30.8 GB; main checkout and 13 worktrees), keeping the K863 and K1395 folders and every tracked picture; the worktrees stay
 - **K1691** · K1604 s17's probe mirror gapmir17.mts (env K17_OWN) lacks K1656's ease, and K1636 (a547b40e0)
   moved A_3 and A_4 off the stage-16 pictures: Levi's hook shows only on builds with K1636's src reverted
   (k1604-s17 1a5f63138, 2bf3d7118)
