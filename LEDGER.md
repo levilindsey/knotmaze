@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1780.
+Next free ID: K1781.
 
 ## Urgent
 
@@ -623,6 +623,10 @@ Next free ID: K1780.
   - evidence: .claude/probes/K1777/, .claude/probes/K1740/
   - next: stage 1: the phone's block is NOT a queue behind gf's later programs (2 of 12 issued); it is the first draw's compile. Fix on k1777-s1 keeps the page ticking (desktop Vulkan nokhr: longest gap 2.8 -> 0.27 s; default path unchanged, 0 px). Stage 2 measures it on the Pixel; land if the freeze is gone there. Open: loader still waits on the first-draw compile; the deferred program waits through a long drag; one unexplained 2.2 s frame
   - brief: `docs/design/K1777_s2_brief.md`
+- **K1780** · Cursive entries bumpy (Levi 2026-12-11, on the J3NW_a sheet): 'Entry segments ... look
+  discontinuous and bumpy' on i j k p u v m h r w n s x t y; and audit every letter for bumpiness or
+  discontinuity where there should be none. Runs inside K863 stage 40 (docs/design/K863_s40_brief.md; handle
+  on K863); supersedes K991's wording
 
 ## Next, in order
 
