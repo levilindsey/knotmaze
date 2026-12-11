@@ -71,6 +71,9 @@ export interface SceneLook {
   cornerRoundShare: number;
   /** `cr`: master's corner-radius knob, 0 to 6 (K868 §3.8 maps it to r). */
   cuspRadius: number;
+  /** `tcn` (K1762 s3, optional; scene_export_hook fills it from params.tightCorners): gf's tight corners, 0 sharp,
+   * 1 round, 2 mixed (tables.ts GF_KSAGCAP). Absent = 0. */
+  tightCorners?: number;
   /** Tent amplitude and window (physics constants; the window is in ctrl
    * units). Informational: z is carried per sample. */
   depthAmp: number;

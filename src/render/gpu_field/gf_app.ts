@@ -147,6 +147,7 @@ export function createGfApp(
   let lastR: unknown = null;
   let builtCount = -1;
   let builtScale = 0;
+  let tightSeen: unknown = undefined; // K1762 s3: the tight-corner mode the tables were last asked for
   let drawnKey = "";
   let dirty = true;
   let rect: [number, number, number, number] = [0, 0, 0, 0];
@@ -1227,7 +1228,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const p = ctx.params;
     return [root.scale.x, root.position.x, root.position.y, ctx.app.screen.width, ctx.app.screen.height,
       ctx.app.renderer.resolution, scale, r.style.threadWidth, r.borderWidth, r.cornerRoundShare,
-      p.cuspRadius, p.backgroundBase, p.borderColor].join(",");
+      p.cuspRadius, p.backgroundBase, p.borderColor, p.tightCorners].join(","); // K1762 s3: tight corners rebuild
   };
   const chanClose = (why: string): void => {
     if (!chanOn) return;
@@ -1435,6 +1436,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       const count = r.updateCount;
       const o = opts();
       if (o.redraw) dirty = true;
+      // K1762 s3: a new tight-corner mode is a new table build even on a still knot (the chan path's skelKey has it).
+      if (ctx.params.tightCorners !== tightSeen) { if (tightSeen !== undefined) force = true; tightSeen = ctx.params.tightCorners; }
       chanFrame(r, cam.scale);
       if (chanOn) builtCount = count;
       else if (o.freeze && T && !force) builtCount = count;

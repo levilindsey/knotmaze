@@ -165,6 +165,7 @@ describe("links", () => {
       ruleUndos: 1, // K778
       fieldBand: false, // K1040 S4b
       gapLook: "shadow", // K1688 s2
+      tightCorners: "sharp", // K1762 s3
       mud: 0, // K137 s5
       threadLook: "fill", // K797b
       goldWidth: 1, goldTexture: "solid", // K799
@@ -403,6 +404,29 @@ describe("links", () => {
     expect(
       fireSettingsOf({ ...turn, fireSpeed: 0.05 })
     ).toEqual({ speed: 0.1, delay: 0, clock: "turn" });
+  });
+
+  // K1762 s3: gf's tight corners. Sharp (master's look) is the default and
+  // stays out of the token; round and mixed round-trip through it.
+  it("round-trips the tight corners mode through the token", () => {
+    expect(PARAM_DEFAULTS.tightCorners).toBe("sharp");
+    expect(encodeParams(parseParams("?7&tcn=sharp"))).toBe("7");
+    expect(parseParams("?7&tcn=nope").tightCorners).toBe("sharp");
+    const defaults = PARAM_DEFAULTS as unknown as CodecDefaults;
+    for (const mode of ["round", "mixed"] as const) {
+      const p = parseParams(`?7&tcn=${mode}`);
+      expect(p.tightCorners).toBe(mode);
+      const token = encodeParams(p);
+      expect(token).not.toBe("7");
+      expect(parseParams(`?${token}`)).toEqual(p);
+      const decoded = decodeToken(token, defaults);
+      expect(decoded.error).toBeNull();
+      expect(
+        Object.keys(decoded.values).filter((k) => decoded.values[k] !== defaults[k])
+      ).toEqual(["tightCorners"]);
+      // An override after a token wins over the token's own value.
+      expect(parseParams(`?${token}&tcn=sharp`).tightCorners).toBe("sharp");
+    }
   });
 
   // K465 (Levi, 2026-10-15: "With the thread reveal mode, we should show
@@ -1095,6 +1119,7 @@ const OVERRIDE_KEYS: Record<keyof typeof PARAM_DEFAULTS, string> = {
   nearHops: "nhp", routeWeight: "rwt",
   fieldBand: "fbb",
   gapLook: "gsh",
+  tightCorners: "tcn",
 };
 const APPEAR_GROUP = ["appearMode", "appearSequence", "appearSpeed", "appearFx"];
 

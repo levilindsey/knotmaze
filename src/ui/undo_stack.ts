@@ -135,7 +135,7 @@ export function undoFlags<S>(
 export const LIVE_EFFECTS = {
   onPhysicsToggle: ["physics"],
   onSlackChange: [
-    "moveSpeed", "pulseSpacing", "fadeLength", "gapLook", "cuspRadius", "flowStrength",
+    "moveSpeed", "pulseSpacing", "fadeLength", "gapLook", "tightCorners", "cuspRadius", "flowStrength",
     "flowSpeed", "appearSpeed", "appearFx", "settleBudget", "loadSettle",
     "pluckSize", "pluckGhost", "pluckReach", "pluckWhole", "pluckCrossings",
     "pluckGlow", "pluckRipple", "rippleStrength", "rippleAuto", "pluckSheen",

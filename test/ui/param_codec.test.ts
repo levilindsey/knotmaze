@@ -311,6 +311,7 @@ const PIN: ReadonlyArray<readonly unknown[]> = [
   ["ruleUndos", "number"], // K778 (appended only)
   ["fieldBand", "boolean"], // K1040 S4b (appended only)
   ["gapLook", "enum", ["shadow", "background"]], // K1688 s1 (appended only)
+  ["tightCorners", "enum", ["sharp", "round", "mixed"]], // K1762 s3 (appended only)
 ];
 
 const asPin = (p: CodecParam): readonly unknown[] =>

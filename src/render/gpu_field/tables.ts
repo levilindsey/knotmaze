@@ -53,6 +53,24 @@ export const GF_KRMAX: number = ENV20?.GF_KRMAX !== undefined ? +ENV20.GF_KRMAX 
 /** K1482 s20: likewise a retry corner whose arc sits more than GF_KSAG h inside the sharp corner (r / sin(th/2) - r).
  * K1482 s22: 0.35 (was 0.5): the arcs at 0.37-0.48 h are the K1436 bar's fix3 finds (def's dstray, g41_user_tw64's vdip:\n * the arc leaves the fill's sharp corner bare); link A's named corners sit at 0.32 h or less. */
 export const GF_KSAG: number = ENV20?.GF_KSAG !== undefined ? +ENV20.GF_KSAG : 0.35;
+/** K1762 s2/s3: tight corners. A retry corner that only the sag gate drops is, by mode: 0 sharp (dropped: a V point, the
+ * default and master's look), 1 round (kept at the radius whose sag is GF_KSAG h), 2 mixed (round only where
+ * `gfMixRound` says so). The page's mode is the `tightCorners` param (scene.look); env GF_KSAGCAP overrides it in Node. */
+export const GF_KSAGCAP: number | undefined = ENV20?.GF_KSAGCAP !== undefined ? +ENV20.GF_KSAGCAP : undefined;
+/** K1762 s3, mixed: the turn. A corner whose interior angle is under this stays sharp: an acute V reads as a point,
+ * and its capped round would be small (under about 0.4 h at 60 degrees). Degrees; env GF_MIX_TH. */
+export const GF_MIX_TH: number = ENV20?.GF_MIX_TH !== undefined ? +ENV20.GF_MIX_TH : 70;
+/** K1762 s3, mixed: the sag the solve wanted, in GF_KSAG h. A corner that wanted more than this many times the cap's
+ * sag stays sharp: the cap would draw well under half the round it asked for. Env GF_MIX_SAG. */
+export const GF_MIX_SAG: number = ENV20?.GF_MIX_SAG !== undefined ? +ENV20.GF_MIX_SAG : 2.5;
+/** K1762 s3, mixed: neighbour clearance, in h. A corner whose round would come nearer than this to another chain's
+ * outline (from the round's midpoint to the V point) stays sharp: the round's ink would close that paper. Env GF_MIX_CLR. */
+export const GF_MIX_CLR: number = ENV20?.GF_MIX_CLR !== undefined ? +ENV20.GF_MIX_CLR : 0.5;
+/** K1762 s3: mixed's decision for a capped corner: theta its interior angle (radians), sagWant the solved corner's sag
+ * and clr its neighbour clearance (both in h). */
+export function gfMixRound(theta: number, sagWant: number, clr: number): boolean {
+  return (theta * 180) / Math.PI >= GF_MIX_TH && sagWant <= GF_MIX_SAG * GF_KSAG && clr >= GF_MIX_CLR;
+}
 /** K1482 s22: and one of radius under GF_KRMIN h (muse_hash's 0.02 h and 0.09 h retries were the bar's rstray at j64\n * and a vdip:tie; a near-null arc is no rounding, only a different ink). Env GF_KSAG / GF_KRMIN for Node probes. */
 export const GF_KRMIN: number = ENV20?.GF_KRMIN !== undefined ? +ENV20.GF_KRMIN : 0.1;
 /** K1482 s26: the retry's third bound, for a retry corner whose DRAWN arc (between its two tangent points) runs
@@ -95,6 +113,8 @@ export interface GfOpts {
   home?: boolean;
   /** K1482 s23: the corner retry on (default GF_KRETRY). */
   kRetry?: boolean;
+  /** K1762 s3: tight corners, 0 sharp, 1 round, 2 mixed (default: env GF_KSAGCAP, else scene.look.tightCorners, else 0). */
+  tightCorners?: number;
 }
 
 export interface GfTables {
@@ -437,7 +457,7 @@ function footNear(T: GfTables | Pick<GfTables, "cV0" | "cNV" | "vx" | "vy" | "vs
 // corners are bit-identical to the cold build's (the t1 rule: the solve's
 // input bits are unchanged, only who runs them).
 export interface GfArm { c: number; j: number; ei: number; sR: number; dir: number; L: number; Lcut: number; g: number; ang: number; ux: number; uy: number; uB: number; L0: number; ahead: number; home: number; /** K1482 s34: the pin (global index) whose crossing set Lcut, or -1 */ cutQ: number }
-export interface GfCorner { thru: number; rv: number; cx: number; cy: number; r: number; rmax: number; eax: number; eay: number; ebx: number; eby: number; g: number; j: number; a: number; b: number; theta: number; ca: number; cb: number; sa: number; sb: number; /** K1482 s20: 1 = home membership's only, 2 = home-off's only */ ext?: number; /** K1687: 1 = the retry's far try made it */ far?: number }
+export interface GfCorner { thru: number; rv: number; cx: number; cy: number; r: number; rmax: number; eax: number; eay: number; ebx: number; eby: number; g: number; j: number; a: number; b: number; theta: number; ca: number; cb: number; sa: number; sb: number; /** K1482 s20: 1 = home membership's only, 2 = home-off's only */ ext?: number; /** K1687: 1 = the retry's far try made it */ far?: number; /** K1762 s2: 1 = its radius was capped at the sag limit (a far one is kept plain) */ cap?: number; /** K1762 s3: a capped corner's solved radius before the cap, and its neighbour clearance in h (probes) */ r0?: number; clr?: number }
 export interface GfRaw { cV0: Int32Array; cNV: Int32Array; vx: Float64Array; vy: Float64Array; vs: Float64Array }
 export interface GfPrefix {
   h: number; W: number; aa: number; sigma: number; zt: number; amp: number; win: number; rc: number; gridK?: number; cr: number;
@@ -453,6 +473,8 @@ export interface GfPrefix {
   homeOn: boolean;
   /** K1482 s23: the build's corner retry switch (GfOpts.kRetry ?? GF_KRETRY). */
   kRetry: boolean;
+  /** K1762 s3: the build's tight-corner mode (0 sharp, 1 round, 2 mixed; see GF_KSAGCAP). */
+  kCap: number;
   /** Pool slices carry only their junction range: junctions/jGroup/arms are
    * range-local and jBase is the range's first global junction index. */
   jBase?: number;
@@ -763,9 +785,35 @@ export function buildGfPrefix(scene: FieldScene, opts: GfOpts, rawMerged?: GfRaw
     nC, cV0, cNV, cClosed, cLen, cS0, cPin0, cPinN, cArm0, cArmN,
     nV, vx, vy, vs, pinS, pinZ, pinPC, pinPS, nA, aSR, aDir, aL, aLcut, aG,
     arms: armsT, junctions: scene.junctions, jGroup, pinTheta, chainIds, rootsOff, rootsS, rootsJ,
-    homeOn: opts.home ?? GF_HOME, kRetry: opts.kRetry ?? GF_KRETRY, ...gfInheritInputs(scene),
+    homeOn: opts.home ?? GF_HOME, kRetry: opts.kRetry ?? GF_KRETRY, kCap: opts.tightCorners ?? GF_KSAGCAP ?? look.tightCorners ?? 0,
+    ...gfInheritInputs(scene),
     ms: { vtx: t1 - t0, pins: t2 - t1, arms: t3 - t2 },
   };
+}
+
+/** K1762 s3: a capped corner's neighbour clearance, in h: the least distance from its round's ink (the segment from
+ * the round's midpoint (mx, my) to the V point (ux, uy), at both ends and the middle) to the outline of a chain other
+ * than its own two (spine distance less h). Runs only in mixed mode, once per capped corner. */
+export function gfCornerClear(P: GfPrefix, mx: number, my: number, ux: number, uy: number, ca: number, cb: number): number {
+  const { h, cV0, cNV, vx, vy } = P;
+  const px = [mx, (mx + ux) / 2, ux]; const py = [my, (my + uy) / 2, uy];
+  const R = 4 * h + Math.hypot(ux - mx, uy - my); const x0 = Math.min(mx, ux) - R, x1 = Math.max(mx, ux) + R, y0 = Math.min(my, uy) - R, y1 = Math.max(my, uy) + R;
+  let best = Infinity;
+  for (let c = 0; c < cV0.length; c++) {
+    if (c === ca || c === cb) continue;
+    const v0 = cV0[c];
+    for (let i = 0; i < cNV[c] - 1; i++) {
+      const v = v0 + i; const ax = vx[v], ay = vy[v], bx = vx[v + 1], by = vy[v + 1];
+      if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+      const dx = bx - ax, dy = by - ay; const l2 = dx * dx + dy * dy;
+      for (let k = 0; k < 3; k++) {
+        const u = l2 > 0 ? Math.min(1, Math.max(0, ((px[k] - ax) * dx + (py[k] - ay) * dy) / l2)) : 0;
+        const ex = px[k] - ax - u * dx, ey = py[k] - ay - u * dy; const d2 = ex * ex + ey * ey;
+        if (d2 < best) best = d2;
+      }
+    }
+  }
+  return best === Infinity ? Infinity : (Math.sqrt(best) - h) / h;
 }
 
 /** Corners for junctions [jLo, jHi) of the prefix, in enumeration order:
@@ -813,6 +861,15 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
   // The retry corner's gates: radius in [GF_KRMIN h, GF_KRMAX h], sag r(1/sin(th/2) - 1) <= GF_KSAG h.
   const kOk = (c: GfCorner | null): c is GfCorner =>
     !!c && c.r > 1e-9 && c.r >= GF_KRMIN * h && c.r <= GF_KRMAX * h && c.r * (1 / Math.max(1e-6, Math.sin(c.theta / 2)) - 1) <= GF_KSAG * h;
+  // K1762 s2 (GF_KSAGCAP): the radius at which a retry corner's sag is GF_KSAG h (a hair under it), or 0 when the
+  // corner fails another gate, or that radius is under GF_KRMIN h or within GF_TIGHT_R h (a tight turn keeps today's
+  // ball, K1572).
+  const kCap = P.kCap === 1 || P.kCap === 2 ? P.kCap : 0;
+  const sagCapR = (c: GfCorner | null): number => {
+    if (!kCap || !c || !(c.r > 1e-9) || c.r < GF_KRMIN * h || c.r > GF_KRMAX * h) return 0;
+    const k = 1 / Math.max(1e-6, Math.sin(c.theta / 2)) - 1; const rc = ((GF_KSAG * h) / Math.max(1e-12, k)) * (1 - 1e-9);
+    return rc < c.r && rc >= GF_KRMIN * h && rc > GF_TIGHT_R * h ? rc : 0;
+  };
   const armDistOf = (A: ArmT, s: number): number => {
     let d = (s - A.sR) * A.dir;
     if (cClosed[A.c]) d = ((d % cLen[A.c]) + cLen[A.c]) % cLen[A.c];
@@ -1079,10 +1136,15 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
       // into an own over pass's tube (kxHit), and replaces it.
       const got: (GfCorner | null)[] = [null, null];
       let kxHit = false; let farTry = false;
+      // K1762 s2: what re-solves got[1] at a capped radius (sagCapR): its arms, its V's and its ball's feet.
+      type Cap1 = { A: ArmT; B: ArmT; vx: number; vy: number; vua: number; vub: number; qua: number; qub: number; lim: number; snH: number; csH: number };
+      let cap1: Cap1 | null = null;
+      // the first try's got[1] and cap1, kept when the far try runs: its corner is capped when the far one fails
+      let near1: GfCorner | null = null; let nearCap: Cap1 | null = null;
       // K1687: a second try (far) runs passes 1-2 again with extArm's far reach, only for a pair the first left
       // without a corner (a V or a notch) and with an arm cut behind its root, so no corner made today moves.
       for (let far = 0; far < 2; far++) {
-      if (far === 1) { if (kOk(got[1]) || !(A0.Lcut < 0 || B0.Lcut < 0)) break; got[1] = null; kxHit = false; farTry = true; }
+      if (far === 1) { if (kOk(got[1]) || !(A0.Lcut < 0 || B0.Lcut < 0)) break; near1 = got[1]; nearCap = cap1; got[1] = null; cap1 = null; kxHit = false; farTry = true; }
       for (let pass = far; pass < 3; pass++) {
       let A = A0; let B = B0;
       if (pass === 2 && !kxHit) break;
@@ -1199,13 +1261,31 @@ export function solveGfCorners(P: GfPrefix, jLo: number, jHi: number): GfCorner[
       const rV = Math.hypot(V.x - q.x, V.y - q.y);
       const rmax = rV + (2 * aa) / Math.max(0.1, Math.sin(th / 2));
       got[pass === 2 ? 1 : pass] = { thru, rv: rV, cx: q.x, cy: q.y, r, rmax, eax: -q.nax, eay: -q.nay, ebx: -q.nbx, eby: -q.nby, g, j: jBase + ji, a: A.ei, b: B.ei, theta: th, ca: A.c, cb: B.c, sa: q.sa, sb: q.sb };
+      if (pass >= 1 && kCap) cap1 = { A, B, vx: V.x, vy: V.y, vua: V.ua, vub: V.ub, qua: q.ua, qub: q.ub, lim: 4 * dN / t2, snH, csH };
       if (pass === 1 && GF_KXB) { // the trigger: does this drawn arc run into an own over pass's tube?
         const XO = crossSpines(A, B);
         if (XO) kxHit = arcGap(XO, q.x, q.y, q.fax, q.fay, q.fbx, q.fby, Math.hypot(q.x - q.fax, q.y - q.fay), Math.hypot(q.x - q.fbx, q.y - q.fby)) < -GF_KXTOL * h;
       }
       }
       }
-      const c0 = got[0]; const c1 = got[1];
+      const c0 = got[0]; let c1 = got[1];
+      // K1762 s2: a retry corner the sag gate alone drops is kept at the sag limit's radius instead (A_4 t54e, chain
+      // 54 ending on chain 62: sag 0.467 h), its ball re-solved on the same arms at that radius. The far try's corner
+      // (K1687) is taken first when it passes; else the first try's corner is the one capped.
+      if (!kOk(c1) && near1 && nearCap && sagCapR(near1) > 0) { c1 = near1; cap1 = nearCap; farTry = false; }
+      const rc = kOk(c1) || !cap1 ? 0 : sagCapR(c1);
+      if (c1 && cap1 && rc > 0) {
+        const C = cap1; const f = rc / c1.r; const hA = { k: -1 }; const hB = { k: -1 };
+        trackInto(QQB, J, C.A, C.B, C.vua + (C.qua - C.vua) * f, C.vub + (C.qub - C.vub) * f, h + rc, TRACK + 1, C.lim, hA, hB, C.snH, C.csH);
+        const q = QQB; const rV = Math.hypot(C.vx - q.x, C.vy - q.y);
+        const capped: GfCorner = { ...c1, cap: 1, r0: c1.r, rv: rV, cx: q.x, cy: q.y, r: rc, rmax: rV + (2 * aa) / Math.max(0.1, Math.sin(c1.theta / 2)), eax: -q.nax, eay: -q.nay, ebx: -q.nbx, eby: -q.nby, sa: q.sa, sb: q.sb };
+        if (kCap === 2) { // K1762 s3, mixed: round only where the turn, the wanted sag and the clearance allow
+          const k = 1 / Math.max(1e-6, Math.sin(c1.theta / 2)) - 1;
+          const mx = q.x + ((C.vx - q.x) / Math.max(1e-12, rV)) * rc; const my = q.y + ((C.vy - q.y) / Math.max(1e-12, rV)) * rc;
+          capped.clr = gfCornerClear(P, mx, my, C.vx, C.vy, C.A.c, C.B.c);
+          if (gfMixRound(c1.theta, (c1.r * k) / h, capped.clr)) c1 = capped;
+        } else c1 = capped;
+      }
       if (kOk(c1) && !(GF_KHOLE && holeSliver(c1, A0, B0))) { c1.ext = 1; if (farTry) c1.far = 1; K.push(c1); if (c0) { c0.ext = 2; K.push(c0); } }
       else if (c0) K.push(c0);
     }
@@ -1375,7 +1455,8 @@ function farNotches(P: GfPrefix, K: GfCorner[]): GfCorner[] {
     let ux = q.eax + q.ebx, uy = q.eay + q.eby; const ul = Math.sqrt(ux * ux + uy * uy) || 1; ux /= ul; uy /= ul;
     const dv = q.r / Math.max(0.05, Math.sin(q.theta / 2)); const Vx = q.cx + ux * dv, Vy = q.cy + uy * dv;
     const notch = K.some((k) => k !== q && k.far !== 1 && k.thru !== 1 && k.r > 1e-9 && k.g === q.g && holds(k, Vx, Vy)) && footZ(q.ca, Vx, Vy) <= zt && footZ(q.cb, Vx, Vy) <= zt;
-    if (!notch) plain.add(`${q.j}:${q.a}:${q.b}`);
+    // K1762 s2: a far corner capped at the sag limit stays where plain (it had no corner at all before: A_4 t54e)
+    if (!notch && q.cap !== 1) plain.add(`${q.j}:${q.a}:${q.b}`);
   }
   if (plain.size === 0) return K;
   for (const q of K) {

@@ -33,6 +33,10 @@ export type SceneExportCtx = Pick<
 // (module constants there, not exported).
 const COLLISION_MARGIN = 1.16;
 const DEPTH_AMP_FACTOR = 1.0;
+// K1762 s3: gf's tight corners as the scene's look carries them (tables.ts GF_KSAGCAP: 1 round, 2 mixed); the
+// default (sharp) adds no field, so a default scene is unchanged.
+const tightLook = (t: string | undefined): { tightCorners?: number } =>
+  t === "round" ? { tightCorners: 1 } : t === "mixed" ? { tightCorners: 2 } : {};
 const DEPTH_WINDOW = 1.4;
 
 interface RendererPrivates {
@@ -164,6 +168,7 @@ export function gatherSceneInput(
         band: r.borderWidth * h,
         cornerRoundShare: r.cornerRoundShare,
         cuspRadius: params.cuspRadius,
+        ...tightLook(params.tightCorners),
         depthAmp: ctx.physicsTuning().threadWidth * COLLISION_MARGIN * DEPTH_AMP_FACTOR,
         depthWindow: DEPTH_WINDOW,
         paper: params.backgroundBase,
@@ -289,6 +294,7 @@ export function gatherLeanSkeleton(ctx: SceneExportCtx, name: string): LeanSkele
         band: r.borderWidth * h,
         cornerRoundShare: r.cornerRoundShare,
         cuspRadius: params.cuspRadius,
+        ...tightLook(params.tightCorners),
         depthAmp: ctx.physicsTuning().threadWidth * COLLISION_MARGIN * DEPTH_AMP_FACTOR,
         depthWindow: DEPTH_WINDOW,
         paper: params.backgroundBase,

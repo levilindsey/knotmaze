@@ -2774,6 +2774,13 @@ export function buildPanel(
     "Border color: the edge strokes' color in the border and both looks. Black = automatic (each thread's color darkened toward ink). Applies live.",
     D.borderColor, () => callbacks.onBackgroundChange()
   );
+  // K1762 s3: gf's tight thread corners.
+  row(
+    fLook, p, "tightCorners",
+    { label: "Tight corners", options: { sharp: "sharp", round: "round", mixed: "mixed" } },
+    "How a thread's tight bends draw where a full round corner would bulge too far: sharp = they meet at a point (today's look); round = a small round corner, as round as the bend allows; mixed = round only where the bend is wide, gentle and clear of other threads, sharp elsewhere. The tightest turns keep their ball in every mode. Applies live.",
+    D.tightCorners, () => callbacks.onSlackChange()
+  );
   // K868 S3a: the border look's ink from the label passes (prototype).
   const labelInkRow = row(
     fLook, p, "labelInk", { label: "Label ink" },

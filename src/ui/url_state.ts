@@ -129,6 +129,11 @@ export const THREAD_LOOKS: ThreadLook[] = ["fill", "border", "both"];
 // over thread; background = it fades out to the background (today's).
 export type GapLook = "shadow" | "background";
 export const GAP_LOOKS: GapLook[] = ["shadow", "background"];
+// K1762 s3: gf's tight thread corners (a retry corner only the sag gate
+// drops; tables.ts GF_KSAGCAP): sharp = a V point (today's), round = kept
+// at the sag limit's radius, mixed = round where gfMixRound allows.
+export type TightCorners = "sharp" | "round" | "mixed";
+export const TIGHT_CORNERS: TightCorners[] = ["sharp", "round", "mixed"];
 // K828: the loading trefoil's motion (ui/loader_config.ts): the maze
 // slides under a centered player, or the player travels a still maze.
 // K852: "above" joins the two: the threads still move around the
@@ -978,6 +983,11 @@ export interface UrlParams extends ShapeInjectionParams {
   // (the under thread fades to the background, the look before K1688). A
   // look (LOOK_KEYS), so a daily keeps it. The old renderer ignores it.
   gapLook: GapLook;
+  // K1762 s3: gf's tight thread corners (`tcn`): sharp (a V point,
+  // today's), round (kept at the sag limit's radius) or mixed (round only
+  // where tables.ts gfMixRound allows). A look (LOOK_KEYS), so a daily
+  // keeps it. Only gf reads it.
+  tightCorners: TightCorners;
   // K795: tunables that were constants, each defaulting to its constant so
   // no design moves: the turns a sprung snare holds a monster (snareHold,
   // 1..8, SNARE_HOLD 3), the runs within which a lure is heard (lureRange,
@@ -1406,6 +1416,7 @@ export const PARAM_DEFAULTS: Omit<UrlParams, "seed"> = {
   ruleUndos: 1, // K778: one undo a run while an extra rule is on
   fieldBand: false, // K1040 S4b: off until the field band is approved
   gapLook: "shadow", // K1688 s2 (Levi, 2026-12-02: "Let's default to black/shadow")
+  tightCorners: "sharp", // K1762 s3 (sharp = master's look)
 };
 
 // The burn race a design plays (K114; gameMode "burn" since K323), or
@@ -1671,6 +1682,7 @@ export const ENUM_OPTIONS: {
   pathViz: PATH_VIZ_MODES,
   threadLook: THREAD_LOOKS, // K797b
   gapLook: GAP_LOOKS, // K1688 s1
+  tightCorners: TIGHT_CORNERS, // K1762 s3
   loaderMove: LOADER_MOVES, // K828
   loaderFill: LOADER_FILLS, // K852
   goldTexture: GOLD_TEXTURES, // K799
@@ -2301,6 +2313,8 @@ function readLegacy(
     fieldBand: readBool(query, "fbb", D.fieldBand),
     // K1688: the crossing gap's treatment (`&gsh=background`).
     gapLook: readChoice(query, "gsh", GAP_LOOKS, D.gapLook),
+    // K1762 s3: gf's tight corners (`&tcn=round`).
+    tightCorners: readChoice(query, "tcn", TIGHT_CORNERS, D.tightCorners),
     // K795's tunables (`&snh=5&lrg=9&hrv=5`; PARAM_RANGES clamps them
     // to 1..8, 1..12 and 1..8; the hint's `hns` left with K838).
     snareHold: readNumber(query, "snh", D.snareHold),

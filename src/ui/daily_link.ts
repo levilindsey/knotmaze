@@ -176,6 +176,7 @@ export const LOOK_KEYS = [
   "loaderMove",
   "cornerRoundShare",
   "gapLook", // K1688 s1: the crossing gap's treatment
+  "tightCorners", // K1762 s3: gf's tight thread corners
 ] as const satisfies readonly (keyof UrlParams)[];
 
 // True when `p` carries a look away from today's defaults (the chip

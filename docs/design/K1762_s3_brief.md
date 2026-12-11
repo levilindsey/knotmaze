@@ -59,3 +59,47 @@ Stop when Done holds or after 2 h of wall clock (the last 40 minutes for checks)
 compaction is not a stop: re-read this brief and `git log`. On stopping: commit, append `## Handoff` here,
 commit, and report in under 40 lines: verdict first (landable, yes or no), the tables, the picture paths,
 each check's numbers, pins moved; then `Ledger items` and the handle fields.
+
+## Handoff
+
+(s3 agent, 2026-12-11, stopped at the 2 h cap; restarted 01:42 after the 01:30 reboot.) Branch `k1762-s3`
+off 51ebba995; probes and logs in `.claude/probes/K1762/s3/` (outputs untracked under `out/`).
+
+**What landed on the branch.** `tightCorners` (`tcn`): `sharp` (default, master's look), `round` (s2's
+sag cap on every tight corner) and `mixed`, appended to `CODEC_PARAMS`, in `PARAM_DEFAULTS`, a panel row
+("Tight corners", after the border colour) and the daily's exempt looks. CPU only: `solveGfCorners` applies
+the sag cap when `kCap` is on (`GfOpts.tightCorners`, else `look.tightCorners`). No GLSL changed, so the
+compile cost is 0 and the quick tier needs nothing; `gf_app.ts` changed only its rebuild key (`tightSeen`),
+not its load order. `mixed` = `gfMixRound(theta, sagWant, clr)` in tables.ts: round only where the turn is
+at least `GF_MIX_TH` 70 deg (a hairpin keeps its ball, K1572), the wanted sag is at most `GF_MIX_SAG` 2.5 x
+`GF_KSAG` (a sag the cap would cut deeply keeps its point rather than flatten a hook) and the clearance to
+the nearest other thread is at least `GF_MIX_CLR` 0.5 h (no rounding that would crowd a border).
+
+**Checks.**
+- Default vs master: 0 px on A_4, L (cap_a3: pre, on, nogold), D_1, daily 1 (cap3 stills), with master
+  vs master 0 px on each; seed 7 too (`out/s7/`, cap3 stills, `out/s7_cmp.log`). CPU side: `tbl_eq.mts` finds the default's
+  prefix and corners equal to master's, field by field, on A_4, L, D_1 and daily 1 (`out/tbl_eq.log`).
+- Codec: `url_codec.test.ts` round-trips a link with `tcn=round` and `tcn=mixed`.
+- gf GPU ms on A_4 (drag10, 3 rounds each, under the perf lock but with captures running): rest master
+  7.15 / branch 6.84; drag mean 14.26 / 13.73, drag p50 12.38-12.40 on both (`out/drag.log`, `out/drag/`).
+- `npm test` 264 files / 3334 tests green, `npm run build` green (`out/test.log`, `out/build.log`).
+- Pins moved: the codec table pin (`param_codec.test.ts`), `url_codec.test.ts`'s defaults table and
+  OVERRIDE_KEYS (`tcn`), `daily_link.test.ts`'s exempt list and counts (272/84/188). No golden re-frozen.
+- Seed 7's 118 px (s2): all on DOM chrome, the menu and compass buttons' antialiasing across loads
+  (`out/s7_compass_t.png`); D_1's sheet run had 42 such clusters on the menu button (`out/sheets/D_1_other.png`).
+
+**Sheets** (`out/sheets/<maze>_sheet_<p>.png`, columns sharp | round | mixed at x8, `changes.txt`): A_4
+(40 capped, mixed keeps 22), L (0 capped: 12 tightest uncapped corners, all three equal), D_1 (14, 3),
+seed 7 (`out/sheets_s7/`, 11, 1). Mixed never changed a corner it keeps sharp; no change away from a tight
+corner but DOM chrome. OPEN: seed 7's round and mixed loads changed NO pixel over 6 levels at any of its
+11 capped corners (their 14,074 px are a "loo..." toast and menu chrome, `out/sheets_s7/S7_other.png`);
+observed, not explained (corners off screen or a sub-threshold sag are guesses). Look before landing.
+
+**Not done.** Daily 1's sheet: its round load (`?daily=1...&tcn=round`) never reached a gf pass in 14 min
+(02:53-03:07, cap3 had no failure logging then; it has now). Master's D_1 PRELOAD load hung the same way in
+cap_a3 earlier, so it is not shown to be the branch's; cause undiagnosed.
+
+**Next.** Levi judges sharp | round | mixed on the sheets (mixed's three thresholds are his call); capture
+daily 1's round and mixed (`LINKS=dy`, tags `r`/`x`, `TMO=240000`) and run `s3sheets.mjs` for it; then
+land on master by cherry-pick (master has moved past 51ebba995: re-append `tightCorners` after any new
+codec param and re-run the pins).
