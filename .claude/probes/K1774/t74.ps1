@@ -4,13 +4,13 @@
 #   & .\t74.ps1 -Out <dir> -Builds m=m,y=y [-Root $env:TEMP\k1774-sm] [-Port 5970] [-Rounds 2] [-Prof] [-Warm] [-Name r]
 param([Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string[]]$Builds, [int]$Port = 5970, [int]$FirstRound = 1,
   [int]$Rounds = 1, [switch]$Warm, [string]$Extra = "", [switch]$Prof, [string]$Name = "r", [int]$WarmCapS = 45,
-  [string]$Root = (Join-Path $env:TEMP "k1774-sm"), [string]$DragS = "10", [string]$Base = "4.FGH1HtvQeDjm6e4BII&am=instant&snd=none")
+  [string]$Root = (Join-Path $env:TEMP "k1774-sm"), [switch]$K74, [string]$ProfDir = "", [string]$DragS = "10", [string]$Base = "4.FGH1HtvQeDjm6e4BII&am=instant&snd=none")
 $here = $PSScriptRoot
-$k71 = Join-Path $here "..\K1771\k71.mjs"
+$k71 = if ($K74) { Join-Path $here "k74.mjs" } else { Join-Path $here "..\K1771\k71.mjs" }
 $maps = @($Builds | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 $Tags = @($maps | ForEach-Object { ($_ -split "=")[0] })
 $q = $Base + $Extra
-$profDir = Join-Path $env:TEMP "k1774-prof"
+$profDir = if ($ProfDir) { $ProfDir } else { Join-Path $env:TEMP "k1774-prof" }
 New-Item -ItemType Directory -Force $Out | Out-Null
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { "port $Port busy: refused"; exit 2 }
 $srv = Start-Process node -ArgumentList (@((Join-Path $here "..\K1456\s1\serve_multi.mjs"), "$Port", $Root) + $maps) -PassThru -WindowStyle Hidden

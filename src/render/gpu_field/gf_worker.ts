@@ -39,6 +39,7 @@ import { readSnapshot } from "../../physics/snapshot";
 import type { TangleGraph } from "../../core/types";
 import { builtTransfer, CTRL_ARC, gfBuild, gfKeysFor } from "./gf_build";
 import { gfInheritRowCache } from "./gf_inherit";
+import { gfGapBakeFrom, gfGapGroups, gfGapJointsOf, gfGapJointsPack, gfGapPack, type GfGapArg, type GfGapParts } from "./gf_gap";
 import {
   assembleGfTables,
   buildGfPrefix,
@@ -49,6 +50,7 @@ import {
   mergeGfChunkBins,
   mergeGfRaw,
   partitionWeighted,
+  withHome,
   type GfTables,
 } from "./tables";
 
@@ -64,6 +66,8 @@ interface Req {
   home?: boolean;
   /** K1604 s12: the look's (margin, fade) the inherited windows' rows bake for (GfTables.inhR); absent = none. */
   inh?: [number, number];
+  /** K1774 s2: the look's gap inputs (gf_gap.ts gfGapBake): the gap table bakes here with the tables (GfTables.gwV). */
+  gw?: GfGapArg;
   // K1369 s4: a channel build's extra reply fields and their transfers.
   extra?: { msg: Record<string, unknown>; transfer: Transferable[] };
 }
@@ -83,11 +87,12 @@ interface ChanOpen {
   kr?: boolean; // K1482 s23
   home?: boolean; // K1375
   inh?: [number, number]; // K1604 s12
+  gw?: GfGapArg; // K1774 s2
 }
 type ChanMsg =
   | ChanOpen
-  | { chan: "skel"; skel: LeanSkeleton; aa: number; inh?: [number, number] }
-  | { chan: "ack"; done: number; depth: number; inh?: [number, number] }
+  | { chan: "skel"; skel: LeanSkeleton; aa: number; inh?: [number, number]; gw?: GfGapArg }
+  | { chan: "ack"; done: number; depth: number; inh?: [number, number]; gw?: GfGapArg }
   | { chan: "close" };
 
 interface WorkerScope {
@@ -219,6 +224,28 @@ async function pooledBuild(id: number, scene: FieldScene, aa: number, n: number,
   return { T, cornersMs };
 }
 
+/** K1774 s3: the gap table (gfGapBake's V, G, H on T) baked on up to n slices, split by under chain (gf_gap.ts
+ * gfGapGroups), while the caller builds the keys: stage 2's whole bake here added ~20 ms to a 40 ms build. The parts
+ * assemble bit for bit (test/render/gf_gap_worker.test.ts). G[5] is the bake's ms from its start to the assembly. */
+async function gapSplit(id: number, input: SceneExportInput, gw: GfGapArg, T: GfTables, n: number): Promise<void> {
+  const t0 = now();
+  const J = gfGapJointsOf(T);
+  const groups = gfGapGroups(input, n);
+  const F = gfGapPack(input), JF = J ? gfGapJointsPack(J) : null;
+  const prepMs = now() - t0;
+  const replies = groups.map((chains, s) => ask<{ P: GfGapParts; ms: number; at: number[] }>(s, { kind: "gap", id, F, o: gw, J: JF, chains }));
+  const postMs = now() - t0;
+  const got = await Promise.all(replies);
+  const ta = now();
+  const B = gfGapBakeFrom(input, gw, J, got.map((r) => r.P), t0);
+  // G[6..13], for probes (gf_app reads G[0..5]): ms from t0 to the posts' end, the slowest slice's part ms, the
+  // assembly's ms, the keys' end (run() sets it), the prep's end, the last slice's start and end, all replies in
+  const o0 = performance.timeOrigin + t0;
+  const G = Float64Array.of(...B.G, postMs, Math.max(...got.map((r) => r.ms)), now() - ta, 0, prepMs,
+    Math.max(...got.map((r) => r.at[0] - o0)), Math.max(...got.map((r) => r.at[1] - o0)), ta - t0);
+  T.gwV = B.V; T.gwG = G; T.gwH = B.H;
+}
+
 // --- The snapshot channel (K1369 s4) ------------------------------------------
 interface Chan {
   cid: number;
@@ -234,6 +261,7 @@ interface Chan {
   kr?: boolean; // K1482 s23
   home: boolean; // K1375
   inh?: [number, number]; // K1604 s12
+  gw?: GfGapArg; // K1774 s2
   posted: number;
   done: number;
   fresh: boolean;
@@ -269,6 +297,7 @@ function openChan(m: ChanOpen): void {
     cid: m.cid, port: m.port, gen: m.gen, mirror, skel: m.skel, passCounts: m.passCounts,
     tw: m.threadWidth, aa: m.aa, pool: m.pool, depth: Math.max(1, m.depth), ...(m.kr ? { kr: true } : {}), home: m.home === true,
     ...(m.inh ? { inh: m.inh } : {}),
+    ...(m.gw ? { gw: m.gw } : {}),
     posted: 0, done: 0, fresh: false, snaps: 0, snapSeq: -1, snapAbs: 0,
   };
   ch = c;
@@ -358,6 +387,7 @@ function chanReq(): Req | null {
     ...(c.kr ? { kr: true } : {}),
     ...(c.home ? { home: true } : {}),
     ...(c.inh ? { inh: c.inh } : {}),
+    ...(c.gw ? { gw: c.gw } : {}),
     extra: { msg: { chan: c.cid, samples: out, snapSeq: c.snapSeq, snapAbs: c.snapAbs, gatherMs: now() - t0 }, transfer },
   };
 }
@@ -371,11 +401,13 @@ function onChan(d: ChanMsg): void {
     ch.skel = d.skel;
     ch.aa = d.aa;
     if (d.inh) ch.inh = d.inh;
+    if (d.gw) ch.gw = d.gw;
     ch.fresh = ch.snaps > 0;
   } else if (d.chan === "ack") {
     ch.done = d.done;
     ch.depth = Math.max(1, d.depth);
     if (d.inh) ch.inh = d.inh;
+    if (d.gw) ch.gw = d.gw;
   }
   pump();
 }
@@ -399,6 +431,7 @@ async function run(req: Req): Promise<void> {
   const kr = req.kr === true ? true : undefined; // K1482 s23: off = the build's default (GF_KRETRY)
   const home = req.home === true; // K1375
   const inh = req.inh; // K1604 s12
+  const gw = req.gw; // K1774 s2
   const t0 = now();
   try {
     const ready = sliceReady.filter(Boolean).length;
@@ -406,7 +439,7 @@ async function run(req: Req): Promise<void> {
     const cap = req.pool === false ? 0 : typeof req.pool === "number" ? req.pool : POOL_MAX;
     const usePool = cap >= 2 && !poolBroken && ready >= 2;
     if (!usePool) {
-      const r = gfBuild(input, aa, kr, home, inh, inhRowCache);
+      const r = gfBuild(input, aa, kr, home, inh, inhRowCache, gw);
       reply(
         req,
         { id, T: r.T, K: r.K, exportMs: r.exportMs, tablesMs: r.tablesMs, keysMs: r.keysMs, workMs: now() - t0, pool: 0 },
@@ -433,14 +466,20 @@ async function run(req: Req): Promise<void> {
       const T0 = buildTables(scene, { aa, kRetry: kr });
       const tablesMs = now() - tt0;
       const tk0 = now();
-      const { T, K } = gfKeysFor(T0, home, inh, inhRowCache);
+      const { T, K } = gfKeysFor(T0, home, inh, inhRowCache, gw ? { input, o: gw } : undefined);
       reply(req, { id, T, K, exportMs, tablesMs, keysMs: now() - tk0, workMs: now() - t0, pool: 0 }, builtTransfer(T, K));
       return;
     }
     const n = Math.min(ready, POOL_MAX, cap);
     const { T: T0 } = await pooledBuild(id, scene, aa, n, kr);
     const tk0 = now();
-    const { T, K } = gfKeysFor(T0, home, inh, inhRowCache);
+    // K1774 s3: the gap table bakes on the slices (split by under chain) while the keys build here (gapSplit)
+    const T1 = home ? withHome(T0, true) : T0;
+    const gap = gw ? gapSplit(id, input, gw, T1, n) : null;
+    gap?.catch(() => undefined); // awaited below; keys throwing first must not leave it unhandled
+    const { T, K } = gfKeysFor(T1, false, inh, inhRowCache);
+    const kMs = now() - tk0;
+    if (gap) { await gap; if (T.gwG && T.gwG.length > 9) T.gwG[9] = kMs; }
     const keysMs = now() - tk0;
     const workMs = now() - t0;
     reply(req, { id, T, K, exportMs, tablesMs: Math.max(0, workMs - exportMs - keysMs), keysMs, workMs, pool: n }, builtTransfer(T, K));
@@ -448,7 +487,7 @@ async function run(req: Req): Promise<void> {
     if (poolBroken || err instanceof Error) {
       // Pool failed mid-build: the same build, whole, here.
       try {
-        const r = gfBuild(input, aa, kr, home, inh, inhRowCache);
+        const r = gfBuild(input, aa, kr, home, inh, inhRowCache, gw);
         reply(
           req,
           { id, T: r.T, K: r.K, exportMs: r.exportMs, tablesMs: r.tablesMs, keysMs: r.keysMs, workMs: now() - t0, pool: 0 },

@@ -67,3 +67,52 @@ the last 45 minutes for the checks. A compaction is not a stop: re-read this bri
 stopping: commit, append `## Handoff` here, commit, and report in under 45 lines: verdict first (landable,
 yes or no, which commit), the change, the tables, the sheet paths and what they show, each check, pins
 moved, what is left; then `Ledger items` and the handle fields.
+
+## Handoff
+
+**Stage 2, 2026-12-10, claude K1774 s2, branch `k1774-s2` (worktree `.claude/worktrees/k1774-s2`).**
+
+**The change.** The gap bake moved verbatim from `gf_look.ts` to the pixi-free `gf_gap.ts` (gf_look re-exports
+it; shader text untouched). `gfGapBake` runs in the gf build worker after buildKeys, from the flight's
+snapshot, and rides the tables as `GfTables.gwV/gwG/gwH` (values, look+nPos+ms, per-chain heads). gwSnap
+takes the worker's table when fillHalf, margin, fade and jointClear match and nothing is windowed; otherwise
+main bakes as before (`__knotGfOpts.gww = false` forces it, `gwVerify = true` also bakes on main and compares
+bits into `__knotGf.stats.gwW`). phw=0 and `worker: false` keep working (in-thread gfBuild bakes on main).
+
+**Bit for bit.** `test/render/gf_gap_worker.test.ts`: the worker path's V, look and heads equal main's
+`GfGapTable.values` (sha256) on a real A_4 mid-drag snapshot and a D_1 rest snapshot (fixtures
+`test/render/gf_gap_fixtures/worker_*.json`, 1.1-1.2 MB each; an L fixture passed locally, untracked).
+Runtime (`.claude/probes/K1774/vw74.mjs`, gwVerify): at rest and after a drag's release and sleep the last
+compare is bit-equal on worker, phw=0; `worker: false` bakes on main only; 0 page errors.
+
+**Drag table** (A_4 default link, worker host, 2 ABBA rounds, `.claude/probes/K1774/t74.ps1 -K74`,
+`sum74b.mjs`; master 97334d5a7 = m, mine 14c254e58 = y):
+
+| run | fps | main ms/fr | longest ms | p95 fr | gf ms | sim/wall | inst/s | wk ms/build | builds/s | gwSnap ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| m-a1 | 53.7 | 9.84 | 51 | 18.8 | 13.49 | 0.57 | 17.6 | 39.9 | 17.6 | 16.33 |
+| m-a2 | 53.8 | 9.83 | 56 | 18.8 | 13.83 | 0.59 | 17.9 | 38.6 | 17.9 | 15.81 |
+| y-a1 | 54.1 | 4.64 | 0 | 18.9 | 14.46 | 0.58 | 13.1 | 59.6 | 13.1 | 1.59 |
+| y-a2 | 54.2 | 4.93 | 0 | 18.9 | 14.47 | 0.58 | 13.1 | 59.6 | 13.1 | 1.75 |
+
+Rest (asleep): m 55.1 fps / 1.00 ms main, y 55.2 / 1.01 and 55.1 / 0.95. Main's drag time halves and its
+long tasks go, but the worker bake costs about 20 ms per build (taken 187-189 per window), so builds and
+installs fall from 17.8 to 13.1 a second; the gf pass is ~0.8 ms dearer in the drag. **Next: get builds/s
+back** (a second build worker, or bake in parallel with / pipelined behind the next flight's keys).
+
+**Frozen mid-drag** (`.claude/probes/K1774/fz74.mjs` + `cmp74.mjs`, A_4, 1.5 / 3 / 4.5 sim-s into the drag;
+x4 crops at 4 crossings, master left, mine right): `.claude/probes/K1774/out/fz/side_{1.5,3,4.5}.png`
+(untracked). Every gap sits on its crossing on both sides; differences are real-time drag variance (master
+47/94/138 installs at the freeze, mine 34/67/101).
+
+**Checks.** `npm test` green under the lock (263 files passed, 2 skipped; 3327 tests) and `npm run build` green
+(on 31a4de25d). **No pin moved, no golden re-frozen.** Pixels, `.claude/probes/K1745/a/cap_a.mjs` (stills before the
+walk, after a 22-move walk, and with the gold off; `.claude/probes/K1745/a/out/k1774s2_{1,2}/`, untracked):
+A_4 and L against master with a control, 0 px everywhere (b-vs-c and b-vs-y); D_1 and the daily against
+master without a control (the lock was too busy for a third capture), 0 px. A walk was exercised on all four.
+**Not run (the lock was held by K1456 S22 from 10:17, past this stage's cap):** L's mine stills after the walk
+(the 18 min capture cap cut them; L's pre-walk still is 0 px), explore mode (`XQ='&xp=threads'` cap_a on A_4)
+and the pluck stills (`fz74.mjs ... p150`, then `cmp74.mjs` into `out/fz/side_pluck.png`).
+
+**Next.** (1) Run those three checks (one lock hold, about 15 min), then land. (2) A stage 3 to get builds/s
+back: the bake added about 20 ms per worker build (40 to 60 ms), so installs fell from 17.8 to 13.1 a second.

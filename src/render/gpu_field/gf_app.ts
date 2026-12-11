@@ -35,6 +35,7 @@ import { knotUniformValues } from "../paint_model";
 import { GfDynTable, GfFxTable, GfGapTable, GfLookGate, GfLookTable, GfPaintTable, dynKey, gfJointArcs, gfJointClear, gfMarkerUniforms, lookFade, lookGap, lookKey, paintKey, rimKey, rimUniforms, type GfDynSource, type GfGapSource, type GfMarkerUniforms, type GfPaintSource, type GfRimSource, GfRouteTable, routeDeclKey, type GfRouteSource } from "./gf_look";
 import { kArcU, kChain, kWrap, type KChain, type KData } from "../paint_math";
 import { gfInheritGw, gfInheritGwCache, gfInheritRowCache } from "./gf_inherit";
+import { gfGapHeadsOf, type GfGapArg } from "./gf_gap"; // K1774 s2
 import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pass";
 import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
@@ -878,7 +879,28 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   // the same gates as ptSnap. The crossings come from the particle system's current passes.
   // K1604 s12: the look's (margin, fade) a build posts, so the worker bakes the inherited rows with the tables
   // (GfTables.inhR); gfInheritGw takes them only when they still match the look at install
-  const inhArg = (): { inh?: [number, number] } => { const r = ctx.scene.renderer; return r ? { inh: [lookGap(r), lookFade(r)] } : {}; };
+  // K1774 s2: and the gap bake's inputs (gf_gap.ts GfGapArg), so the worker bakes the gap table with the tables
+  // (GfTables.gwV, gf_build.ts gfKeysFor); gwSnap takes it only when they still match the look at install.
+  // `__knotGfOpts.gww = false` keeps the bake on main; `gwVerify` also bakes on main and compares (stats.gwW).
+  type GwOpts = { gww?: boolean; gwVerify?: boolean };
+  const gwLook = (r: NonNullable<typeof ctx.scene.renderer>): { fillHalf: number; margin: number; fade: number; jointClear: number } => {
+    const xr = r as unknown as { style: { threadWidth: number }; FILLET_REACH_PER_HALF: number; cuspRadius: number };
+    const fillHalf = xr.style.threadWidth / 2, margin = lookGap(r), fade = lookFade(r);
+    return { fillHalf, margin, fade, jointClear: gfJointClear(fillHalf, xr.FILLET_REACH_PER_HALF, xr.cuspRadius, margin) };
+  };
+  const inhArg = (): { inh?: [number, number]; gw?: GfGapArg } => {
+    const r = ctx.scene.renderer;
+    if (!r) return {};
+    const inh: [number, number] = [lookGap(r), lookFade(r)];
+    if (!gwTab || opts().look === false || (opts() as GwOpts).gww === false) return { inh };
+    const joints: [number, number[]][] = [];
+    for (const [c, l] of (r as unknown as { junctionArcCtrls: ReadonlyMap<number, readonly { ctrl: number }[]> }).junctionArcCtrls) joints.push([c, l.map((j) => j.ctrl)]);
+    return { inh, gw: { ...gwLook(r), joints } };
+  };
+  // K1774 s2: installs whose gap table came from the worker (taken) or was baked here (main), the worker's bake ms
+  // summed over the taken ones, and gwVerify's comparisons (same / diff, bit for bit; last: the latest, 1 = same)
+  const gwW = { taken: 0, main: 0, wMs: 0, same: 0, diff: 0, last: -1 };
+  Object.assign(stats, { gwW });
   const gwSnap = (): Float32Array | null => {
     const r = ctx.scene.renderer;
     if (!r || !gwTab || lkKey < 0 || !pass?.lookable || opts().look === false) return null;
@@ -886,22 +908,40 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     const xr = r as unknown as {
       ps: { crossings: readonly { over: { chain: number }; under: { chain: number } }[] };
       renderCtrl: (p: never) => number;
-      style: { threadWidth: number };
-      junctionArcCtrls: ReadonlyMap<number, readonly { ctrl: number }[]>; FILLET_REACH_PER_HALF: number; cuspRadius: number;
+      junctionArcCtrls: ReadonlyMap<number, readonly { ctrl: number }[]>;
     };
     const src = r as unknown as GfGapSource;
-    const P = gwTab.values({
+    const L = gwLook(r);
+    const here = (): GfGapSource => ({
       kd: src.kd, kcv: src.kcv, chainSamples: src.chainSamples,
       crossings: xr.ps.crossings.map((c) => ({
         overChain: c.over.chain, overCtrl: xr.renderCtrl(c.over as never),
         underChain: c.under.chain, underCtrl: xr.renderCtrl(c.under as never),
       })),
-      fillHalf: xr.style.threadWidth / 2, margin: lookGap(r), fade: lookFade(r),
-      joints: xr.junctionArcCtrls, jointClear: gfJointClear(xr.style.threadWidth / 2, xr.FILLET_REACH_PER_HALF, xr.cuspRadius, lookGap(r)),
+      fillHalf: L.fillHalf, margin: L.margin, fade: L.fade,
+      joints: xr.junctionArcCtrls, jointClear: L.jointClear,
       jointArcs: gwJoints(), jointLats: gwJl, jointPartners: gwJp, jointWedges: gwJw,
-    }, gwPool.pop());
+    });
+    const wv = T?.gwV, wg = T?.gwG, wh = T?.gwH, go = opts() as GwOpts;
+    let P: Float32Array, heads: Parameters<typeof gfInheritGw>[1];
+    if (T && wv && wg && wh && gwTab.wins === null && go.gww !== false &&
+      wg[0] === L.fillHalf && wg[1] === L.margin && wg[2] === L.fade && wg[3] === L.jointClear) {
+      // the worker's, once (the array goes to gwPool when replaced): positions, crossings and samples of its build
+      P = wv; T.gwV = undefined; gwTab.nPos = wg[4]; heads = gfGapHeadsOf(wh);
+      gwW.taken++; gwW.wMs += wg[5];
+      if (go.gwVerify) {
+        const M = new GfGapTable().values(here());
+        let same = M.length === P.length;
+        const a = new Uint32Array(M.buffer, M.byteOffset, M.length), b = new Uint32Array(P.buffer, P.byteOffset, P.length);
+        for (let i = 0; same && i < a.length; i++) same = a[i] === b[i];
+        if (same) gwW.same++; else gwW.diff++;
+        gwW.last = same ? 1 : 0;
+      }
+    } else {
+      P = gwTab.values(here(), gwPool.pop()); heads = src; gwW.main++;
+    }
     // K1604 s11: the inherited windows (gf_inherit.ts), appended to the gap table and flagged on it
-    const I = T ? gfInheritGw(T, src, P, gwTab.nPos, { fillHalf: xr.style.threadWidth / 2, margin: lookGap(r), fade: lookFade(r) }, inhGwCache, inhRowCache) : null;
+    const I = T ? gfInheritGw(T, heads, P, gwTab.nPos, { fillHalf: L.fillHalf, margin: L.margin, fade: L.fade }, inhGwCache, inhRowCache) : null;
     pass.setGwInherit(I ? I.gi : 0, I ? I.texels : 0);
     gwInh = [I ? I.gi : 0, I ? I.texels : 0];
     if (I) { if (I.bake.rowsHere) stats.inhRows.main++; else stats.inhRows.tables++; }

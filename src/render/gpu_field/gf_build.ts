@@ -8,6 +8,7 @@ import { buildFieldSceneLean, type SceneExportInput } from "../field/scene_expor
 import { buildKeys, keysTransfer, type GfKeys } from "./gf_keys";
 import { buildTables, withHome, type GfTables } from "./tables";
 import { gfInheritRows, type GfInheritRowCache } from "./gf_inherit";
+import { gfGapBake, type GfGapArg, type GfGapInput } from "./gf_gap";
 
 /** The ctrl-arc the tables' depth window scales by (gf_app.ts's since s2). */
 export const CTRL_ARC = 0.47;
@@ -43,11 +44,17 @@ export function gfLookDraws(lookOpt: boolean | undefined, revealing: boolean): b
 
 /** K1375: the worker's key finish for built tables: the home variant applied, then its keys. K1604 s12: with inh (the
  * look's margin and fade), the inherited bake's geometric half too (GfTables.inhR / inhG), off main's per-build path. */
-export function gfKeysFor(T0: GfTables, home?: boolean, inh?: readonly [number, number], rowCache?: GfInheritRowCache): { T: GfTables; K: GfKeys } {
+export function gfKeysFor(T0: GfTables, home?: boolean, inh?: readonly [number, number], rowCache?: GfInheritRowCache, gw?: GfGapPost): { T: GfTables; K: GfKeys } {
   const T = home ? withHome(T0, true) : T0;
   if (inh && T.inhX) { T.inhR = gfInheritRows(T, inh[0], inh[1], rowCache); T.inhG = Float64Array.of(inh[0], inh[1]); }
-  return { T, K: buildKeys(T) };
+  const K = buildKeys(T);
+  // K1774 s2: the gap table, from this build's snapshot, on the tables main will install (gfJointArcs reads them)
+  if (gw) { const B = gfGapBake(gw.input, gw.o, T); T.gwV = B.V; T.gwG = B.G; T.gwH = B.H; }
+  return { T, K };
 }
+
+/** K1774 s2: the gap bake's inputs for gfKeysFor: the build's snapshot and the look's (gf_app.ts inhArg's gw). */
+export interface GfGapPost { input: GfGapInput; o: GfGapArg }
 
 export interface GfBuilt {
   T: GfTables;
@@ -60,12 +67,12 @@ export interface GfBuilt {
 const now = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /** K1482 s23: kRetry, the corner retry (the page passes it with `gfh=1` unless `gfk=0`; undefined = tables.ts GF_KRETRY). */
-export function gfBuild(input: SceneExportInput, aa: number, kRetry?: boolean, home?: boolean, inh?: readonly [number, number], rowCache?: GfInheritRowCache): GfBuilt {
+export function gfBuild(input: SceneExportInput, aa: number, kRetry?: boolean, home?: boolean, inh?: readonly [number, number], rowCache?: GfInheritRowCache, gw?: GfGapArg): GfBuilt {
   const t0 = now();
   const scene = buildFieldSceneLean(input);
   scene.look.ctrlArc ??= CTRL_ARC;
   const t1 = now();
-  const { T, K } = gfKeysFor(buildTables(scene, { aa, kRetry }), home, inh, rowCache);
+  const { T, K } = gfKeysFor(buildTables(scene, { aa, kRetry }), home, inh, rowCache, gw ? { input, o: gw } : undefined);
   const t2 = now();
   const t3 = now();
   return { T, K, exportMs: t1 - t0, tablesMs: t2 - t1, keysMs: t3 - t2 };

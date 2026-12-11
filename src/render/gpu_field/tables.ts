@@ -174,6 +174,10 @@ export interface GfTables {
   /** K1604 s12: the inherited bake's geometric half (gf_inherit.ts gfInheritRows), built with the tables (gf_build.ts
    * gfKeysFor) for the look's margin and fade in inhG; gfInheritGw takes it only when inhG matches its own. */
   inhR?: Float64Array; inhG?: Float64Array;
+  /** K1774 s2: the gap table the worker baked with these tables (gf_gap.ts gfGapBake, gf_build.ts gfKeysFor): gwV the
+   * table (GfGapTable.values), gwG the (fillHalf, margin, fade, jointClear) it was baked for then nPos and the bake's ms,
+   * gwH four per chain (nCtrl, closed, arcPer, samples) for gfInheritGw. gf_app.ts gwSnap takes gwV once, on a match. */
+  gwV?: Float32Array; gwG?: Float64Array; gwH?: Float64Array;
   /** Build time per part, ms. */
   ms: { vtx: number; pins: number; arms: number; corners: number; bins: number; kp: number; total: number };
 }
