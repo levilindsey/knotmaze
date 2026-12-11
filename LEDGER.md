@@ -616,6 +616,17 @@ Next free ID: K1780.
   - evidence: `.claude/probes/K1745/b/`
   - next: brief stage c: the thread-model split (gf and gameplay read RibbonRenderer directly), then the fans, junction_field GPU, arm_strip, explore_gaps GPU; samp_table and crossing_gaps GPU after the pluck overlay is ported off the SAMP tables. The fire capture is not repeatable master against master (87,864 px with FXPIN=1): pin the ash clock in cap_b before using fire as a 0 px check
   - brief: docs/design/K1745_b_brief.md (Handoff), docs/design/K1745_plan.md
+- **K1777** · Pixel cold load (K1740 round 2, build 4596d50): gf's first pass at 1.9-2.6 s, then no frame for
+  14-26 s: one blocking getProgramParameter on Pixi's batch program inside a rAF (Geometry chunk); loader gone
+  16-29 s (was 37). Inferred, not shown: it waits behind gf's 10 queued compiles (no parallel compile on the
+  phone). Try: link/warm the batch program before queueing gf's later programs, or queue those only after the
+  loader goes, one per idle slice. Warm 1.7/1.8 s, drag 19.6 fps unchanged (docs/design/K1740_round2_brief.md
+  Handoff round 2; kit .claude/probes/K1740/)
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 1, started 2026-12-10 12:15, 2 h cap)
+  - branch: k1777-s1, worktree .claude/worktrees/k1777-s1; last commit: none yet
+  - evidence: .claude/probes/K1777/, .claude/probes/K1740/
+  - next: stage 1 reproduces the block under gfx=nokhr on the desktop and fixes the issue order; then the coordinator re-measures on the phone when Levi leaves it on its charger
+  - brief: `docs/design/K1777_s1_brief.md`
 
 ## Next, in order
 
@@ -635,12 +646,6 @@ Binding for every stage:
   new, and pause running agents with their WIP committed.
 
 Running agents are listed under In progress, each with its own next step.
-- **K1777** · Pixel cold load (K1740 round 2, build 4596d50): gf's first pass at 1.9-2.6 s, then no frame for
-  14-26 s: one blocking getProgramParameter on Pixi's batch program inside a rAF (Geometry chunk); loader gone
-  16-29 s (was 37). Inferred, not shown: it waits behind gf's 10 queued compiles (no parallel compile on the
-  phone). Try: link/warm the batch program before queueing gf's later programs, or queue those only after the
-  loader goes, one per idle slice. Warm 1.7/1.8 s, drag 19.6 fps unchanged (docs/design/K1740_round2_brief.md
-  Handoff round 2; kit .claude/probes/K1740/)
 - **K1587** · rp=gf: A_3 b1 near the top-right, a junction with a crossing just above it - before the crossing
   only one threads border shows where two should (Levi, Nov 23: the two threads may also sit too close, but it
   looks wrong). Located by Levi Nov 24: the junction beside crossing x305. After
