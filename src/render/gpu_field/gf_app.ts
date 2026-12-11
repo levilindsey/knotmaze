@@ -362,6 +362,8 @@ export function createGfApp(
     qwarm?: number;
     /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
     halves?: boolean;
+    /** K1456 S18: Ch, KC and K read from a uniform block (gf_ubo.ts); unset: only on ANGLE's Direct3D. */
+    ubo?: boolean;
     /** K1738: false starts the compile worker with the first frame that has samples (as before), not with the app. */
     early?: boolean;
   };
@@ -426,6 +428,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
     // second pass's cost is unmeasured (the Pixel: K1740)
     GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
+    // K1456 S18/S26: FXC's compile time grows with the texture loads; the block's reads are a StructuredBuffer's (elsewhere unmeasured)
+    GfPass.ubo = opts().ubo ?? /Direct3D/.test(gpuName(g));
     // K1456 S22: `gfx=quick` adds the quick first tier (gf_quick.ts), off by default
     pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry(), quick: opts().quick ?? gfQuick(), quickForm: opts().qform });
     // K1764: without KHR_parallel_shader_compile (the Pixel's Chrome; `gfx=nokhr` hides it) the pass compiles the
@@ -1767,6 +1771,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     get timed() { return !!pass?.timed; },
     get disjoint() { return pass?.disjoint ?? 0; },
     get rect() { return rect; },
+    /** K1456 S18: the route the programs read Ch, KC and K by, the block's length and its use (vec4s). */
+    get ubo() { return pass?.uboRoute ?? null; },
     /** K1439: whether the pass draws home membership (`gfh=1`) and the fade it last fed uHomeZ. */
     get home() { return { on: !!pass?.home, fade: pass?.homeFade ?? null }; },
     /** K1369 s4: the tables the pass holds (a probe compares them). */

@@ -20,6 +20,7 @@ import { lookForm, LOOK_COMP_FS, type GfLookTable, type GfMarkerUniforms, type G
 export interface GfSplitForm { skip?: boolean; keys?: boolean }
 import { withHome, type GfTables } from "./tables";
 import { statRing, type StatRing } from "../../util/stat_ring";
+import { GF_UBO_BIND, GF_UBO_BLOCK, packUbo, uboLen, uboPart, type GfUbo } from "./gf_ubo";
 
 export type GfMap = [number, number, number, number];
 
@@ -204,6 +205,8 @@ interface GfProg {
   /** K1764: without KHR_parallel_shader_compile, a program issued after the first picture is finished only once
    *  this fence (set after its link) has signalled, so its status reads never wait on the GPU process. */
   fence?: WebGLSync | null;
+  /** K1456 S18: the program reads Ch, KC and K from the uniform block (gf_ubo.ts uboForm changed its text). */
+  ubo?: boolean;
 }
 /**
  * K1362 s12 kz (gf_glsl.ts cornerRoute): a tier's programs. "route" is free for the corner-free cells, then the tier
@@ -364,6 +367,15 @@ export class GfPass {
   private cjT: GfHalf | null = null;
   /** K1456 S6: the look sets' full program as passes C, A and B (gf_halves.ts); read when a set is built. */
   static halves = true;
+  /** K1456 S18: the app's programs read Ch, KC and K from a uniform block (gf_ubo.ts); gf_app sets it per device. */
+  static ubo = false;
+  /** K1456 S18: the block's array length, vec4s; 0 is the texture route (upload flips a maze that does not fit). */
+  private uboN = 0;
+  private uboBuf: WebGLBuffer | null = null;
+  private uboData: GfUbo | null = null;
+  /** K1456 S18: programs in flight when the route flipped; deleted at dispose (deleting one mid-link can wait for it). */
+  private zombies: ProgJob[] = [];
+  private remake: (() => void) | null = null;
   // K1456: the app's compile queue (pollPrograms). khr is null until the first poll asks the context.
   private readonly asyncCompile: boolean = false;
   /** K1468: every program writes packForm's one RGBA32UI output (the app's pass). */
@@ -403,10 +415,15 @@ export class GfPass {
     const plan: { tier: GfTier | null; split?: 1 | 2; when?: GfWhen }[] = split ? [{ tier: tiers[0], split: 1 }, { tier: tiers[0], split: 2 }, { tier: null }]
       : [...tiers.flatMap((t) => (probe ? [{ tier: t.zc ? { ...t, zc: undefined } : t }] : cornerPlan(t))), { tier: null }]; // the probe ignores kz and zc (gfFs)
     this.asyncCompile = !probe && !split && !fs;
+    this.uboN = this.pack && GfPass.ubo ? uboLen(gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) as number) : 0;
     const uniformsOf = (prog: WebGLProgram): Map<string, WebGLUniformLocation | null> => {
       const u = new Map<string, WebGLUniformLocation | null>();
       for (const n of UNIFORMS) u.set(n, gl.getUniformLocation(prog, n));
       if (this.home) u.set("uHomeZ", gl.getUniformLocation(prog, "uHomeZ"));
+      if (this.uboN > 0) { // K1456 S18: no block route (uboN 0), no program declares the block
+        const bi = gl.getUniformBlockIndex(prog, GF_UBO_BLOCK);
+        if (bi !== gl.INVALID_INDEX) gl.uniformBlockBinding(prog, bi, GF_UBO_BIND);
+      }
       return u;
     };
     this.uniformsOf = uniformsOf;
@@ -415,13 +432,16 @@ export class GfPass {
       const fsrc = pf(form(src));
       // K1456 S6: a look set's full program as passes (gf_halves.ts), each a fraction of the compile; S9: C, A, B
       const parts: [string, 0 | 1 | 2 | undefined][] = halves && !tier ? gfHalves(fsrc).map((h, i) => [h, i as 0 | 1 | 2]) : [[fsrc, undefined]];
-      return parts.map(([psrc, part]): GfProg => {
-        if (this.asyncCompile) return { prog: null, u: new Map(), tier, split: s, when, part, state: "spec" as const, job: null, src: psrc };
+      return parts.map(([p, part]): GfProg => {
+        // K1456 S18: the block route, on the finished text; S26: only the parts whose compile it shortens.
+        const psrc = uboPart(p, part, this.uboN), ubo = psrc !== p;
+        if (this.asyncCompile) return { prog: null, u: new Map(), tier, split: s, when, part, state: "spec" as const, job: null, src: psrc, ubo };
         const prog = compileProgram(gl, GF_VS, psrc);
-        return { prog, u: uniformsOf(prog), tier, split: s, when, part, state: "ready" as const, job: null, src: "" };
+        return { prog, u: uniformsOf(prog), tier, split: s, when, part, state: "ready" as const, job: null, src: "", ubo };
       });
     });
     this.progs = make((src) => src);
+    this.remake = () => { this.progs = make((src) => src); };
     // K1383 s1: the reveal form exists for the app's programs only (no probe, split or source override)
     if (!probe && !split && !fs) this.rplan = () => make(revealForm);
     if (!probe && !split && !fs) this.lplan = (reveal) => make(reveal ? (src) => lookForm(revealForm(src)) : lookForm, this.pack && GfPass.halves);
@@ -1108,8 +1128,50 @@ export class GfPass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       this.texRows = rows;
     } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+    if (this.uboN > 0) this.uploadUbo();
     this.packMs = t1 - t0;
     this.uploadMs = performance.now() - t1;
+  }
+
+  /** K1456 S18: the route the app's programs read Ch, KC and K by ("ubo" or "texture"), and the block's use. */
+  get uboRoute(): { route: "ubo" | "texture"; n: number; used: number } {
+    return { route: this.uboN > 0 ? "ubo" : "texture", n: this.uboN, used: this.uboData?.used ?? 0 };
+  }
+
+  /** K1456 S18: the block's contents (Ch, KC and K, copied from the packed data); a maze they do not fit flips the route. */
+  private uploadUbo(): void {
+    const gl = this.gl;
+    const U = packUbo(this.packed!, this.uboN, this.uboData);
+    if (!U) { this.dropUbo(); return; }
+    this.uboData = U;
+    if (!this.uboBuf) {
+      this.uboBuf = gl.createBuffer()!;
+      gl.bindBuffer(gl.UNIFORM_BUFFER, this.uboBuf);
+      gl.bufferData(gl.UNIFORM_BUFFER, 16 * this.uboN, gl.DYNAMIC_DRAW);
+    } else gl.bindBuffer(gl.UNIFORM_BUFFER, this.uboBuf);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U.data, 0, 4 * U.used);
+    gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+  }
+
+  /**
+   * K1456 S18: every program back to the texture route, for the rest of the page (a maze whose Ch, KC and K
+   * outgrow the block; they recompile). Programs still in flight are kept until dispose.
+   */
+  private dropUbo(): void {
+    const gl = this.gl;
+    this.uboN = 0;
+    this.uboData = null;
+    if (this.uboBuf) { gl.deleteBuffer(this.uboBuf); this.uboBuf = null; }
+    for (const set of this.allSets()) for (const g of set ?? []) {
+      if (g.job) this.zombies.push(g.job);
+      else if (g.prog) gl.deleteProgram(g.prog);
+      if (g.fence) gl.deleteSync(g.fence);
+      g.job = null; g.prog = null; g.fence = null;
+    }
+    this.rprogs = null;
+    this.lprogs = [null, null];
+    this.drawnSets.clear();
+    this.remake?.();
   }
 
   /** The tables' grid, mapped to target pixels by the inverse of map: [x0, y0, x1, y1] clamped to w x h.
@@ -1217,6 +1279,7 @@ export class GfPass {
     if (lk) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.lkTex); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.lkPTex); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.ptTex); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, this.dynTex); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.fxTex); if (this.exTex) { gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.exTex); } gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, this.gwTex); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this.rtTex); }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    if (this.uboBuf) { gl.bindBufferBase(gl.UNIFORM_BUFFER, GF_UBO_BIND, this.uboBuf); gl.bindBuffer(gl.UNIFORM_BUFFER, null); } // K1456 S18
     gl.bindVertexArray(this.vao);
     const ext = time ? this.ext : null;
     let q: WebGLQuery | null = null; let e: WebGLQuery | null = null;
@@ -1274,9 +1337,10 @@ export class GfPass {
       gl.uniform1i(u("uGi"), lk && this.gwLive ? this.gwInh : 0); // K1604 s11: the inherited windows (gf_inherit.ts)
       gl.uniform1f(u("uGapSh"), lk && this.pack ? this.gapShadow : 0); // K1688: the shadow gap
       const o = P.o;
-      gl.uniform1i(u("uOCh"), o.ch); gl.uniform1i(u("uOV"), o.v); gl.uniform1i(u("uOPin"), o.pin); gl.uniform1i(u("uOArm"), o.arm);
-      gl.uniform1i(u("uOK"), o.k); gl.uniform1i(u("uOChk"), o.chk); gl.uniform1i(u("uOCell"), o.cell); gl.uniform1i(u("uOChL"), o.chl); gl.uniform1i(u("uOKL"), o.kl);
-      gl.uniform1i(u("uOKC"), o.kc); gl.uniform1i(u("uOKB"), o.kb); gl.uniform1i(u("uOKA"), o.ka); gl.uniform1i(u("uOKP"), o.kp);
+      const B = g.ubo && this.uboData ? this.uboData.o : o; // K1456 S18: Ch, KC and K at the block's offsets
+      gl.uniform1i(u("uOCh"), B.ch); gl.uniform1i(u("uOV"), o.v); gl.uniform1i(u("uOPin"), o.pin); gl.uniform1i(u("uOArm"), o.arm);
+      gl.uniform1i(u("uOK"), B.k); gl.uniform1i(u("uOChk"), o.chk); gl.uniform1i(u("uOCell"), o.cell); gl.uniform1i(u("uOChL"), o.chl); gl.uniform1i(u("uOKL"), o.kl);
+      gl.uniform1i(u("uOKC"), B.kc); gl.uniform1i(u("uOKB"), o.kb); gl.uniform1i(u("uOKA"), o.ka); gl.uniform1i(u("uOKP"), o.kp);
       gl.uniform1f(u("uH"), T.h); gl.uniform1f(u("uW"), T.W); gl.uniform1f(u("uAA"), T.aa); gl.uniform1f(u("uSigma"), T.sigma);
       gl.uniform1f(u("uZt"), T.zt); gl.uniform1f(u("uWin"), T.win); gl.uniform1f(u("uRc"), T.rc);
       if (this.home) gl.uniform1f(u("uHomeZ"), (Math.max(0, this.homeFade) * T.amp) / T.win);
@@ -1376,6 +1440,9 @@ export class GfPass {
       if (g.prog) gl.deleteProgram(g.prog);
       if (g.fence) { gl.deleteSync(g.fence); g.fence = null; }
     }
+    for (const j of this.zombies) { gl.deleteProgram(j.prog); gl.deleteShader(j.vs); gl.deleteShader(j.fs); } // K1456 S18
+    this.zombies = [];
+    if (this.uboBuf) { gl.deleteBuffer(this.uboBuf); this.uboBuf = null; }
     this.halfT?.dispose();
     this.halfT = null;
     this.cjT?.dispose();
