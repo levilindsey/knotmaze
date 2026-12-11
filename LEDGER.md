@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1788.
+Next free ID: K1789.
 
 ## Urgent
 
@@ -502,11 +502,11 @@ Next free ID: K1788.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S25 compile seconds) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 03:40; S23 landed 7d955ad0f
-  - branch: k1456-s25 (.claude/worktrees/k1456-s25); k1456-s24 kept unlanded (7d4f57a04); k1456-s23 landed, worktree kept; last commit: `7d955ad0f`
-  - evidence: `.claude/probes/K1456/s22/`
-  - next: S25 reports the attribution table and any land-ready variant; the quick tier's default waits on its compile cost (K1456 S23 item) and Levi's look
-  - brief: `docs/design/K1456_s25_brief.md`
+  - owner: claude agent (S26: burial-loop values to the CPU) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 04:40, 2 h cap
+  - branch: k1456-s26 (.claude/worktrees/k1456-s26); k1456-s24 kept unlanded (7d4f57a04); last commit: `2926e815d`
+  - evidence: .claude/probes/K1456/s25/ (compile harness, stub and rewrite generators)
+  - next: S26 reports seconds saved per program and what is land-ready
+  - brief: `docs/design/K1456_s26_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -3062,6 +3062,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   build work 38 -> 45 ms): two table builds in flight, gap work started right after the corner solve, or 3
   workers for the gap; an unexplained 1.4 ms wait between the keys finishing and the last worker reply
   (docs/design/K1774_s3_brief.md Handoff stage 3). Also: the two worker fixtures are 1.1-1.2 MB each
+- **K1788** · gf first frames with a cheaper burial in pass A (without outsideArms and foldCorner, about 2.5 s
+  of compile by S25's stubs, not measured jointly), swapped for the full program when ready. A look call for
+  Levi, with a picture (docs/design/K1456_s25_brief.md Handoff)
 
 ## Done
 
