@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1790.
+Next free ID: K1792.
 
 ## Urgent
 
@@ -314,6 +314,9 @@ Next free ID: K1790.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
+- **K1790** · K1456: passes A, B and C have no exact compile cuts left in the burial loop (S25, S26: every
+  helper reads the pixel's own point or pieces). More seconds there need a look or design change, e.g. K1788's
+  cheaper burial for the first frames. Show Levi a picture before building
 
 ## In progress
 
@@ -502,11 +505,11 @@ Next free ID: K1790.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S26: burial-loop values to the CPU) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 04:40, 2 h cap
-  - branch: k1456-s26 (.claude/worktrees/k1456-s26); k1456-s24 kept unlanded (7d4f57a04); last commit: `2926e815d`
-  - evidence: .claude/probes/K1456/s25/ (compile harness, stub and rewrite generators)
-  - next: S26 reports seconds saved per program and what is land-ready
-  - brief: `docs/design/K1456_s26_brief.md`
+  - owner: claude agent (S27: whole cold load on a quiet machine) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 05:55, 2 h cap
+  - branch: k1456-s27 (.claude/worktrees/k1456-s27); k1456-s24 kept unlanded (7d4f57a04); last commit: `94430be3b`
+  - evidence: .claude/probes/K1456/s25/, s26/ (compile harness, pixel and drag kits)
+  - next: S27 reports the whole cold load before/after S26 and which S24 switches clear on a quiet machine
+  - brief: `docs/design/K1456_s27_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2628,6 +2631,9 @@ Every other item below waits on the trigger it names.
 - **K1789** · K931 s2 left (docs/design/K931_s2_brief.md Handoff): A B K Y keep stage 1's inexact stem retrace
   (K's P3 19.5 u; exact retrace broke B S5, K E1, Y S3); fork crotch F1/F2 misses on B M N P U W Y declared,
   not fixed; S3 wiggles A B E F I P R; F2 on I 1.0 and J 1.4; J E1, Z C2; U's E3 7.7 to 9.8 (K1786)
+- **K1791** · K1456 S26 kit: hold26.ps1's pixel and drag steps hang (node inside a PowerShell Start-Job prints
+  nothing; caps26.ps1 works around it with hidden pwsh). Cold-profile loads beside other agents: four captures
+  never loaded in 16 min, one cold load took 288 s and lost its context (K1468 kind)
 
 ## Approved, to schedule (2026-10-11)
 
