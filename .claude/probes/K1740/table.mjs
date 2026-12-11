@@ -5,7 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const [pre, , since] = process.argv.slice(2);
-const rows = readFileSync(join(here, "out", "rows.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l))
+const rows = readFileSync(join(process.env.K1740_OUT || join(here, "out"), "rows.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l))
   .filter((r) => r.tag && r.tag.startsWith(pre) && (!since || r.at >= since));
 const s = (v) => (v == null || v < 0 ? null : +(v / 1000).toFixed(2));
 const med = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? `${b[Math.floor((b.length - 1) / 2)]}${b.length % 2 ? "" : "/" + b[b.length / 2]} (${b[0]}-${b[b.length - 1]}, n=${b.length})` : "-"; };

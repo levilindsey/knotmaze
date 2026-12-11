@@ -18,10 +18,12 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = join(here, "out");
+// K1777 s2: K1740_OUT and K1740_SITE (e.g. http://localhost:5950/, a preview build tunnelled by scripts/phone.ps1) point
+// the kit at another output folder and origin; unset, it is round 2's (out/, the live site).
+const OUT = process.env.K1740_OUT || join(here, "out");
 mkdirSync(OUT, { recursive: true });
 const CDP = "http://127.0.0.1:9222";
-const SITE = "https://levi.dev/knotmaze/";
+const SITE = process.env.K1740_SITE || "https://levi.dev/knotmaze/";
 const A4 = "4.FGH1HtvQeDjm6e4BII";
 // Round 2 (2026-12-10): `rp=` and `gfh=` no longer exist (K1745: the old renderer is gone, plain links are gf), so
 // "gf" adds nothing to a link; "today" is gone (the same plain link).
@@ -278,7 +280,8 @@ try {
         loaf: [...K.loaf].sort((x, y) => y[1] - x[1]).slice(0, 4),
         gapPre: gaps(0, p1), gapMid: gaps(Math.min(p1, sh), Math.max(p1, sh)), gapAfter: gaps(Math.max(p1, sh), end),
         cl: { total: c.total, ready: c.ready, pending: !!c.pending, rv: !!c.rv, noKhr: c.noKhr ?? null, presentedAt: c.presentedAt ?? null,
-          pass: (c.pass ?? []).map((e) => [e.set, e.kind, e.len, Math.round(e.at), Math.round(e.done), Math.round(e.finMs)]), comp: (c.comp ?? []).map((e) => [e.prog, Math.round(e.done), Math.round(e.finMs)]) },
+          pass: (c.pass ?? []).map((e) => [e.set, e.kind, e.len, Math.round(e.at), Math.round(e.done), Math.round(e.finMs)]), comp: (c.comp ?? []).map((e) => [e.prog, Math.round(e.done), Math.round(e.finMs)]),
+          quick: c.quick ?? null }, // K1777 s2: the quick tier (`gfx=quick`): ready, shown, full (gave way), on, linkMs
         slow: K.gl.slow || [] }; });
     for (const [i, s] of K.slow.entries()) writeFileSync(join(OUT, `slow_${tag}_${i}_${s.ms}ms.glsl`), s.src || ""); delete K.slow;
     const I = await info(), G = await gfStats();
@@ -343,15 +346,17 @@ try {
     row({ mode, tag, rend, slept: !!slept, grabbed, pt, thermal: thermal(), ...I, kind: p1.kind, ...r, sleepAfterS: ps ? +((ps.now - p1.now) / 1000).toFixed(2) : null });
     console.log(`${tag} ${rend} grab ${grabbed}: sim/wall ${r.simPerWall} appFps ${r.appFps} frame p50 ${r.frame.p50} p90 ${r.frame.p90} | builds/s ${r.installsPerS ?? "-"} (rebuilds/s ${r.rebuildsPerS ?? "-"}) passes/s ${r.passesPerS ?? "-"} updates/s ${r.updatesPerS} main ${r.mainMsPerFrame} ms/f | ${p1.kind}`);
   } else if (mode === "shot") {
-    const [file] = args;
-    await arm({});
-    await goto(`${SITE}?${A4}${SND}${GFQ}`);
+    // K1777 s2: optional link (default A_4) and `qhold` (gf keeps drawing the quick tier, `gfx=quick` links, gf_app.ts)
+    const [file, link, hold] = args;
+    await arm(hold === "qhold" ? { gfo: { qhold: true } } : {});
+    await goto(`${SITE}?${link || A4}${SND}${GFQ}`);
     const slept = await waitSleep(90000);
     await sleep(2000);
     const I = await info(), G = await gfStats();
     await page.screenshot({ path: file, captureBeyondViewport: false });
-    row({ mode, file, slept: !!slept, ...I, gf: G });
-    console.log(`shot ${file} slept ${!!slept} ${I.vw}x${I.vh}@${I.dpr} passes ${G?.passes} fb ${G?.fallback || "-"} stamp ${I.stamp}`);
+    const Q = await page.evaluate(() => globalThis.__knotGf?.compileLog?.quick ?? null).catch(() => null);
+    row({ mode, file, slept: !!slept, ...I, gf: G, quick: Q });
+    console.log(`shot ${file} quick ${JSON.stringify(Q)} slept ${!!slept} ${I.vw}x${I.vh}@${I.dpr} passes ${G?.passes} fb ${G?.fallback || "-"} stamp ${I.stamp}`);
   } else if (mode === "storage") {
     // levi.dev's localStorage keys and value lengths (read-only), to show what the run's loads changed
     if (args[1]) await goto(args[1]);
