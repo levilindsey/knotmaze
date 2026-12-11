@@ -314,9 +314,6 @@ Next free ID: K1777.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
-- **K1763** · Cursive word-end o tail (K863): pick a, b or c, or keep J3NV's. Coordinator's pick b (parts a
-  third down; faint elbow at x10 only). Page sent 2026-12-09 23:30; sheet
-  .claude/probes/K863/trace/out39/K863_o_tail_pick.png; templates out39/cursive_template_a|b|c.svg.
 
 ## In progress
 
@@ -1013,10 +1010,10 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: nobody since 2026-12-10 06:05 (waiting on Levi: the sag cap rounds 49 sharp corners on A_4, a look pick)
+  - owner: nobody since 2026-12-10 09:25 (Levi: keep the sharp corners; wants a toggle costed)
   - branch: mainline; the sag cap on k1762-s2-t3, worktree .claude/worktrees/k1762-s2-t3 (code 03afa5396, tip c23adfdf5; un-rebased, lacks pin commit 0c39c68cf; lands by cherry-pick of 03afa5396 only); last commit: `049fa1a3e`
   - evidence: .claude/probes/K1762/s2/ (sheets3.ps1, sheet3.mjs; sheets in the worktree's out/sheet3/)
-  - next: Levi picks: round the 49 sharp corners (sheet on the Dec 10 status page) or keep them sharp. If round: cherry-pick 03afa5396 onto master, explain seed 7's 118 px off the listed corners first, pins, npm test. Spots 2, 4, 5 not reproduced on desktop
+  - next: Levi 2026-12-10: 'I think I like the sharp corners. It is nice to have a mix of both, with the right heuristics to choose when to round or not. How hard would it be to make this a parameter to toggle?' The cap (03afa5396 on k1762-s2-t3) stays unlanded as a default; if he says go: a panel param (appended to CODEC_PARAMS) for rounding, default sharp, after explaining seed 7's 118 px. Spots 2, 4, 5: Levi sends a screenshot when he sees one
   - brief: docs/design/K1762_s2_brief.md (Handoff 2)
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
@@ -3020,6 +3017,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1763** · Cursive word-end o tail: Levi picked J3NW_a (parts a quarter down), 2026-12-10; template at .claude/probes/K863/trace/out39/cursive_template.svg. Done in 28edcb22e (2026-12-10).
 - **K1771** · Not a regression: the drag probes ran physics in-thread (phw=0); four builds level on the default link; tools fixed. Done in 02307e9da (2026-12-10).
 - **K1764** · the Pixel's freeze after the maze shows is gone (17.5 s to 0.3 s); the cold wait before it is shader cost, K1456. Done in ee90b416b (2026-12-10).
 - **K1730** · the renderer toggle is deleted. Done in 3fece77c8 (2026-12-10).
