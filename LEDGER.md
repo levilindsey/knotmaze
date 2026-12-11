@@ -634,11 +634,11 @@ Next free ID: K1787.
 - **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
   above or below, or from a direction kept within rules (Levi, 2026-10-27).
   `K863_trace.md` ## Levi's calls, "Capitals, later".
-  - owner: nobody since 2026-12-11 03:46 (stage 1 landed)
-  - branch: mainline; k931-s1 worktree kept (.claude/worktrees/k931-s1); last commit: `6020444b4`
+  - owner: claude agent (stage 2: branch retraces, ball ends) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 04:05, 2 h cap
+  - branch: k931-s2, worktree .claude/worktrees/k931-s2; last commit: `6020444b4`
   - evidence: .claude/probes/K863/caps/ (tools, cursive_capitals.svg; sheets in the worktree's out/), docs/design/cursive_audit.md
-  - next: s2: fix the branch retraces (A B K M N P R U W Y; R and P first) and the ball terminals (V W R); Levi's review of the capitals and words sheets; then wire into src after K1249 (OFL credit in notices/credits.ts when traced data ships)
-  - brief: `docs/design/K931_s1_brief.md`
+  - next: s2 reports; Levi reviews the stage 1 sheets (https://claude.ai/artifact/815CjAWitsJhBA8RA8PHHz: any wrong capital, G's long entry from above); then wire into src after K1249
+  - brief: `docs/design/K931_s2_brief.md`
 
 ## Next, in order
 
