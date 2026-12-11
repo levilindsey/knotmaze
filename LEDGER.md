@@ -1021,11 +1021,11 @@ Every other item below waits on the trigger it names.
   'near the right side top quarter': 'corners not having continuous borders, but instead having both
   [adjacent] borders end with flat edges that don't [round] together'). His screenshot: main checkout
   .claude/probes/K1762_levi_1209_phone.png (untracked). Stage after K1456 S16 lands (same shader files).
-  - owner: nobody since 2026-12-10 09:25 (Levi: keep the sharp corners; wants a toggle costed)
-  - branch: mainline; the sag cap on k1762-s2-t3, worktree .claude/worktrees/k1762-s2-t3 (code 03afa5396, tip c23adfdf5; un-rebased, lacks pin commit 0c39c68cf; lands by cherry-pick of 03afa5396 only); last commit: `049fa1a3e`
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 3: the corner param, started 2026-12-11, 2 h cap)
+  - branch: k1762-s3, worktree .claude/worktrees/k1762-s3 (from k1762-s2-t3's rounding); last commit: `049fa1a3e`
   - evidence: .claude/probes/K1762/s2/ (sheets3.ps1, sheet3.mjs; sheets in the worktree's out/sheet3/)
-  - next: Levi 2026-12-10: 'I think I like the sharp corners. It is nice to have a mix of both, with the right heuristics to choose when to round or not. How hard would it be to make this a parameter to toggle?' The cap (03afa5396 on k1762-s2-t3) stays unlanded as a default; if he says go: a panel param (appended to CODEC_PARAMS) for rounding, default sharp, after explaining seed 7's 118 px. Spots 2, 4, 5: Levi sends a screenshot when he sees one
-  - brief: docs/design/K1762_s2_brief.md (Handoff 2)
+  - next: Levi 2026-12-11: 'Do it'. View the sharp | round | mixed sheets on five mazes, land with the default sharp, then show Levi mixed
+  - brief: `docs/design/K1762_s3_brief.md`
 - **K1767** · K1762 spot 1 kind: at a T where a thread ends on another, the corner solve
   (src/render/gpu_field/tables.ts) drops the corner when its sag passes 0.35h (A_4: chain 54 on 62, sag
   0.467h), so the two border sides meet in a V. Idea: cap the radius at the sag limit instead of dropping;
