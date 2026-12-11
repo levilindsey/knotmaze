@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1778.
+Next free ID: K1779.
 
 ## Urgent
 
@@ -314,6 +314,10 @@ Next free ID: K1778.
   .claude/probes/diag1206/pulses/out/sheets): A the light through the head's own junction is hidden under the
   head marker; B the light on the gold walked path is faint; C the 4-arm junction look (numbers say even). Ask
   after K1139 stage 1 lands (docs/design/diag_1206_pulses.md section 4)
+- **K1778** · Quick first picture (K1456 S22, gfx=quick, landed off in 6d06fa539): ship it on? Cold first
+  picture 18.8 -> 3.8 s on the desktop; until the full look swaps in (about 22 s) there are no crossing gaps
+  or shadows and junction tips are sharp; on borderless looks threads of like colour touch with no dark line.
+  Pictures on the Dec 10 status page
 
 ## In progress
 
@@ -502,10 +506,10 @@ Next free ID: K1778.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude session_01SUPGULDxvE5gKXozfaFaFG (S22 agent: quick first tier)
-  - branch: k1456-s22 (worktree .claude/worktrees/k1456-s22); k1456-s18..s21 kept (nothing more to land); last commit: none yet on k1456-s22; S17's loop merges on master at 009431ecc
-  - evidence: .claude/probes/K1456/s19/, s20/, s21/ (step1c, step3x, step3y, cold21.mjs), s22/
-  - next: S22's report: a simplified first picture from cheap programs behind gfx=quick, its cold table and pictures; shipping it is Levi's look pick. S21: no ordering gain (three compiles at once already, 1.6-1.8x slower each on one CCD; holding the GPU process across both CCDs gives 14.6 s but a page cannot); cold first pass swings 17.3-20.7 s on one build: interleave, 3 loads or more
+  - owner: nobody since 2026-12-10 10:45 (S22 landed switch-off; waits on Levi's pick)
+  - branch: mainline; last commit: `6d06fa539`
+  - evidence: `.claude/probes/K1456/s22/`
+  - next: Levi picks from the status page whether the quick first tier (gfx=quick) ships on: cold first picture 18.8 -> 3.8 s, full look 22.6 s (3.8 s later than master). If yes: default on, then test whether the delay is compile contention (step22 kind n against w) and whether the full set can start after the quick link. Phone: K1777
   - brief: `docs/design/K1456_S22_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
