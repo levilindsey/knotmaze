@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1784.
+Next free ID: K1785.
 
 ## Urgent
 
@@ -502,11 +502,11 @@ Next free ID: K1784.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agents (K1456 S23 quick tier borders; S25 compile seconds) under claude session 01SUPGULDxvE5gKXozfaFaFG, S25 started 2026-12-11 03:40
-  - branch: k1456-s23, k1456-s25 (worktrees under .claude/worktrees/); k1456-s24 kept unlanded (switches w2hold/tpre/fpoll pass checks, gain within noise, 7d4f57a04); last commit: 6d06fa539 (S22, mainline)
+  - owner: claude agent (S25 compile seconds) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 03:40; S23 landed 7d955ad0f
+  - branch: k1456-s25 (.claude/worktrees/k1456-s25); k1456-s24 kept unlanded (7d4f57a04); k1456-s23 landed, worktree kept; last commit: `7d955ad0f`
   - evidence: `.claude/probes/K1456/s22/`
-  - next: S24 found the cold load is the D3D compiles of full0/1/2 (15-23 s each); S25 attributes and cuts them; S23 reports the quick tier's borders
-  - brief: docs/design/K1456_s25_brief.md, docs/design/K1456_s23_brief.md
+  - next: S25 reports the attribution table and any land-ready variant; the quick tier's default waits on its compile cost (K1456 S23 item) and Levi's look
+  - brief: `docs/design/K1456_s25_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -1056,6 +1056,11 @@ Every other item below waits on the trigger it names.
   is free (inferred: first-drawn program compiling in the GPU process). gfx=quick is off without
   KHR_parallel_shader_compile; options: a quick tier that works there, or a cheaper first program
   (docs/design/K1777_s2_brief.md handoff)
+- **K1784** · K1456 S23 left: quick first picture (gfx=quick) is 0.37-0.41 s over its budget (outline-point
+  burial costs about 1.0 s of compile), so it is off by default; cut the burial's compile cost or re-measure
+  after S25, then show Levi the quick/full sheets before the default flips (the flip is 80eb5491e on
+  k1456-s23). Small faults left: grey nubs at D_1 j98 j41 j119 and A_4 j91, thick joins A_4 j19 j148, notch
+  A_4 j37 (1740,578), hard-edged crossing shadows (.claude/probes/K1456/s23/)
 
 ## Residuals (known, not fixed)
 
