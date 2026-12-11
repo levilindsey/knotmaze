@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1779.
+Next free ID: K1780.
 
 ## Urgent
 
@@ -1038,13 +1038,6 @@ Every other item below waits on the trigger it names.
   PowerVR driver cold (loader gone 20-30 s). The lever is cheaper first programs or a smaller first-picture
   program for drivers without parallel compile, not the queue. Evidence: docs/design/K1764_s1_brief.md
   Handoff.
-- **K1774** · Perf lead: in a drag, gf_look.ts's CPU side (dAt, values, gapWindow) takes 57% of the main
-  thread's time (K1771 prof71.mjs, sourcemapped build): find what calls it per frame and cut it.
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (agent, stage 3, started 2026-12-10 10:25, 2 h cap)
-  - branch: k1774-s2, worktree .claude/worktrees/k1774-s2; last commit: `8e3feb55a`
-  - evidence: .claude/probes/K1774/, test/render/gf_gap_worker.test.ts
-  - next: stage 2 moved the gap bake to the worker bit for bit (main 9.8 -> 4.8 ms/frame, long tasks gone) but installs fell 17.8 -> 13.1/s, so it is not landed; stage 3 wins the rate back, runs the three unrun checks (L after-walk, explore, pluck), then the coordinator lands
-  - brief: `docs/design/K1774_s3_brief.md`
 
 ## Residuals (known, not fixed)
 
@@ -3024,9 +3017,14 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   s on pass C, 1.17 s on A, 0.17 s on B offline; a two-member block is a real cbuffer and compiles 10 to 13 s
   SLOWER. Revive only once B is no longer the slowest: then measure cold A_4 with it.
   (docs/design/K1456_S18_brief.md Handoff on the branch.)
+- **K1779** · K1774 follow-up: win back the drag's installs per second (16.7 vs 18.0 on master before K1774;
+  build work 38 -> 45 ms): two table builds in flight, gap work started right after the corner solve, or 3
+  workers for the gap; an unexplained 1.4 ms wait between the keys finishing and the last worker reply
+  (docs/design/K1774_s3_brief.md Handoff stage 3). Also: the two worker fixtures are 1.1-1.2 MB each
 
 ## Done
 
+- **K1774** · Drag: the gap table bakes in the workers (main 9.7 -> 5.3 ms/frame, 53-58 ms tasks gone; installs 18.0 -> 16.7/s accepted by the coordinator). Done in 3de278fa4 (2026-12-10).
 - **K1763** · Cursive word-end o tail: Levi picked J3NW_a (parts a quarter down), 2026-12-10; template at .claude/probes/K863/trace/out39/cursive_template.svg. Done in 28edcb22e (2026-12-10).
 - **K1771** · Not a regression: the drag probes ran physics in-thread (phw=0); four builds level on the default link; tools fixed. Done in 02307e9da (2026-12-10).
 - **K1764** · the Pixel's freeze after the maze shows is gone (17.5 s to 0.3 s); the cold wait before it is shader cost, K1456. Done in ee90b416b (2026-12-10).
