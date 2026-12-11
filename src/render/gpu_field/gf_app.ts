@@ -40,7 +40,7 @@ import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxR
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
-import { gfFault, gfFaultHits, gfGpuName, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
+import { gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfStatus } from "./gf_status";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -77,6 +77,9 @@ const INK_AUTO: [number, number, number] = [0.12, 0.11, 0.09];
 const COMPILE_POLL_MS = 250;
 /** K1456 S6: how many programs the compile worker links side by side (`__knotGfOpts.cpar` overrides). */
 const COMPILE_PAR = 2;
+/** K1456 S22: a quick link in the compile worker at most this long (ms) is a disk cache hit: a warm visit, no quick
+ *  tier (`__knotGfOpts.qwarm` overrides). */
+const QUICK_WARM_MS = 300;
 /**
  * K1764: without KHR_parallel_shader_compile every compile holds the GPU process's main thread (the page's every
  * draw) for its whole length, so programs the picture can do without wait for this long with no input, no reveal and
@@ -278,6 +281,9 @@ export function createGfApp(
     // the "all linked" a probe waits for; the worker's own `all` (stats.compileWorker "done") also waits
     // on programs only warmed for later (A_4 never draws 10, 14 and 15).
     compileRouteAt: -1,
+    // K1456 S22: the compile worker's link of the quick program (ms; -1: none), and whether that made the visit warm
+    // (no quick tier); the pass's quickAt has when it was ready, first drew, and gave way to a full set
+    quickLinkMs: -1, quickWarm: false,
     // K1650: frames before the switch that only polled the compile (no build, no bake: nothing to draw with).
     waitFrames: 0,
   };
@@ -339,6 +345,16 @@ export function createGfApp(
     cfpar?: number;
     /** K1456 S7: false lets the compile worker start other programs beside the first picture's (as before S7). */
     cgate?: boolean;
+    /** K1456 S22: the quick first tier (gf_quick.ts); unset: `gfx=quick`. */
+    quick?: boolean;
+    /** K1456 S22: "alone" links the quick program first and alone; default "with": beside the first picture's full
+     * ones (cold A_4 / daily, medians of 3: full look 22.6 / 22.1 s against 24.4 / 24.3, first picture 3.8 / 4.4
+     * against 3.4 / 3.6). */
+    cquick?: "alone" | "with";
+    /** K1456 S22: the quick tier keeps drawing after the full programs are ready (probes: its pictures). */
+    qhold?: boolean;
+    /** K1456 S22: a quick link in the compile worker at most this long (ms) means a warm visit: no quick tier. */
+    qwarm?: number;
     /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
     halves?: boolean;
     /** K1738: false starts the compile worker with the first frame that has samples (as before), not with the app. */
@@ -387,6 +403,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const cwIndex = new Map<string, number>();
   const cwLinked = new Set<number>();
   let cwOrderKey = "";
+  let quickIdx = -1; // K1456 S22: the quick program's worker index (-1: none)
   let earlyKey: string | null = null;
   /** The app's pass, its target and its composite (the first frame with samples, or K1738's early start). */
   // K1764: the context has KHR_parallel_shader_compile (makePass); when gf's loader went (after())
@@ -404,7 +421,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
     // second pass's cost is unmeasured (the Pixel: K1740)
     GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
-    pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry() });
+    // K1456 S22: `gfx=quick` adds the quick first tier (gf_quick.ts), off by default
+    pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry(), quick: opts().quick ?? gfQuick() });
     // K1764: without KHR_parallel_shader_compile (the Pixel's Chrome; `gfx=nokhr` hides it) the pass compiles the
     // first picture's programs, then the rest only when wanted and in an idle slot; no compile worker
     khrCtx = gfFault() !== "nokhr" && (g.getSupportedExtensions() ?? []).includes("KHR_parallel_shader_compile");
@@ -438,8 +456,14 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         try { w.terminate(); } catch { /* gone */ }
         requestFrame();
       };
-      w.onmessage = (e: MessageEvent<{ idx?: number; done?: number; all?: boolean; error?: string }>) => {
+      w.onmessage = (e: MessageEvent<{ idx?: number; done?: number; all?: boolean; error?: string; ms?: number }>) => {
         stats.compileWarmed = e.data?.done ?? stats.compileWarmed;
+        // K1456 S22: the quick program's link came from the disk cache (a warm visit): the full programs are a
+        // few frames away, so no quick tier (its picture would show for those frames, then swap)
+        if (e.data?.idx !== undefined && e.data.idx === quickIdx) {
+          stats.quickLinkMs = Math.round(e.data.ms ?? -1);
+          if ((e.data.ms ?? Infinity) <= (opts().qwarm ?? QUICK_WARM_MS)) { pass?.dropQuick(); stats.quickWarm = true; }
+        }
         if (typeof e.data?.idx === "number") { cwLinked.add(e.data.idx); routeLinked(); requestFrame(); }
         if (e.data?.all) end("done");
         else if (e.data?.error) end(`failed (${e.data.error})`);
@@ -460,11 +484,15 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       if (route) earlyKey = pass.issueOrderFor(...route).map((s) => cwIndex.get(s)).join(",");
       // K1456 S7: the first picture's programs link before anything else starts beside them (a third link
       // beside the first picture's pass A, the other look set's pass A, slowed it by a third).
-      const first = opts().cgate === false ? [] : (route ? pass.firstSources(...route) : pass.firstSources())
+      let first = opts().cgate === false ? [] : (route ? pass.firstSources(...route) : pass.firstSources())
         .map((s) => cwIndex.get(s)).filter((i): i is number => i !== undefined);
+      // K1456 S22: the quick program links beside the first ones, or with `cquick: "alone"` first and alone (`pre`)
+      let pre = (route ? pass.preSources(route[0]) : pass.preSources()).map((s) => cwIndex.get(s)).filter((i): i is number => i !== undefined);
+      quickIdx = pre[0] ?? -1;
+      if (opts().cquick !== "alone" && pre.length) { first = [...pre, ...first]; pre = []; }
       // K1456 S11: and all of them side by side (cold A_4, par 2: C beside A', then B alone after C, 28.5 s;
       // all three at once, 25.5 s, medians of five). Off halves `first` is empty: `par` alone, as before.
-      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR, first, fpar: opts().cfpar ?? first.length });
+      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR, first, fpar: opts().cfpar ?? first.length, pre });
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }
@@ -1513,6 +1541,10 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         dirty = true;
       }
       if (compilePoll()) return;
+      // K1456 S22: the frame a full set can replace the quick tier draws, at rest too (`qhold`, read each frame,
+      // keeps the quick tier: a probe shoots it, then clears it and shoots the full look of the same state)
+      if (pass.quick) pass.quickHold = !!opts().qhold;
+      if (pass.swapDue) dirty = true;
       if (!switched) {
         // K1472 s3: never in the middle of a reveal. A warm visit's programs are ready about 1.7 s
         // into the reveal (its ink already on screen), a cold one's long after it; a takeover there
@@ -1697,7 +1729,8 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     /** K1649 s1: the pulses' region clip a pulse-only frame would draw now (null = whole), and the shown dyn box. */
     get pulseClip() { return { clip: pulseRegion(), box: dynBox, reach: reachV }; },
     /** K1764: each program the pass issued and each composite, with when it finished and how long main held (probes). */
-    get compileLog() { return { pass: pass?.compileLog ?? [], comp: comp?.compileLog ?? [], ...(pass?.programCount ?? { total: 0, ready: 0 }), pending: pass?.pendingCompile() ?? false, noKhr: pass?.noKhr ?? null, presentedAt, rv: rvDrawn }; },
+    get compileLog() { return { pass: pass?.compileLog ?? [], comp: comp?.compileLog ?? [], ...(pass?.programCount ?? { total: 0, ready: 0 }), pending: pass?.pendingCompile() ?? false, noKhr: pass?.noKhr ?? null, presentedAt, rv: rvDrawn,
+      quick: { ...(pass?.quickAt ?? { ready: -1, shown: -1, full: -1 }), on: !!pass?.quick, linkMs: stats.quickLinkMs, warm: stats.quickWarm } }; },
     redraw() { dirty = true; requestFrame(); },
     /** c1: when true (or `__knotGfOpts.verify`), every build is also made
      * the old way and compared. */

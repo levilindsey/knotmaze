@@ -50,15 +50,29 @@ export function gfFaultHits(what: "compile" | "load"): boolean {
   return true;
 }
 
-/** The `gfx` value of a query string, when it names a fault. */
+/** The `gfx` value of a query string, when it names a fault (K1456 S22: the first fault of a comma list). */
 export function parseGfFault(search: string): GfFault | null {
-  const v = new URLSearchParams(search).get("gfx");
-  return (FAULTS as readonly string[]).includes(v ?? "") ? (v as GfFault) : null;
+  const v = (new URLSearchParams(search).get("gfx") ?? "").split(",").find((x) => (FAULTS as readonly string[]).includes(x));
+  return (v as GfFault | undefined) ?? null;
 }
 
 /** The fault the page was loaded with (frame_loop sets it at boot), or null. */
 export function gfFault(): GfFault | null {
   return (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault ?? null;
+}
+
+/** K1456 S22: `gfx=quick`, alone or beside a fault (`gfx=quick,nokhr`): the quick first tier (gf_quick.ts). */
+export function parseGfQuick(search: string): boolean {
+  return (new URLSearchParams(search).get("gfx") ?? "").split(",").includes("quick");
+}
+
+// K1456 S22: the query as the page loaded it: main.ts's link rewrite drops `gfx` from a daily's link (`?daily=1`)
+// before gf's pass is made, and this module loads before main.ts runs
+const BOOT_SEARCH = typeof location !== "undefined" ? location.search : "";
+
+/** K1456 S22: the page's `gfx=quick`, from the query it loaded with. */
+export function gfQuick(): boolean {
+  return parseGfQuick(BOOT_SEARCH);
 }
 
 // The reason's display cap: a shader info log can run to pages.

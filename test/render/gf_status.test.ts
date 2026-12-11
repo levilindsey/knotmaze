@@ -8,6 +8,7 @@ import {
   gfStatusStart,
   nextGfStatus,
   parseGfFault,
+  parseGfQuick,
   resetGfStatus,
   setGfStatus,
   type GfStatus,
@@ -129,6 +130,24 @@ describe("parseGfFault", () => {
     for (const f of ["compile1", "nogl2", "lost", "worker", "load", "load1", "hang", "nokhr"]) expect(parseGfFault(`?gfx=${f}`)).toBe(f);
     expect(parseGfFault("?rp=gf")).toBe(null);
     expect(parseGfFault("?gfx=boom")).toBe(null);
+  });
+
+  // K1456 S22: `gfx=quick` rides beside a fault in a comma list
+  it("reads the first fault of a comma list", () => {
+    expect(parseGfFault("?gfx=quick,nokhr")).toBe("nokhr");
+    expect(parseGfFault("?gfx=nokhr,quick")).toBe("nokhr");
+    expect(parseGfFault("?gfx=quick")).toBe(null);
+  });
+});
+
+describe("parseGfQuick", () => {
+  it("reads quick alone or in a comma list", () => {
+    expect(parseGfQuick("?4.abc&gfx=quick")).toBe(true);
+    expect(parseGfQuick("?gfx=quick,nokhr")).toBe(true);
+    expect(parseGfQuick("?gfx=nokhr,quick")).toBe(true);
+    expect(parseGfQuick("?gfx=nokhr")).toBe(false);
+    expect(parseGfQuick("?gfx=quickly")).toBe(false);
+    expect(parseGfQuick("?4.abc")).toBe(false);
   });
 });
 

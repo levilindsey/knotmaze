@@ -26,9 +26,13 @@
 //
 // K1456 S11: `fpar` (with the sources) links that many of the first programs side by side while any is
 // undone (then `par` again): the halves' three (C, A', B) start together instead of B waiting for C.
+//
+// K1456 S22: `pre` (with the sources) names programs linked before everything, `first` included, and side by
+// side only with each other: the quick first tier (gf_quick.ts), alone. Each link message carries `ms`, the
+// link's own time (a cache hit is a few ms: the app then knows the visit is warm and skips the quick tier).
 import { COMPLETION_STATUS_KHR, finishProgram, startProgram } from "./gf_pass";
 
-interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number; first?: number[]; fpar?: number }
+interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number; first?: number[]; fpar?: number; pre?: number[] }
 
 const ctx = globalThis as unknown as {
   onmessage: ((e: MessageEvent<CompileMsg>) => void) | null;
@@ -42,6 +46,7 @@ let running = false;
 let par = 1;
 let first: number[] = [];
 let fpar = 0;
+let pre: number[] = [];
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -69,30 +74,32 @@ async function linkOne(vs: string, fs: string): Promise<boolean> {
 async function run(): Promise<void> {
   if (running) return;
   running = true;
-  const busy = new Map<number, Promise<{ i: number; ok: boolean }>>();
+  const busy = new Map<number, Promise<{ i: number; ok: boolean; ms: number }>>();
   const next = (): number => {
     const free = (k: number): boolean => !done.has(k) && !busy.has(k);
+    if (pre.some((k) => !done.has(k))) return pre.find(free) ?? -1;
     if (first.some((k) => !done.has(k))) return order.find((k) => first.includes(k) && free(k)) ?? first.find(free) ?? -1;
     const i = order.find(free) ?? sources.findIndex((_, k) => free(k));
     return i >= sources.length ? -1 : i;
   };
-  const lim = (): number => (fpar > 0 && first.some((k) => !done.has(k)) ? fpar : par);
+  const lim = (): number => (pre.some((k) => !done.has(k)) ? pre.length : fpar > 0 && first.some((k) => !done.has(k)) ? fpar : par);
   try {
     for (;;) {
       while (busy.size < lim()) {
         const i = next();
         if (i < 0) break;
-        busy.set(i, linkOne(sources[i][0], sources[i][1]).then((ok) => ({ i, ok })));
+        const t0 = performance.now();
+        busy.set(i, linkOne(sources[i][0], sources[i][1]).then((ok) => ({ i, ok, ms: performance.now() - t0 })));
       }
       if (!busy.size) break;
-      const { i, ok } = await Promise.race(busy.values());
+      const { i, ok, ms } = await Promise.race(busy.values());
       busy.delete(i);
       if (!ok) {
         ctx.postMessage({ done: done.size, error: "no KHR_parallel_shader_compile" });
         return;
       }
       done.add(i);
-      ctx.postMessage({ idx: i, done: done.size });
+      ctx.postMessage({ idx: i, done: done.size, ms });
     }
     ctx.postMessage({ done: done.size, all: true });
   } catch (err) {
@@ -106,6 +113,7 @@ ctx.onmessage = (e: MessageEvent<CompileMsg>): void => {
     sources = e.data.sources; order = sources.map((_, k) => k);
     first = (e.data.first ?? []).filter((k) => k >= 0 && k < sources.length);
     fpar = typeof e.data.fpar === "number" ? Math.max(0, Math.min(4, Math.floor(e.data.fpar))) : 0;
+    pre = (e.data.pre ?? []).filter((k) => k >= 0 && k < sources.length);
   }
   if (e.data?.order) order = e.data.order;
   void run();

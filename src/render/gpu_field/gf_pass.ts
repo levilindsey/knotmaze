@@ -11,6 +11,7 @@ import { GF_TW, packTables, type GfPacked } from "./gf_pack";
 import { buildKeys, type GfKeys } from "./gf_keys";
 import { GfPieces } from "./gf_split";
 import { GfHalf, gfHalves } from "./gf_halves";
+import { quickForm } from "./gf_quick";
 import { revealForm, type GfRevealTable } from "./gf_reveal";
 import type { GfExploreTable } from "./gf_explore";
 import { knotUniformValues } from "../paint_model";
@@ -299,12 +300,24 @@ export class GfPass {
   private rvRows = 0;
   private rv: { oK: number } | null = null;
   // K1456 S5: a reveal table that shows every chain and corner (every texel (1, 0, 0, 0), uORvK 0), read by a reveal
-  // form drawn with no reveal running; and whether draw() has drawn yet (priority() reads it)
+  // form drawn with no reveal running; and whether draw() has drawn yet (priority() reads it; S22: a full set, never
+  // the quick tier)
   private rvAllTex: WebGLTexture | null = null;
   private rvAllRows = 0;
   private drawn = false;
   // K1764: the sets draw() has drawn from (activeProgs' stand-in without the extension)
   private drawnSets = new Set<GfProg[]>();
+  /**
+   * K1456 S22: the quick first tier (gf_quick.ts; `gfx=quick`, gf_app.ts): one cheap look + reveal program, issued
+   * first, that draws while no full set can, until a full set first draws (then never again: no flicker back) or
+   * dropQuick(). Null when off, without the extension, or once dropped.
+   */
+  quick: GfProg[] | null = null;
+  /** K1456 S22: probes only: the quick tier keeps drawing after the full programs are ready (its pictures). */
+  quickHold = false;
+  /** K1456 S22: when (performance.now) the quick program was ready, first drew, and a full set first drew after it. */
+  readonly quickAt = { ready: -1, shown: -1, full: -1 };
+  private quickOff = false;
   private vao: WebGLVertexArrayObject;
   private tex: WebGLTexture;
   private packed: GfPacked | null = null;
@@ -374,7 +387,7 @@ export class GfPass {
    * tiers: GF_TIERS by default; [] draws the full program alone (stage 2's pass). fs: a program's source override
    * (benches; split programs get their pass as the second argument). split (K1362 s7): the one tier as two passes.
    */
-  constructor(gl: WebGL2RenderingContext, probe: boolean, tiers: GfTier[] = GF_TIERS, fs?: (tier: GfTier | null, split?: 1 | 2) => string, split: boolean | "skip" | GfSplitForm = false, opts: { home?: boolean; pack?: boolean; kRetry?: boolean } = {}) {
+  constructor(gl: WebGL2RenderingContext, probe: boolean, tiers: GfTier[] = GF_TIERS, fs?: (tier: GfTier | null, split?: 1 | 2) => string, split: boolean | "skip" | GfSplitForm = false, opts: { home?: boolean; pack?: boolean; kRetry?: boolean; quick?: boolean } = {}) {
     this.gl = gl; this.probe = probe; this.home = !!opts.home; this.kRetry = this.home && !!opts.kRetry;
     const hf = this.kRetry ? (src: string): string => retryForm(homeForm(src)) : this.home ? homeForm : (src: string): string => src; // K1439, K1482 s23
     // K1468: the app's programs write one packed output (packForm) into a GfTarget(1, false, true)
@@ -408,6 +421,13 @@ export class GfPass {
     // K1383 s1: the reveal form exists for the app's programs only (no probe, split or source override)
     if (!probe && !split && !fs) this.rplan = () => make(revealForm);
     if (!probe && !split && !fs) this.lplan = (reveal) => make(reveal ? (src) => lookForm(revealForm(src)) : lookForm, this.pack && GfPass.halves);
+    // K1456 S22: the quick tier, cut from the look + reveal form's unsplit full program (a text it cannot cut: none)
+    if (opts.quick && this.pack && this.asyncCompile) {
+      try {
+        const src = quickForm(pf(lookForm(revealForm(hf(gfFs(false, true, undefined))))));
+        this.quick = [{ prog: null, u: new Map(), tier: null, state: "spec", job: null, src }];
+      } catch { this.quick = null; }
+    }
     if (split) this.pieces = new GfPieces(gl, tiers[0].p, keys);
     this.vao = gl.createVertexArray()!;
     this.tex = gl.createTexture()!;
@@ -417,7 +437,37 @@ export class GfPass {
   // ---- K1456: the async compile queue (the app's pass only; synchronous passes never queue) ----
 
   private allSets(): (GfProg[] | null)[] {
-    return [this.progs, this.rprogs, this.lprogs[0], this.lprogs[1]];
+    return [this.progs, this.rprogs, this.lprogs[0], this.lprogs[1], this.quick];
+  }
+
+  /** K1456 S22: the quick program is still wanted (on the look route, before any full set has drawn). */
+  private quickWanted(lk = !!this.lk): boolean {
+    return !!this.quick && lk && !this.quickOff && !this.drawn && this.khr !== false;
+  }
+
+  /** K1456 S22: the quick program can draw the first picture now (no full set can). */
+  private quickDrawable(): boolean {
+    return this.quickWanted() && this.quick![0].state === "ready";
+  }
+
+  /** K1456 S22: give up the quick tier (a warm load: gf_app.ts; or once a full set drew). */
+  dropQuick(): void {
+    this.quickOff = true;
+    this.reapQuick();
+  }
+
+  /** K1456 S22: free the quick program once it can never draw again (a link in flight finishes first). */
+  private reapQuick(): void {
+    const q = this.quick?.[0];
+    if (!q || q.state === "compiling" || !(this.quickOff || this.drawn || this.khr === false)) return;
+    if (q.prog) this.gl.deleteProgram(q.prog);
+    this.quick = null;
+  }
+
+  /** K1456 S22: the quick program's source while the compile worker should link it before anything else. */
+  preSources(look = !!this.lk): string[] {
+    if (!this.asyncCompile || this.compileErr || this.drawn || !this.quickWanted(look) || this.quick![0].state !== "spec") return [];
+    return [this.quick![0].src];
   }
 
   /** The set the current frame routes to (look over reveal over plain), creating its specs on demand.
@@ -481,10 +531,12 @@ export class GfPass {
       }
     }
     for (const set of this.allSets()) {
-      if (!set || set === active) continue;
+      if (!set || set === active || set === this.quick) continue;
       const f = GfPass.fullsOf(set);
       for (const g of [...f, ...set.filter((x) => !f.includes(x))]) if (!out.includes(g)) out.push(g);
     }
+    // K1456 S22: the quick program before everything, while it is wanted
+    if (this.quickWanted(lk)) out.unshift(this.quick![0]);
     return out;
   }
 
@@ -549,7 +601,7 @@ export class GfPass {
     this.compileIssued++;
     const si = this.allSets().findIndex((s) => !!s && s.includes(g));
     const kind = g.tier ? `t${g.when === "corners" ? "c" : g.when === "none" ? "n" : ""}` : g.part !== undefined ? `full${g.part}` : "full";
-    this.logOf.set(g, this.compileLog.push({ set: ["p", "r", "l0", "l1"][si] ?? "?", kind, len: g.src.length, at: performance.now(), done: -1, finMs: -1 }) - 1);
+    this.logOf.set(g, this.compileLog.push({ set: ["p", "r", "l0", "l1", "q"][si] ?? "?", kind, len: g.src.length, at: performance.now(), done: -1, finMs: -1 }) - 1);
   }
 
   /** Create one not-yet-built set's specs (idle prewarm, one set a poll so its source build spreads out). */
@@ -588,16 +640,20 @@ export class GfPass {
         } catch (e) {
           g.state = "failed";
           g.job = null;
+          // K1456 S22: a quick program that fails to link only takes the quick tier away
+          if (this.quick?.[0] === g) { this.quick = null; continue; }
           this.compileErr = e instanceof Error ? e.message : String(e);
           return;
         }
         g.job = null;
         g.state = "ready";
         this.compileDone++;
+        if (this.quick?.[0] === g) this.quickAt.ready = performance.now();
 
         if (this.compileFirstMs < 0 && this.compileT0) this.compileFirstMs = performance.now() - this.compileT0;
       }
     }
+    this.reapQuick();
     if (this.allSets().some((set) => (set ?? []).some((g) => g.state === "compiling"))) return;
     if (this.khr === false) {
       // K1764: without the extension every compile runs on the GPU process's main thread, which also draws the page,
@@ -614,7 +670,13 @@ export class GfPass {
       }
       return;
     }
-    const next = this.priority().find((g) => g.state === "spec");
+    let next = this.priority().find((g) => g.state === "spec");
+    // K1456 S22: while the quick tier stands in, any program the worker has linked issues: the reveal the quick
+    // tier draws can end before the set it started on lands, and that set (a stand-in for the one it ends on)
+    // must not wait behind the new route's unlinked programs
+    if (next && this.compileGate && !this.compileGate(next.src) && this.quickAt.shown >= 0 && !this.drawn) {
+      next = this.priority().find((g) => g.state === "spec" && this.compileGate!(g.src)) ?? next;
+    }
     if (next) { if (!this.compileGate || this.compileGate(next.src)) this.issue(next); return; }
     if (prewarm) this.prewarmNext();
   }
@@ -656,7 +718,14 @@ export class GfPass {
   /** K1456: the routed set's full program can draw (the moment gf may take the screen over). */
   drawReady(): boolean {
     if (!this.asyncCompile) return true;
-    return GfPass.fullsOf(this.activeProgs()).every((g) => g.state === "ready");
+    // K1456 S22: or the quick tier, until a full set has drawn
+    return GfPass.fullsOf(this.activeProgs()).every((g) => g.state === "ready") || this.quickDrawable();
+  }
+
+  /** K1456 S22: the quick tier is on screen and a full set could replace it (the app draws that frame, at rest too). */
+  get swapDue(): boolean {
+    return this.quickAt.shown >= 0 && !this.drawn && !this.quickHold
+      && this.drawSets().some((set) => GfPass.fullsOf(set).every((g) => g.state === "ready"));
   }
 
   /** K1456: any built program still compiling, or a set still to prewarm. */
@@ -679,7 +748,7 @@ export class GfPass {
     this.prewarmNext(); this.prewarmNext(); this.prewarmNext();
     const out: [string, string][] = [];
     const seen = new Set<string>();
-    for (const set of [this.lprogs[0], this.progs, this.rprogs, this.lprogs[1]]) {
+    for (const set of [this.lprogs[0], this.progs, this.rprogs, this.lprogs[1], this.quick]) {
       if (!set) continue;
       const full = GfPass.fullsOf(set);
       for (const g of [...full, ...set.filter((x) => !full.includes(x))]) {
@@ -1067,12 +1136,20 @@ export class GfPass {
       const cand = set.filter((g) => g.state === "ready" && (!g.tier || !g.tier.half || halfOk) && (!g.when || (g.when === "corners") === corners));
       if (cand.some((g) => !g.tier) && GfPass.fullsOf(set).every((g) => cand.includes(g))) { progs = cand; from = set; break; }
     }
+    // K1456 S22: the quick tier draws while no full set can (or held, for probes); a full set's first draw is the
+    // one swap frame, after which the quick program is freed and never drawn again
+    const quick = this.quick && (!progs || this.quickHold) && this.quickDrawable() ? this.quick : null;
+    if (quick) { progs = from = quick; if (this.quickAt.shown < 0) this.quickAt.shown = performance.now(); }
     if (!progs) return false;
     // K1456 S5: a reveal form with no reveal running (the reveal ended before the set it ends on compiled)
     // reads a table that shows every chain and corner, so it draws the rest picture, never a hidden maze
-    if (!rv && (from === this.rprogs || from === this.lprogs[1])) { rvTex = this.revealAllTex(T); rv = { oK: 0 }; }
-    this.drawn = true;
-    if (from) this.drawnSets.add(from);
+    if (!rv && (from === this.rprogs || from === this.lprogs[1] || quick)) { rvTex = this.revealAllTex(T); rv = { oK: 0 }; }
+    if (!quick) {
+      if (!this.drawn && this.quickAt.shown >= 0) this.quickAt.full = performance.now();
+      this.drawn = true;
+      this.reapQuick();
+      if (from) this.drawnSets.add(from);
+    }
     const routed = progs.length > 1;
     const pieces = this.pieces;
     // K1649 s1: a region draw scissors its clears too, so the target keeps the last draw outside the clip
