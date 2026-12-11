@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1781.
+Next free ID: K1783.
 
 ## Urgent
 
@@ -618,10 +618,10 @@ Next free ID: K1781.
   phone). Try: link/warm the batch program before queueing gf's later programs, or queue those only after the
   loader goes, one per idle slice. Warm 1.7/1.8 s, drag 19.6 fps unchanged (docs/design/K1740_round2_brief.md
   Handoff round 2; kit .claude/probes/K1740/)
-  - owner: claude agent (K1777 s2 phone measure) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 01:50
-  - branch: k1777-s1, worktree .claude/worktrees/k1777-s1 (fix, unlanded); k1777-s2 (phone measure); last commit: `8a7ac2978`
+  - owner: nobody since 2026-12-11 02:15: fix landed, the rest is K-new (GPU-side freeze)
+  - branch: mainline (k1777-s1, k1777-s2 kept); last commit: `cf1ef3f30`
   - evidence: .claude/probes/K1777/, .claude/probes/K1740/
-  - next: stage 2 reports the Pixel numbers; land k1777-s1 by squash if the phone confirms
+  - next: phone still draws no frame for 7-14 s cold while the main thread is free (the first program compiling GPU-side): build a quick first picture that works without the extension, after K1456 S23 lands
   - brief: `docs/design/K1777_s2_brief.md`
 - **K1780** · Cursive entries bumpy (Levi 2026-12-11, on the J3NW_a sheet): 'Entry segments ... look
   discontinuous and bumpy' on i j k p u v m h r w n s x t y; and audit every letter for bumpiness or
@@ -1048,6 +1048,10 @@ Every other item below waits on the trigger it names.
   PowerVR driver cold (loader gone 20-30 s). The lever is cheaper first programs or a smaller first-picture
   program for drivers without parallel compile, not the queue. Evidence: docs/design/K1764_s1_brief.md
   Handoff.
+- **K1781** · Phone cold load after K1777's fix (cf1ef3f30): 7-14 s with no frame drawn while the main thread
+  is free (inferred: first-drawn program compiling in the GPU process). gfx=quick is off without
+  KHR_parallel_shader_compile; options: a quick tier that works there, or a cheaper first program
+  (docs/design/K1777_s2_brief.md handoff)
 
 ## Residuals (known, not fixed)
 
@@ -2594,6 +2598,9 @@ Every other item below waits on the trigger it names.
 - **K1776** · Cold loads in the real page run 1.3 to 3.2 s slower than the same three links in a bare page,
   not physics (phy=0 kept the gap); and one bare BB pair took 24.8 s against 11.5 s, not repeated (K1456 S21
   handoff).
+- **K1782** · K1777 residuals on the phone: warm loads get a 0.23-0.25 s frame gap about 8 s in (deferred
+  program compiling while idle); 4 of 10 back-to-back cold loads stall 7-14 s before the first pass on master
+  and the fix alike, cause unknown (docs/design/K1777_s2_brief.md)
 
 ## Approved, to schedule (2026-10-11)
 
