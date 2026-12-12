@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1795.
+Next free ID: K1796.
 
 ## Urgent
 
@@ -323,6 +323,10 @@ Next free ID: K1795.
 - **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or
   right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)?
   S28 Handoff
+- **K1795** · K1456 6 s target (Levi 2026-12-11: '6 would really be better than 12'): exact cuts are nearly
+  spent (12.8 s open browser, 14.6 s fresh launch). Asked: A split the three programs into more, smaller ones
+  compiling in parallel (rec, first), B a plainer first picture that does not delay the full look, C drop
+  costly look parts (gap search 5 of B's 8.5 s); B and C need a picture first. Page: decisions_1211 artifact
 
 ## In progress
 
