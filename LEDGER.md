@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1827.
+Next free ID: K1828.
 
 ## Urgent
 
@@ -1132,6 +1132,16 @@ Every other item below waits on the trigger it names.
   takes 5-20 s per entry); needed before K1249 wires capitals in (.claude/probes/K863/caps/procjoin.py)
 - **K1810** · K1773 phone check: on the Pixel 11 confirm __knotCollision reads wasm/wasm and time A_4's drag,
   master against the WASM collision (the s3 kit .claude/probes/K1773/s3kit/ has no phone mode yet)
+- **K1827** · K1805 sameness, first run (scripts/gf_same/gf_same.ps1 -Ref <commit>; s2 at 92a629cc6): WebGPU
+  vs WebGL is 99.94-99.98% within 2 levels on A_4, D_1, L, daily, rest and drag; the big clusters are the
+  markers under s2's overlay canvas (fix the stacking, re-run); the rest are single-byte flips at float
+  thresholds (ink differing 1e-5..1e-4) that the composite turns into 3-4 levels, so 4.4's bars 1-2 as written
+  cannot hold: K1820's bar becomes 'flips only where the float input is within epsilon of its threshold, and
+  no pixel beyond 2 levels outside those' unless Levi says otherwise. Open in the kit: the float64 reference
+  misses both backends' ink at 20-50% of inked pixels (bar 3 not usable yet), the colour half of bar 3, L's
+  second WebGPU load ('Failed to create WebGPU Context Provider', no frame in 900 s), a 178-level look-lane
+  byte at A_4 rest (1165,205) and D_1 rest (1057,1391) with the canvas within 2 levels (Handoff in
+  docs/design/K1805_s5_brief.md)
 
 ## Residuals (known, not fixed)
 
