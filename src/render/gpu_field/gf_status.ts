@@ -70,6 +70,13 @@ export function gfBootGlobals(search: string): void {
   // K1725 s1: the panel (under the build line) and the stamp say whether gf draws and, when not, why
   // (gf_status.ts); `gfx=<fault>` forces a path for checking it.
   (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(search);
+  // K1805 s2: `gfb=wgpu` draws gf's passes through WebGPU (gf_wgpu.ts), WebGL at once on any failure
+  (globalThis as { __knotGfBackend?: string }).__knotGfBackend = q.get("gfb") === "wgpu" ? "wgpu" : "gl";
+}
+
+/** K1805 s2: gf's backend, "wgpu" under `gfb=wgpu`, else "gl". */
+export function gfBackend(): "gl" | "wgpu" {
+  return (globalThis as { __knotGfBackend?: string }).__knotGfBackend === "wgpu" ? "wgpu" : "gl";
 }
 
 /** The fault the page was loaded with (frame_loop sets it at boot), or null. */

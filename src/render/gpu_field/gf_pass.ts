@@ -208,6 +208,25 @@ interface GfProg {
   /** K1456 S18: the program reads Ch, KC and K from the uniform block (gf_ubo.ts uboForm changed its text). */
   ubo?: boolean;
 }
+/** K1805 s2: one program's draw through WebGPU: its target ("cj", "half" or "out"), the clear, the uniform values by
+ *  name (only those draw() would set), and each sampler's table slot (GfPass.wgUp's, or a target's name). */
+export interface GfWgStep {
+  src: string;
+  out: "cj" | "half" | "out";
+  clear: [number, number, number, number];
+  vals: Record<string, number | ArrayLike<number>>;
+  tex: Record<string, string>;
+}
+/** K1805 s2: gf's WebGPU backend as the pass sees it (gf_wgpu.ts GfWg; set under `gfb=wgpu`). */
+export interface GfWgHook {
+  want(src: string): void;
+  has(src: string): boolean;
+  pending(): boolean;
+  tex(slot: string, fmt: "rgba32float" | "r32float", w: number, h: number, data: Float32Array): void;
+  ubo(data: Float32Array, bytes: number, size: number): void;
+  /** the steps into targets w x h, each scissored to [x, y, w, h] (top-down); false: a program is not ready */
+  draw(steps: GfWgStep[], w: number, h: number, scissor: [number, number, number, number]): boolean;
+}
 /**
  * K1362 s12 kz (gf_glsl.ts cornerRoute): a tier's programs. "route" is free for the corner-free cells, then the tier
  * for the cells with corners (only in a frame where some cell has one); "frame" is free in a frame where no cell has
@@ -337,6 +356,9 @@ export class GfPass {
   private lastSig: unknown[] | null = null;
   /** K1649 s1: whether the last draw drew only its clip (else the whole rect). */
   region = false;
+  /** K1805 s2: the WebGPU backend (`gfb=wgpu`), null = WebGL; and each table's last upload, replayed when one is set. */
+  private wgHook: GfWgHook | null = null;
+  private wgLast = new Map<string, { fmt: "rgba32float" | "r32float"; rows: number; data: Float32Array }>();
   private ext: TimerExt | null;
   private pending: { q: WebGLQuery; e: WebGLQuery }[] = [];
   /** GPU pass times and the empty query's, ms, as they arrive (K1650 s3: the last GF_STAT_RING of each). */
@@ -494,6 +516,25 @@ export class GfPass {
     return [this.quick![0].src];
   }
 
+  /** K1805 s2: the WebGPU backend; set, it replays every table's last upload, and the GL programs never compile. */
+  get wg(): GfWgHook | null { return this.wgHook; }
+  set wg(h: GfWgHook | null) {
+    this.wgHook = h;
+    this.lastSig = null;
+    if (!h) return;
+    for (const [slot, t] of this.wgLast) h.tex(slot, t.fmt, GF_TW, t.rows, t.data);
+    if (this.uboData && this.uboN > 0) h.ubo(this.uboData.data, 16 * this.uboData.used, 16 * this.uboN);
+  }
+  /** K1805 s2: a table upload, mirrored to the WebGPU backend (kept for one set later). */
+  private wgUp(slot: string, fmt: "rgba32float" | "r32float", rows: number, data: Float32Array): void {
+    this.wgLast.set(slot, { fmt, rows, data });
+    this.wgHook?.tex(slot, fmt, GF_TW, rows, data);
+  }
+  /** K1805 s2: the full programs' sources of the (look, reveal) route's set (the WebGPU backend's first pipelines). */
+  wgSources(look = !!this.lk, reveal = !!this.rv): string[] {
+    return GfPass.fullsOf(this.activeProgs(look, reveal)).map((g) => g.src);
+  }
+
   /** The set the current frame routes to (look over reveal over plain), creating its specs on demand.
    *  lk, rv: the route (K1738: given before the first frame sets it; issueOrderFor). */
   private activeProgs(lk = !!this.lk, rv = !!this.rv): GfProg[] {
@@ -643,7 +684,7 @@ export class GfPass {
    * without KHR_parallel_shader_compile, where the completion poll is LINK_STATUS itself.
    */
   pollPrograms(prewarm = true): void {
-    if (!this.asyncCompile || this.compileErr) return;
+    if (!this.asyncCompile || this.compileErr || this.wgHook) return; // K1805 s2: nothing compiles on GL under WebGPU
     const gl = this.gl;
     if (this.khr === null) this.khr = !this.forceNoKhr && !!gl.getExtension("KHR_parallel_shader_compile");
     // K1777 s1: no status read (it would wait) and no new compile while a first draw's compile runs
@@ -776,6 +817,12 @@ export class GfPass {
   /** K1456: the routed set's full program can draw (the moment gf may take the screen over). */
   drawReady(): boolean {
     if (!this.asyncCompile) return true;
+    const wg = this.wgHook;
+    if (wg) { // K1805 s2: the routed set's pipelines (asked for here, once each)
+      const full = GfPass.fullsOf(this.activeProgs());
+      for (const g of full) wg.want(g.src);
+      return full.every((g) => wg.has(g.src));
+    }
     // K1456 S22: or the quick tier, until a full set has drawn
     return GfPass.fullsOf(this.activeProgs()).every((g) => g.state === "ready") || this.quickDrawable();
   }
@@ -789,6 +836,7 @@ export class GfPass {
   /** K1456: any built program still compiling, or a set still to prewarm. */
   pendingCompile(): boolean {
     if (!this.asyncCompile || this.compileErr) return false;
+    if (this.wgHook) return this.wgHook.pending(); // K1805 s2
     // K1764: without the extension, only what lazyNext would issue (the rest is never compiled until wanted)
     if (this.khr === false) return this.allSets().some((set) => (set ?? []).some((g) => g.state === "compiling")) || !!this.lazyNext();
     return this.allSets().some((set) => (set ?? []).some((g) => g.state === "spec" || g.state === "compiling"));
@@ -861,6 +909,7 @@ export class GfPass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       this.rvRows = R.rows;
     } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, R.rows, gl.RGBA, gl.FLOAT, view);
+    this.wgUp("rv", "rgba32float", R.rows, view);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     this.rv = { oK: R.oK };
@@ -885,6 +934,7 @@ export class GfPass {
       gl.activeTexture(gl.TEXTURE5);
       gl.bindTexture(gl.TEXTURE_2D, this.rvAllTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, d);
+      this.wgUp("rvAll", "rgba32float", rows, d);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.bindTexture(gl.TEXTURE_2D, null);
@@ -919,6 +969,7 @@ export class GfPass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       this.exRows = E.rows;
     } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, E.rows, gl.RGBA, gl.FLOAT, view);
+    this.wgUp("ex", "rgba32float", E.rows, view);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     this.ex = { oK: E.oK, on, look, breath, tw };
@@ -960,6 +1011,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.lkPRows = rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RED, gl.FLOAT, view);
+      this.wgUp("lkP", "r32float", rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.lkPVer = pVer;
@@ -985,6 +1037,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.ptRows = rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RED, gl.FLOAT, view);
+      this.wgUp("pt", "r32float", rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.ptVer = ptVer;
@@ -1011,6 +1064,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.dynRows = rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("dyn", "rgba32float", rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.dynVer = dynVer;
@@ -1037,6 +1091,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.fxRows = rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("fx", "rgba32float", rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.fxVer = fxVer;
@@ -1058,6 +1113,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.lkRows = L.rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, L.rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("lk", "rgba32float", L.rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.lkVer = L.version;
@@ -1083,6 +1139,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.gwRows = rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("gw", "rgba32float", rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.gwVer = gwVer;
@@ -1106,6 +1163,7 @@ export class GfPass {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         this.rtRows = Rt.rows;
       } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, Rt.rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("rt", "rgba32float", Rt.rows, view);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0);
       this.rtVer = rtVer;
@@ -1141,6 +1199,7 @@ export class GfPass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       this.texRows = rows;
     } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+    this.wgUp("tex", "rgba32float", rows, view);
     if (this.uboN > 0) this.uploadUbo();
     this.packMs = t1 - t0;
     this.uploadMs = performance.now() - t1;
@@ -1164,6 +1223,7 @@ export class GfPass {
     } else gl.bindBuffer(gl.UNIFORM_BUFFER, this.uboBuf);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U.data, 0, 4 * U.used);
     gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+    this.wgHook?.ubo(U.data, 16 * U.used, 16 * this.uboN); // K1805 s2
   }
 
   /**
@@ -1208,6 +1268,7 @@ export class GfPass {
     const P = this.packed;
     if (!T || !P) return false;
     if (this.pack !== target.uint && !target.float) throw new Error("GfPass: a packed pass draws into a uint target, and only it");
+    if (this.wgHook) return this.drawWg(target, map, rect); // K1805 s2: the WebGPU backend draws instead
     if (this.asyncCompile) this.pollPrograms();
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
     gl.viewport(0, 0, target.w, target.h);
@@ -1423,6 +1484,82 @@ export class GfPass {
     s.push(!MK);
     if (MK) { s.push(MK.a.length, MK.b.length); for (let i = 0; i < MK.a.length; i++) s.push(MK.a[i]); for (let i = 0; i < MK.b.length; i++) s.push(MK.b[i]); }
     return s;
+  }
+
+  /**
+   * K1805 s2: draw()'s frame through the WebGPU backend: the first set (drawSets' order) whose full programs all have
+   * pipelines, each full program over every pixel of the rect (no tier route, no region draw), with the uniform
+   * values draw() sets (the same conditions) and its tables by slot. WebGPU's fragment y runs top-down, so the map and
+   * the scissor are flipped here and every target stays in that row order (the composite reads at its own pixel).
+   */
+  private drawWg(target: GfTarget, map: GfMap, rect: [number, number, number, number]): boolean {
+    const wg = this.wgHook!;
+    const T = this.T!;
+    const P = this.packed!;
+    const lk = this.lk;
+    let rv = this.rv;
+    let rvSlot = "rv";
+    for (const g of GfPass.fullsOf(this.activeProgs())) wg.want(g.src);
+    let from: GfProg[] | null = null;
+    for (const set of this.drawSets()) if (GfPass.fullsOf(set).every((g) => wg.has(g.src))) { from = set; break; }
+    if (!from) return false;
+    if (!rv && (from === this.rprogs || from === this.lprogs[1])) { this.revealAllTex(T); rvSlot = "rvAll"; rv = { oK: 0 }; }
+    const H = target.h;
+    const wmap: GfMap = [map[0], map[1], -map[2], map[2] * H + map[3]];
+    const o = P.o;
+    const steps: GfWgStep[] = GfPass.fullsOf(from).map((g) => {
+      const v: Record<string, number | ArrayLike<number>> = {};
+      if (rv) v.uORvK = rv.oK;
+      if (lk) {
+        const U = knotUniformValues();
+        const G = U.uKGold; v.uLkG = lk.gap; v.uLkF = lk.fade; v.uGold = G ? [G[0], G[1], G[2]] : [1, 0.8235, 0.2902];
+        const KP = U.uKPulse; v.uKPulseU = KP ? [KP[0], KP[1], KP[2], KP[3]] : [0, 0, 2.5, 1];
+        const KR = U.uKReach; const KH = U.uKHead;
+        v.uKReachU = [KR ? KR[0] : 1e6, KR ? KR[1] : 1, U.uKPaint ? U.uKPaint[3] : 0.5, KH ? KH[0] : 0];
+        v.uKPulse2U = [KH ? KH[1] : 0, KH ? KH[2] : 0];
+        const PC = U.uKHlPulse; v.uPulseCol = PC ? [PC[0], PC[1], PC[2]] : [1, 1, 1];
+        const TU = U.uKTele; v.uTeleU = TU ? [TU[0], TU[1], TU[2], TU[3]] : [0, 0, 0, 0];
+        v.uTeleAtU = this.teleAtU;
+        const HV = U.uKHlHover; v.uTeleScale = HV ? HV[3] : 1;
+        const PW = U.uKPath; v.uPulseW = PW ? PW[2] : 1;
+        v.uFxStyle = U.uKFx ? U.uKFx[0] : 0;
+        const FP = U.uKFx2; v.uFxPh = FP ? [FP[0], FP[1], FP[2], FP[3]] : [0, 0, 0, 0];
+        v.uFxLive = this.fxLive ? 1 : 0;
+        const EX = this.ex;
+        v.uOExK = EX ? EX.oK : 0; v.uExLive = EX ? 1 : 0; v.uExLook = EX ? EX.look : 0; v.uExTw = EX ? EX.tw : 0;
+        v.uExOn = EX ? EX.on : 0; v.uExBr = EX ? EX.breath : 1;
+        const RM = this.rim;
+        v.uRimA = RM ? RM.a : [-1, 0, 0, 0]; v.uRimB = RM ? RM.b : [0, 0, 1, 0]; v.uRimC = RM ? RM.c : [1, 0, 1, 0];
+        v.uHov = RM ? RM.hov : [1, 1, 1];
+        v.uGwLive = this.gwLive ? 1 : 0;
+        const MK = this.mk; v.uMkA = MK ? MK.a : NO_MARKERS; v.uMkB = MK ? MK.b : NO_MARKERS_B;
+      }
+      v.uGi = lk && this.gwLive ? this.gwInh : 0;
+      v.uGapSh = lk && this.pack ? this.gapShadow : 0;
+      const B = g.ubo && this.uboData ? this.uboData.o : o;
+      v.uOCh = B.ch; v.uOV = o.v; v.uOPin = o.pin; v.uOArm = o.arm; v.uOK = B.k; v.uOChk = o.chk; v.uOCell = o.cell;
+      v.uOChL = o.chl; v.uOKL = o.kl; v.uOKC = B.kc; v.uOKB = o.kb; v.uOKA = o.ka; v.uOKP = o.kp;
+      v.uH = T.h; v.uW = T.W; v.uAA = T.aa; v.uSigma = T.sigma; v.uZt = T.zt; v.uWin = T.win; v.uRc = T.rc;
+      if (this.home) v.uHomeZ = (Math.max(0, this.homeFade) * T.amp) / T.win;
+      v.uGrid = [T.gx0, T.gy0, T.G, 0];
+      v.uGDim = [T.gW, T.gH];
+      v.uMap = wmap;
+      const FL = this.flow;
+      v.uFlow = [FL[0], FL[1], FL[2], 0];
+      if (FL[0] > 0) v.uFlowPerm = this.flowPerm;
+      return {
+        src: g.src, out: g.part === 0 ? "cj" : g.part === 1 ? "half" : "out",
+        clear: g.part === 1 ? [0, 0, 0, 0xffffffff] : [0, 0, 0, 0], vals: v,
+        tex: { uD: "tex", uHA: "half", uCJ: "cj", uRv: rvSlot, uLk: "lk", uLkP: "lkP", uPt: "pt", uDyn: "dyn", uFx: "fx", uEx: "ex", uGw: "gw", uRt: "rt" },
+      };
+    });
+    const [x0, y0, x1, y1] = rect;
+    if (!wg.draw(steps, target.w, target.h, [x0, H - y1, Math.max(0, x1 - x0), Math.max(0, y1 - y0)])) return false;
+    this.drawn = true;
+    this.drawnSets.add(from);
+    this.region = false;
+    this.lastSig = null;
+    return true;
   }
 
   /** Collect finished timer queries. */

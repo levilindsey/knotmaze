@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1828.
+Next free ID: K1830.
 
 ## Urgent
 
@@ -670,11 +670,11 @@ Next free ID: K1828.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude agents K1805 s2 (resumed for landing checks), s4, s5, coordinated by claude session 09c7a672
-  - branch: k1805-s2 (06cc6dee9), k1805-s4, k1805-s5 (worktrees .claude/worktrees/<same>); k1805-s3 merged; last commit: this commit (s3: GLSL to WGSL translator, build-time table of 26 sources, suite)
-  - evidence: docs/design/K1805_webgpu_port.md; src/render/gpu_field/wgsl/; .claude/probes/K1805/ on the branches
-  - next: s2 landing checks + cold table (first picture draws under gfb=wgpu; markers covered by gf's canvas until the canvas goes under Pixi), then s2 adopts wgsl/translate.ts + gfWgsl() and drops runtime naga; s4 draw cost, s5 sameness kit; then Wave B (s6, s7, s8)
-  - brief: docs/design/K1805_webgpu_port.md section 7; K1805_s2..s5_brief.md
+  - owner: claude agent K1805 s6 (and s5b on the sameness kit), coordinated by claude session 09c7a672
+  - branch: k1805-s6, worktree .claude/worktrees/k1805-s6 (s5b: k1805-s5b in .claude/worktrees/k1805-s5; s4 findings on k1805-s4, 47f91fcf8, not merged); last commit: s2 landed in this commit: first picture under gfb=wgpu, A_4 cold 6.35 s vs 17.6 s WebGL (same hold), second visit 0.84 s slower
+  - evidence: .claude/probes/K1805/s2/, scripts/gf_same/, k1805-s4:.claude/probes/K1805/s4/
+  - next: s6: adopt the build-time table, the lazy-call rewrite (pass A 1.65x -> 1.19x of WebGL), rest programs during the reveal, canvas under Pixi; then s7 backdrop+ripple, s8 start/fallback/loss, s9 phone on Levi's go
+  - brief: docs/design/K1805_s6_brief.md (plan: docs/design/K1805_webgpu_port.md)
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
   2026-12-11: 'sgtm'; offered in K1813)
   - owner: claude agent K1816 (resumed 02:05 for the cold rerun), coordinated by claude session 09c7a672
@@ -2734,6 +2734,11 @@ Every other item below waits on the trigger it names.
   included, fetched only under WebGPU (the fetch in a browser, also from the gf worker's chunk, is untested
   until s2 adopts it); test/render/field/g2.test.ts's clothoid test ran 158 s against its 120 s limit once
   under load
+- **K1828** · K1805 s4: after the lazy-call rewrite pass A still draws 1.19x WebGL's time, +0.55 ms in the
+  segment scan (unsplit: run h4, about 4 min under the lock, k1805-s4:.claude/probes/K1805/s4/out/h4_cmd.txt);
+  B and C untimed. D3D12 does not fuse multiply-add under Dawn's strict float flag: the cause of nearly all
+  WebGPU-vs-WebGL pixel flips (310012 -> 625 px on pass A with the flag off), not fixable in shader text
+  (feeds K1820, K1827)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3186,6 +3191,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1825** · After K1816 the WASM collision is 71% of the worker in A_4's drag: only a cheaper narrow phase
   (fewer pairs; K108 rules out SIMD) or K1817's islands moves sim/wall much further. Unexplained: keeping
   inputs in WASM memory across a substep was byte-equal but slower in the app (6172147cb on k1816)
+- **K1829** · Report upstream: naga's GLSL front end evaluates a call on the right of && / || eagerly (K1805
+  s4; wrong for callees with side effects, 1.4x draw cost here)
 
 ## Done
 

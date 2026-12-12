@@ -42,7 +42,8 @@ import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxR
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
 import { statRing } from "../../util/stat_ring";
-import { gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfGpuBusy, setGfStatus } from "./gf_status";
+import { gfBackend, gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfGpuBusy, setGfStatus } from "./gf_status";
+import { GfWg } from "./gf_wgpu";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -252,7 +253,24 @@ let pre: GfPre | null = null;
 // a gf app has been made this page: no prestart after it
 let appMade = false;
 const passKey = (g: WebGL2RenderingContext): string =>
-  JSON.stringify([opts(), gfHome(), gfKRetry() ?? false, gfQuick(), gfFault(), gpuName(g)]);
+  JSON.stringify([opts(), gfHome(), gfKRetry() ?? false, gfQuick(), gfFault(), gpuName(g), gfBackend()]);
+
+/** K1805 s2: the WebGPU backend failed (or is absent): logged, and WebGL from now on, this page. */
+const wgDemote = (why: string): void => {
+  console.warn(`K1805 gf wgpu: falling back to WebGL: ${why}`);
+  (globalThis as { __knotGfBackend?: string }).__knotGfBackend = "gl";
+};
+/** K1805 s2: under `gfb=wgpu`, a WebGPU backend for `pass`, its first pipelines (the route's full programs and the
+ *  composites) asked for now; null without the key, or with no WebGPU at all (logged; WebGL). */
+const wgAttach = (pass: GfPass, route?: [boolean, boolean]): GfWg | null => {
+  if (gfBackend() !== "wgpu") return null;
+  if (pass.wg instanceof GfWg) return pass.wg;
+  if (!(navigator as Navigator & { gpu?: unknown }).gpu) { wgDemote("WebGPU is absent (no navigator.gpu)"); return null; }
+  const w = new GfWg();
+  pass.wg = w;
+  for (const s of route ? pass.wgSources(route[0], route[1]) : pass.wgSources()) w.want(s);
+  return w;
+};
 
 /** K1803: make gf's pass and start its compile worker now (main.ts, right after app.init). `instant`: the
  *  appearance sequence is "instant" (no reveal route). Never throws. Returns, when a worker was started, a promise
@@ -264,9 +282,13 @@ export function gfPrestart(renderer: unknown, instant: boolean): Promise<void> |
     if (gfFault() === "nogl2" || typeof WebGL2RenderingContext === "undefined" || !(g instanceof WebGL2RenderingContext)) return null;
     if (gfLossGuard().off) return null;
     const pass = newAppPass(g);
-    const p: GfPre = { g, key: passKey(g), pass, khr: hasKhr(g), route: firstRoute(pass, instant), job: null, w: null, at: -1, heard: [], erred: false };
+    const route = firstRoute(pass, instant);
+    // K1805 s2: under `gfb=wgpu` the device and the first pipelines start here, and no GL compile worker
+    const wg = wgAttach(pass, route);
+    if (wg) wg.onFail = (why) => { wgDemote(why); if (pass.wg === wg) pass.wg = null; };
+    const p: GfPre = { g, key: passKey(g), pass, khr: hasKhr(g), route, job: null, w: null, at: -1, heard: [], erred: false };
     pre = p;
-    if (!p.khr) return null;
+    if (wg || !p.khr) return null;
     const job = compileJob(pass, p.route);
     if (!job) return null;
     const w = spawnCompileWorker();
@@ -301,6 +323,7 @@ const takePre = (g: WebGL2RenderingContext | null, instant: boolean): GfPre | nu
   if (!p) return null;
   const route = firstRoute(p.pass, instant);
   if (g && p.g === g &&!g.isContextLost() && p.key === passKey(g) && p.khr === hasKhr(g) && p.route[0] === route[0] && p.route[1] === route[1]) return p;
+  if (p.pass.wg instanceof GfWg) { p.pass.wg.dispose(); p.pass.wg = null; } // K1805 s2
   try { p.pass.dispose(); } catch { /* nothing compiled on it */ }
   // a worker that already said it is done is idle: let it go (one still linking ends itself when it is)
   if (p.w && p.heard.some((e) => (e.data as { all?: boolean; error?: string } | null)?.all || (e.data as { error?: string } | null)?.error)) p.w.terminate();
@@ -319,6 +342,8 @@ export function createGfApp(
   let pass: GfPass | null = null;
   let target: GfTarget | null = null;
   let comp: GfComposite | null = null;
+  // K1805 s2: the WebGPU backend (`gfb=wgpu`), null under WebGL
+  let wg: GfWg | null = null;
   let T: GfTables | null = null;
   // K1649 s2: the shown tables' samples carry the CPU flow's displacement (then the pass warps nothing)
   let tFlowed = false;
@@ -584,7 +609,18 @@ export function createGfApp(
     setGfGpuBusy(khrCtx ? null : () => pass?.gpuBusy() ?? false);
     target = new GfTarget(g, 1, false, true);
     comp = new GfComposite(g, { packed: true });
+    // K1805 s2: under `gfb=wgpu` the pass draws through WebGPU (the prestart's backend, adopted, or one made now)
+    wg = wgAttach(pass);
+    if (wg) { wg.onFail = wgFailed; wg.onReady = requestFrame; }
     return pass;
+  };
+  /** K1805 s2: the WebGPU backend failed: WebGL from here (the GL programs compile now; gf's screen waits for them). */
+  const wgFailed = (why: string): void => {
+    wgDemote(why);
+    if (pass && pass.wg === wg) pass.wg = null;
+    wg = null;
+    if (switched) detach();
+    requestFrame();
   };
   /** Undo a makePass that threw part way (K1738's early start). */
   const dropPass = (): void => {
@@ -594,6 +630,7 @@ export function createGfApp(
    *  early: gfPrestart's job and worker, already linking, for this pass and route (K1803). */
   const startCompileWorker = (route?: [boolean, boolean], early?: GfPre | null): void => {
     if (compileWorkerDone || !pass) return;
+    if (pass.wg) { stats.compileWorker = "none (WebGPU)"; return; } // K1805 s2: until it fails
     compileWorkerDone = true;
     // K1764: the worker only warms the cache through the extension (without it, it linked two programs on the GPU
     // process's main thread before failing, ahead of the first picture's)
@@ -869,6 +906,18 @@ export function createGfApp(
     rc = new RenderContainer({
       render: (renderer) => {
         if (!comp || !target || off || !T) return;
+        if (wg) {
+          // K1805 s2: WebGPU composites into its own canvas over Pixi's (no ripple bend; no GL state touched)
+          const bc = ctx.scene.renderer?.borderColor ?? 0;
+          const ink: [number, number, number] = bc ? [((bc >> 16) & 255) / 255, ((bc >> 8) & 255) / 255, (bc & 255) / 255] : INK_AUTO;
+          const lr = ctx.scene.renderer;
+          const look = pass?.looking && lr ? { mode: lr.threadLook, bd: (bc ? [ink[0], ink[1], ink[2], 1] : [0, 0, 0, 0]) as [number, number, number, number], fx: rvDrawn, gm: lr.gapLook ? 1 : 0 } : null;
+          if (wg.composite(ctx.app.canvas as HTMLCanvasElement, FILL, ink, look)) {
+            stats.composites++;
+            if (firstCompAt < 0) firstCompAt = performance.now();
+          }
+          return;
+        }
         const g = comp.gl;
         // K1450: the composite fetches its target at gl_FragCoord, so it can only draw into a
         // framebuffer whose pixel grid is the canvas's. A bound framebuffer while a frame is bound
@@ -914,6 +963,7 @@ export function createGfApp(
   // K1745: today's ribbons stay hidden and the renderer stays lean after a detach (a rebuild, a dispose, a
   // retry): nothing but gf ever draws the threads.
   const detach = (): void => {
+    wg?.show(false); // K1805 s2: its overlay too (the next composite shows it)
     switched = false;
     hidePending = false;
     presentedAt = -1;
@@ -938,6 +988,8 @@ export function createGfApp(
   };
 
   const release = (): void => {
+    wg?.dispose(); // K1805 s2
+    wg = null;
     pass?.dispose();
     pass = null;
     target?.dispose();
@@ -1452,7 +1504,8 @@ export function createGfApp(
   };
   // K1456: the routed set's full program and its composite are ready (gf can take the screen over).
   // K1725 s1: `gfx=hang` holds it false (a compile that never finishes: since K1745 a the hold's note stays up).
-  const canDraw = (): boolean => gfFault() !== "hang" && pass!.drawReady() && (pass!.looking ? comp!.lookReady : comp!.ready);
+  const canDraw = (): boolean => gfFault() !== "hang" && pass!.drawReady()
+    && (wg ? wg.compReady(pass!.looking) : pass!.looking ? comp!.lookReady : comp!.ready); // K1805 s2: WebGPU's composite
   // K1725 s1: the status line before gf takes the screen (K1745 a: the hold's loader covers it): compiling, or ready and
   // waiting for the reveal's end.
   const noteWait = (): void => {
