@@ -317,12 +317,6 @@ Next free ID: K1796.
 - **K1790** · K1456: passes A, B and C have no exact compile cuts left in the burial loop (S25, S26: every
   helper reads the pixel's own point or pieces). More seconds there need a look or design change, e.g. K1788's
   cheaper burial for the first frames. Show Levi a picture before building
-- **K1792** · K1784 quick first picture: on a quiet machine it shows at 4.8 s but the full look comes 4-9 s
-  later (A_4 23.7 vs 14.9 s; each full compile 60-70% slower beside it; the 20 fps cap does not recover it;
-  S27 Handoff). Recommend keeping gfx=quick off; Levi's call
-- **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or
-  right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)?
-  S28 Handoff
 - **K1795** · K1456 6 s target (Levi 2026-12-11: '6 would really be better than 12'): exact cuts are nearly
   spent (12.8 s open browser, 14.6 s fresh launch). Asked: A split the three programs into more, smaller ones
   compiling in parallel (rec, first), B a plainer first picture that does not delay the full look, C drop
@@ -3090,6 +3084,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)? Dropped: superseded by K1795: Levi 2026-12-11 wants 6 s, not 12 (2026-12-11).
+- **K1792** · K1784 quick first picture: on a quiet machine it shows at 4.8 s but the full look comes 4-9 s later (A_4 23.7 vs 14.9 s; each full compile 60-70% slower beside it; the 20 fps cap does not recover it; S27 Handoff). Dropped: decided, Levi 2026-12-11: 'Off is fine'; gfx=quick stays off by default (2026-12-11).
 - **K1778** · Quick first picture: Levi 2026-12-11 keeps it, but its border notches are 'awful' and the full look must still get faster; S23 fixes the notches then ships it on, S24 goes after the full look's seconds. Done in none (2026-12-11).
 - **K1774** · Drag: the gap table bakes in the workers (main 9.7 -> 5.3 ms/frame, 53-58 ms tasks gone; installs 18.0 -> 16.7/s accepted by the coordinator). Done in 3de278fa4 (2026-12-10).
 - **K1763** · Cursive word-end o tail: Levi picked J3NW_a (parts a quarter down), 2026-12-10; template at .claude/probes/K863/trace/out39/cursive_template.svg. Done in 28edcb22e (2026-12-10).
