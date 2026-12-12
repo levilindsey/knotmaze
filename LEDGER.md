@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1801.
+Next free ID: K1802.
 
 ## Urgent
 
@@ -326,6 +326,11 @@ Next free ID: K1801.
   by an arch that redraws roughly the lead-in the trim cut; keep that, arrive lower on the stem, or lift
   there? Stage 2's stored joins stay until he picks (docs/design/K931_procedural_joins.md; sheets
   .claude/probes/K863/caps/out/s3/ in worktree k931-s3)
+- **K1801** · K1456 S29-S31 (branch k1456-s31, b2cbd44bb): land or hold? Cold first picture about 0.7 s sooner
+  (10 of 10 pairs; A_4 12.47 vs 13.25 s), 0 px, tests green. Cost, cold loads only: a rule turned on from the
+  panel in the first 16-17 s after the first picture (thread reveal, burn, fragile, cut, hidden) takes effect
+  up to about 14 s late (master: at once); the maze stays live meanwhile, but hidden runs stay drawn for that
+  time. Warm: at once. Claude's pick: hold until the 6 s work shows whether this stays
 
 ## In progress
 
@@ -514,11 +519,11 @@ Next free ID: K1801.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent K1456 S31, coordinated by claude session 09c7a672
-  - branch: k1456-s31 off k1456-s30 (1f33b732e), worktree .claude/worktrees/k1456-s29; last commit: 1f33b732e (S30 Handoff; the change is 950e78d9a)
-  - evidence: .claude/probes/K1456/s29/ and s30/ on the branch
-  - next: S31: the maze stays on screen during the explore hold; the explore set compiles right after the first picture
-  - brief: `docs/design/K1456_s31_brief.md`
+  - owner: claude agent K1456 S32, coordinated by claude session 09c7a672
+  - branch: k1456-s32 off k1456-s31 (b2cbd44bb), worktree .claude/worktrees/k1456-s29; last commit: b2cbd44bb (S31 Handoff; changes e406a2ce4, 83b1e9f7a)
+  - evidence: .claude/probes/K1456/s29..s31/ on the branch
+  - next: S32: where the lean set's cold seconds are, then one prototype toward 6 s. S29-S31 land only on Levi's yes (K1801)
+  - brief: `docs/design/K1456_s32_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
