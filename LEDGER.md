@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1814.
+Next free ID: K1815.
 
 ## Urgent
 
@@ -336,12 +336,6 @@ Next free ID: K1814.
   alone), floor about 9 s. Routes that could: WebGPU (DXC compiled the same HLSL offline in 0.24-0.42 s; spike
   S33 running), or cutting first-picture code Levi names. Routes A/B/C on the decisions page are superseded by
   this
-- **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the
-  renderer to WebGPU? Observed on the desktop: the three first-picture programs compile to a first frame in
-  4.0 s cold as WGSL (WebGL about 11 s), so about 5-5.5 s cold looks reachable. Costs: gf's and pixi's
-  programs to WGSL with WebGL kept as fallback (two renderers); pass A drew 1.65x slower (5.04 vs 3.06 ms);
-  floats not bit-exact (integer channel identical, 1 px over 1/510); 12-17% of visitors (other sites' numbers)
-  stay on WebGL; phone unmeasured. Supersedes K1802's open question
 - **K1807** · K1773 levers that change physics results (goldens move; not built; estimates from the profile in
   docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
   or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
@@ -683,6 +677,13 @@ Next free ID: K1814.
   - evidence: .claude/probes/K1808/ on the branch
   - next: what gf does in a drag, build the yield, measure, drag frames compared
   - brief: `docs/design/K1808_brief.md`
+- **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
+  WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
+  - owner: claude agent K1805 s1, coordinated by claude session 09c7a672
+  - branch: k1805 off origin/master, worktree .claude/worktrees/k1805; last commit: (brief commit)
+  - evidence: docs/design/K1805_webgpu_port.md on the branch; spike kit on k1456-s33 .claude/probes/K1456/s33/
+  - next: s1: the port plan (design doc), then brief its first stage
+  - brief: `docs/design/K1805_s1_brief.md`
 
 ## Next, in order
 
@@ -3147,6 +3148,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the renderer to WebGPU? Dropped: Levi 2026-12-11: 'Port the renderer to WebGPU ... Sgtm'. The work is the new In progress item (2026-12-11).
 - **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged? Dropped: Levi 2026-12-11: 'Yes'. The work is K1812 (2026-12-11).
 - **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to 0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1). Done in 21e149a57 (2026-12-11).
 - **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about 0.5 s cold, exact (S32). Done in 88c35e160 (2026-12-11).
