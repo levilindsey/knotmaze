@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@types/node": "^26.1.1",
+    "naga-wasm": "31.1.0",
     "pixi.js": "^8.19.0",
     "simplex-noise": "^4.0.3",
     "tweakpane": "^4.0.5"

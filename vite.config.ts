@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { notices, noticesWorker } from "./notices/vite_plugin";
 import { loaderInline } from "./src/loader/vite_plugin";
+import { gfWgsl } from "./src/render/gpu_field/wgsl/vite_plugin";
 import { workerPreloadScript } from "./src/loader/worker_preload";
 
 // BUILD IDENTITY for the version readouts (src/build_info.ts): the
@@ -86,11 +87,13 @@ export default defineConfig({
   // still serves at /.
   base: "./",
   // K122: emits credits.html (credits and third-party notices) from the bundled modules.
-  plugins: [notices(), workerPreload(), loaderInline()],
+  // K1805 s3: gf's WGSL table, one hashed asset per default source (src/render/gpu_field/wgsl/vite_plugin.ts);
+  // fetched only by table.ts, which the default page never imports.
+  plugins: [notices(), workerPreload(), loaderInline(), gfWgsl()],
   // K7 stage 3: the physics worker (src/physics/physics_worker.ts, the
   // default host; `phw=0` opts out) is an ES module worker, bundled on its
   // own; noticesWorker() hands its modules to the notices page.
-  worker: { format: "es", plugins: () => [noticesWorker()] },
+  worker: { format: "es", plugins: () => [noticesWorker(), gfWgsl({ emitAll: false })] },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_SHA__: JSON.stringify(dirty ? `${sha}+` : sha),

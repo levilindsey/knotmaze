@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1826.
+Next free ID: K1827.
 
 ## Urgent
 
@@ -670,10 +670,10 @@ Next free ID: K1826.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude agents K1805 s2, s3, s4, s5, coordinated by claude session 09c7a672
-  - branch: k1805-s2, k1805-s3, k1805-s4, k1805-s5 (worktrees .claude/worktrees/<same>), off origin/master; plan branch k1805 merged; last commit: (this commit: the plan)
-  - evidence: docs/design/K1805_webgpu_port.md; .claude/probes/K1805/ on the branches
-  - next: Wave A: s2 first picture behind gfb=wgpu (merges first), s3 translator + table, s4 the 1.65x draw, s5 sameness kit; then Wave B (s6 rest of gf, s7 backdrop, s8 start/fallback), s9 phone on Levi's go
+  - owner: claude agents K1805 s2 (resumed for landing checks), s4, s5, coordinated by claude session 09c7a672
+  - branch: k1805-s2 (06cc6dee9), k1805-s4, k1805-s5 (worktrees .claude/worktrees/<same>); k1805-s3 merged; last commit: this commit (s3: GLSL to WGSL translator, build-time table of 26 sources, suite)
+  - evidence: docs/design/K1805_webgpu_port.md; src/render/gpu_field/wgsl/; .claude/probes/K1805/ on the branches
+  - next: s2 landing checks + cold table (first picture draws under gfb=wgpu; markers covered by gf's canvas until the canvas goes under Pixi), then s2 adopts wgsl/translate.ts + gfWgsl() and drops runtime naga; s4 draw cost, s5 sameness kit; then Wave B (s6, s7, s8)
   - brief: docs/design/K1805_webgpu_port.md section 7; K1805_s2..s5_brief.md
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
   2026-12-11: 'sgtm'; offered in K1813)
@@ -2720,6 +2720,10 @@ Every other item below waits on the trigger it names.
 - **K1823** · Drag-frame A/Bs past the first drag step compare nothing: pointer moves reach the physics worker
   at timing-dependent substeps, so two loads of one build diverge. A same-state drag A/B needs the moves
   replayed into the worker at fixed sim times (K1808 Handoff, branch k1808)
+- **K1826** · K1805 s3: the WGSL table adds 26 gfw-*.json assets (8.9 MB) to every deploy, quick-tier entries
+  included, fetched only under WebGPU (the fetch in a browser, also from the gf worker's chunk, is untested
+  until s2 adopts it); test/render/field/g2.test.ts's clothoid test ran 158 s against its 120 s limit once
+  under load
 
 ## Approved, to schedule (2026-10-11)
 
