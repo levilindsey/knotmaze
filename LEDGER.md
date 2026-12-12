@@ -2642,6 +2642,11 @@ Every other item below waits on the trigger it names.
   hidden, not attributed). Evidence: docs/design/K1764_s1_brief.md Handoff, .claude/probes/K1764/.
 - **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to
   0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1).
+  - owner: claude agent K1773, coordinated by claude session 09c7a672
+  - branch: k1773 off origin/master, worktree .claude/worktrees/k1773; last commit: (brief commit)
+  - evidence: .claude/probes/K1773/ on the branch
+  - next: reproduce, profile the worker in the drag, bit-exact fixes, before/after
+  - brief: `docs/design/K1773_brief.md`
 - **K1775** · On a warm profile gf's compile worker is still warming programs 51 s after load (14 warmed),
   alongside play (K1771, lost71 tools): check it costs the drag nothing, or pace it.
 - **K1776** · Cold loads in the real page run 1.3 to 3.2 s slower than the same three links in a bare page,
