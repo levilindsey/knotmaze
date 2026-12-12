@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1793.
+Next free ID: K1795.
 
 ## Urgent
 
@@ -320,6 +320,9 @@ Next free ID: K1793.
 - **K1792** · K1784 quick first picture: on a quiet machine it shows at 4.8 s but the full look comes 4-9 s
   later (A_4 23.7 vs 14.9 s; each full compile 60-70% slower beside it; the 20 fps cap does not recover it;
   S27 Handoff). Recommend keeping gfx=quick off; Levi's call
+- **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or
+  right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)?
+  S28 Handoff
 
 ## In progress
 
@@ -508,11 +511,11 @@ Next free ID: K1793.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S28: B's compile seconds, the in-load 1.4x) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 07:00, 2 h cap
-  - branch: k1456-s28 (.claude/worktrees/k1456-s28); k1456-s24 kept unlanded (7d4f57a04), no switch of its clears (S27); last commit: `7439a9421`
-  - evidence: .claude/probes/K1456/s25/, s26/, s27/ (compile harness, pixel and drag kits, cold-load kit)
-  - next: S28 reports the in-load slowdown's mechanism and pass B's table. State: cold full look 14.9 s, A and B joint bounds
-  - brief: `docs/design/K1456_s28_brief.md`
+  - owner: claude agent (S29: program set without the explore code) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 08:10, 2 h cap
+  - branch: k1456-s29 (.claude/worktrees/k1456-s29); k1456-s24 kept unlanded (7d4f57a04); last commit: `1274b0e3e`
+  - evidence: .claude/probes/K1456/s25/ to s28/ (compile harness, pixel and drag kits, cold-load kits; cold28.mjs PRE=6000 = open browser)
+  - next: S29 reports. State: full look 12.8 s in an open browser, 14.6 s right after a Chrome launch; A and B joint bounds
+  - brief: `docs/design/K1456_s29_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2637,6 +2640,9 @@ Every other item below waits on the trigger it names.
 - **K1791** · K1456 S26 kit: hold26.ps1's pixel and drag steps hang (node inside a PowerShell Start-Job prints
   nothing; caps26.ps1 works around it with hidden pwsh). Cold-profile loads beside other agents: four captures
   never loaded in 16 min, one cold load took 288 s and lost its context (K1468 kind)
+- **K1794** · K1456 S28: two fresh-launch cold loads took 19.18 s (A_4) and 21.14 s (daily) on a quiet
+  machine, unexplained (17 and 20 CPU-seconds against 14-15). Three FXC compiles land on one CCD and cost
+  1.3x; only Chrome or ANGLE can place the threads
 
 ## Approved, to schedule (2026-10-11)
 
