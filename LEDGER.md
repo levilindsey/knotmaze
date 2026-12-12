@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1802.
+Next free ID: K1805.
 
 ## Urgent
 
@@ -331,6 +331,11 @@ Next free ID: K1802.
   panel in the first 16-17 s after the first picture (thread reveal, burn, fragile, cut, hidden) takes effect
   up to about 14 s late (master: at once); the maze stays live meanwhile, but hidden runs stay drawn for that
   time. Warm: at once. Claude's pick: hold until the 6 s work shows whether this stays
+- **K1802** · K1795 update 2026-12-11 (S32, docs/design/K1456_s32_brief.md Handoff on k1456-s32): 6 s cold is
+  not reachable on WebGL by an exact route; about 11 of 12 s is FXC on three programs (A 8.6, B 6.9, C 6.2 s
+  alone), floor about 9 s. Routes that could: WebGPU (DXC compiled the same HLSL offline in 0.24-0.42 s; spike
+  S33 running), or cutting first-picture code Levi names. Routes A/B/C on the decisions page are superseded by
+  this
 
 ## In progress
 
@@ -519,11 +524,11 @@ Next free ID: K1802.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent K1456 S32, coordinated by claude session 09c7a672
-  - branch: k1456-s32 off k1456-s31 (b2cbd44bb), worktree .claude/worktrees/k1456-s29; last commit: b2cbd44bb (S31 Handoff; changes e406a2ce4, 83b1e9f7a)
-  - evidence: .claude/probes/K1456/s29..s31/ on the branch
-  - next: S32: where the lean set's cold seconds are, then one prototype toward 6 s. S29-S31 land only on Levi's yes (K1801)
-  - brief: `docs/design/K1456_s32_brief.md`
+  - owner: claude agent K1456 S33, coordinated by claude session 09c7a672
+  - branch: k1456-s33 off k1456-s32 (470bcef10), worktree .claude/worktrees/k1456-s29; last commit: 470bcef10 (S32 Handoff, no src change)
+  - evidence: .claude/probes/K1456/s29..s32/ on the branch
+  - next: S33: WebGPU spike (program A in WGSL, cold compile time, same picture?). The route itself is Levi's call (K1795)
+  - brief: `docs/design/K1456_s33_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2662,6 +2667,8 @@ Every other item below waits on the trigger it names.
   2026-12-11 11:30; no Chrome uses it; what removed it is not found: the K1456 s30 kit deletes only
   k1456s30-prof-* names). K1482 s37-s41 capture scripts seed from it and need a new seed profile if they run
   again
+- **K1804** · 16 Chrome profiles %TEMP%\k1456s3_hlsl_* left by the K1456 S7 hlsl.mjs kit (it never deletes its
+  profile); deleting them needs Levi's yes
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3104,6 +3111,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   Levi, with a picture (docs/design/K1456_s25_brief.md Handoff)
 - **K1799** · Computed joins for the lowercase letters too, replacing their stored entries and exits
   (docs/design/K931_procedural_joins.md section 6)
+- **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about
+  0.5 s cold, exact (S32)
 
 ## Done
 
