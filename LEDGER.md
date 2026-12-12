@@ -3119,6 +3119,11 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   (docs/design/K931_procedural_joins.md section 6)
 - **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about
   0.5 s cold, exact (S32)
+  - owner: claude agent K1803, coordinated by claude session 09c7a672
+  - branch: k1803 off origin/master, worktree .claude/worktrees/k1803; last commit: 490f343aa (brief)
+  - evidence: .claude/probes/K1803/ on the branch
+  - next: timeline before the first compile call, move the start earlier, cold table
+  - brief: `docs/design/K1803_brief.md`
 
 ## Done
 
