@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1819.
+Next free ID: K1820.
 
 ## Urgent
 
@@ -674,13 +674,6 @@ Next free ID: K1819.
   - evidence: docs/design/K1805_webgpu_port.md on k1805; spike kit on k1456-s33 .claude/probes/K1456/s33/
   - next: s1: the plan (sections 1-3 and 7 first); s2: a whole first picture through WebGPU in the app, cold load measured; then brief the plan's stages in parallel
   - brief: docs/design/K1805_s1_brief.md, docs/design/K1805_s2_brief.md
-- **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has
-  little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813)
-  - owner: claude agent K1815, coordinated by claude session 09c7a672
-  - branch: k1815 off origin/master, worktree .claude/worktrees/k1815; last commit: (brief commit)
-  - evidence: .claude/probes/K1815/ on the branch
-  - next: what the three searches compute, best-case compile with stubs, a table prototype for layers
-  - brief: `docs/design/K1815_brief.md`
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
   2026-12-11: 'sgtm'; offered in K1813)
   - owner: claude agent K1816, coordinated by claude session 09c7a672
@@ -3163,9 +3156,14 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   Levi, with a picture (docs/design/K1456_s25_brief.md Handoff)
 - **K1799** · Computed joins for the lowercase letters too, replacing their stored entries and exits
   (docs/design/K931_procedural_joins.md section 6)
+- **K1819** · Small shaders for the WebGL fallback players, after the WebGPU port (K1814): fold pass C into A
+  with point records from GfEval, A's burial records, B's gap records; first re-time on a quiet machine and
+  find whether B's remaining code (keys, lkRoute, lkCornerMix, lkBall, lkWalk; 4.7 s alone) can move to tables
+  (K1815 Handoff, branch k1815, kit .claude/probes/K1815/kit/)
 
 ## Done
 
+- **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813). Dropped: spike failed its gate: with all three searches stubbed to lookups the first set still compiles in 4.4-4.6 s (per-segment records 6.4 s; measured under load, today's set 13.8 s), program B's non-search code is the floor (4.7 s alone); realistic first picture 6-6.6 s inferred, no better than WebGPU and it changes the picture. Handoff on branch k1815 (9858af2cb) (2026-12-11).
 - **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Dropped: Levi 2026-12-11: 'all the lead-ins seem fine now ... My main concern is to make it be continuous curvature'. The entries stay; the work is the new In progress item (2026-12-11).
 - **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag - simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807) (spikes offered). Dropped: Levi answered 2026-12-11: WebGPU port K1814, small shaders K1815, substep in WASM K1816, islands K1817; the pair list stays K1807 (2026-12-11).
 - **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the renderer to WebGPU? Dropped: Levi 2026-12-11: 'Port the renderer to WebGPU ... Sgtm'. The work is the new In progress item (2026-12-11).
