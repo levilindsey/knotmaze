@@ -700,7 +700,7 @@ Next free ID: K1819.
   - owner: claude agent K931 s4, coordinated by claude session 09c7a672
   - branch: k931-s4 off k931-s3, worktree .claude/worktrees/k931-s3; last commit: (brief commit)
   - evidence: .claude/probes/K863/caps/ on the branch
-  - next: measure tangent and curvature jumps per join, make the join rule G2, before/after sheets with curvature combs
+  - next: exits first (Levi 2026-12-11: 'Orange exits from capital to next letter: sometimes this is not a continuous curvature. The background gray always looks good though. Can you match the gray better?'): identify the gray, measure orange against it, make exits G2 and closer to it; then entries; before/after sheets
   - brief: `docs/design/K931_s4_brief.md`
 
 ## Next, in order
