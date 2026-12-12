@@ -33,9 +33,11 @@ import {
   UniformGroup,
 } from "pixi.js";
 import type { PluckRipple } from "./pluck_model";
+// K1805 s7: the shader's ripple sum lives in ripple_glsl.ts (pure), which gf's WebGPU composite shares.
+import { REACH_BANDS, RIPPLE_DECL, RIPPLE_MAX, RIPPLE_SUM } from "./ripple_glsl";
 
-// Ripples at once; a new one past the cap replaces the oldest.
-export const RIPPLE_MAX = 8;
+// Ripples at once (ripple_glsl.ts); a new one past the cap replaces the oldest.
+export { RIPPLE_MAX };
 // Seconds a ripple lives.
 export const RIPPLE_LIFE = 0.9;
 // Seconds the ripple takes to fade in (a pop in one frame reads as a flash).
@@ -53,9 +55,8 @@ const WAVE_GLINT = 0.3;
 const GLINT_MIX = 0.45;
 // The ring look's peak opacity at strength 1 (capped at 1).
 const RING_ALPHA = 0.3;
-// The shader skips a pixel more than this many band half widths from a
+// REACH_BANDS (ripple_glsl.ts): the shader skips a pixel more than this many band half widths from a
 // ripple's front, so a disc reaches radius + REACH_BANDS x band.
-const REACH_BANDS = 3;
 // K279 stage 2 (K289 d): the smallest radius, CSS px, a ripple's front ends
 // at. Below it the whole ripple (front, band and the wave's displacement)
 // scales up by one factor. A phone's default view (~8.8 CSS px per world)
@@ -99,34 +100,11 @@ uniform vec4 uInputSize;
 uniform vec4 uOutputFrame;
 uniform vec4 uInputClamp;
 
-// Per ripple: (center x, center y, front radius, band half width), screen
-// px; (displacement px, glint mix, ring alpha, unused).
-uniform vec4 uRip[${RIPPLE_MAX}];
-uniform vec4 uAmp[${RIPPLE_MAX}];
-uniform float uCount;
+${RIPPLE_DECL}
 
 void main(void) {
   vec2 px = uOutputFrame.xy + vTextureCoord * uInputSize.xy;
-  vec2 off = vec2(0.0);
-  float glint = 0.0;
-  float ring = 0.0;
-  for (int i = 0; i < ${RIPPLE_MAX}; i++) {
-    if (float(i) >= uCount) break;
-    vec4 r = uRip[i];
-    vec4 a = uAmp[i];
-    vec2 d = px - r.xy;
-    float dist = length(d);
-    float x = (dist - r.z) / r.w;
-    if (abs(x) > ${REACH_BANDS.toFixed(1)}) continue;
-    float g = exp(-x * x);
-    // x e^{-x^2} peaks at 0.4289 (x = 0.7071): normalized to 1.
-    float wave = x * g / 0.4289;
-    // Fade the bend near the center, where the radial direction tears.
-    float near = smoothstep(0.0, r.w, dist);
-    off -= (dist > 1e-4 ? d / dist : vec2(0.0)) * (a.x * wave * near);
-    glint = max(glint, a.y * g * near);
-    ring = max(ring, a.z * exp(-3.0 * x * x));
-  }
+${RIPPLE_SUM}
   vec2 uv = clamp(vTextureCoord + off * uInputSize.zw, uInputClamp.xy, uInputClamp.zw);
   vec4 c = texture(uTexture, uv);
   // Premultiplied: brighten toward white where there is material.
@@ -151,7 +129,7 @@ interface Ripple {
   look: Exclude<PluckRipple, "off">;
 }
 
-interface RippleValues {
+export interface RippleValues {
   uRip: Float32Array;
   uAmp: Float32Array;
   uCount: number;
@@ -179,6 +157,16 @@ function rippleUniforms(): UniformGroup {
 export function discOnScreen(x: number, y: number, reach: number, w: number, h: number): boolean {
   const r = reach + 1;
   return x + r >= 0 && x - r <= w && y + r >= 0 && y - r <= h;
+}
+
+// K1805 s7: the page's ripples (the last PluckRipples made; main.ts makes one).
+let PAGE_RIPPLES: PluckRipples | null = null;
+
+// K1805 s7: the uniforms the filter draws with this frame, or null while it is not attached (no ripple
+// reaches the screen) or none is live. gf's WebGPU composite bends the knot on its own canvas by these, and
+// Pixi's filter keeps bending (and ringing over) what stays on Pixi's. Read after update(), as pixi does.
+export function rippleUniformValues(): Readonly<RippleValues> | null {
+  return PAGE_RIPPLES ? PAGE_RIPPLES.liveUniforms() : null;
 }
 
 export class PluckRipples {
@@ -209,6 +197,7 @@ export class PluckRipples {
     const uniforms = rippleUniforms();
     this.values = uniforms.uniforms as unknown as RippleValues;
     this.filter = PluckRipples.newFilter(uniforms);
+    PAGE_RIPPLES = this;
   }
 
   private static newFilter(uniforms: UniformGroup): Filter {
@@ -244,6 +233,11 @@ export class PluckRipples {
     stage.addChild(box);
     this.warmBox = box;
     this.warmFrames = WARM_FRAMES;
+  }
+
+  // K1805 s7 (rippleUniformValues): this frame's uniforms while the filter is attached, else null.
+  liveUniforms(): Readonly<RippleValues> | null {
+    return this.attached && this.values.uCount > 0 ? this.values : null;
   }
 
   // Ripples alive or waiting on their delay.

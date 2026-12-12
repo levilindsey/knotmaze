@@ -13,6 +13,8 @@ import {
   type LossCover,
   lossDuringLoadOf,
   shouldReloadAfterRestore,
+  GPU_LOST_EVENT,
+  GPU_RESTORED_EVENT,
 } from "../../src/app/context_loss";
 
 describe("context loss (K456): the model", () => {
@@ -95,6 +97,8 @@ function harness(opts: { hidden?: boolean; throwOnLost?: boolean } = {}) {
       if (opts.throwOnLost) throw new Error("boom");
     },
     onRestored: () => log.push("onRestored"),
+    onGpuLost: () => log.push("onGpuLost"),
+    onGpuRestored: () => log.push("onGpuRestored"),
     setInterval: (fn) => {
       const id = nextId++;
       timers.set(id, fn);
@@ -118,6 +122,12 @@ function harness(opts: { hidden?: boolean; throwOnLost?: boolean } = {}) {
   const restore = (): void => {
     canvas.dispatchEvent(new Event("webglcontextrestored"));
   };
+  const gpuLose = (): void => {
+    canvas.dispatchEvent(new Event(GPU_LOST_EVENT));
+  };
+  const gpuRestore = (): void => {
+    canvas.dispatchEvent(new Event(GPU_RESTORED_EVENT));
+  };
   return {
     canvas,
     log,
@@ -126,6 +136,8 @@ function harness(opts: { hidden?: boolean; throwOnLost?: boolean } = {}) {
     advance,
     lose,
     restore,
+    gpuLose,
+    gpuRestore,
     setHidden: (h: boolean) => {
       hidden = h;
     },
@@ -175,6 +187,7 @@ describe("context loss (K456): the installer", () => {
       restores: 1,
       message: false,
       visibleMs: 0,
+      gpu: { lost: false, losses: 0, restores: 0 },
     });
   });
 
@@ -208,7 +221,49 @@ describe("context loss (K456): the installer", () => {
     h.handle.dispose();
     h.lose();
     h.restore();
+    h.gpuLose();
+    h.gpuRestore();
     expect(h.log).toEqual([]);
+  });
+});
+
+describe("K1805 s8: a lost WebGPU device", () => {
+  it("covers, hands off, shows the message after the delay and uncovers when gf draws again", () => {
+    const h = harness();
+    h.gpuLose();
+    expect(h.log).toEqual(["show", "onGpuLost"]);
+    expect(h.handle.lost).toBe(false); // WebGL is whole
+    expect(h.handle.report().gpu).toEqual({ lost: true, losses: 1, restores: 0 });
+    h.advance(MESSAGE_DELAY_MS + LOSS_POLL_MS);
+    expect(h.log).toEqual(["show", "onGpuLost", "message"]);
+    h.gpuRestore();
+    expect(h.log).toEqual(["show", "onGpuLost", "message", "hide", "onGpuRestored"]);
+    expect(h.timers.size).toBe(0);
+    expect(h.handle.report().gpu).toEqual({ lost: false, losses: 1, restores: 1 });
+  });
+
+  it("keeps the cover until both the WebGL context and the device are back", () => {
+    const h = harness();
+    h.gpuLose();
+    h.lose();
+    expect(h.log).toEqual(["show", "onGpuLost", "show", "onLost"]);
+    expect(h.timers.size).toBe(1);
+    h.restore();
+    expect(h.log).toEqual(["show", "onGpuLost", "show", "onLost", "onRestored"]);
+    expect(h.timers.size).toBe(1);
+    h.gpuRestore();
+    expect(h.log.slice(-2)).toEqual(["hide", "onGpuRestored"]);
+    expect(h.timers.size).toBe(0);
+  });
+
+  it("ignores a restore with no loss and a second loss event", () => {
+    const h = harness();
+    h.gpuRestore();
+    expect(h.log).toEqual([]);
+    h.gpuLose();
+    h.gpuLose();
+    expect(h.log).toEqual(["show", "onGpuLost"]);
+    expect(h.timers.size).toBe(1);
   });
 });
 

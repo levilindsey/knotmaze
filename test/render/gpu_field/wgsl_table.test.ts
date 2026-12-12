@@ -12,8 +12,12 @@ import { build } from "vite";
 import { gatherNotices } from "../../../notices/notices";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { gfWgsl } from "../../../src/render/gpu_field/wgsl/vite_plugin";
+import { allBackgroundProgramIds } from "../../../src/render/background";
+import { effectFragment } from "../../../src/render/background_shaders";
+import { BG_VS, BLIT_WG, bgProgramIds, rippleComp } from "../../../src/render/gpu_field/gf_backdrop";
 import { GF_VS } from "../../../src/render/gpu_field/gf_glsl";
-import { GfComposite, GfPass } from "../../../src/render/gpu_field/gf_pass";
+import { LOOK_COMP_FS } from "../../../src/render/gpu_field/gf_look";
+import { COMP_FS, GfComposite, GfPass, packComp } from "../../../src/render/gpu_field/gf_pass";
 import { gfDefaultSources, gfPassSources } from "../../../src/render/gpu_field/wgsl/sources";
 import { gfWgslRows, type GfWgslRow } from "../../../src/render/gpu_field/wgsl/table_build";
 import { wgCheck, wgKey, wgPort, wgResolve, wgShortCircuit, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
@@ -76,9 +80,11 @@ describe("K1805 s3: the gf WGSL table", () => {
     // quick (1) sets on the block route; the look sets' C and A on the texture route (the other programs read no
     // block, so their text is the same on both); the two look sets' whole programs (halves off: every GPU but
     // ANGLE's Direct3D; one text on both routes); the two packed composites. A new program form moves the count:
-    // re-count it.
-    expect(rows.filter((r) => r.entry.stage === "vertex").length).toBe(1);
-    expect(rows.length).toBe(26);
+    // re-count it. K1805 s7: plus the two composites bent by the ripple, the backdrop's vertex shader (the second
+    // vertex entry), its blit and every background effect program.
+    expect(rows.filter((r) => r.entry.stage === "vertex").length).toBe(2);
+    expect(bgProgramIds().length).toBe(15);
+    expect(rows.length).toBe(26 + 4 + 15);
     expect(rows.filter((r) => /\.full$/.test(r.name) && /^look/.test(r.name)).length).toBe(2);
     for (const r of rows) expect(r.entry.wgsl).toMatch(r.entry.stage === "vertex" ? /@vertex\s+fn main/ : /@fragment\s+fn main/);
     console.log(`[K1805 s3] ${rows.length} sources, ${Math.round(ms)} ms to translate and check; WGSL ${rows.reduce((a, r) => a + r.entry.wgsl.length, 0)} chars`);
@@ -114,7 +120,10 @@ describe("K1805 s3: the gf WGSL table", () => {
       expect(L.size).toBeGreaterThanOrEqual(16);
       L.tex.forEach((t, i) => expect(t.binding).toBe(2 + i));
       expect(L.smpBinding).toBe(2 + L.tex.length);
-      for (const t of L.tex) expect(t.sample).toBe(t.u ? "uint" : "unfilterable-float");
+      // a float texture the text samples is filtered (K1805 s7: the blit), and its program's sampler with it
+      for (const t of L.tex) expect([t.u ? "uint" : "unfilterable-float", ...(t.u ? [] : ["float"])]).toContain(t.sample);
+      expect(!!L.filter).toBe(L.tex.some((t) => t.sample === "float"));
+      for (const t of L.tex) expect(r.entry.wgsl.includes(`textureSample(${t.name}_t`)).toBe(t.sample === "float");
       // every binding the layout lists is one the WGSL declares, and no other
       const decl = [...r.entry.wgsl.matchAll(/@group\(0\) @binding\((\d+)\)/g)].map((m) => +m[1]).sort((a, b) => a - b);
       const want = [0, ...(L.ubo ? [1] : []), ...L.tex.map((t) => t.binding), L.smpBinding].sort((a, b) => a - b);
@@ -131,6 +140,27 @@ describe("K1805 s3: the gf WGSL table", () => {
     }
     const ubo = rows.filter((r) => r.entry.layout.ubo).map((r) => r.name);
     expect(ubo.length).toBeGreaterThan(0);
+  });
+
+  it("holds the backdrop and the ripple's composites (K1805 s7), the blit's texture filtered", () => {
+    const keys = new Set(rows.map((r) => r.key));
+    expect(bgProgramIds()).toEqual(allBackgroundProgramIds());
+    for (const s of [BG_VS, BLIT_WG, rippleComp(packComp(COMP_FS)), rippleComp(packComp(LOOK_COMP_FS)), ...bgProgramIds().map((id) => effectFragment(id))]) {
+      expect(keys.has(sha(s))).toBe(true);
+    }
+    const blit = rows.find((r) => r.src === BLIT_WG)!.entry.layout;
+    expect(blit.filter).toBe(true);
+    expect(blit.tex).toEqual([{ name: "uBgTex", u: false, sample: "float", binding: 2 }]);
+    expect(rows.filter((r) => r.entry.layout.filter).length).toBe(1);
+    // the vertex shader feeds vUV at location 0, which every backdrop fragment reads there
+    expect(rows.find((r) => r.src === BG_VS)!.entry.wgsl).toMatch(/@location\(0\) vUV/);
+    // the ripple's uniforms, as the filter declares them
+    const rip = rows.find((r) => r.src === rippleComp(packComp(COMP_FS)))!.entry.layout.loose;
+    expect(rip.filter((u) => /^(uRip|uAmp|uCount|uDpr)$/.test(u.name)).map((u) => `${u.name}${u.n}`).sort())
+      .toEqual(["uAmp8", "uCount0", "uDpr0", "uRip8"]);
+    // an integer texture cannot be sampled
+    expect(() => wgPort("#version 300 es\nprecision highp float;\nuniform highp usampler2D uT;\nout vec4 o;\nvoid main() { o = vec4(texture(uT, vec2(0.5))); }\n"))
+      .toThrow(/integer texture/);
   });
 
   it("ports the vertex shader's gl_VertexID and leaves the fragment programs' gl_FragCoord unflipped", () => {

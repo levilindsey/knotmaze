@@ -10,9 +10,17 @@
 // canvas while it shows and back when it hides (takeBg / giveBg); gf_app.ts stops drawing the backdrop, the one Pixi
 // layer below the knot, meanwhile (s7 moves it into gf's canvas).
 // Any failure before or after the first frame calls `onFail` once (gf_app.ts: a console warning, then WebGL).
+// K1805 s7: gf's canvas draws the backdrop too (`bg`, background.ts backgroundMirror: the same effect program and
+// uniforms, rendered into an effect texture of Pixi's size each time Pixi renders its own, then the blit), and the
+// composite is bent by the live pluck ripples (`ripples`, pluck_ripple.ts rippleUniformValues; gf_backdrop.ts).
 import { COMP_FS, packComp, type GfLookComp, type GfWgHook, type GfWgStep } from "./gf_pass";
 import { LOOK_COMP_FS } from "./gf_look";
+import { openWgDevice } from "./gf_backend";
 import { wgKey, wgLaneKind, wgLanes, type WgEntry, type WgLayout } from "./wgsl/translate";
+import { BG_VS, BLIT_WG, rippleComp } from "./gf_backdrop";
+import { effectFragment } from "../background_shaders";
+import type { BgMirror } from "../background";
+import type { RippleValues } from "../pluck_ripple";
 
 const VS = "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {\n"
   + "  return vec4<f32>(select(-1.0, 3.0, i == 1u), select(-1.0, 3.0, i == 2u), 0.0, 1.0);\n}\n";
@@ -46,11 +54,25 @@ export interface GfWgStats {
   firstCompAt: number;
   draws: number;
   comps: number;
+  /** K1805 s7: effect passes drawn, composites over the backdrop, composites bent by a ripple */
+  bgPasses: number;
+  bgComps: number;
+  rippleComps: number;
   fail: string | null;
 }
 
+/** K1805 s7: the composites' blend, premultiplied "over" (GL's composite blends so over the cleared canvas) */
+const OVER: GPUBlendState = {
+  color: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+  alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+};
+
 export class GfWg implements GfWgHook {
-  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, fail: null };
+  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, fail: null };
+  /** K1805 s7: the page's backdrop as Pixi draws it (gf_app: background.ts backgroundMirror); null: none */
+  bg: (() => BgMirror | null) | null = null;
+  /** K1805 s7: the live ripples' uniforms, as Pixi's filter draws them (gf_app: pluck_ripple.ts rippleUniformValues) */
+  ripples: (() => Readonly<RippleValues> | null) | null = null;
   /** told once, on the first failure (nothing here draws after it) */
   onFail: ((why: string) => void) | null = null;
   /** told when a pipeline becomes ready (gf_app: a frame) */
@@ -82,6 +104,16 @@ export class GfWg implements GfWgHook {
   private ownBg = "";
   private readonly compSrc = packComp(COMP_FS);
   private readonly lcompSrc = packComp(LOOK_COMP_FS);
+  // K1805 s7: the composites bent by the ripple (asked for at the first composite), the backdrop's vertex module
+  // (the table's BG_VS), its filtering sampler, the effect texture and what it last held (Pixi's render count,
+  // program and size), and the effect programs' texts by program id
+  private readonly rcompSrc = rippleComp(this.compSrc);
+  private readonly rlcompSrc = rippleComp(this.lcompSrc);
+  private bgVs: Promise<GPUShaderModule> | null = null;
+  private smpLin: GPUSampler | null = null;
+  private bgTex: GPUTexture | null = null;
+  private bgKey = "";
+  private bgSrcs = new Map<string, string>();
 
   constructor() {
     (globalThis as { __knotGfWg?: GfWgStats }).__knotGfWg = this.stats;
@@ -96,28 +128,19 @@ export class GfWg implements GfWgHook {
   }
 
   private async start(): Promise<GPUDevice> {
-    const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;
-    if (!gpu) throw new Error("WebGPU is absent (no navigator.gpu)");
-    const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
-    if (!adapter) throw new Error("no WebGPU adapter");
-    this.stats.adapterAt = performance.now();
-    const info = (adapter as GPUAdapter & { info?: Record<string, unknown> }).info ?? {};
-    const fallbackAd = !!(info.isFallbackAdapter ?? (adapter as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter);
-    const features = [...adapter.features].sort();
-    this.stats.adapter = { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description, fallback: fallbackAd, features };
-    console.info("K1805 gf wgpu: adapter", JSON.stringify(this.stats.adapter));
-    if (fallbackAd) throw new Error("a fallback (software) adapter");
-    // Inferred, not checked against Dawn's source: Chrome exposes subgroups on D3D12 only where its shaders compile with
-    // DXC (SM 6.0 wave ops); an adapter without them would compile gf's WGSL with FXC (the spike's 11 s class of cost)
-    if (/Windows/.test(navigator.userAgent) && !adapter.features.has("subgroups")) throw new Error("the adapter lacks subgroups: its D3D12 shaders would compile with FXC (inferred)");
-    const lim = adapter.limits.maxUniformBufferBindingSize;
-    if (lim < UBO_BYTES) throw new Error(`maxUniformBufferBindingSize ${lim} < ${UBO_BYTES}`);
-    const dev = await adapter.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: UBO_BYTES } });
+    // K1805 s8: the adapter's checks (fallback, FXC, the limit, the canvas format), each request under its timeout
+    // (K1833) and the canvas context: gf_backend.ts openWgDevice. Its throw is this backend's failure (onFail).
+    const { dev } = await openWgDevice(UBO_BYTES, (a) => {
+      this.stats.adapterAt = performance.now();
+      this.stats.adapter = a;
+      console.info("K1805 gf wgpu: adapter", JSON.stringify(a));
+    });
     this.stats.deviceAt = performance.now();
     dev.lost.then((l) => this.fail(`device lost (${l.reason}: ${l.message})`));
     dev.addEventListener("uncapturederror", (e) => this.fail(`uncaptured error: ${(e as GPUUncapturedErrorEvent).error.message}`));
     this.vsMod = dev.createShaderModule({ code: VS });
     this.smp = dev.createSampler({ magFilter: "nearest", minFilter: "nearest" });
+    this.smpLin = dev.createSampler({ magFilter: "linear", minFilter: "linear" }); // K1805 s7: the blit's (Pixi's RT: linear, clamped)
     const dummy = (format: GPUTextureFormat): GPUTexture => dev.createTexture({ size: [1, 1], format, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
     this.dummyF = dummy("rgba32float");
     this.dummyU = dummy("rgba32uint");
@@ -189,7 +212,11 @@ export class GfWg implements GfWgHook {
     const job: WgJob = { kind, at: performance.now(), tMs: -1, tAt: -1, readyAt: -1, prog: null };
     this.jobs.set(src, job);
     this.inflight++;
-    const comp = kind !== "pass";
+    // K1805 s7: "bg" (an effect, into the effect texture) and "blit" draw with the table's BG_VS (its top-down vUV);
+    // the composites ("comp", "lcomp", their ripple forms "rcomp", "rlcomp") blend over the blit
+    const bgPass = kind === "bg" || kind === "blit";
+    const format: GPUTextureFormat = kind === "pass" ? "rgba32uint" : kind === "bg" ? "rgba8unorm" : this.fmt;
+    const blend = kind === "pass" || bgPass ? undefined : OVER;
     void (async () => {
       const r = await this.wgslOf(src, kind, job);
       job.tAt = performance.now();
@@ -199,15 +226,17 @@ export class GfWg implements GfWgHook {
       const entries: GPUBindGroupLayoutEntry[] = [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }];
       if (L.ubo) entries.push({ binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } });
       for (const t of L.tex) entries.push({ binding: t.binding, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: t.sample } });
-      entries.push({ binding: L.smpBinding, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "non-filtering" } });
+      entries.push({ binding: L.smpBinding, visibility: GPUShaderStage.FRAGMENT, sampler: { type: L.filter ? "filtering" : "non-filtering" } });
       const bgl = dev.createBindGroupLayout({ entries });
       const module = dev.createShaderModule({ code: r.wgsl });
+      const vmod = bgPass ? await this.bgVsModule(dev) : this.vsMod!;
+      if (this.dead) return;
       let pipe: GPURenderPipeline;
       try {
         pipe = await dev.createRenderPipelineAsync({
           layout: dev.createPipelineLayout({ bindGroupLayouts: [bgl] }),
-          vertex: { module: this.vsMod!, entryPoint: "vs" },
-          fragment: { module, entryPoint: "main", targets: [{ format: comp ? this.fmt : "rgba32uint" }] },
+          vertex: { module: vmod, entryPoint: bgPass ? "main" : "vs" },
+          fragment: { module, entryPoint: "main", targets: [blend ? { format, blend } : { format }] },
           primitive: { topology: "triangle-list" },
         });
       } catch (e) {
@@ -222,9 +251,40 @@ export class GfWg implements GfWgHook {
     })().then(() => { this.inflight--; this.onReady?.(); }, (e) => { this.inflight--; this.fail(e instanceof Error ? e.message : String(e)); });
   }
 
+  /** K1805 s7: the backdrop's vertex module, the table's translation of BG_VS (never a worker's: it is always built). */
+  private bgVsModule(dev: GPUDevice): Promise<GPUShaderModule> {
+    return (this.bgVs ??= this.lookup(BG_VS).then((e) => {
+      if (!e) throw new Error("no table entry for the backdrop's vertex shader");
+      return dev.createShaderModule({ code: e.wgsl });
+    }));
+  }
+
   has(src: string): boolean { return !this.dead && !!this.jobs.get(src)?.prog; }
   pending(): boolean { return !this.dead && (this.inflight > 0 || !this.dev); }
-  compReady(look: boolean): boolean { return this.has(look ? this.lcompSrc : this.compSrc); }
+  /** The composite can draw: its pipeline, and (K1805 s7) with an active backdrop the blit's and the effect's, so the
+   *  takeover never shows a frame without the backdrop. They come from the table and build beside the pass's. */
+  compReady(look: boolean): boolean {
+    if (!this.has(look ? this.lcompSrc : this.compSrc)) return false;
+    const fx = this.wantBackdrop();
+    return fx === null || (this.has(BLIT_WG) && this.has(fx));
+  }
+
+  /** K1805 s7: asks for the backdrop's pipelines (the blit, and the effect program Pixi draws next); gf_app calls it
+   *  every frame from the start, so they build long before the takeover. Returns the effect's text, null: none. */
+  wantBackdrop(): string | null {
+    const m = this.bg?.();
+    if (this.dead || !m || !m.active || !m.next) return null;
+    this.want(BLIT_WG, "blit");
+    const fx = this.bgSrc(m.next);
+    this.want(fx, "bg");
+    return fx;
+  }
+
+  private bgSrc(program: string): string {
+    let s = this.bgSrcs.get(program);
+    if (s === undefined) { s = effectFragment(program); this.bgSrcs.set(program, s); }
+    return s;
+  }
 
   // ---- tables ----
 
@@ -281,7 +341,7 @@ export class GfWg implements GfWgHook {
       const g = (slot !== undefined ? extra[slot] ?? this.texs.get(slot) : undefined) ?? (t.u ? this.dummyU! : this.dummyF!);
       entries.push({ binding: t.binding, resource: g.createView() });
     }
-    entries.push({ binding: L.smpBinding, resource: this.smp! });
+    entries.push({ binding: L.smpBinding, resource: L.filter ? this.smpLin! : this.smp! });
     return dev.createBindGroup({ layout: p.bgl, entries });
   }
 
@@ -326,11 +386,20 @@ export class GfWg implements GfWgHook {
   }
 
   /** The composite into the overlay canvas over `host` (Pixi's), the size of the last draw's targets. false: not
-   *  ready (no draw yet, or the composite's pipeline still compiles). */
+   *  ready (no draw yet, or the composite's pipeline still compiles). K1805 s7: the backdrop first (the effect pass
+   *  into its own texture when Pixi's layer made a new one, then the blit), and the knot over it, bent by the live
+   *  ripples once their composite is built (until then the plain one: a ripple's first frames go unbent). */
   composite(host: HTMLCanvasElement, fill: [number, number, number], ink: [number, number, number], look: GfLookComp | null): boolean {
     if (this.dead || !this.dev || !this.tg) return false;
-    const p = this.jobs.get(look ? this.lcompSrc : this.compSrc)?.prog;
-    if (!p) return false;
+    const plain = this.jobs.get(look ? this.lcompSrc : this.compSrc)?.prog;
+    if (!plain) return false;
+    const rv = this.ripples?.() ?? null;
+    let p = plain;
+    if (rv && rv.uCount > 0) {
+      const rsrc = look ? this.rlcompSrc : this.rcompSrc;
+      this.want(rsrc, look ? "rlcomp" : "rcomp");
+      p = this.jobs.get(rsrc)?.prog ?? plain;
+    }
     const dev = this.dev;
     const { w, h } = this.tg;
     if (!this.canvas) {
@@ -358,11 +427,25 @@ export class GfWg implements GfWgHook {
     if (st.height !== px(r.height)) st.height = px(r.height);
     const v: Record<string, number | ArrayLike<number>> = { uFill: fill, uInk: ink, uFlip: 0 };
     if (look) { v.uLook = look.mode; v.uBd = look.bd; v.uRvFx = look.fx ? 1 : 0; v.uGapM = look.gm ?? 0; }
+    if (p !== plain && rv) {
+      // Pixi's filter reads px = its output frame + vTextureCoord x its input size: CSS px from the canvas's
+      // top left, as gl_FragCoord / (device px per CSS px) here (rows top-down on both)
+      v.uRip = rv.uRip; v.uAmp = rv.uAmp; v.uCount = rv.uCount;
+      v.uDpr = r.width > 0 ? c.width / r.width : 1;
+      this.stats.rippleComps++;
+    }
     this.writeLoose(p, v);
     dev.queue.writeBuffer(p.loose, 0, p.ab);
     const bg = this.bind(p, { uC: "out" }, { out: this.tg.out });
     const enc = dev.createCommandEncoder();
+    const blit = this.backdrop(enc, c.height);
     const rp = enc.beginRenderPass({ colorAttachments: [{ view: this.cx!.getCurrentTexture().createView(), loadOp: "clear", clearValue: { r: 0, g: 0, b: 0, a: 0 }, storeOp: "store" }] });
+    if (blit) {
+      rp.setPipeline(blit.pipe);
+      rp.setBindGroup(0, blit.bg);
+      rp.draw(3);
+      this.stats.bgComps++;
+    }
     rp.setPipeline(p.pipe);
     rp.setBindGroup(0, bg);
     rp.draw(3);
@@ -370,7 +453,51 @@ export class GfWg implements GfWgHook {
     dev.queue.submit([enc.finish()]);
     this.stats.comps++;
     if (this.stats.firstCompAt < 0) this.stats.firstCompAt = performance.now();
+    // K1805 s7b: this look's ripple composite builds once the first picture is up, as Pixi's filter warms at load
+    // (pluck_ripple.ts warm). Asked for at the first ripple, a cold build (four composite evaluations) outlasted the
+    // wave's frames, and the first plucks drew unbent
+    this.want(look ? this.rlcompSrc : this.rcompSrc, look ? "rlcomp" : "rcomp");
     return true;
+  }
+
+  /** K1805 s7: the backdrop's blit for this composite, or null (no active layer, no pass of Pixi's yet, or its
+   *  pipelines still build: the canvas then shows the page's CSS background, as Pixi's canvas did before its
+   *  layer's first pass). A new pass of Pixi's layer (its count, program or texture size changed) is drawn again
+   *  here, by the same program, uniforms and texture size, into the effect texture the blit reads; an effect
+   *  pipeline still building keeps the last texture. */
+  private backdrop(enc: GPUCommandEncoder, canvasH: number): { pipe: GPURenderPipeline; bg: GPUBindGroup } | null {
+    const fx = this.wantBackdrop();
+    const m = fx === null ? null : this.bg?.();
+    if (!m || m.renders <= 0 || m.rtW <= 0 || m.rtH <= 0 || !m.program) return null;
+    const blit = this.jobs.get(BLIT_WG)?.prog;
+    if (!blit) return null;
+    const dev = this.dev!;
+    if (!this.bgTex || this.bgTex.width !== m.rtW || this.bgTex.height !== m.rtH) {
+      this.bgTex?.destroy();
+      this.bgTex = dev.createTexture({ size: [m.rtW, m.rtH], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+      this.bgKey = "";
+    }
+    const key = `${m.renders}|${m.program}|${m.rtW}|${m.rtH}`;
+    if (key !== this.bgKey) {
+      const src = this.bgSrc(m.program);
+      this.want(src, "bg");
+      const e = this.jobs.get(src)?.prog;
+      if (e) {
+        const u = m.values;
+        this.writeLoose(e, { uView: u.uView, uParams: u.uParams, uInk: u.uInk, uA1: u.uA1, uA2: u.uA2, uA3: u.uA3, uShape: u.uShape, uShape2: u.uShape2 });
+        dev.queue.writeBuffer(e.loose, 0, e.ab);
+        const rp = enc.beginRenderPass({ colorAttachments: [{ view: this.bgTex.createView(), loadOp: "clear", clearValue: { r: 0, g: 0, b: 0, a: 1 }, storeOp: "store" }] });
+        rp.setPipeline(e.pipe);
+        rp.setBindGroup(0, this.bind(e, {}, {}));
+        rp.draw(3);
+        rp.end();
+        this.bgKey = key;
+        this.stats.bgPasses++;
+      } else if (!this.bgKey) return null; // nothing drawn into the texture yet
+    }
+    this.writeLoose(blit, { uBlitH: canvasH });
+    dev.queue.writeBuffer(blit.loose, 0, blit.ab);
+    return { pipe: blit.pipe, bg: this.bind(blit, { uBgTex: "bg" }, { bg: this.bgTex }) };
   }
 
   /** Shows or hides gf's canvas (gf_app's detach hides it; the next composite shows it). */

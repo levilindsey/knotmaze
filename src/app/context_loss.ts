@@ -177,7 +177,18 @@ export interface ContextLossDeps {
   now(): number;
   setInterval?: (fn: () => void, ms: number) => unknown;
   clearInterval?: (id: unknown) => void;
+  // K1805 s8: gf's WebGPU device was lost after its first picture (GPU_LOST_EVENT): save, hide the clock, drop
+  // keys; no suspend (WebGL is whole and gf recovers on its own) and no reload.
+  onGpuLost?(): void;
+  // GPU_RESTORED_EVENT: gf drew again, on a new device or on WebGL.
+  onGpuRestored?(): void;
 }
+
+// K1805 s8: gf_app.ts dispatches these on Pixi's canvas when gf's WebGPU device is lost after its first picture
+// (device.lost, an uncaptured error) and when gf has drawn again (on a new device, or on WebGL after a second loss).
+// The same cover as a WebGL loss covers the screen meanwhile; it goes when neither is lost.
+export const GPU_LOST_EVENT = "knotgpulost";
+export const GPU_RESTORED_EVENT = "knotgpurestored";
 
 export interface ContextLossReport {
   lost: boolean;
@@ -185,6 +196,8 @@ export interface ContextLossReport {
   restores: number;
   message: boolean;
   visibleMs: number;
+  // K1805 s8: gf's WebGPU device
+  gpu: { lost: boolean; losses: number; restores: number };
 }
 
 export interface ContextLossHandle {
@@ -195,6 +208,7 @@ export interface ContextLossHandle {
 
 export function installContextLoss(deps: ContextLossDeps): ContextLossHandle {
   const model = new ContextLossModel();
+  const gpu = new ContextLossModel(); // K1805 s8
   const every =
     deps.setInterval ??
     ((fn: () => void, ms: number): unknown => globalThis.setInterval(fn, ms));
@@ -209,6 +223,21 @@ export function installContextLoss(deps: ContextLossDeps): ContextLossHandle {
       timer = null;
     }
   };
+  // One poll for both models: the message is due when either loss has lasted MESSAGE_DELAY_MS.
+  const poll = (): void => {
+    clearTimer();
+    timer = every(() => {
+      const gl = model.tick(deps.now(), deps.isHidden());
+      const wg = gpu.tick(deps.now(), deps.isHidden());
+      if (gl || wg) deps.cover.message();
+    }, LOSS_POLL_MS);
+  };
+  // The cover goes when neither is lost.
+  const ended = (): void => {
+    if (model.lost || gpu.lost) return;
+    clearTimer();
+    deps.cover.hide();
+  };
   const onLost = (e: Event): void => {
     // Pixi's listener already does this; a restore needs it.
     e.preventDefault();
@@ -219,23 +248,40 @@ export function installContextLoss(deps: ContextLossDeps): ContextLossHandle {
     } catch (err) {
       console.warn("K456: handling the lost WebGL context failed", err);
     }
-    clearTimer();
-    timer = every(() => {
-      if (model.tick(deps.now(), deps.isHidden())) deps.cover.message();
-    }, LOSS_POLL_MS);
+    poll();
   };
   const onRestored = (): void => {
     if (!model.restore()) return;
-    clearTimer();
-    deps.cover.hide();
+    ended();
     try {
       deps.onRestored();
     } catch (err) {
       console.warn("K456: resuming after the WebGL restore failed", err);
     }
   };
+  const onGpuLost = (): void => {
+    if (!gpu.lose(deps.now(), deps.isHidden())) return;
+    deps.cover.show();
+    try {
+      deps.onGpuLost?.();
+    } catch (err) {
+      console.warn("K1805: handling the lost WebGPU device failed", err);
+    }
+    if (timer === null) poll();
+  };
+  const onGpuRestored = (): void => {
+    if (!gpu.restore()) return;
+    ended();
+    try {
+      deps.onGpuRestored?.();
+    } catch (err) {
+      console.warn("K1805: resuming after the WebGPU device failed", err);
+    }
+  };
   deps.canvas.addEventListener("webglcontextlost", onLost);
   deps.canvas.addEventListener("webglcontextrestored", onRestored);
+  deps.canvas.addEventListener(GPU_LOST_EVENT, onGpuLost);
+  deps.canvas.addEventListener(GPU_RESTORED_EVENT, onGpuRestored);
   return {
     get lost() {
       return model.lost;
@@ -244,12 +290,15 @@ export function installContextLoss(deps: ContextLossDeps): ContextLossHandle {
       lost: model.lost,
       losses: model.losses,
       restores: model.restores,
-      message: model.showMessage,
+      message: model.showMessage || gpu.showMessage,
       visibleMs: model.visibleMs,
+      gpu: { lost: gpu.lost, losses: gpu.losses, restores: gpu.restores },
     }),
     dispose: () => {
       deps.canvas.removeEventListener("webglcontextlost", onLost);
       deps.canvas.removeEventListener("webglcontextrestored", onRestored);
+      deps.canvas.removeEventListener(GPU_LOST_EVENT, onGpuLost);
+      deps.canvas.removeEventListener(GPU_RESTORED_EVENT, onGpuRestored);
       clearTimer();
     },
   };

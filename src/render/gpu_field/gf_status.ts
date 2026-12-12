@@ -6,7 +6,8 @@
 //
 // Writers: app/frame_loop.ts (start, the module's load, a failed load or try) and gf_app.ts (each frame
 // before the switch, the switch). Readers: app/stamp.ts (gfStatusLine) and the panel note (frame_loop
-// subscribes; a 1 s tick while gf is not drawing keeps the seconds moving).
+// subscribes; a 1 s tick while gf is not drawing keeps the seconds moving). K1805 s8: with a `gfb` key the line
+// ends in the backend and, on WebGL, why (gf_backend.ts: "· WebGPU", "· WebGL (WebGPU fell back: ...)").
 //
 // `gfx=<fault>` (a debug flag, no param; read once at load by frame_loop) forces a path so each outcome
 // can be checked: compile, compile1, nogl2, lost, worker, load, load1, hang (see gfFault).
@@ -70,11 +71,11 @@ export function gfBootGlobals(search: string): void {
   // K1725 s1: the panel (under the build line) and the stamp say whether gf draws and, when not, why
   // (gf_status.ts); `gfx=<fault>` forces a path for checking it.
   (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(search);
-  // K1805 s2: `gfb=wgpu` draws gf's passes through WebGPU (gf_wgpu.ts), WebGL at once on any failure
-  (globalThis as { __knotGfBackend?: string }).__knotGfBackend = q.get("gfb") === "wgpu" ? "wgpu" : "gl";
+  // K1805 s8: the backend (`gfb=`) is no longer set here: this runs twice (main.ts, then frame_loop after the link
+  // rewrite dropped the key), and the choice is made once, at boot (gf_backend.ts gfStartBackend, from main.ts).
 }
 
-/** K1805 s2: gf's backend, "wgpu" under `gfb=wgpu`, else "gl". */
+/** K1805: gf's backend, as gf_backend.ts decided it ("gl" until it did, and after a fallback). */
 export function gfBackend(): "gl" | "wgpu" {
   return (globalThis as { __knotGfBackend?: string }).__knotGfBackend === "wgpu" ? "wgpu" : "gl";
 }
@@ -142,8 +143,15 @@ const listeners: ((line: string) => void)[] = [];
 let tick: ReturnType<typeof setInterval> | null = null;
 const nowMs = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
+/** K1805 s8: the backend's note (gf_backend.ts: "WebGPU", "WebGL (<why>)"; "" without a `gfb` key, so the line
+ *  is today's), after the line. */
+export function withBackendNote(line: string, note: string): string {
+  return line && note ? `${line} · ${note}` : line;
+}
+const backendNote = (): string => (globalThis as { __knotGfBackendNote?: string }).__knotGfBackendNote ?? "";
+
 const notify = (force: boolean): void => {
-  const line = formatGfStatus(cur, nowMs());
+  const line = withBackendNote(formatGfStatus(cur, nowMs()), backendNote());
   if (!force && line === lastLine) return;
   lastLine = line;
   for (const f of listeners) f(line);
@@ -270,7 +278,7 @@ export function gfStatus(): GfStatus | null {
 
 /** The current line, "" before gfStatusStart. */
 export function gfStatusLine(): string {
-  return formatGfStatus(cur, nowMs());
+  return withBackendNote(formatGfStatus(cur, nowMs()), backendNote());
 }
 
 /** Tests: back to no line, no listeners, no tick. */

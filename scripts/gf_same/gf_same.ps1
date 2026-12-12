@@ -37,7 +37,7 @@ if (-not $Run) { $Run = "{0}-{1}" -f (Get-Date -Format "MMdd-HHmm"), $sha }
 $runDir = Join-Path $kit $Run
 $env:SCENES = $Scenes
 $env:POSES = $Poses
-$pairList = $Pairs -split "," | Where-Object { $_ }
+$pairList = @($Pairs -split "," | Where-Object { $_ })
 $src = Join-Path $kit "src-$sha"
 # The comparison (cmp.mjs, bar items 1 and 2) and the float64 field reference at the pixels it flags (ref.mjs, item 3's
 # field half; it reads the tables the first WebGL tag dumped and bundles the ref's own eval.ts).

@@ -121,6 +121,8 @@ import {
 import { PluckRipples } from "./render/pluck_ripple";
 import { startShaderWarmup, warmContextFor } from "./render/shader_warmup";
 import { gfBootGlobals, gfFault, gfRibbonOnlyProgram } from "./render/gpu_field/gf_status";
+import { gfStartBackend } from "./render/gpu_field/gf_backend";
+import { BUILD_SHA } from "./build_info";
 import { openDailyStats } from "./ui/daily_stats_view";
 import { setToastAvoid, shareOrCopy, showToast } from "./ui/share";
 import { SHEET_QUERY } from "./ui/panel_sheet";
@@ -281,6 +283,8 @@ async function main(): Promise<void> {
   const GF_EARLY_WAIT_MS = 50;
   const GF_ISSUE_WAIT_MS = 80;
   gfBootGlobals(window.location.search);
+  // K1805 s8: gf's backend (`gfb=`, the build's default, the remembered outcome), once, before the prestart
+  gfStartBackend(window.location.search, BUILD_SHA);
   let gfEarly = null as GfAppModule | null; // set by the import's callback (no narrowing to null)
   const gfEarlyLoad: Promise<GfAppModule | null> | null = gfFault() !== null ? null
     : import("./render/gpu_field/gf_app").then((m) => (gfEarly = m), () => null);
@@ -1850,11 +1854,13 @@ async function main(): Promise<void> {
   // K456: true while the WebGL context is lost (src/app/context_loss.ts,
   // installed after the frame loop): the clock stays hidden through it.
   let glContextLost = false;
+  // K1805 s8: true while gf's WebGPU device is lost (the same cover)
+  let gpuLost = false;
   // K1550: the current loss began during the load (set in the
   // context-loss onLost below); its restore reloads the page once.
   let lossDuringLoad = false;
   document.addEventListener("visibilitychange", () => {
-    clock.setHidden(document.hidden || glContextLost, performance.now());
+    clock.setHidden(document.hidden || glContextLost || gpuLost, performance.now());
     if (document.hidden) {
       saveAttempt();
       savePrefsNow();
@@ -4359,7 +4365,7 @@ async function main(): Promise<void> {
       get pendingLoss() {
         return pendingLoss;
       },
-      contextLost: () => glContextLost,
+      contextLost: () => glContextLost || gpuLost,
       carryStep: () => carryStep(),
       cutKey: (k) => cutKey(k),
       walkerKey: (k) => walkerKey(k),
@@ -4603,8 +4609,21 @@ async function main(): Promise<void> {
           return;
         }
       }
-      clock.setHidden(document.hidden, performance.now());
+      clock.setHidden(document.hidden || gpuLost, performance.now());
       loop.resume();
+    },
+    // K1805 s8: gf's WebGPU device lost after its first picture. WebGL is whole and the loop runs on (gf makes a
+    // new device, or falls back to WebGL, and draws again): save, stop the clock and the keys under the cover.
+    onGpuLost: () => {
+      gpuLost = true;
+      saveAttempt();
+      savePrefsNow();
+      clock.setHidden(true, performance.now());
+      dropKeys();
+    },
+    onGpuRestored: () => {
+      gpuLost = false;
+      clock.setHidden(document.hidden || glContextLost, performance.now());
     },
   });
 

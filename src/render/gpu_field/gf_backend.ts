@@ -1,0 +1,365 @@
+// K1805 s8: which backend gf starts on, and why (docs/design/K1805_webgpu_port.md 3.2 and 3.3; K1833).
+//
+// One decision in two steps, both pure (test/render/gf_backend.test.ts):
+// - decideStart, at boot before app.init and gfPrestart (main.ts gfStartBackend): the link key `gfb`, the build's
+//   default, navigator.gpu and the remembered outcome say which backend gf's prestart makes.
+// - checkAdapter, once requestAdapter answers (gf_wgpu.ts start, through openWgDevice): a fallback adapter, FXC, the
+//   limit, the canvas format. A refusal there, a timed-out request (K1833), a canvas context that cannot be made or a
+//   pipeline error demotes gf to WebGL before anything of gf compiled on WebGL (gf_app.ts wgFailed), in the same load.
+//
+// The remembered outcome (a localStorage record: build, browser, adapter, reason) is written when WebGPU had to fall
+// back, ended on WebGL after a lost device, or drew its first picture later than WebGL's cold time. `gfb=auto` (the
+// default s11 will make) reads it and goes straight to WebGL; it is retried on another build, another browser major
+// version, or after RETRY_MS. `gfb=wgpu` ignores it (and still writes it); `gfb=gl` and no key never read it.
+//
+// The reason is on globalThis.__knotGfBackendWhy (probes) and the status line's tail (gf_status.ts: the panel and
+// the stamp, never the player's screen). `gfw=<fault>` forces a WebGPU failure for checking each path (debug, no
+// param; separate from `gfx=` so the prestart still runs as it does unforced).
+
+/** The link key `gfb`: gl forces WebGL, wgpu asks for WebGPU (falling back when it cannot run), auto is WebGPU where
+ *  nothing refused it before (s11's default), absent is the build's default. */
+export type GfbKey = "gl" | "wgpu" | "auto" | null;
+export type Backend = "gl" | "wgpu";
+
+/** The build's default with no key: WebGL until s11 (Levi's call) makes it "auto". */
+export const BUILD_DEFAULT: "gl" | "auto" = "gl";
+
+/** K1833: the longest requestAdapter / requestDevice may take (the desktop: 0.3-0.6 s and 0.03 s cold, s6). One load
+ *  hung 900 s when the GPU process died mid-request. */
+export const ADAPTER_TIMEOUT_MS = 5000;
+export const DEVICE_TIMEOUT_MS = 5000;
+/** 3.2 step 4: a WebGPU first picture later than this (WebGL's cold first picture on the desktop, s6: 15-16 s) is
+ *  remembered as slow, when the page stayed visible throughout. */
+export const SLOW_MS = 15000;
+/** A record older than this is retried. */
+export const RETRY_MS = 7 * 24 * 3600 * 1000;
+export const RECORD_KEY = "knotmaze.gfWgpu";
+
+export interface WgRecord {
+  v: 1;
+  build: string;
+  browser: string;
+  adapter: string;
+  reason: string;
+  at: number; // Date.now()
+}
+
+export interface StartInput {
+  key: GfbKey;
+  dflt: "gl" | "auto";
+  hasGpu: boolean;
+  record: WgRecord | null;
+  build: string;
+  browser: string;
+  now: number; // Date.now()
+}
+
+export interface StartChoice {
+  backend: Backend;
+  why: string;
+}
+
+/** Whether a record still sends this load to WebGL: same build, same browser, and younger than RETRY_MS. */
+export function recordHolds(r: WgRecord | null, build: string, browser: string, now: number): boolean {
+  return !!r && r.build === build && r.browser === browser && now - r.at >= 0 && now - r.at < RETRY_MS;
+}
+
+/** 3.2: the backend gf's prestart makes, and why. */
+export function decideStart(i: StartInput): StartChoice {
+  const want = i.key ?? (i.dflt === "auto" ? "auto" : "gl");
+  if (want === "gl") return { backend: "gl", why: i.key === "gl" ? "key gfb=gl" : "build default" };
+  if (!i.hasGpu) return { backend: "gl", why: "no navigator.gpu" };
+  if (want === "wgpu") return { backend: "wgpu", why: "key gfb=wgpu" };
+  if (recordHolds(i.record, i.build, i.browser, i.now)) return { backend: "gl", why: `remembered: ${i.record!.reason}` };
+  return { backend: "wgpu", why: i.record ? "auto (the record is for another build or browser, or old)" : "auto" };
+}
+
+/** What checkAdapter reads of an adapter. */
+export interface AdapterFacts {
+  fallback: boolean;
+  features: readonly string[];
+  maxUbo: number;
+  windows: boolean;
+  format: string; // navigator.gpu.getPreferredCanvasFormat()
+}
+
+/** 3.2 steps 2-3: null when gf can run on the adapter, else why not. FXC is inferred (JavaScript cannot ask which
+ *  compiler Dawn uses): on Windows Dawn exposes shader-f16 and subgroups on D3D12 only where it compiles with DXC.
+ *  Confirmed in s8 (.claude/probes/K1805/s8/dxc8.mjs, the desktop's RDNA 2): Chrome with
+ *  --disable-dawn-features=use_dxc drops shader-f16, subgroups, subgroup-size-control and atomic-vec2u-min-max (22
+ *  features to 18), and nothing else changes (limits, format, fallback). */
+export function checkAdapter(a: AdapterFacts | null, needUbo: number): string | null {
+  if (!a) return "no WebGPU adapter";
+  if (a.fallback) return "a fallback (software) adapter";
+  if (a.windows && !a.features.includes("shader-f16") && !a.features.includes("subgroups")) {
+    return "FXC: the adapter has neither shader-f16 nor subgroups";
+  }
+  if (a.maxUbo < needUbo) return `maxUniformBufferBindingSize ${a.maxUbo} < ${needUbo}`;
+  // gf_wgpu.ts's composites are made for bgra8unorm (Android's preferred format is rgba8unorm)
+  if (a.format !== "bgra8unorm") return `canvas format ${a.format}: the composites were made for bgra8unorm`;
+  return null;
+}
+
+/** `p`, or a rejection naming `what` after `ms` (K1833). A late value goes to `late` (a device is destroyed). */
+export function withTimeout<T>(p: Promise<T>, ms: number, what: string, late?: (v: T) => void): Promise<T> {
+  return new Promise<T>((res, rej) => {
+    let done = false;
+    const t = setTimeout(() => {
+      done = true;
+      rej(new Error(`${what} timed out after ${ms} ms`));
+    }, ms);
+    p.then(
+      (v) => {
+        if (done) { try { late?.(v); } catch { /* gone */ } return; }
+        done = true; clearTimeout(t); res(v);
+      },
+      (e) => { if (done) return; done = true; clearTimeout(t); rej(e); },
+    );
+  });
+}
+
+// ---- the link keys ----
+
+export function parseGfbKey(search: string): GfbKey {
+  const v = new URLSearchParams(search).get("gfb");
+  return v === "gl" || v === "wgpu" || v === "auto" ? v : null;
+}
+
+/** `gfw=<fault>`: noad (requestAdapter answers null, as Chrome does when it cannot make its WebGPU context provider),
+ *  soft (a fallback adapter), fxc (no shader-f16, no subgroups), limit (a 16 KiB uniform limit), fmt (rgba8unorm),
+ *  hang / devhang (requestAdapter / requestDevice never answer), ctx (no canvas context), wgsl (a shader with an error),
+ *  pipe (every pipeline rejected once its compile has ended: 3.3's late case). */
+export type WgFault = "noad" | "soft" | "fxc" | "limit" | "fmt" | "hang" | "devhang" | "ctx" | "wgsl" | "pipe";
+const WG_FAULTS: readonly WgFault[] = ["noad", "soft", "fxc", "limit", "fmt", "hang", "devhang", "ctx", "wgsl", "pipe"];
+
+export function parseWgFault(search: string): WgFault | null {
+  const v = new URLSearchParams(search).get("gfw");
+  return v && (WG_FAULTS as readonly string[]).includes(v) ? (v as WgFault) : null;
+}
+
+/** The browser part of the record: its name and major version from the user agent. */
+export function browserOf(ua: string): string {
+  // the most specific name first: Edge and Samsung's UAs carry Chrome's too
+  for (const name of ["Edg", "OPR", "SamsungBrowser", "Chrome", "Firefox"]) {
+    const m = new RegExp(`${name}/(\\d+)`).exec(ua);
+    if (m) return `${name}/${m[1]}`;
+  }
+  const s = /Version\/(\d+).*Safari/.exec(ua);
+  return s ? `Safari/${s[1]}` : ua.slice(0, 40);
+}
+
+// ---- the record ----
+
+export interface RecordStore {
+  read(): string | null;
+  write(v: string): void;
+}
+
+export function localRecordStore(): RecordStore | null {
+  try {
+    const s = globalThis.localStorage;
+    if (!s) return null;
+    return { read: () => s.getItem(RECORD_KEY), write: (v) => s.setItem(RECORD_KEY, v) };
+  } catch {
+    return null;
+  }
+}
+
+export function readRecord(store: RecordStore | null): WgRecord | null {
+  try {
+    const t = store?.read();
+    if (!t) return null;
+    const r = JSON.parse(t) as Partial<WgRecord>;
+    if (r?.v !== 1 || typeof r.build !== "string" || typeof r.browser !== "string" || typeof r.reason !== "string" || typeof r.at !== "number") return null;
+    return { v: 1, build: r.build, browser: r.browser, adapter: typeof r.adapter === "string" ? r.adapter : "", reason: r.reason, at: r.at };
+  } catch {
+    return null;
+  }
+}
+
+export function writeRecord(store: RecordStore | null, r: WgRecord): void {
+  try {
+    store?.write(JSON.stringify(r));
+  } catch {
+    // no storage: nothing is remembered
+  }
+}
+
+// ---- the page's state (main.ts gfStartBackend; gf_wgpu.ts, gf_app.ts) ----
+
+type G = {
+  __knotGfBackend?: string;
+  __knotGfBackendWhy?: string;
+  __knotGfBackendNote?: string;
+  __knotGfWgFault?: WgFault | null;
+  __knotGfWgDevice?: unknown;
+  __knotGfWgRecord?: WgRecord | null;
+};
+const g = globalThis as G;
+let boot = { build: "", browser: "", adapter: "", key: null as GfbKey, everHidden: false, slowChecked: false };
+
+/** main.ts, once, before app.init and gfPrestart: decides, and sets the backend gf_status.ts gfBackend reads. */
+export function gfStartBackend(search: string, build: string): StartChoice {
+  const key = parseGfbKey(search);
+  const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { gpu?: unknown }) : null;
+  const browser = browserOf(nav?.userAgent ?? "");
+  const store = localRecordStore();
+  const record = key === "auto" || (key === null && BUILD_DEFAULT === "auto") ? readRecord(store) : null;
+  const c = decideStart({ key, dflt: BUILD_DEFAULT, hasGpu: !!nav?.gpu, record, build, browser, now: Date.now() });
+  boot = { build, browser, adapter: "", key, everHidden: false, slowChecked: false };
+  g.__knotGfBackend = c.backend;
+  g.__knotGfBackendWhy = c.why;
+  g.__knotGfWgFault = parseWgFault(search);
+  g.__knotGfWgRecord = record;
+  // the status line's tail: only when a key or the default asked for WebGPU (no key today: the line is unchanged)
+  g.__knotGfBackendNote = key === null && BUILD_DEFAULT === "gl" ? "" : noteOf(c.backend, c.why);
+  if (typeof document !== "undefined") {
+    boot.everHidden = document.hidden;
+    document.addEventListener("visibilitychange", () => { if (document.hidden) boot.everHidden = true; });
+  }
+  return c;
+}
+
+/** The status line's note: "WebGPU", or "WebGL (<why>)" with only the reason's first line, at most 120 characters (a
+ *  WGSL parse error runs to a dozen lines; `__knotGfBackendWhy` keeps it whole). */
+export function noteOf(b: Backend, why: string): string {
+  if (b === "wgpu") return "WebGPU";
+  const line = why.split("\n", 1)[0].trim();
+  return `WebGL (${line.length > 120 ? `${line.slice(0, 119)}…` : line})`;
+}
+
+export function wgFault(): WgFault | null {
+  return g.__knotGfWgFault ?? null;
+}
+
+/** gf_app.ts: WebGPU failed for good this load (before its first picture, or a second lost device): WebGL from here,
+ *  and the record. */
+export function gfWgFellBack(reason: string): void {
+  const why = `WebGPU fell back: ${reason}`;
+  g.__knotGfBackend = "gl";
+  g.__knotGfBackendWhy = why;
+  if (g.__knotGfBackendNote !== "") g.__knotGfBackendNote = noteOf("gl", why);
+  remember(reason);
+}
+
+/** gf_app.ts, at WebGPU's first picture (performance.now()): a slow one is remembered (3.2 step 4). */
+export function gfWgPictured(now: number): void {
+  if (boot.slowChecked) return;
+  boot.slowChecked = true;
+  if (now > SLOW_MS && !boot.everHidden && !(typeof document !== "undefined" && document.hidden)) {
+    remember(`slow first picture (${(now / 1000).toFixed(1)} s)`);
+  }
+}
+
+function remember(reason: string): void {
+  const r: WgRecord = { v: 1, build: boot.build, browser: boot.browser, adapter: boot.adapter, reason: reason.slice(0, 160), at: Date.now() };
+  writeRecord(localRecordStore(), r);
+}
+
+/** The facts of a real adapter (the `gfw=` faults bend them). */
+function factsOf(a: GPUAdapter, fault: WgFault | null): { facts: AdapterFacts; info: Record<string, unknown> } {
+  const info = ((a as GPUAdapter & { info?: Record<string, unknown> }).info ?? {}) as Record<string, unknown>;
+  const fallback = !!(info.isFallbackAdapter ?? (a as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter);
+  const gpu = (navigator as Navigator & { gpu: GPU }).gpu;
+  const facts: AdapterFacts = {
+    fallback: fallback || fault === "soft",
+    features: fault === "fxc" ? [] : [...a.features].sort(),
+    maxUbo: fault === "limit" ? 16384 : a.limits.maxUniformBufferBindingSize,
+    windows: /Windows/.test(navigator.userAgent),
+    format: fault === "fmt" ? "rgba8unorm" : gpu.getPreferredCanvasFormat(),
+  };
+  return { facts, info };
+}
+
+export interface WgOpened {
+  dev: GPUDevice;
+}
+
+/** gf_wgpu.ts start(): the adapter (checked), the device and a canvas context that can be configured on it, each
+ *  request under its timeout. `adapter` hears the adapter's description as soon as it answers (the probes' view). */
+export async function openWgDevice(needUbo: number, adapter?: (d: Record<string, unknown>) => void): Promise<WgOpened> {
+  const fault = wgFault();
+  const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;
+  if (!gpu) throw new Error("WebGPU is absent (no navigator.gpu)");
+  const never = <T>(): Promise<T> => new Promise<T>(() => {});
+  const ad0 = await withTimeout(fault === "hang" ? never<GPUAdapter | null>() : gpu.requestAdapter({ powerPreference: "high-performance" }), ADAPTER_TIMEOUT_MS, "requestAdapter");
+  const ad = fault === "noad" ? null : ad0;
+  let facts: AdapterFacts | null = null;
+  if (ad) {
+    const f = factsOf(ad, fault);
+    facts = f.facts;
+    const d = { vendor: f.info.vendor, architecture: f.info.architecture, device: f.info.device, description: f.info.description, fallback: facts.fallback, features: facts.features, maxUbo: facts.maxUbo, format: facts.format };
+    boot.adapter = [f.info.vendor, f.info.architecture, f.info.description].filter((x) => typeof x === "string" && x).join(" ").slice(0, 120);
+    adapter?.(d);
+  }
+  const no = checkAdapter(facts, needUbo);
+  if (no) throw new Error(no);
+  const req = fault === "devhang" ? never<GPUDevice>() : ad!.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: needUbo } });
+  const dev = await withTimeout(req, DEVICE_TIMEOUT_MS, "requestDevice", (d) => d.destroy());
+  try {
+    // the context, made and configured on a small canvas of its own now, not at the first composite seconds later
+    const cx = fault === "ctx" ? null : document.createElement("canvas").getContext("webgpu");
+    if (!cx) throw new Error("no webgpu canvas context");
+    cx.configure({ device: dev, format: facts!.format as GPUTextureFormat, alphaMode: "premultiplied" });
+    cx.unconfigure();
+  } catch (e) {
+    dev.destroy();
+    throw e;
+  }
+  if (fault === "wgsl") {
+    const make = dev.createShaderModule.bind(dev);
+    let n = 0;
+    dev.createShaderModule = (d: GPUShaderModuleDescriptor) => make(n++ === 1 ? { ...d, code: `${d.code}\nfn gfw_broken( {` } : d);
+  } else if (fault === "pipe") {
+    const make = dev.createRenderPipelineAsync.bind(dev);
+    dev.createRenderPipelineAsync = (d: GPURenderPipelineDescriptor) =>
+      make(d).then(() => { throw new Error("forced pipeline error (gfw=pipe)"); });
+  }
+  trackPipelines(dev);
+  g.__knotGfWgDevice = dev; // probes: device.destroy(), a failing pipeline
+  return { dev };
+}
+
+/** The pipelines each device still compiles (createRenderPipelineAsync's promises, until they settle). */
+const inFlight = new WeakMap<GPUDevice, Set<Promise<unknown>>>();
+
+export function trackPipelines(dev: GPUDevice): void {
+  const set = new Set<Promise<unknown>>();
+  inFlight.set(dev, set);
+  const make = dev.createRenderPipelineAsync.bind(dev);
+  dev.createRenderPipelineAsync = (d: GPURenderPipelineDescriptor) => {
+    const p = make(d);
+    const t: Promise<unknown> = p.then(() => undefined, () => undefined).finally(() => set.delete(t));
+    set.add(t);
+    return p;
+  };
+}
+
+/** The longest a failed device waits for its pipelines before it is destroyed anyway. */
+export const DROP_WAIT_MS = 60000;
+
+/** gf_app.ts, when its backend failed: the last device openWgDevice made goes (GfWg's failure leaves a device that
+ *  is not lost alive). Destroyed once the pipelines it still compiles have settled: a destroy() while Dawn compiles
+ *  holds the GPU process's main thread until they end (measured in s8: gfw=pipe's WebGL picture came 4 s later),
+ *  the WebGPU form of K1738's compile-worker stall. */
+export function wgDropDevice(): void {
+  const d = g.__knotGfWgDevice as GPUDevice | null | undefined;
+  g.__knotGfWgDevice = null;
+  if (!d) return;
+  const end = (): void => {
+    try {
+      d.destroy();
+    } catch {
+      // gone
+    }
+  };
+  const set = inFlight.get(d);
+  if (!set || set.size === 0) {
+    end();
+    return;
+  }
+  let done = false;
+  const once = (): void => { if (!done) { done = true; end(); } };
+  void Promise.allSettled([...set]).then(once);
+  setTimeout(once, DROP_WAIT_MS);
+}

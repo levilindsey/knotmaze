@@ -9,6 +9,9 @@
 //        - `uniform (u|i)sampler2D X;` -> `(u|i)texture2D X_t` (group 0, bindings from 2) plus
 //          `#define X (u|i)sampler2D(X_t, gSmp)`, and one `sampler gSmp` after them (gf only texelFetch-es and asks
 //          textureSize: WGSL textureLoad and textureDimensions, so the sampler is never sampled with);
+//        - K1805 s7: a float sampler the text samples (`texture(X, ...)`: the backdrop's blit, gf_backdrop.ts) binds
+//          a filterable texture (sample "float") and the program's sampler filters (layout.filter): the draw binds
+//          a linear one there;
 //        - an `out` with no location gets location 0 (the composites' `out vec4 o;`);
 //        - `gl_VertexID` -> `int(gl_VertexIndex)` (the vertex shader);
 //        - `#version 300 es` -> `#version 450`, precision statements and qualifiers dropped (all of gf is highp).
@@ -23,16 +26,20 @@ import type { Module, ModuleInfo } from "naga-wasm";
 export type WgStage = "vertex" | "fragment";
 
 export interface WgLoose { type: string; name: string; n: number; offset: number }
-/** The texture binding's WebGPU sample type: gf's float tables are RGBA32F / R32F, which WebGPU cannot filter. */
-export type WgSample = "unfilterable-float" | "uint" | "sint";
+/** The texture binding's WebGPU sample type: gf's float tables are RGBA32F / R32F, which WebGPU cannot filter; a
+ *  float sampler the text samples (`texture()`, K1805 s7) is "float" (an 8-bit texture, filtered). */
+export type WgSample = "unfilterable-float" | "uint" | "sint" | "float";
 export interface WgTex { name: string; u: boolean; sample: WgSample; binding: number }
 export interface WgLayout {
   /** the Loose block's bytes (std140, a multiple of 16; 0 when the program has no block: the vertex shader) */
   size: number;
   loose: WgLoose[];
   tex: WgTex[];
-  /** the one sampler's binding (a "non-filtering" sampler; -1 when the program has no block) */
+  /** the one sampler's binding (a "non-filtering" sampler, "filtering" with `filter`; -1 when the program has no
+   *  block) */
   smpBinding: number;
+  /** K1805 s7: present (true) when the text samples a texture: the sampler is a "filtering" one */
+  filter?: true;
   /** whether the program declares the GfU block (binding 1) */
   ubo: boolean;
   /** the GfU block's bytes (0 without it) */
@@ -332,13 +339,21 @@ export function wgPort(src0: string, stage: WgStage = "fragment", lazy = true): 
   src = src.replace(/\bgl_VertexID\b/g, "int(gl_VertexIndex)"); // naga reads gl_VertexIndex as a uint
   src = src.replace(/^out\s+(highp\s+|mediump\s+|lowp\s+)?(\w+)\s+(\w+)\s*;/gm, "layout(location = 0) out $2 $3;");
   src = src.replace(/^precision\s+\w+\s+\w+\s*;\s*$/gm, "").replace(/\b(highp|mediump|lowp)\b/g, "");
-  return {
-    glsl450: src,
-    layout: {
-      size, loose: lay, tex: tex.map((t, i) => ({ ...t, binding: 2 + i })), smpBinding: block ? 2 + tex.length : -1,
-      ubo: !!um, uboSize,
-    },
+  // K1805 s7: a float texture the text samples is filtered (an integer one cannot be: WebGPU has no such sampling)
+  let filter = false;
+  for (const t of tex) {
+    if (new RegExp(`\\btexture\\s*\\(\\s*${t.name}\\s*,`).test(src)) {
+      if (t.u || t.sample !== "unfilterable-float") throw new Error("wgPort: samples an integer texture " + t.name);
+      t.sample = "float";
+      filter = true;
+    }
+  }
+  const layout: WgLayout = {
+    size, loose: lay, tex: tex.map((t, i) => ({ ...t, binding: 2 + i })), smpBinding: block ? 2 + tex.length : -1,
+    ubo: !!um, uboSize,
   };
+  if (filter) layout.filter = true;
+  return { glsl450: src, layout };
 }
 
 /** The part of naga-wasm this module uses (its node entry, or the browser entry after init()). */

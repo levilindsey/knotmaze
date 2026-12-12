@@ -40,10 +40,13 @@ import { GF_STAT_RING, GfComposite, GfPass, GfTarget, type GfMap } from "./gf_pa
 import type { QuickOpts } from "./gf_quick";
 import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
-import { GF_LOSS_LIMIT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
+import { GF_LOSS_LIMIT, GPU_LOST_EVENT, GPU_RESTORED_EVENT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
+import { gfWgFellBack, gfWgPictured, wgDropDevice } from "./gf_backend";
 import { statRing } from "../../util/stat_ring";
 import { gfBackend, gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfGpuBusy, setGfStatus } from "./gf_status";
 import { GfWg } from "./gf_wgpu";
+import { backgroundMirror } from "../background";
+import { rippleUniformValues } from "../pluck_ripple";
 
 // K1688: the gapLook param's `shadow`: the under thread's fill and borders stay drawn in a crossing's
 // gap and a soft dark shadow of this strength falls across both (Levi's pick of stage 1's look c)
@@ -255,11 +258,20 @@ let appMade = false;
 const passKey = (g: WebGL2RenderingContext): string =>
   JSON.stringify([opts(), gfHome(), gfKRetry() ?? false, gfQuick(), gfFault(), gpuName(g), gfBackend()]);
 
-/** K1805 s2: the WebGPU backend failed (or is absent): logged, and WebGL from now on, this page. */
+/** K1805 s2: the WebGPU backend failed (or is absent): logged, and WebGL from now on, this page. K1805 s8: the
+ *  device goes and the outcome is remembered (gf_backend.ts gfWgFellBack). */
 const wgDemote = (why: string): void => {
   console.warn(`K1805 gf wgpu: falling back to WebGL: ${why}`);
-  (globalThis as { __knotGfBackend?: string }).__knotGfBackend = "gl";
+  wgDropDevice();
+  gfWgFellBack(why);
 };
+// K1805 s8 (the plan's 3.3): gf has drawn a picture through WebGPU this page (after(): its first composites
+// presented), so a failure from now on is a LOSS: the page's loss cover (app/context_loss.ts GPU_LOST_EVENT) and a
+// new device once; a second loss (or a failure while the first recovers) falls back to WebGL. Before it, any failure
+// falls back at once, under the hold's loader. The episode ends when gf has drawn again (GPU_RESTORED_EVENT).
+let wgDrew = false;
+let wgLosses = 0;
+let wgLossOpen = false;
 /** K1805 s2: under `gfb=wgpu`, a WebGPU backend for `pass`, its first pipelines (the route's full programs and the
  *  composites) asked for now; null without the key, or with no WebGPU at all (logged; WebGL). */
 const wgAttach = (pass: GfPass, route?: [boolean, boolean]): GfWg | null => {
@@ -267,6 +279,8 @@ const wgAttach = (pass: GfPass, route?: [boolean, boolean]): GfWg | null => {
   if (pass.wg instanceof GfWg) return pass.wg;
   if (!(navigator as Navigator & { gpu?: unknown }).gpu) { wgDemote("WebGPU is absent (no navigator.gpu)"); return null; }
   const w = new GfWg();
+  w.bg = backgroundMirror; // K1805 s7: the backdrop and the ripple it draws as Pixi does
+  w.ripples = rippleUniformValues;
   pass.wg = w;
   for (const s of route ? pass.wgSources(route[0], route[1]) : pass.wgSources()) w.want(s);
   return w;
@@ -616,9 +630,35 @@ export function createGfApp(
   };
   /** K1805 s2: the WebGPU backend failed: WebGL from here (the GL programs compile now; gf's screen waits for them). */
   const wgFailed = (why: string): void => {
-    wgDemote(why);
     if (pass && pass.wg === wg) pass.wg = null;
     wg = null;
+    // K1805 s8: after gf's first WebGPU picture, a loss (wgDrew): the cover, then one new device
+    if (wgDrew || wgLossOpen) {
+      wgLosses++;
+      console.warn(`K1805 gf wgpu: lost after the first picture (${wgLosses}): ${why}`);
+      if (!wgLossOpen) {
+        wgLossOpen = true;
+        ctx.app.canvas.dispatchEvent(new Event(GPU_LOST_EVENT));
+      }
+      if (switched) detach();
+      const g = (ctx.app.renderer as unknown as { gl?: WebGL2RenderingContext }).gl;
+      if (g?.isContextLost()) {
+        // the GPU process went: the WebGL restore makes gf's app, and its device, again (frame_loop)
+        wgDropDevice();
+        return;
+      }
+      if (wgLosses === 1 && pass) {
+        wgDropDevice();
+        wg = wgAttach(pass);
+        if (wg) {
+          wg.onFail = wgFailed;
+          wg.onReady = requestFrame;
+          requestFrame();
+          return;
+        }
+      }
+    }
+    wgDemote(why);
     if (switched) detach();
     requestFrame();
   };
@@ -907,7 +947,8 @@ export function createGfApp(
       render: (renderer) => {
         if (!comp || !target || off || !T) return;
         if (wg) {
-          // K1805 s2: WebGPU composites into its own canvas over Pixi's (no ripple bend; no GL state touched)
+          // K1805 s2: WebGPU composites into its own canvas under Pixi's (no GL state touched); s7: over the backdrop,
+          // bent by the live ripples (gf_wgpu.ts composite)
           const bc = ctx.scene.renderer?.borderColor ?? 0;
           const ink: [number, number, number] = bc ? [((bc >> 16) & 255) / 255, ((bc >> 8) & 255) / 255, (bc & 255) / 255] : INK_AUTO;
           const lr = ctx.scene.renderer;
@@ -961,10 +1002,12 @@ export function createGfApp(
     hidePending = true;
     compositesAtSwitch = stats.composites;
   };
-  // K1805 s6: under `gfb=wgpu` gf's canvas lies under Pixi's (gf_wgpu.ts), so the one Pixi layer below the knot,
-  // the backdrop (background.ts, the stage's "background" child), would cover it: it is not drawn while gf draws
-  // (s7 draws it in gf's canvas). frame() hides it again should the shader warm-up's wave 1 turn it on meanwhile;
-  // detach() gives back what it was.
+  // K1805 s6: under `gfb=wgpu` gf's canvas lies under Pixi's (gf_wgpu.ts), so every Pixi layer below the knot is
+  // drawn over it instead. Two are: the backdrop (background.ts, the stage's "background" child), which would cover
+  // it, is not drawn while gf draws (s7 draws it in gf's canvas); frame() hides it again should the shader warm-up's
+  // wave 1 turn it on meanwhile, and detach() gives back what it was. The under-weave layer (fabric.underContainer,
+  // app/scene.ts: the head glow, the reveal halo) still draws on Pixi's canvas, so OVER the knot (K1805 s7b; drawing
+  // it in gf's canvas is left, the s7 brief's Handoff 2).
   let bgLayer: Container | null | undefined;
   let bgHidden = false;
   let bgWas = false;
@@ -1571,7 +1614,7 @@ export function createGfApp(
       if (!pass && gfLossGuard().off) return fallback(LOSS_WHY);
       if (!pass) pass = makePass(g);
       startWorker();
-      if (wg && switched) backdrop(true); // K1805 s6
+      if (wg) { if (switched) backdrop(true); wg.wantBackdrop(); } // K1805 s6; s7: its pipelines build from the start
       if (r !== lastR) {
         lastR = r;
         builtCount = -1;
@@ -1872,6 +1915,15 @@ export function createGfApp(
       hidePending = false;
       presentedAt = performance.now();
       markGfPresented(); // K1732 s1: the hold's loader may go now
+      // K1805 s8: WebGPU's first picture (a slow one is remembered); a loss episode ends with gf drawing again
+      if (wg) {
+        wgDrew = true;
+        gfWgPictured(presentedAt);
+      }
+      if (wgLossOpen) {
+        wgLossOpen = false;
+        ctx.app.canvas.dispatchEvent(new Event(GPU_RESTORED_EVENT));
+      }
     }
   };
 

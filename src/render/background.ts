@@ -86,7 +86,7 @@ function bgUniforms(): UniformGroup {
   }
   return BG_UNIFORMS;
 }
-interface BgUniformValues {
+export interface BgUniformValues {
   uView: Float32Array;
   uParams: Float32Array;
   uInk: Float32Array;
@@ -98,6 +98,25 @@ interface BgUniformValues {
 }
 const bgValues = (): BgUniformValues =>
   bgUniforms().uniforms as unknown as BgUniformValues;
+
+/** K1805 s7: what gf's WebGPU canvas needs to draw the backdrop as this layer does (gpu_field/gf_wgpu.ts): the
+ *  program and uniforms of the layer's last render-texture pass, the program its next pass would use (gf builds it
+ *  ahead), its pass count (a new pass = a new texture) and the texture's size. */
+export interface BgMirror {
+  active: boolean;
+  program: string;
+  next: string;
+  renders: number;
+  rtW: number;
+  rtH: number;
+  values: Readonly<BgUniformValues>;
+}
+// K1805 s7: the page's layer (the last BackgroundLayer made; main.ts makes one).
+let PAGE_BG: BackgroundLayer | null = null;
+/** K1805 s7: the page's backdrop for gf's WebGPU canvas, or null before a layer exists. */
+export function backgroundMirror(): BgMirror | null {
+  return PAGE_BG ? PAGE_BG.mirror() : null;
+}
 
 // The screen size the fog backdrop maps to texture coordinates with.
 let SCREEN_UNIFORMS: UniformGroup | null = null;
@@ -228,6 +247,12 @@ export class BackgroundLayer {
     this.phone = phone;
     this.container.label = "background";
     this.container.visible = false;
+    PAGE_BG = this;
+  }
+
+  // K1805 s7 (backgroundMirror): the last pass's program, values and count.
+  mirror(): BgMirror {
+    return { active: this.active, program: this.program, next: this.active ? this.currentProgram() : "", renders: this.stats.renders, rtW: this.stats.rtW, rtH: this.stats.rtH, values: bgValues() };
   }
 
   get id(): BackgroundId {

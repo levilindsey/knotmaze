@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1838.
+Next free ID: K1843.
 
 ## Urgent
 
@@ -349,6 +349,9 @@ Next free ID: K1838.
   repeats itself); (b) count one step of the border ink byte, which the border look's gain turns into 3-4
   levels, as within the bar. With both, 335-840 px per 2.1M-px picture stay beyond 2 levels, all edge ties
   that K1831 should clear (docs/design/K1805_s5_brief.md, Handoff s5b; refines K1820)
+- **K1841** · WebGPU, after a second device loss: the 'Graphics paused' cover stays up through WebGL's whole
+  cold compile (24-28 s). Keep the cover (now), or lift it early onto a plainer picture that then jumps to the
+  full look? Needs a picture before asking (K1805 s8)
 
 ## In progress
 
@@ -676,11 +679,11 @@ Next free ID: K1838.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agents k1805-s7 and k1805-s8, launched 2026-12-12 12:30
-  - branch: k1805-s7 (.claude/worktrees/k1805-s7), k1805-s8 (.claude/worktrees/k1805-s8); s6 on mainline; last commit: `bd555297d`
-  - evidence: docs/design/K1805_s6_brief.md Handoffs; scripts/gf_same/; .claude/probes/K1805/
-  - next: merge s7 (backdrop, ripple) and s8 (start, fallback, loss) by squash when they report; then s9 phone on Levi's go, s10 drag cost
-  - brief: docs/design/K1805_s7_brief.md, docs/design/K1805_s8_brief.md
+  - owner: nobody since 2026-12-12 14:45 (s7, s8 merged; weekly budget near 100%)
+  - branch: mainline (worktrees k1805-s7, k1805-s8 kept); last commit: `bd555297d`
+  - evidence: docs/design/K1805_s7_brief.md Handoffs 1-2, K1805_s8_brief.md Handoff; .claude/probes/K1805/s7, s8
+  - next: s9a: the under-weave layer in gf's WebGPU canvas (new ledger item), then the grain specks; s9 phone needs the rgba8unorm format and Levi's go; s10 drag cost; s11 default (Levi)
+  - brief: docs/design/K1805_webgpu_port.md section 7; docs/design/K1805_s7_brief.md Handoff 2
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -1140,8 +1143,6 @@ Every other item below waits on the trigger it names.
   WebGPU-only loads: 0 of 14). Inferred: the GPU watchdog (K1468's signature). Untested and possibly
   user-facing: master's live build and a real tab close. Find what teardown does (context loss with compiles
   in flight? the compile worker?)
-- **K1833** · K1805 s8 must include: a timeout and WebGL fallback on requestAdapter/requestDevice (gf_wgpu.ts
-  start(); one load hung 900 s when the GPU process died mid-request)
 - **K1835** · K1832 follow-up, live build 6ceb68c (2026-12-12, script-driven headed Chrome, fresh profiles):
   after closing a knotmaze tab the page in the other tab keeps drawing, but Chrome's own UI and the next tab
   open block 60-90 s (4 of 5 second-visit runs; GPU process exit_code=2 in 3); closing 3 s into a load gaps
@@ -1153,6 +1154,10 @@ Every other item below waits on the trigger it names.
   form waits on it. And the WebGPU second visit is 0.7-0.8 s behind WebGL (2.24 vs 1.39 s), inferred from
   pipeline creation: a pipeline cache across loads, or fewer/smaller first programs (.claude/probes/K1805/s6/,
   Handoffs in docs/design/K1805_s6_brief.md)
+- **K1838** · K1805 s9a: draw the under-weave layer (fabric.underContainer: head glow, reveal halo) in gf's
+  WebGPU canvas between the backdrop and the knot; under gfb=wgpu it now draws over the threads (start
+  clusters 100-1050 px, fog fills 7269 px; hidden-layer test: fog 2 px, L 348). Steps in
+  docs/design/K1805_s7_brief.md Handoff 2
 
 ## Residuals (known, not fixed)
 
@@ -2759,6 +2764,18 @@ Every other item below waits on the trigger it names.
   $pairList = @($Pairs -split ',' | Where-Object { $_ })); the kit's master daily WebGPU capture once failed
   with 'Failed to create WebGPU Context Provider' (GPU process crash count 3); the kit's canvas check cannot
   pass under the key until s7 draws the backdrop
+- **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4
+  534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's
+  precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not
+  diagnosed); docs/design/K1805_s7_brief.md Handoffs
+- **K1840** · K1805 after s8 (docs/design/K1805_s8_brief.md Handoff): Android's rgba8unorm canvas format
+  refuses WebGPU until gf's composites accept it (blocks s9 on the Pixel); pipeline/shader fallbacks cost 3-4
+  s; the failed-device drop relies on a global holding the last device; a device recovered after a loss
+  rebuilds without the reveal variant; the remembered outcome is written under gfb=wgpu but read only under
+  gfb=auto; one unexplained 29.6 s no-key daily load (did not repeat); gf_same.ps1 -Pairs fixed in s7 (K1837)
+- **K1842** · scripts/perf_lock.ps1 removes a lock older than 30 min even while its owner still runs
+  (2026-12-12: s8's waiter took s7's 41-min hold, two loads overlapped); check the owner's process, or have
+  long kits split their holds
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3216,6 +3233,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1833** · K1805 s8 must include: a timeout and WebGL fallback on requestAdapter/requestDevice (gf_wgpu.ts start(); one load hung 900 s when the GPU process died mid-request). Done in this commit (K1805 s7+s8) (2026-12-12).
 - **K1827** · K1805 sameness, first run (scripts/gf_same/gf_same.ps1 -Ref <commit>; s2 at 92a629cc6): WebGPU vs WebGL is 99.94-99.98% within 2 levels on A_4, D_1, L, daily, rest and drag; the big clusters are the markers under s2's overlay canvas (fix the stacking, re-run); the rest are single-byte flips at float thresholds (ink differing 1e-5..1e-4) that the composite turns into 3-4 levels, so 4.4's bars 1-2 as written cannot hold: K1820's bar becomes 'flips only where the float input is within epsilon of its threshold, and no pixel beyond 2 levels outside those' unless Levi says otherwise. Dropped: superseded by the s5b run: its findings are in K1820 and the items filed with this commit (2026-12-12).
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi 2026-12-11: 'sgtm'; offered in K1813). Done in f87e98d34 (2026-12-12).
 - **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the drag's sim/wall (A_4 0.70). Dropped: measured, not land-ready (branch k1808, 2494f728e, Handoff in docs/design/K1808_brief.md there): no yield raised A_4's drag sim/wall in every run without lag; with all gf builds paused sim/wall only reaches .75-.76 vs .70, so the ceiling is 5-9%; the shortfall is the physics' own substep cost (K1816, K1817) (2026-12-12).
