@@ -680,6 +680,12 @@ export class GfPass {
       }
     }
     this.reapQuick();
+    // K1803: before the first picture, the routed set's full programs the worker has linked issue together: each app
+    // link only reads the cache, so none waits for another to finish (cold A_4: A and B came back 10 ms apart and
+    // linked one after the other, 0.07 s then 0.11 s)
+    if (this.khr && this.compileGate && !this.drawn) {
+      for (const g of GfPass.fullsOf(this.activeProgs())) if (g.state === "spec" && this.compileGate(g.src)) this.issue(g);
+    }
     if (this.allSets().some((set) => (set ?? []).some((g) => g.state === "compiling"))) return;
     if (this.khr === false) {
       // K1764: without the extension every compile runs on the GPU process's main thread, which also draws the page,
@@ -702,6 +708,13 @@ export class GfPass {
     // must not wait behind the new route's unlinked programs
     if (next && this.compileGate && !this.compileGate(next.src) && this.quickAt.shown >= 0 && !this.drawn) {
       next = this.priority().find((g) => g.state === "spec" && this.compileGate!(g.src)) ?? next;
+    }
+    // K1803: before the first picture, a program of the routed set's full ones that the worker has linked issues
+    // while one ahead of it in priority waits for the worker: the picture draws once all of them are ready, so
+    // only when they become ready moves (cold A_4: B came back from the worker 1 s before A, and linked after it)
+    else if (next && this.compileGate && !this.compileGate(next.src) && !this.drawn) {
+      const full = GfPass.fullsOf(this.activeProgs());
+      if (full.includes(next)) next = full.find((g) => g.state === "spec" && this.compileGate!(g.src)) ?? next;
     }
     if (next) { if (!this.compileGate || this.compileGate(next.src)) this.issue(next); return; }
     if (prewarm) this.prewarmNext();

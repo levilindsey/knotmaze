@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1806.
+Next free ID: K1807.
 
 ## Urgent
 
@@ -2675,6 +2675,9 @@ Every other item below waits on the trigger it names.
   again
 - **K1804** · 16 Chrome profiles %TEMP%\k1456s3_hlsl_* left by the K1456 S7 hlsl.mjs kit (it never deletes its
   profile); deleting them needs Levi's yes
+- **K1806** · K1803's boot waits (50 ms for the gf module, 80 ms for the worker's issued message, main.ts)
+  were tuned on localhost: on a slow network or the phone a late one costs up to 0.13 s of boot for nothing;
+  not measured there
 
 ## Approved, to schedule (2026-10-11)
 

@@ -6,7 +6,7 @@ import type { BackgroundLayer } from "../render/background";
 import type { ConfettiLayer } from "../render/confetti";
 import type { LossFxLayer } from "../render/loss_fx";
 import type { FabricMazeRenderer } from "../render/fabric_maze_renderer";
-import { gfFailed, gfFault, gfFaultHits, gfGpuBusy, gfStatusStart, parseGfFault, setGfStatus, type GfFault } from "../render/gpu_field/gf_status";
+import { gfBootGlobals, gfFailed, gfFault, gfFaultHits, gfGpuBusy, gfStatusStart, setGfStatus } from "../render/gpu_field/gf_status";
 import { PLUCK_WHOLE_MAX } from "../render/pluck_model";
 import type { PluckRipples } from "../render/pluck_ripple";
 import type { ShaderWarmup } from "../render/shader_warmup";
@@ -234,17 +234,9 @@ export function createFrameLoop(deps: FrameLoopDeps, scene: SceneRef) {
     }
     setGfStatus({ phase: "off", why, gpu });
   };
-  const search = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
-  // K1439: home membership (K1438; gf_glsl.ts homeForm), its fade following the fadeLength slider live. The
-  // `gfh=1` link flag's look, the only one since the K1745 flip (Levi 2026-12-09, on its borders: "Fine"); the
-  // pre-K1438 off path in gf_glsl/gf_look is left for its own deletion.
-  (globalThis as { __knotGfHome?: boolean }).__knotGfHome = true;
-  // K1482 s23: the gated second corner try (tables.ts GF_KRETRY, gf_glsl.ts retryForm) rounds the corners
-  // the first try leaves sharp. On by default (K1524, Levi 2026-11-19: "take the rounding"); `gfk=0` turns it off.
-  if (search.get("gfk") !== "0") (globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry = true;
-  // K1725 s1: the panel (under the build line) and the stamp say whether gf draws and, when not, why
-  // (gf_status.ts); `gfx=<fault>` forces a path for checking it.
-  (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(search.toString());
+  // K1439 home membership, K1482 s23 corner retry (`gfk=0` off), K1725 s1 `gfx=<fault>`: gf_status.ts gfBootGlobals
+  // (main.ts sets them first since K1803, for gfPrestart, from the same query)
+  gfBootGlobals(typeof location !== "undefined" ? location.search : "");
   gfStatusStart((line) => {
     panel.setRendererNote(line);
     updateStamp();

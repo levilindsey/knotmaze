@@ -122,6 +122,191 @@ const gfLossGuard = (): GfLossGuard =>
 // K1725 s1: the GPU's name for the status line (gf_status.ts gfGpuName; main reads it too, K1456 S12).
 const gpuName = gfGpuName;
 
+// The `__knotGfOpts` knobs (createGfApp's probe-only knobs comment lists the K1369 ones).
+type GfOpts = {
+  worker?: boolean; verify?: boolean; pool?: boolean; chanPool?: boolean | number; freeze?: boolean; redraw?: boolean; cap?: number;
+  depth?: number; gate?: boolean; fillets?: boolean; gesture?: boolean; chan?: boolean;
+  /** K1383 s1: false draws no reveal (the pre-K1383 gf look, for A/Bs). */
+  reveal?: boolean;
+  /** K1389 s1: false draws the pre-K1389 look (cream fill, ink outlines) in place of today's thread look. */
+  look?: boolean;
+  /** K1472 s3: true lets gf take over while a reveal runs (probes that pin the reveal clock). */
+  midReveal?: boolean;
+  /** K1649 s2: false keeps the flow's sway in the ribbon update (today's displaced samples; for A/Bs). */
+  sflow?: boolean;
+  /** K1456 S6: programs the compile worker links side by side (1: one at a time, as before S6). */
+  cpar?: number;
+  /** K1456 S11: the first picture's programs linked side by side (default: all of them; 0: `cpar`, as before S11). */
+  cfpar?: number;
+  /** K1456 S7: false lets the compile worker start other programs beside the first picture's (as before S7). */
+  cgate?: boolean;
+  /** K1456 S22: the quick first tier (gf_quick.ts); unset: `gfx=quick`. */
+  quick?: boolean;
+  /** K1456 S23: probes only: the quick program's form (gf_quick.ts QuickOpts: S22's, the first S23 form, cuts). */
+  qform?: QuickOpts;
+  /** K1456 S22: "alone" links the quick program first and alone; default "with": beside the first picture's full
+   * ones (cold A_4 / daily, medians of 3: full look 22.6 / 22.1 s against 24.4 / 24.3, first picture 3.8 / 4.4
+   * against 3.4 / 3.6). */
+  cquick?: "alone" | "with";
+  /** K1456 S22: the quick tier keeps drawing after the full programs are ready (probes: its pictures). */
+  qhold?: boolean;
+  /** K1456 S22: a quick link in the compile worker at most this long (ms) means a warm visit: no quick tier. */
+  qwarm?: number;
+  /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
+  halves?: boolean;
+  /** K1456 S18: Ch, KC and K read from a uniform block (gf_ubo.ts); unset: only on ANGLE's Direct3D. */
+  ubo?: boolean;
+  /** K1738: false starts the compile worker with the first frame that has samples (as before), not with the app;
+   *  K1803: and no gfPrestart. */
+  early?: boolean;
+};
+const opts = (): GfOpts => (globalThis as unknown as { __knotGfOpts?: GfOpts }).__knotGfOpts ?? {};
+// K1439: home membership, the `gfh=1` render flag (gf_status.ts gfBootGlobals sets it before the URL rewrite)
+const gfHome = (): boolean => (globalThis as { __knotGfHome?: boolean }).__knotGfHome === true;
+// K1482 s23: the corner retry, on with `gfh=1` unless `gfk=0` (gf_status.ts gfBootGlobals, K1524); undefined = off
+const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry === true && gfHome() ? true : undefined);
+
+/** The app pass's two class switches for the context `g` (makePass, gfPrestart). */
+const passStatics = (g: WebGL2RenderingContext): void => {
+  // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
+  // second pass's cost is unmeasured (the Pixel: K1740)
+  GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
+  // K1456 S18/S26: FXC's compile time grows with the texture loads; the block's reads are a StructuredBuffer's (elsewhere unmeasured)
+  GfPass.ubo = opts().ubo ?? /Direct3D/.test(gpuName(g));
+};
+/** A fresh app pass on `g`: specs only, nothing compiles (makePass, gfPrestart). */
+const newAppPass = (g: WebGL2RenderingContext): GfPass => {
+  passStatics(g);
+  // K1456 S22: `gfx=quick` adds the quick first tier (gf_quick.ts), off by default
+  return new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry(), quick: opts().quick ?? gfQuick(), quickForm: opts().qform });
+};
+// K1764: without KHR_parallel_shader_compile (the Pixel's Chrome; `gfx=nokhr` hides it) there is no compile worker
+const hasKhr = (g: WebGL2RenderingContext): boolean =>
+  gfFault() !== "nokhr" && (g.getSupportedExtensions() ?? []).includes("KHR_parallel_shader_compile");
+/** The (look, reveal) route the first frame will take (K1738), for a pass `p` and whether the appearance is instant. */
+const firstRoute = (p: GfPass, instant: boolean): [boolean, boolean] =>
+  [opts().look !== false && p.lookable, p.revealable && opts().reveal !== false && !instant];
+// The one place gf's compile worker is made (startCompileWorker, gfPrestart): one Vite worker entry.
+const spawnCompileWorker = (): Worker =>
+  new Worker(new URL("./gf_compile_worker.ts", import.meta.url), { type: "module", name: "knot-gf-compile" });
+
+/** What the compile worker is sent at its start, composed on a pass nothing has linked from (startCompileWorker). */
+interface CompileJob {
+  /** fragment source -> worker index */
+  index: Map<string, number>;
+  /** the issue order as worker indices */
+  order: number[];
+  /** K1738: the route's issue order at the start (route given), else null */
+  earlyKey: string | null;
+  /** K1456 S22: the quick program's worker index (-1: none) */
+  quickIdx: number;
+  msg: { sources: [string, string][]; order: number[]; par: number; first: number[]; fpar: number; pre: number[] };
+}
+const compileJob = (pass: GfPass, route?: [boolean, boolean]): CompileJob | null => {
+  const sources = pass.compileSources();
+  if (!sources.length) return null;
+  const index = new Map<string, number>();
+  sources.forEach(([, fs], i) => index.set(fs, i));
+  const order: number[] = [];
+  for (const src of route ? pass.issueOrderFor(...route) : pass.issueOrder()) {
+    const i = index.get(src);
+    if (i !== undefined && !order.includes(i)) order.push(i);
+  }
+  const earlyKey = route ? pass.issueOrderFor(...route).map((s) => index.get(s)).join(",") : null;
+  // K1456 S7: the first picture's programs link before anything else starts beside them (a third link
+  // beside the first picture's pass A, the other look set's pass A, slowed it by a third).
+  let first = opts().cgate === false ? [] : (route ? pass.firstSources(...route) : pass.firstSources())
+    .map((s) => index.get(s)).filter((i): i is number => i !== undefined);
+  // K1456 S22: the quick program links beside the first ones, or with `cquick: "alone"` first and alone (`pre`)
+  let pre = (route ? pass.preSources(route[0]) : pass.preSources()).map((s) => index.get(s)).filter((i): i is number => i !== undefined);
+  const quickIdx = pre[0] ?? -1;
+  if (opts().cquick !== "alone" && pre.length) { first = [...pre, ...first]; pre = []; }
+  // K1456 S11: and all of them side by side (cold A_4, par 2: C beside A', then B alone after C, 28.5 s;
+  // all three at once, 25.5 s, medians of five). Off halves `first` is empty: `par` alone, as before.
+  return { index, order, earlyKey, quickIdx, msg: { sources, order, par: opts().cpar ?? COMPILE_PAR, first, fpar: opts().cfpar ?? first.length, pre } };
+};
+
+/**
+ * K1803: gf's first compiles, started before createGfApp. main.ts calls gfPrestart right after app.init (it imports
+ * this module while Pixi starts), so the compile worker gets the first set's sources about 0.4 s sooner than from
+ * createGfApp, which runs only on the first frame after the first build. createGfApp's early start (K1738) adopts the
+ * pass and the worker when it would have made the same ones (the same context, inputs and route), replaying what
+ * the worker said meanwhile; otherwise it makes its own, and the prestart's worker runs to its end unheard (a link
+ * is never cut short: render-gpu-field.md).
+ */
+interface GfPre {
+  g: WebGL2RenderingContext;
+  /** the inputs the pass and its job read (passKey) */
+  key: string;
+  pass: GfPass;
+  khr: boolean;
+  route: [boolean, boolean];
+  job: CompileJob | null;
+  w: Worker | null;
+  /** when the job was posted (performance.now()) */
+  at: number;
+  heard: MessageEvent[];
+  erred: boolean;
+}
+let pre: GfPre | null = null;
+// a gf app has been made this page: no prestart after it
+let appMade = false;
+const passKey = (g: WebGL2RenderingContext): string =>
+  JSON.stringify([opts(), gfHome(), gfKRetry() ?? false, gfQuick(), gfFault(), gpuName(g)]);
+
+/** K1803: make gf's pass and start its compile worker now (main.ts, right after app.init). `instant`: the
+ *  appearance sequence is "instant" (no reveal route). Never throws. Returns, when a worker was started, a promise
+ *  that settles on the worker's first word (its first links issued, or a failure), else null. */
+export function gfPrestart(renderer: unknown, instant: boolean): Promise<void> | null {
+  try {
+    if (pre || appMade || opts().early === false) return null;
+    const g = (renderer as { gl?: unknown } | null)?.gl;
+    if (gfFault() === "nogl2" || typeof WebGL2RenderingContext === "undefined" || !(g instanceof WebGL2RenderingContext)) return null;
+    if (gfLossGuard().off) return null;
+    const pass = newAppPass(g);
+    const p: GfPre = { g, key: passKey(g), pass, khr: hasKhr(g), route: firstRoute(pass, instant), job: null, w: null, at: -1, heard: [], erred: false };
+    pre = p;
+    if (!p.khr) return null;
+    const job = compileJob(pass, p.route);
+    if (!job) return null;
+    const w = spawnCompileWorker();
+    let told = (): void => {};
+    const word = new Promise<void>((r) => { told = r; });
+    // heard until createGfApp adopts the worker (its handlers replace these); unadopted, it ends itself
+    w.onmessage = (e: MessageEvent<{ all?: boolean; error?: string }>) => {
+      p.heard.push(e);
+      told();
+      if (pre !== p && (e.data?.all || e.data?.error)) w.terminate();
+    };
+    w.onerror = () => { p.erred = true; told(); };
+    p.at = performance.now();
+    try { w.postMessage(job.msg); } catch (err) { w.terminate(); throw err; } // no job, no link yet
+    p.job = job; p.w = w;
+    return word;
+  } catch {
+    // createGfApp makes its own (GfPass's constructor makes no program: a throw there leaves nothing to drop)
+    if (pre && !pre.w) {
+      try { pre.pass.dispose(); } catch { /* nothing compiled on it */ }
+      pre = null;
+    }
+    return null;
+  }
+}
+
+/** K1803: the prestart's pass and worker when they are what createGfApp's early start would make now; else null (the
+ *  prestart's pass is dropped and its worker, if any, runs to its end unheard). */
+const takePre = (g: WebGL2RenderingContext | null, instant: boolean): GfPre | null => {
+  const p = pre;
+  pre = null;
+  if (!p) return null;
+  const route = firstRoute(p.pass, instant);
+  if (g && p.g === g &&!g.isContextLost() && p.key === passKey(g) && p.khr === hasKhr(g) && p.route[0] === route[0] && p.route[1] === route[1]) return p;
+  try { p.pass.dispose(); } catch { /* nothing compiled on it */ }
+  // a worker that already said it is done is idle: let it go (one still linking ends itself when it is)
+  if (p.w && p.heard.some((e) => (e.data as { all?: boolean; error?: string } | null)?.all || (e.data as { error?: string } | null)?.error)) p.w.terminate();
+  return null;
+};
+
 // K1745: `failed(why, gpu, retry)` hears a fallback (frame_loop: one retry of the whole pass where `retry`, else
 // the failure card). Without it a fallback only says "off" in the status.
 export function createGfApp(
@@ -129,6 +314,7 @@ export function createGfApp(
   requestFrame: () => void,
   failed?: (why: string, gpu: string, retry: boolean) => void,
 ): GfApp {
+  appMade = true;
   setGfStatus({ phase: "compiling" });
   let pass: GfPass | null = null;
   let target: GfTarget | null = null;
@@ -280,6 +466,8 @@ export function createGfApp(
     compileWorker: "", compileWarmed: 0,
     // K1738: when (performance.now) the worker got its sources, and whether at the app's creation ("early")
     compileStartAt: -1, compileStart: "", compileEarlyOk: null as boolean | null,
+    // K1803: the worker was gfPrestart's, adopted (compileStartAt is then when the prestart posted the sources)
+    compilePre: false,
     // K1759: when (performance.now) the worker had linked every program the route draws (GfPass.routeSources),
     // the "all linked" a probe waits for; the worker's own `all` (stats.compileWorker "done") also waits
     // on programs only warmed for later (A_4 never draws 10, 14 and 15).
@@ -331,47 +519,7 @@ export function createGfApp(
   // (frame_loop.ts asks busy()); `fillets: true` keeps the joinery's fan
   // rebuild, which attach() otherwise switches off (see there). (K1369 s3's
   // `lean: false` went with K1745: the renderer is lean from its construction.)
-  type GfOpts = {
-    worker?: boolean; verify?: boolean; pool?: boolean; chanPool?: boolean | number; freeze?: boolean; redraw?: boolean; cap?: number;
-    depth?: number; gate?: boolean; fillets?: boolean; gesture?: boolean; chan?: boolean;
-    /** K1383 s1: false draws no reveal (the pre-K1383 gf look, for A/Bs). */
-    reveal?: boolean;
-    /** K1389 s1: false draws the pre-K1389 look (cream fill, ink outlines) in place of today's thread look. */
-    look?: boolean;
-    /** K1472 s3: true lets gf take over while a reveal runs (probes that pin the reveal clock). */
-    midReveal?: boolean;
-    /** K1649 s2: false keeps the flow's sway in the ribbon update (today's displaced samples; for A/Bs). */
-    sflow?: boolean;
-    /** K1456 S6: programs the compile worker links side by side (1: one at a time, as before S6). */
-    cpar?: number;
-    /** K1456 S11: the first picture's programs linked side by side (default: all of them; 0: `cpar`, as before S11). */
-    cfpar?: number;
-    /** K1456 S7: false lets the compile worker start other programs beside the first picture's (as before S7). */
-    cgate?: boolean;
-    /** K1456 S22: the quick first tier (gf_quick.ts); unset: `gfx=quick`. */
-    quick?: boolean;
-    /** K1456 S23: probes only: the quick program's form (gf_quick.ts QuickOpts: S22's, the first S23 form, cuts). */
-    qform?: QuickOpts;
-    /** K1456 S22: "alone" links the quick program first and alone; default "with": beside the first picture's full
-     * ones (cold A_4 / daily, medians of 3: full look 22.6 / 22.1 s against 24.4 / 24.3, first picture 3.8 / 4.4
-     * against 3.4 / 3.6). */
-    cquick?: "alone" | "with";
-    /** K1456 S22: the quick tier keeps drawing after the full programs are ready (probes: its pictures). */
-    qhold?: boolean;
-    /** K1456 S22: a quick link in the compile worker at most this long (ms) means a warm visit: no quick tier. */
-    qwarm?: number;
-    /** K1456 S6: the full programs as two passes (gf_halves.ts); unset: only on ANGLE's Direct3D. */
-    halves?: boolean;
-    /** K1456 S18: Ch, KC and K read from a uniform block (gf_ubo.ts); unset: only on ANGLE's Direct3D. */
-    ubo?: boolean;
-    /** K1738: false starts the compile worker with the first frame that has samples (as before), not with the app. */
-    early?: boolean;
-  };
-  const opts = (): GfOpts => (globalThis as unknown as { __knotGfOpts?: GfOpts }).__knotGfOpts ?? {};
-// K1439: home membership, the `gfh=1` render flag (frame_loop.ts reads it before the URL rewrite)
-const gfHome = (): boolean => (globalThis as { __knotGfHome?: boolean }).__knotGfHome === true;
-// K1482 s23: the corner retry, on with `gfh=1` unless `gfk=0` (frame_loop.ts, K1524); undefined = off
-const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry === true && gfHome() ? true : undefined);
+  // The knobs' type (GfOpts), opts(), gfHome() and gfKRetry() sit at the module's top since K1803 (gfPrestart reads them).
   // K1369 s4: by gesture (a thread grabbed or not); an A/B's `depth` wins.
   const depth = (): number => gfDepth(opts(), (ctx.scene.ps?.grabbedParticle ?? -1) >= 0);
   const verifying = (): boolean => !!api.verify || !!opts().verify;
@@ -422,19 +570,14 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
     return presentedAt >= 0 && now - presentedAt > IDLE_COMPILE_MS && now - lastInputAt > IDLE_COMPILE_MS
       && pointersDown.size === 0 && !rvDrawn && (ctx.scene.ps?.grabbedParticle ?? -1) < 0;
   };
-  const makePass = (g: WebGL2RenderingContext): GfPass => {
+  /** adopt: gfPrestart's pass for this context (K1803; startEarly's takePre checked it is the one this would make). */
+  const makePass = (g: WebGL2RenderingContext, adopt?: GfPass): GfPass => {
     // K1468: every program writes one packed RGBA32UI output (gf_pass.ts packForm): the look's three targets
     // made its first draw compile a second shader on the GPU process's main thread (cold: watchdog kill)
-    // K1456 S6: the two-pass full programs only where FXC compiles them (ANGLE on Direct3D): elsewhere the
-    // second pass's cost is unmeasured (the Pixel: K1740)
-    GfPass.halves = opts().halves ?? /Direct3D/.test(gpuName(g));
-    // K1456 S18/S26: FXC's compile time grows with the texture loads; the block's reads are a StructuredBuffer's (elsewhere unmeasured)
-    GfPass.ubo = opts().ubo ?? /Direct3D/.test(gpuName(g));
-    // K1456 S22: `gfx=quick` adds the quick first tier (gf_quick.ts), off by default
-    pass = new GfPass(g, false, undefined, undefined, false, { home: gfHome(), pack: true, kRetry: gfKRetry(), quick: opts().quick ?? gfQuick(), quickForm: opts().qform });
+    if (adopt) { passStatics(g); pass = adopt; } else pass = newAppPass(g);
     // K1764: without KHR_parallel_shader_compile (the Pixel's Chrome; `gfx=nokhr` hides it) the pass compiles the
     // first picture's programs, then the rest only when wanted and in an idle slot; no compile worker
-    khrCtx = gfFault() !== "nokhr" && (g.getSupportedExtensions() ?? []).includes("KHR_parallel_shader_compile");
+    khrCtx = hasKhr(g);
     pass.forceNoKhr = gfFault() === "nokhr";
     if (!khrCtx) { watchInput(); pass.idleGate = idleSlot; }
     // K1777 s1: the page draws nothing while a program gf drew first may still be compiling (no extension only)
@@ -447,18 +590,20 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   const dropPass = (): void => {
     pass?.dispose(); pass = null; target?.dispose(); target = null; comp?.dispose(); comp = null;
   };
-  /** route: the (look, reveal) route the first frame will take, for a start before any frame set it (K1738). */
-  const startCompileWorker = (route?: [boolean, boolean]): void => {
+  /** route: the (look, reveal) route the first frame will take, for a start before any frame set it (K1738).
+   *  early: gfPrestart's job and worker, already linking, for this pass and route (K1803). */
+  const startCompileWorker = (route?: [boolean, boolean], early?: GfPre | null): void => {
     if (compileWorkerDone || !pass) return;
     compileWorkerDone = true;
     // K1764: the worker only warms the cache through the extension (without it, it linked two programs on the GPU
     // process's main thread before failing, ahead of the first picture's)
     if (!khrCtx) { stats.compileWorker = "none (no KHR)"; return; }
     try {
-      const sources = pass.compileSources();
-      if (!sources.length) { stats.compileWorker = "none"; return; }
-      sources.forEach(([, fs], i) => cwIndex.set(fs, i));
-      const w = new Worker(new URL("./gf_compile_worker.ts", import.meta.url), { type: "module", name: "knot-gf-compile" });
+      const adopt = early?.job && early.w ? early : null;
+      const job = adopt ? adopt.job! : compileJob(pass, route);
+      if (!job) { stats.compileWorker = "none"; return; }
+      job.index.forEach((i, fs) => cwIndex.set(fs, i));
+      const w = adopt ? adopt.w! : spawnCompileWorker();
       cwWorker = w;
       stats.compileWorker = "compiling";
       const end = (state: string): void => {
@@ -467,7 +612,7 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         try { w.terminate(); } catch { /* gone */ }
         requestFrame();
       };
-      w.onmessage = (e: MessageEvent<{ idx?: number; done?: number; all?: boolean; error?: string; ms?: number }>) => {
+      const hear = (e: MessageEvent<{ idx?: number; done?: number; all?: boolean; error?: string; ms?: number }>): void => {
         stats.compileWarmed = e.data?.done ?? stats.compileWarmed;
         // K1456 S22: the quick program's link came from the disk cache (a warm visit): the full programs are a
         // few frames away, so no quick tier (its picture would show for those frames, then swap)
@@ -479,7 +624,9 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
         if (e.data?.all) end("done");
         else if (e.data?.error) end(`failed (${e.data.error})`);
       };
-      w.onerror = () => end("failed (onerror)");
+      const fail = (): void => end("failed (onerror)");
+      w.onmessage = hear;
+      w.onerror = fail;
       pass.compileGate = (src: string): boolean => {
         if (stats.compileWorker !== "compiling") return true;
         const i = cwIndex.get(src);
@@ -488,22 +635,19 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
       // K1456 S5: the order rides with the sources. The worker starts its first link the moment the sources
       // arrive, so an order posted after them came too late for the first pick (the worker took sources[0],
       // `look`, whatever the order said: 85-95 s cold before the program the first picture needs could start).
-      const order = compileOrder(route);
-      cwOrderKey = order.join(",");
-      stats.compileStartAt = performance.now();
+      // The job (compileJob) is composed on a pass nothing has linked from: its order is compileOrder(route)'s.
+      cwOrderKey = job.order.join(",");
+      stats.compileStartAt = adopt ? adopt.at : performance.now();
       stats.compileStart = route ? "early" : "frame";
-      if (route) earlyKey = pass.issueOrderFor(...route).map((s) => cwIndex.get(s)).join(",");
-      // K1456 S7: the first picture's programs link before anything else starts beside them (a third link
-      // beside the first picture's pass A, the other look set's pass A, slowed it by a third).
-      let first = opts().cgate === false ? [] : (route ? pass.firstSources(...route) : pass.firstSources())
-        .map((s) => cwIndex.get(s)).filter((i): i is number => i !== undefined);
-      // K1456 S22: the quick program links beside the first ones, or with `cquick: "alone"` first and alone (`pre`)
-      let pre = (route ? pass.preSources(route[0]) : pass.preSources()).map((s) => cwIndex.get(s)).filter((i): i is number => i !== undefined);
-      quickIdx = pre[0] ?? -1;
-      if (opts().cquick !== "alone" && pre.length) { first = [...pre, ...first]; pre = []; }
-      // K1456 S11: and all of them side by side (cold A_4, par 2: C beside A', then B alone after C, 28.5 s;
-      // all three at once, 25.5 s, medians of five). Off halves `first` is empty: `par` alone, as before.
-      w.postMessage({ sources, order, par: opts().cpar ?? COMPILE_PAR, first, fpar: opts().cfpar ?? first.length, pre });
+      stats.compilePre = !!adopt;
+      if (route) earlyKey = job.earlyKey;
+      quickIdx = job.quickIdx;
+      if (!adopt) w.postMessage(job.msg);
+      else {
+        // K1803: what the worker said before this app heard it, in order
+        for (const e of adopt.heard) hear(e);
+        if (adopt.erred) fail();
+      }
     } catch (err) {
       stats.compileWorker = `failed (${err instanceof Error ? err.message : String(err)})`;
     }
@@ -1801,20 +1945,23 @@ const gfKRetry = (): true | undefined => ((globalThis as { __knotGfKRetry?: bool
   // frame takes is known now, from the options and the appear sequence (lifecycle.ts startAppearance: a reveal
   // unless "instant"), so the worker's first order is too; the frames post the app's own order from then on, as
   // before (postCompileOrder). With the loss guard off the pass waits for the first frame, which falls back.
+  // K1803: gfPrestart's pass and worker are adopted here when they are the ones this would make; else dropped.
   const startEarly = (): void => {
-    if (off || pass || opts().early === false) return;
+    const instant = ctx.params.appearSequence === "instant";
+    if (off || pass || opts().early === false) { takePre(null, instant); return; }
     const g = gl();
-    if (!g || gfLossGuard().off) return;
+    if (!g || gfLossGuard().off) { takePre(null, instant); return; }
+    const early = takePre(g, instant);
     let p: GfPass;
     try {
-      p = makePass(g);
+      p = makePass(g, early?.pass);
     } catch {
       dropPass(); // the first frame makes it again and meets the same error there (its catch falls back)
       return;
     }
     const look = opts().look !== false && p.lookable;
-    const reveal = p.revealable && opts().reveal !== false && ctx.params.appearSequence !== "instant";
-    startCompileWorker([look, reveal]);
+    const reveal = p.revealable && opts().reveal !== false && !instant;
+    startCompileWorker([look, reveal], early);
   };
   startEarly();
   return { frame, after, dispose, busy };

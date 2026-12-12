@@ -133,7 +133,9 @@ describe("K1456: the app pass compiles without blocking", () => {
     const app = readFileSync(new URL("../../src/render/gpu_field/gf_app.ts", import.meta.url), "utf8");
     const worker = readFileSync(new URL("../../src/render/gpu_field/gf_compile_worker.ts", import.meta.url), "utf8");
     // K1456 S6: the order carries the side-by-side link count too.
-    expect(app).toMatch(/postMessage\(\{ sources, order, par: [^}]+\}\)/);
+    // K1803: one message composed by compileJob, posted whole (createGfApp's start and gfPrestart)
+    expect(app).toMatch(/msg: \{ sources, order, par: [^}]+\}/);
+    expect(app.match(/w\.postMessage\(job\.msg\)/g)?.length).toBe(2);
     expect(app).not.toMatch(/postMessage\(\{ sources \}\)/);
     // the worker takes the message's order after its sources reset the default, before run() picks
     const onmsg = worker.slice(worker.indexOf("ctx.onmessage"));

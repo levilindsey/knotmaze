@@ -120,7 +120,7 @@ import {
 } from "./render/confetti_model";
 import { PluckRipples } from "./render/pluck_ripple";
 import { startShaderWarmup, warmContextFor } from "./render/shader_warmup";
-import { gfRibbonOnlyProgram } from "./render/gpu_field/gf_status";
+import { gfBootGlobals, gfFault, gfRibbonOnlyProgram } from "./render/gpu_field/gf_status";
 import { openDailyStats } from "./ui/daily_stats_view";
 import { setToastAvoid, shareOrCopy, showToast } from "./ui/share";
 import { SHEET_QUERY } from "./ui/panel_sheet";
@@ -271,6 +271,20 @@ async function main(): Promise<void> {
       })
     : new InThreadHost();
 
+  // K1803: gf's module loads while Pixi starts, and right after app.init its compile worker gets the first set's
+  // sources (gf_app.ts gfPrestart), not on the first frame after the first build (cold A_4: 0.56 s from the
+  // navigation). createGfApp adopts the pass and the worker when they are the ones it would make. The flags its
+  // pass reads are set first, from the query the page loaded with (frame_loop.ts sets the same again). With a
+  // `gfx=` fault the app starts as before.
+  type GfAppModule = typeof import("./render/gpu_field/gf_app");
+  // the longest main waits after app.init for gf's module, then for its compile worker's first links (below)
+  const GF_EARLY_WAIT_MS = 50;
+  const GF_ISSUE_WAIT_MS = 80;
+  gfBootGlobals(window.location.search);
+  let gfEarly = null as GfAppModule | null; // set by the import's callback (no narrowing to null)
+  const gfEarlyLoad: Promise<GfAppModule | null> | null = gfFault() !== null ? null
+    : import("./render/gpu_field/gf_app").then((m) => (gfEarly = m), () => null);
+
   await app.init({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -289,6 +303,21 @@ async function main(): Promise<void> {
   });
   document.body.appendChild(app.canvas);
   app.canvas.style.background = `#${BACKGROUND.toString(16).padStart(6, "0")}`;
+  if (gfEarlyLoad) {
+    // The module arrives during app.init (cold A_4: fetched and parsed by 0.11 s), but it is linked and run only
+    // between tasks, and main's next one is the boot's long task (to 0.35 s, then the first frame): without this
+    // yield the prestart ran at 0.55 s, as late as createGfApp. A slow fetch costs main at most GF_EARLY_WAIT_MS.
+    const wait = (ms: number): Promise<void> => new Promise<void>((r) => setTimeout(r, ms));
+    if (!gfEarly) await Promise.race([gfEarlyLoad, wait(GF_EARLY_WAIT_MS)]);
+    const prestart = (m: GfAppModule): Promise<void> | null => m.gfPrestart(app.renderer, params.appearSequence === "instant");
+    if (gfEarly) {
+      // The worker thread starts, and gets its message, only in main's idle moments too (traced: created at 0.17 s,
+      // started at 0.50 s, linking from 0.61 s, as before): wait until it has issued the first links, at most
+      // GF_ISSUE_WAIT_MS, before the boot's long task.
+      const issued = prestart(gfEarly);
+      if (issued) await Promise.race([issued, wait(GF_ISSUE_WAIT_MS)]);
+    } else void gfEarlyLoad.then((m) => { if (m) prestart(m); });
+  }
 
   // K111: a design param as the scene WEARS it under the Accessibility
   // switches (the stored value itself while both are off). Every visual read

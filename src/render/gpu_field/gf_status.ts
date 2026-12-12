@@ -56,6 +56,22 @@ export function parseGfFault(search: string): GfFault | null {
   return (v as GfFault | undefined) ?? null;
 }
 
+/** The render flags gf's pass reads, from the page's query (frame_loop.ts at boot; K1803: main.ts before
+ *  gfPrestart, from the same query, ahead of the link rewrite). */
+export function gfBootGlobals(search: string): void {
+  const q = new URLSearchParams(search);
+  // K1439: home membership (K1438; gf_glsl.ts homeForm), its fade following the fadeLength slider live. The
+  // `gfh=1` link flag's look, the only one since the K1745 flip (Levi 2026-12-09, on its borders: "Fine"); the
+  // pre-K1438 off path in gf_glsl/gf_look is left for its own deletion.
+  (globalThis as { __knotGfHome?: boolean }).__knotGfHome = true;
+  // K1482 s23: the gated second corner try (tables.ts GF_KRETRY, gf_glsl.ts retryForm) rounds the corners
+  // the first try leaves sharp. On by default (K1524, Levi 2026-11-19: "take the rounding"); `gfk=0` turns it off.
+  if (q.get("gfk") !== "0") (globalThis as { __knotGfKRetry?: boolean }).__knotGfKRetry = true;
+  // K1725 s1: the panel (under the build line) and the stamp say whether gf draws and, when not, why
+  // (gf_status.ts); `gfx=<fault>` forces a path for checking it.
+  (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault = parseGfFault(search);
+}
+
 /** The fault the page was loaded with (frame_loop sets it at boot), or null. */
 export function gfFault(): GfFault | null {
   return (globalThis as { __knotGfFault?: GfFault | null }).__knotGfFault ?? null;

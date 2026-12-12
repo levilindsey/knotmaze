@@ -30,6 +30,8 @@
 // K1456 S22: `pre` (with the sources) names programs linked before everything, `first` included, and side by
 // side only with each other: the quick first tier (gf_quick.ts), alone. Each link message carries `ms`, the
 // link's own time (a cache hit is a few ms: the app then knows the visit is warm and skips the quick tier).
+//
+// K1803: { issued } once, when the first links have been issued (main.ts waits for it, briefly, before its boot).
 import { COMPLETION_STATUS_KHR, finishProgram, startProgram } from "./gf_pass";
 
 interface CompileMsg { sources?: [string, string][]; order?: number[]; par?: number; first?: number[]; fpar?: number; pre?: number[] }
@@ -47,6 +49,7 @@ let par = 1;
 let first: number[] = [];
 let fpar = 0;
 let pre: number[] = [];
+let issued = false;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -91,6 +94,7 @@ async function run(): Promise<void> {
         const t0 = performance.now();
         busy.set(i, linkOne(sources[i][0], sources[i][1]).then((ok) => ({ i, ok, ms: performance.now() - t0 })));
       }
+      if (!issued) { issued = true; ctx.postMessage({ issued: busy.size }); }
       if (!busy.size) break;
       const { i, ok, ms } = await Promise.race(busy.values());
       busy.delete(i);
