@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1796.
+Next free ID: K1800.
 
 ## Urgent
 
@@ -321,6 +321,11 @@ Next free ID: K1796.
   spent (12.8 s open browser, 14.6 s fresh launch). Asked: A split the three programs into more, smaller ones
   compiling in parallel (rec, first), B a plainer first picture that does not delay the full look, C drop
   costly look parts (gap search 5 of B's 8.5 s); B and C need a picture first. Page: decisions_1211 artifact
+- **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Main look
+  question: joined after a lowercase letter, B P R H K reach the stem top by a long diagonal and M N U V X Y
+  by an arch that redraws roughly the lead-in the trim cut; keep that, arrive lower on the stem, or lift
+  there? Stage 2's stored joins stay until he picks (docs/design/K931_procedural_joins.md; sheets
+  .claude/probes/K863/caps/out/s3/ in worktree k931-s3)
 
 ## In progress
 
@@ -641,10 +646,10 @@ Next free ID: K1796.
 - **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
   above or below, or from a direction kept within rules (Levi, 2026-10-27).
   `K863_trace.md` ## Levi's calls, "Capitals, later".
-  - owner: claude agent (s3: procedural entries and exits, design + prototype) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 08:45, 2 h cap
-  - branch: k931-s3 (.claude/worktrees/k931-s3); k931-s2 landed; last commit: `110f8c2c7`
-  - evidence: .claude/probes/K863/caps/ (trace, sheets, audit tools; cursive_capitals.svg)
-  - next: s3 reports the design doc and prototype sheets; view them, then a review page for Levi. Levi 2026-12-11: 13 capitals carry unneeded lead-in ink; joins should be computed from the start's curvature and the letter's ink, not stored
+  - owner: nobody since 2026-12-11: s3 reported, waiting on Levi's review of the computed joins
+  - branch: mainline (s3 squashed; worktree .claude/worktrees/k931-s3 kept for its sheets); last commit: this commit
+  - evidence: docs/design/K931_procedural_joins.md, .claude/probes/K863/caps/{procjoin.py,sheets_s3.py,doc_pics.py}
+  - next: Levi's answer on the lead-in question, then a rule stage on the listed faults
   - brief: `docs/design/K931_s3_brief.md`
 
 ## Next, in order
@@ -1073,6 +1078,13 @@ Every other item below waits on the trigger it names.
   fill look paints coverage only (gf_look.ts LOOK_COMP_FS). For the rounding to show there a retry corner must
   fill coverage. Evidence: .claude/probes/K1762/s3/cpx.mts on k1762-s3 (e694ae3f7), sheets out/sheets_dy,
   out/s7b
+- **K1797** · K931 computed joins, rule faults from s3's sheets: Y-to-u lifts by 0.02 pen (stage 2 joined it)
+  and F's smooth entry misses by 0.02 pen (tier margin); D's 169 deg hairpin and O's entry arcing over the
+  bowl (over-the-letter test, max cusp turn); I's tight hook; W cusp vs V smooth at a 6 u limit; long climbs
+  after lowercase (McKay, LaToya, LeBron, DeVos); T depends on its neighbour
+  (docs/design/K931_procedural_joins.md, Handoff in K931_s3_brief.md)
+- **K1798** · K931 computed joins: precompute the joins per letter pair for the app (the Python prototype
+  takes 5-20 s per entry); needed before K1249 wires capitals in (.claude/probes/K863/caps/procjoin.py)
 
 ## Residuals (known, not fixed)
 
@@ -3081,6 +3093,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1788** · gf first frames with a cheaper burial in pass A (without outsideArms and foldCorner, about 2.5 s
   of compile by S25's stubs, not measured jointly), swapped for the full program when ready. A look call for
   Levi, with a picture (docs/design/K1456_s25_brief.md Handoff)
+- **K1799** · Computed joins for the lowercase letters too, replacing their stored entries and exits
+  (docs/design/K931_procedural_joins.md section 6)
 
 ## Done
 

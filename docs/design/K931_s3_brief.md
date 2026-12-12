@@ -90,3 +90,44 @@ and curvature, and from where the rest of the letter's ink is.
   `## Handoff` here and report: the rules in ten lines, the table, the
   letters where the computed join is worse or a fallback fired, sheet
   paths, a `Ledger items` list and the handle fields.
+
+## Handoff
+
+Stage 3 done 2026-12-11 (08:32 to 09:20), all three deliverables. Last
+commit: see `git log -1 k931-s3`.
+
+**What exists.** Design doc `docs/design/K931_procedural_joins.md` with
+five pictures in `docs/design/K931_procedural_joins/`. Prototype in
+`.claude/probes/K863/caps/`: `procjoin.py` (trim, entry, exit, the
+lowercase bar), `sheets_s3.py` (sheets + table), `doc_pics.py` (the
+doc's pictures); outputs untracked in `out/s3/` (`groups_1-4`,
+`named_1-4`, `words_1-3`, `pairs.png`, `table.md`, `cache.pkl`).
+
+**Regenerate.** `work/s2_frames.json` and `work/s2_words.json` were
+copied from the k931-s2 worktree's `caps/work/` (its Handoff rebuilds
+them). Then, one thread (`OMP/OPENBLAS/MKL_NUM_THREADS=1`), the K863
+trace venv:
+`python -I -B sheets_s3.py <font> work/s2_frames.json out/s3 out/s3/cache.pkl`
+(about 20 min cold; delete `cache.pkl` after changing `procjoin.py`),
+then `python -I -B doc_pics.py <font> work/s2_frames.json
+out/s3/cache.pkl <worktree>/docs/design/K931_procedural_joins`.
+
+**Results.** The trim cuts exactly the 13 named letters. Entries:
+smooth G L M N Q S U V X Y Z, elsewhere F T, cusp B D H I J K O P R W,
+lift A C E. Exits: join A C E I J K L M N Q R U X Y Z (Y lifts before
+u), lift B P S T (heading), D O V W (high), F (blocked), G H (stored).
+Every stage 2 word joiner still joins except Y before u (0.02 pen
+under u's bar).
+
+**Worse than stage 2, or open.** The cusp and smooth entries rebuild
+much of the cut lead-in (B P R H K, M N U V X Y) when the letter is
+joined; D's 169° hairpin; O's entry arcs over the bowl; I's tight hook;
+W cusp where V is smooth (6.1 u against 6); F's tier flips at 1.48
+against 1.5 pen; long climbs after a lowercase (McKay, LaToya, LeBron,
+DeVos). Doc section 7 has each.
+
+**Next.** Levi judges the sheets (above all `named_*.png` and
+`pairs.png`): whether a joined B/M/... may rebuild its lead-in, or the
+cusp tier should arrive lower on the stem. Then a tier margin, an
+over-the-top test, a maximum cusp turn, and per-pair precompute for the
+game.
