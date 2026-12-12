@@ -676,11 +676,11 @@ Next free ID: K1838.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: nobody since 2026-12-12 05:00 (s6 landed; next stage not started, week at 93%+)
-  - branch: mainline (k1805-s6 squashed; worktree .claude/worktrees/k1805-s6 kept; k1805-s4 47f91fcf8 superseded); last commit: this commit (s6: build-time WGSL table, sc pre-pass, rest pipelines during the reveal, gf canvas under Pixi)
-  - evidence: .claude/probes/K1805/s6/ (hold6.ps1, wgcold6.mjs, coldsum6.mjs), docs/design/K1805_s6_brief.md Handoffs 1-3
-  - next: s7: backdrop + ripple under the key (plan section 7), then rerun scripts/gf_same with BAR=eps; s8 start/fallback/loss with the adapter/device timeout (K1833); s9 phone on Levi's go
-  - brief: docs/design/K1805_webgpu_port.md (write docs/design/K1805_s7_brief.md first)
+  - owner: claude session 09c7a672 (coordinator); agents k1805-s7 and k1805-s8, launched 2026-12-12 12:30
+  - branch: k1805-s7 (.claude/worktrees/k1805-s7), k1805-s8 (.claude/worktrees/k1805-s8); s6 on mainline; last commit: `bd555297d`
+  - evidence: docs/design/K1805_s6_brief.md Handoffs; scripts/gf_same/; .claude/probes/K1805/
+  - next: merge s7 (backdrop, ripple) and s8 (start, fallback, loss) by squash when they report; then s9 phone on Levi's go, s10 drag cost
+  - brief: docs/design/K1805_s7_brief.md, docs/design/K1805_s8_brief.md
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
