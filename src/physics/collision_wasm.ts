@@ -13,7 +13,13 @@
 // and violation rows back (about 0.05 ms a substep on A_4), so ParticleSystem's arrays, the snapshot layout and
 // the host seam are unchanged. A trap leaves the caller's arrays untouched (nothing is copied back), so the JS
 // rerun of that call starts from the same state.
-import { applySegmentCollision as applySegmentCollisionJs } from "./forces";
+//
+// K1816: applyRepulsion (forces.ts) is ported too (`repulse` in the module), dispatched the same way from the same
+// instance; a trap in either switches both to the JS.
+import {
+  applyRepulsion as applyRepulsionJs,
+  applySegmentCollision as applySegmentCollisionJs,
+} from "./forces";
 import type {
   EmergentCollector,
   JunctionCover,
@@ -26,6 +32,7 @@ interface CollisionExports {
   memory: WebAssembly.Memory;
   alloc(bytes: number): number;
   collide(n: number, minDist: number, renderWidth: number, stiffness: number, sameChainRest: number): void;
+  repulse(n: number, minDist: number, stiffness: number): void;
   [ptr: string]: unknown;
 }
 type G = WebAssembly.Global;
@@ -129,6 +136,13 @@ export function collisionImpl(): CollisionImpl {
 export function setCollisionWasm(enabled: boolean): void {
   on = enabled;
   info.impl = collisionImpl();
+}
+
+// K1816, tests only: hold one ported function to its JS while the others run the WASM, so each port is checked
+// against the JS on its own (both true unless a test says otherwise).
+const fnOn = { collide: true, repulse: true };
+export function setWasmFunction(name: keyof typeof fnOn, enabled: boolean): void {
+  fnOn[name] = enabled;
 }
 
 // Linear-memory regions the glue copies through: name -> [byte pointer, capacity in elements]. The stub runtime
@@ -280,7 +294,7 @@ export function applySegmentCollision(
   jnCover?: JunctionCover,
   anchored?: Uint8Array
 ): void {
-  const e = on ? ex : null;
+  const e = on && fnOn.collide ? ex : null;
   if (info.firstCallMs < 0 && pending) {
     info.firstCallMs = performance.now();
     info.firstCallImpl = e !== null ? "wasm" : "js";
@@ -299,4 +313,67 @@ export function applySegmentCollision(
   }
   applySegmentCollisionJs(positions, zPos, particleCount, topology, minDist, renderWidth, stiffness, contacts,
     passCover, collector, violations, jnCover, anchored);
+}
+
+// K1816: the repulsion's copies: positions, zPos and the topology rows it reads in, positions and zPos back.
+function repulseWasm(
+  e: CollisionExports,
+  positions: Float32Array,
+  zPos: Float32Array,
+  n: number,
+  topology: SegmentTopology,
+  minDist: number,
+  stiffness: number
+): void {
+  const pP = region(e, "P", n * 2, 4);
+  const pZ = region(e, "Z", n, 4);
+  const pChain = region(e, "CHAIN", n, 4);
+  const pCtrl = region(e, "CTRL", n, 4);
+  const pClen = region(e, "CLEN", n, 4);
+  const pJn = region(e, "JN", n, 4);
+  const kinkOf = topology.kinkOf;
+  const pKink = kinkOf ? region(e, "KINK", n, 4) : 0;
+  views(e);
+  F32.set(positions.subarray(0, n * 2), pP >> 2);
+  F32.set(zPos.subarray(0, n), pZ >> 2);
+  I32.set(topology.chainOf.subarray(0, n), pChain >> 2);
+  I32.set(topology.ctrlOf.subarray(0, n), pCtrl >> 2);
+  I32.set(topology.chainLen.subarray(0, n), pClen >> 2);
+  I32.set(topology.junctionOf.subarray(0, n), pJn >> 2);
+  if (kinkOf) I32.set(kinkOf.subarray(0, n), pKink >> 2);
+  set(e, "P", pP);
+  set(e, "Z", pZ);
+  set(e, "CHAIN", pChain);
+  set(e, "CTRL", pCtrl);
+  set(e, "CLEN", pClen);
+  set(e, "JN", pJn);
+  set(e, "KINK", pKink);
+  e.repulse(n, minDist, stiffness);
+  views(e);
+  positions.set(F32.subarray(pP >> 2, (pP >> 2) + n * 2));
+  zPos.set(F32.subarray(pZ >> 2, (pZ >> 2) + n));
+}
+
+// forces.ts's applyRepulsion, same signature and same bytes: the WASM when ready, else the JS.
+export function applyRepulsion(
+  positions: Float32Array,
+  zPos: Float32Array,
+  particleCount: number,
+  topology: SegmentTopology,
+  minDist: number,
+  stiffness: number
+): void {
+  const e = on && fnOn.repulse ? ex : null;
+  if (e !== null) {
+    try {
+      repulseWasm(e, positions, zPos, particleCount, topology, minDist, stiffness);
+      return;
+    } catch (err) {
+      // As in applySegmentCollision: nothing was copied back, and the JS reruns this call.
+      ex = null;
+      info.impl = "js";
+      info.error = err instanceof Error ? err.message : String(err);
+    }
+  }
+  applyRepulsionJs(positions, zPos, particleCount, topology, minDist, stiffness);
 }

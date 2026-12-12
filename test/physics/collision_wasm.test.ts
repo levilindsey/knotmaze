@@ -8,6 +8,7 @@ import {
   collisionInfo,
   initCollisionWasm,
   setCollisionWasm,
+  setWasmFunction,
 } from "../../src/physics/collision_wasm";
 import { dumpOf } from "../../src/physics/probe_dump";
 import { fabricGraph, fabricScene } from "./fabric_scene";
@@ -16,6 +17,7 @@ import { fabricGraph, fabricScene } from "./fabric_scene";
 // of forces.ts's applySegmentCollision, and the app runs whichever is ready. These tests hold the two to the same
 // bytes: the committed binary is the one its source builds, and real scenes stepped on each (settle, a drag, the
 // release) agree bit for bit at every checkpoint, also when the WASM takes over mid-run as it does in the app.
+// K1816: applyRepulsion is ported too; each port is also checked alone (the other function on its JS).
 
 const SCENES: Record<string, string> = {
   A_4: "?4.FGH1HtvQeDjm6e4BII",
@@ -35,11 +37,15 @@ function state(ps: ParticleSystem): Uint8Array[] {
   return [d.positions, d.prev, d.zPos, d.passes, emergent].map((a) => new Uint8Array(a.buffer.slice(0)));
 }
 
+// Kinks per scene (K1816: the repulsion's kinkOf path runs only where there are some).
+const kinkCount = new Map<string, number>();
+
 // Steps one scene; `wasmFrom` is the substep the WASM takes over (Infinity: the JS throughout).
 function run(query: string, wasmFrom: number): Uint8Array[][] {
   setCollisionWasm(wasmFrom <= 0);
   const { params, tuning } = fabricScene(query);
   const ps = new ParticleSystem(fabricGraph(params));
+  kinkCount.set(query, (ps as unknown as { kinks: unknown[] }).kinks.length);
   const t: PhysicsTuning = tuning;
   let cx = 0;
   let cy = 0;
@@ -129,5 +135,24 @@ describe("the WASM collision (K1773)", () => {
         expect(firstDiff(jsRun(query), run(query, from))).toBe("");
       });
     }
+    // K1816: each port alone, the other function on its JS.
+    for (const only of ["collide", "repulse"] as const) {
+      it(`${name}: the WASM ${only} alone agrees with the JS byte for byte`, () => {
+        expect(initCollisionWasm(readFileSync(BINARY))).toBe(true);
+        const other = only === "collide" ? "repulse" : "collide";
+        setWasmFunction(other, false);
+        try {
+          expect(firstDiff(jsRun(query), run(query, 0))).toBe("");
+        } finally {
+          setWasmFunction(other, true);
+        }
+        expect(collisionInfo().error).toBe("");
+      });
+    }
   }
+
+  it("a scene with kinks is among them (the repulsion's kinkOf path)", () => {
+    for (const query of Object.values(SCENES)) jsRun(query);
+    expect(Math.max(...kinkCount.values())).toBeGreaterThan(0);
+  });
 });

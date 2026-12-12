@@ -18,13 +18,13 @@ import type {
 } from "./forces";
 import {
   applyDistanceConstraints,
-  applyRepulsion,
   CONTACT_OWN_CTRL,
   PASS_COVER_SLOTS,
   SEAM_REST,
 } from "./forces";
-// K1773: the WASM collision when its module is ready, else forces.ts's JS (the same bytes either way).
-import { applySegmentCollision } from "./collision_wasm";
+// K1773: the WASM collision when its module is ready, else forces.ts's JS (the same bytes either way); K1816: the
+// repulsion too.
+import { applyRepulsion, applySegmentCollision } from "./collision_wasm";
 import { SeededRNG } from "../util/random";
 import { createNoise3D } from "simplex-noise";
 

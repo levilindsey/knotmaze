@@ -37,6 +37,7 @@ export let violN: i32 = 0;
 export let JNID: usize = 0; // junction cover id i32[n*2] (0: absent)
 export let JNCOV: usize = 0; // f32[n*2]
 export let ANCH: usize = 0; // anchored u8[n] (0: absent)
+export let KINK: usize = 0; // K1816: repulse()'s kinkOf i32[n] (0: absent)
 
 export function alloc(bytes: i32): usize {
   return heap.alloc(<usize>((bytes + 15) & ~15));
@@ -769,4 +770,78 @@ export function collide(n: i32, minDist: f64, renderWidth: f64, stiffness: f64, 
   }
   collN = cN;
   violN = vN;
+}
+
+// K1816: applyRepulsion (forces.ts), the same pairs in the same order and the same float ops. It shares the grid
+// (cell = minDist) and the per-cell cursors with collide(); each call rebuilds and re-sets them, as the JS does.
+// Reads P, Z, CHAIN, CTRL, CLEN, JN and KINK (0: no kinks).
+export function repulse(n: i32, minDist: f64, stiffness: f64): void {
+  const cellSize = minDist;
+  if (!buildGrid(n, cellSize)) return;
+  const cols = gCols, rows = gRows;
+  const minX = gMinX, minY = gMinY;
+  const cells = cols * rows;
+  memory.copy(W_cur, G_cellStart, <usize>cells * 4);
+  const minDist2 = minDist * minDist;
+  const hasKink = KINK != 0;
+
+  for (let i = 0; i < n; i++) {
+    let pix = X(i);
+    let piy = Y(i);
+    let piz = Zr(i);
+    const cxF = Math.floor((pix - minX) / cellSize);
+    const cyF = Math.floor((piy - minY) / cellSize);
+    // A NaN coordinate puts i in no cell: the JS walk reads undefined cells and does nothing.
+    if (!(cxF == cxF && cyF == cyF)) continue;
+    const cx = <i32>cxF, cy = <i32>cyF;
+    const jnI = li(JN, i);
+    const chI = li(CHAIN, i);
+    const kinkI = hasKink ? li(KINK, i) : -1;
+    const lenI = li(CLEN, i);
+    const ctrlI = li(CTRL, i);
+
+    for (let ox = -1; ox <= 1; ox++) {
+      const ncx = cx + ox;
+      if (ncx < 0 || ncx >= cols) continue;
+      for (let oy = -1; oy <= 1; oy++) {
+        const ncy = cy + oy;
+        if (ncy < 0 || ncy >= rows) continue;
+        const cell = ncx + ncy * cols;
+        const kEnd = li(G_cellStart, cell + 1);
+        let k0 = li(W_cur, cell);
+        while (k0 < kEnd && li(G_entries, k0) <= i) k0++;
+        si(W_cur, cell, k0);
+
+        for (let k = k0; k < kEnd; k++) {
+          const j = li(G_entries, k);
+          const dx = X(j) - pix;
+          const dy = Y(j) - piy;
+          const dxy = dx * dx + dy * dy;
+          if (dxy >= minDist2) continue;
+          if (jnI >= 0 && jnI == li(JN, j)) continue;
+          if (chI == li(CHAIN, j)) {
+            if (kinkI >= 0 && kinkI == li(KINK, j)) continue;
+            const d = abs<i32>(ctrlI - li(CTRL, j));
+            if (min<i32>(d, lenI - d) <= 6) continue;
+          }
+
+          const dz = Zr(j) - piz;
+          const distSq = dxy + dz * dz;
+          if (distSq >= minDist2 || distSq < 1e-9) continue;
+
+          const dist = Math.sqrt(distSq);
+          const push = ((minDist - dist) / dist) * stiffness * 0.5;
+          subX(i, dx * push);
+          subY(i, dy * push);
+          addX(j, dx * push);
+          addY(j, dy * push);
+          subZ(i, dz * push);
+          addZ(j, dz * push);
+          pix = X(i);
+          piy = Y(i);
+          piz = Zr(i);
+        }
+      }
+    }
+  }
 }

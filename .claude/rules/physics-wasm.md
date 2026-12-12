@@ -19,7 +19,12 @@ built by `npm run build:wasm` (`wasm/build.mjs` holds the flags: `-O3
 `src/physics/collision.wasm`, which is COMMITTED and ships as one hashed
 asset (`new URL("./collision.wasm", import.meta.url)`, shared by the
 index and physics_worker chunks). `particle_system.ts` calls the
-dispatcher in `src/physics/collision_wasm.ts`.
+dispatcher in `src/physics/collision_wasm.ts`. K1816 (2026-12-11) ported
+`applyRepulsion` the same way (`repulse()` in the module, the dispatcher's
+`applyRepulsion` with forces.ts's signature); its grid build is the
+module's `buildGrid`, which collide() already used. Every other function
+of the substep was under 2% of A_4's drag (K1816's profile), so the rest
+stays JS.
 
 - **BINDING: the two give the same bytes.** A change to the JS collision
   (or to anything it inlines) gets the same change in the port and a
@@ -46,10 +51,22 @@ dispatcher in `src/physics/collision_wasm.ts`.
   the collector and violation rows back (about 0.05 ms a substep on A_4),
   so ParticleSystem's arrays, the snapshot layout and the host seam are
   unchanged.
+- **Copies stay per call (K1816, measured).** A per-substep "hold" (the
+  topology rows, rest material, covers, anchors and kink loops copied once
+  a substep, keyed by source array, pointer and length; commit 6172147cb)
+  was byte-equal but SLOWER in the app: A_4's drag 10.87-11.00 ms a
+  substep without it, 11.12-11.38 with it (n = 3 each, interleaved),
+  though a single sampled profile put `collideWasm`'s self time at 2.0%
+  of the worker without it and 0.8% with it. Why it lost is not known.
+  Retry it only with a measured gain, not a profile.
 - **Tests run both.** `vitest.config.ts` has two projects: "wasm" (the
   whole suite; `test/collision_setup.ts` loads the module) and "js"
   (`KNOT_COLLISION=js`: test/physics, quiescence, K87, K108 and
-  daily_link on the JS). The goldens hold on both.
+  daily_link on the JS). The goldens hold on both. K1816: the agreement
+  test also runs each port alone (`setWasmFunction("collide" |
+  "repulse", false)` puts one back on its JS), and checks that a scene
+  with kinks (repulsion's `kinkOf` path) is among them. A drifted port
+  fails it (checked by mutation for `repulse`).
 - **Probe:** `globalThis.__knotCollision` on the thread that steps (the
   physics worker's global; main's with `phw=0`): `impl`, `compileMs`,
   `loadStartMs`, `readyMs`, `firstCallMs`, `firstCallImpl` (ms on that
@@ -70,4 +87,9 @@ dispatcher in `src/physics/collision_wasm.ts`.
   WASM against 0.64-0.69 s on master (n = 4; inferred, untested: the
   JS collision's first calls run unoptimized). At rest (`phw=0`, A_4
   and daily 1's design): the same physics hashes and 0 px between the
-  builds.
+  builds. K1816's `repulse` on top (interleaved with master 709270c8d,
+  n = 3, same setup): A_4's drag 11.42-11.64 -> 10.87-11.00 ms a
+  substep, sim/wall 0.69-0.70 -> 0.73-0.74, first sleep 10.33-10.67 ->
+  10.27-10.31 s; L 5.94-6.01 -> 5.36-5.43 ms a substep (already real
+  time); drag fps unchanged. Its cold load and rest pixels: K1816's
+  Handoff.
