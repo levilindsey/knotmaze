@@ -5,7 +5,7 @@
 //   node scripts/gf_same/cap.mjs <outDir> <profileDir> <base> <tag>[,<tag>...]
 //     tag: gl, gl2, ... loads the plain link (WebGL); wg, wg2, ... adds &gfb=wgpu. A second tag of one backend is a
 //     second load (the control: a backend against itself must come out 0).
-//   env SCENES=A_4,D_1,L,daily  POSES=rest,drag  SIMT=40  W=1200 H=800 DSF=2  PRELOAD=1
+//   env SCENES=A_4,D_1,L,daily  POSES=rest,drag  SIMT=40  W=1200 H=800 DSF=2  PRELOAD=1  CHROME_LOG=0
 // The load is s2's capwg.mjs (K1803 cap.mjs's at-rest shot): warm second load, freeze at SIMT through the parity
 // aligner, intro waited out, clocks pinned, a bit-still view, three gf redraws. The drag pose (plan 4.5): grab the
 // particle at a third of the count, move it +2.5 ctrl in x twice, stepping to SIMT+0.25 and SIMT+0.5 (30 frames),
@@ -38,7 +38,10 @@ const say = (m) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)}s ${m}`)
 const browser = await puppeteer.launch({
   executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: false, userDataDir: profileDir, protocolTimeout: 1800000,
   args: ["--use-angle=d3d11", "--no-first-run", "--no-default-browser-check", "--window-position=2200,50", `--window-size=${W + 60},${H + 200}`,
-    "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"],
+    "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
+    // CHROME_LOG=1: Chrome's own log (GPU process, Dawn) to <profileDir>/chrome_debug.log; copy it out before the
+    // profile is deleted (s5b item 4: run1's "Failed to create WebGPU Context Provider" left no Chrome-side record)
+    ...(process.env.CHROME_LOG === "1" ? ["--enable-logging", "--v=0"] : [])],
 });
 
 async function redraws(page) {

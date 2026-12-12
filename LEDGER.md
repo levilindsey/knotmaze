@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1830.
+Next free ID: K1835.
 
 ## Urgent
 
@@ -343,6 +343,12 @@ Next free ID: K1830.
   small smooth hairpin within 0.5 pen of it, tighter than the thread's own half width, 2.3-5.5/pen): keep the
   small hairpin, a wider turn or small loop (at least 1 pen wide), or the cusp? Picture:
   .claude/probes/K863/caps/out/s4/cusp_1-3.png in worktree k931-s3 (sent 2026-12-12)
+- **K1830** · WebGPU sameness, what is left after s5b (WebGPU vs WebGL, 8 scene/poses; crops viewed: away from
+  the markers the two cannot be told apart by eye): (a) accept thread/junction decision flips where the float
+  input is within 1e-3 world of its threshold (645 of 646 flips; neither backend is the right one, each
+  repeats itself); (b) count one step of the border ink byte, which the border look's gain turns into 3-4
+  levels, as within the bar. With both, 335-840 px per 2.1M-px picture stay beyond 2 levels, all edge ties
+  that K1831 should clear (docs/design/K1805_s5_brief.md, Handoff s5b; refines K1820)
 
 ## In progress
 
@@ -1125,16 +1131,17 @@ Every other item below waits on the trigger it names.
   takes 5-20 s per entry); needed before K1249 wires capitals in (.claude/probes/K863/caps/procjoin.py)
 - **K1810** · K1773 phone check: on the Pixel 11 confirm __knotCollision reads wasm/wasm and time A_4's drag,
   master against the WASM collision (the s3 kit .claude/probes/K1773/s3kit/ has no phone mode yet)
-- **K1827** · K1805 sameness, first run (scripts/gf_same/gf_same.ps1 -Ref <commit>; s2 at 92a629cc6): WebGPU
-  vs WebGL is 99.94-99.98% within 2 levels on A_4, D_1, L, daily, rest and drag; the big clusters are the
-  markers under s2's overlay canvas (fix the stacking, re-run); the rest are single-byte flips at float
-  thresholds (ink differing 1e-5..1e-4) that the composite turns into 3-4 levels, so 4.4's bars 1-2 as written
-  cannot hold: K1820's bar becomes 'flips only where the float input is within epsilon of its threshold, and
-  no pixel beyond 2 levels outside those' unless Levi says otherwise. Open in the kit: the float64 reference
-  misses both backends' ink at 20-50% of inked pixels (bar 3 not usable yet), the colour half of bar 3, L's
-  second WebGPU load ('Failed to create WebGPU Context Provider', no frame in 900 s), a 178-level look-lane
-  byte at A_4 rest (1165,205) and D_1 rest (1057,1391) with the canvas within 2 levels (Handoff in
-  docs/design/K1805_s5_brief.md)
+- **K1831** · WebGPU fringe tie-break: an unlabelled edge pixel takes its nearest labelled neighbour, and GL's
+  bottom-up targets against WebGPU's top-down pick opposite sides at a tie (sign matches in 547/547 and
+  684/684 channels); break the tie in screen order or by label on both backends, then rerun scripts/gf_same
+  with BAR=eps (after K1805 s6, which fixes the marker layering)
+- **K1832** · Closing a WebGL page of this build stalls Chrome's GPU process 20-116 s, usually ending in 'GPU
+  process exited unexpectedly: exit_code=2' (6 of 6 GL page closes in one browser, k1805 s5b caprep1/seq1;
+  WebGPU-only loads: 0 of 14). Inferred: the GPU watchdog (K1468's signature). Untested and possibly
+  user-facing: master's live build and a real tab close. Find what teardown does (context loss with compiles
+  in flight? the compile worker?)
+- **K1833** · K1805 s8 must include: a timeout and WebGL fallback on requestAdapter/requestDevice (gf_wgpu.ts
+  start(); one load hung 900 s when the GPU process died mid-request)
 
 ## Residuals (known, not fixed)
 
@@ -2732,6 +2739,10 @@ Every other item below waits on the trigger it names.
   B and C untimed. D3D12 does not fuse multiply-add under Dawn's strict float flag: the cause of nearly all
   WebGPU-vs-WebGL pixel flips (310012 -> 625 px on pass A with the flag off), not fixable in shader text
   (feeds K1820, K1827)
+- **K1834** · scripts/gf_same: cap.mjs should give each load its own browser (avoids K1832's stall, saves
+  about 10 of 25 min) and record the marker rects for the eps bar's masks; the colour half of bar 3 is not
+  wired (ref.mjs); unexplained: A_4 drag (1425,793) beyond 2 levels (f64 .506456, GL .506359, WebGPU .520715)
+  and L rest (957,1362), a near-parallel vertex pair 1.3e-2 from its threshold
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3189,6 +3200,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1827** · K1805 sameness, first run (scripts/gf_same/gf_same.ps1 -Ref <commit>; s2 at 92a629cc6): WebGPU vs WebGL is 99.94-99.98% within 2 levels on A_4, D_1, L, daily, rest and drag; the big clusters are the markers under s2's overlay canvas (fix the stacking, re-run); the rest are single-byte flips at float thresholds (ink differing 1e-5..1e-4) that the composite turns into 3-4 levels, so 4.4's bars 1-2 as written cannot hold: K1820's bar becomes 'flips only where the float input is within epsilon of its threshold, and no pixel beyond 2 levels outside those' unless Levi says otherwise. Dropped: superseded by the s5b run: its findings are in K1820 and the items filed with this commit (2026-12-12).
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi 2026-12-11: 'sgtm'; offered in K1813). Done in f87e98d34 (2026-12-12).
 - **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the drag's sim/wall (A_4 0.70). Dropped: measured, not land-ready (branch k1808, 2494f728e, Handoff in docs/design/K1808_brief.md there): no yield raised A_4's drag sim/wall in every run without lag; with all gf builds paused sim/wall only reaches .75-.76 vs .70, so the ceiling is 5-9%; the shortfall is the physics' own substep cost (K1816, K1817) (2026-12-12).
 - **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813). Dropped: spike failed its gate: with all three searches stubbed to lookups the first set still compiles in 4.4-4.6 s (per-segment records 6.4 s; measured under load, today's set 13.8 s), program B's non-search code is the floor (4.7 s alone); realistic first picture 6-6.6 s inferred, no better than WebGPU and it changes the picture. Handoff on branch k1815 (9858af2cb) (2026-12-11).

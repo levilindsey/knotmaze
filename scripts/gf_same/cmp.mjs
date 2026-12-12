@@ -13,6 +13,16 @@
 // ran (half.w != 0xffffffff, the route: WebGL's tier pixels never run C or A); out and the canvas over the whole rect.
 // Writes <runDir>/cmp_<a>_<b>/: summary.txt, summary.json, <scene>_<pose>_canvas.png (diff map), _floats.png (where
 // half's float lanes differ), crops/*.png.
+// BAR (env): strict (the default: plan 4.4 as written) or eps (K1805 s5b), which prints the strict lines too and writes
+// to cmp_<a>_<b>_eps/. Under eps an integer mismatch is FORGIVEN when margin.mjs's margin.tsv (env MARGIN) puts its
+// deciding float input within EPS world of its threshold (env EPS, default 1e-3; the smaller of the gate margin and
+// the positional one; a pixel with no row is not forgiven). The canvas then drops the rects in MASKS (env: JSON inline
+// or in a file, {"<scene>": [[x0, y0, x1, y1], ...]}, inclusive, both poses: the markers) from the count, excuses a beyond-2 pixel
+// within 1 px of a forgiven flip, and judges bar 2 on the rest; each remaining beyond-2 pixel gets a class (flip: an
+// unforgiven mismatch within 1 px; tie: an unlabelled fringe pixel whose nearest-labelled-neighbour search picks
+// another label scanning rows from the screen's top than from its bottom (GL's targets are bottom-up, WebGPU's
+// top-down: s5b, the classt.mjs probe); composite: every out byte equal; byte1: no out byte off by more than 1 level;
+// out>1) in <scene>_<pose>_eps_beyond.tsv, and every remaining cluster a crop (crops/*_eps_cluster_*).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
@@ -24,6 +34,19 @@ if (!runDir || !pairs.length) { console.error("usage: cmp.mjs <runDir> <a>:<b> .
 const SCENES = (process.env.SCENES ?? "A_4,D_1,L,daily").split(",").filter(Boolean);
 const POSES = (process.env.POSES ?? "rest,drag").split(",").filter(Boolean);
 const MAXCROPS = +(process.env.MAXCROPS ?? 24);
+const BAR = process.env.BAR ?? "strict", EPS = +(process.env.EPS ?? 1e-3);
+if (BAR !== "strict" && BAR !== "eps") { console.error(`BAR=${BAR}: strict or eps`); process.exit(2); }
+let marginOf = null, masksOf = {};
+if (BAR === "eps") {
+  if (!process.env.MARGIN || !existsSync(process.env.MARGIN)) { console.error("BAR=eps needs MARGIN=<margin.tsv> (scripts/gf_same/margin.mjs)"); process.exit(2); }
+  const rows = readFileSync(process.env.MARGIN, "utf8").split(/\r?\n/).filter(Boolean), hd = rows.shift().split("\t");
+  const c = Object.fromEntries(["scene", "lane", "x", "y", "gate_world", "pos_world"].map((k) => [k, hd.indexOf(k)]));
+  const num = (s) => { const v = Math.abs(parseFloat(s)); return Number.isFinite(v) ? v : Infinity; };
+  marginOf = new Map();
+  for (const r of rows) { const f = r.split("\t"); marginOf.set(`${f[c.scene]}|${f[c.lane]}|${f[c.x]},${f[c.y]}`, Math.min(num(f[c.gate_world]), num(f[c.pos_world]))); }
+  const mk = process.env.MASKS; // inline JSON or a file
+  if (mk) masksOf = JSON.parse(mk.trim().startsWith("{") ? mk : readFileSync(mk, "utf8"));
+}
 
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
 const asF = (u) => { u32[0] = u; return f32[0]; };
@@ -205,6 +228,81 @@ function comparePair(A, B, outDir) {
     for (const p of cs.beyond) rows.push([A.scene, A.pose, p.x, p.y, p.lv, p.isolated ? 1 : 0, p.a.join(","), p.b.join(","), ...(p.lanes ? [p.lanes.halfA, p.lanes.halfB, p.lanes.outA, p.lanes.outB, p.lanes.cjA, p.lanes.cjB].map((l) => (l ? l.join(" ") : "")) : [])].join("\t"));
     writeFileSync(join(outDir, cs.listFile), rows.join("\n") + "\n");
   }
+  // BAR=eps: forgive the integer flips within EPS, mask the markers, excuse what forgiven flips touch, judge the rest.
+  if (marginOf && CW === W && CH === H) {
+    const sp = `${A.scene}_${A.pose}`, E = { eps: EPS, int: {}, masks: masksOf[A.scene] ?? [] };
+    const near = (set, x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < CW && yy < CH) set[yy * CW + xx] = 1; } };
+    const excused = new Uint8Array(CW * CH), unf = new Uint8Array(CW * CH);
+    for (const r of ["cj", "half"]) {
+      if (!res.lanes[r]?.int) continue;
+      const q = { n: intAt[r].length, forgiven: 0, unforgiven: [] };
+      for (const i of intAt[r]) {
+        const x = i % W, y = (i / W) | 0, m = marginOf.get(`${sp}|${r}.w|${x},${y}`);
+        if (m !== undefined && m <= EPS) { q.forgiven++; near(excused, x, y); } else { q.unforgiven.push({ x, y, margin: m ?? null, canvasLv: lvl[i] }); near(unf, x, y); }
+      }
+      E.int[r] = q;
+    }
+    const masked = (x, y) => E.masks.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+    const hit = new Uint8Array(CW * CH);
+    const ec = { px: 0, maskedPx: 0, lv: [0, 0, 0, 0], excusedN: 0, beyond: [] };
+    for (let y = cR.y0; y < cR.y1; y++) for (let x = cR.x0; x < cR.x1; x++) {
+      const i = y * CW + x;
+      if (masked(x, y)) { ec.maskedPx++; continue; }
+      ec.px++; ec.lv[Math.min(3, lvl[i])]++;
+      if (lvl[i] <= 2) continue;
+      if (excused[i]) { ec.excusedN++; continue; }
+      hit[i] = 1;
+    }
+    const [oa, ob] = T.out, ha = T.half[0];
+    // tie: the composite's fringe search (gf_look.ts: no colour label -> the nearest labelled neighbour's within 5x5,
+    // the first found at the least distance, rows in TEXTURE order) takes a different label scanning from the screen's
+    // bottom (GL's bottom-up targets) than from its top (WebGPU's top-down ones). Side A's o1 is the label.
+    const hf = new Float32Array(ha ? ha.d.buffer : new ArrayBuffer(4), ha ? ha.d.byteOffset : 0, ha ? ha.d.length : 1);
+    const labAt = (x, y) => oa.d[(Math.min(CH - 1, Math.max(0, y)) * CW + Math.min(CW - 1, Math.max(0, x))) * 4 + 1];
+    const pickLab = (x, y, top) => {
+      let bd = 1e9, best = null;
+      for (let s = 0; s < 5; s++) { const dy = top ? s - 2 : 2 - s; for (let dx = -2; dx <= 2; dx++) { const dd = dx * dx + dy * dy, L = labAt(x + dx, y + dy); if (L >>> 24 && dd < bd) { bd = dd; best = L; } } }
+      return best;
+    };
+    const tieAt = (x, y, i) => {
+      if (!oa || !ha || !(hf[i * 4] > 0 || hf[i * 4 + 1] > 0) || labAt(x, y) >>> 24) return false;
+      const b = pickLab(x, y, false), t = pickLab(x, y, true);
+      return b !== null && t !== null && b !== t;
+    };
+    for (let y = cR.y0; y < cR.y1; y++) for (let x = cR.x0; x < cR.x1; x++) {
+      const i = y * CW + x; if (!hit[i]) continue;
+      let nb = false;
+      for (let dy = -1; dy <= 1 && !nb; dy++) for (let dx = -1; dx <= 1; dx++) { if ((dx || dy) && hit[(y + dy) * CW + x + dx]) { nb = true; break; } }
+      let ob1 = 0;
+      if (oa && ob) for (let l = 0; l < 4; l++) for (let k = 0; k < 32; k += 8) ob1 = Math.max(ob1, Math.abs(((oa.d[i * 4 + l] >>> k) & 255) - ((ob.d[i * 4 + l] >>> k) & 255)));
+      const cls = unf[i] ? "flip" : !oa || !ob ? "?" : tieAt(x, y, i) ? "tie" : ob1 === 0 ? "composite" : ob1 <= 1 ? "byte1" : "out>1";
+      ec.beyond.push({ x, y, lv: lvl[i], isolated: !nb, cls, outLv: ob1 });
+    }
+    ec.beyondN = ec.beyond.length;
+    ec.frac2 = ec.px ? (ec.px - ec.beyondN) / ec.px : 1;
+    ec.isolatedAll = ec.beyond.every((p) => p.isolated);
+    ec.clusteredN = ec.beyond.filter((p) => !p.isolated).length;
+    ec.classes = {}; for (const p of ec.beyond) ec.classes[p.cls] = (ec.classes[p.cls] ?? 0) + 1;
+    const lab = new Int32Array(CW * CH).fill(-1), blobs = [];
+    for (const p of ec.beyond) {
+      const i0 = p.y * CW + p.x; if (lab[i0] >= 0 || p.isolated) continue;
+      const b = { n: 0, x0: p.x, y0: p.y, x1: p.x, y1: p.y, max: 0, cls: {} }, stack = [i0]; lab[i0] = blobs.length;
+      while (stack.length) {
+        const i = stack.pop(), x = i % CW, y = (i / CW) | 0;
+        b.n++; b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); b.max = Math.max(b.max, lvl[i]);
+        const c = ec.beyond.find((q) => q.x === x && q.y === y)?.cls; b.cls[c] = (b.cls[c] ?? 0) + 1;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * CW + x + dx; if (hit[j] && lab[j] < 0) { lab[j] = blobs.length; stack.push(j); } }
+      }
+      blobs.push(b);
+    }
+    ec.blobs = blobs.sort((p, q) => q.n - p.n);
+    ec.listFile = `${sp}_eps_beyond.tsv`;
+    writeFileSync(join(outDir, ec.listFile), ["scene\tpose\tx\ty\tlv\tisolated\tclass\tout max lv", ...ec.beyond.map((p) => [A.scene, A.pose, p.x, p.y, p.lv, p.isolated ? 1 : 0, p.cls, p.outLv].join("\t"))].join("\n") + "\n");
+    E.canvas = { ...ec, beyond: ec.beyond.filter((p) => !p.isolated).slice(0, 200) };
+    E.pass1 = Object.values(E.int).every((q) => !q.unforgiven.length) && ["cj", "half"].every((k) => res.lanes[k]?.int);
+    E.pass2 = ec.frac2 >= 0.9999 && ec.isolatedAll;
+    res.eps = E;
+  }
   res.canvas = { ...cs, beyondN: cs.beyond.length, beyond: cs.beyond.slice(0, 400) };
   // Pictures: the canvas diff map over the rect (gray = A, yellow 1-2, orange 3-24, red > 24), the half floats map.
   const stem = `${A.scene}_${A.pose}`;
@@ -252,8 +350,11 @@ function comparePair(A, B, outDir) {
     writeFileSync(join(outDir, "crops", f), encodePNG({ W: w, H: h, data: img }));
     res.crops.push(f);
   }
-  // One crop per cluster (the 6 largest): its box plus 12 px, A | B | diff, scaled to about 256 px.
-  for (const b of (cs.blobs ?? []).slice(0, 6)) {
+  // One crop per cluster (the 6 largest; under BAR=eps also the 12 largest that remain): its box plus 12 px,
+  // A | B | diff, scaled to about 256 px.
+  const clusterCrops = (cs.blobs ?? []).slice(0, 6).map((b) => [b, `${stem}_cluster_${b.x0}_${b.y0}.png`]);
+  if (res.eps) clusterCrops.push(...res.eps.canvas.blobs.slice(0, 12).map((b) => [b, `${stem}_eps_cluster_${b.x0}_${b.y0}.png`]));
+  for (const [b, f] of clusterCrops) {
     const P = 12, x0 = Math.max(0, b.x0 - P), y0 = Math.max(0, b.y0 - P), x1 = Math.min(CW - 1, b.x1 + P), y1 = Math.min(CH - 1, b.y1 + P);
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1, Z = Math.max(2, Math.min(8, Math.floor(256 / Math.max(bw, bh))));
     const w = bw * Z * 3 + 2 * 4, h = bh * Z, img = Buffer.alloc(w * h * 3, 255);
@@ -267,7 +368,6 @@ function comparePair(A, B, outDir) {
       if (!m) { img[o] = img[o + 1] = img[o + 2] = 40; }
       else { const v = Math.min(255, 60 + m * 8); img[o] = v; img[o + 1] = m <= 2 ? v : 0; img[o + 2] = 0; }
     }
-    const f = `${stem}_cluster_${b.x0}_${b.y0}.png`;
     writeFileSync(join(outDir, "crops", f), encodePNG({ W: w, H: h, data: img }));
     res.crops.push(f);
   }
@@ -283,7 +383,7 @@ const all = [];
 const lines = [];
 for (const pr of pairs) {
   const [ta, tb] = pr.split(":");
-  const outDir = join(runDir, `cmp_${ta}_${tb}`);
+  const outDir = join(runDir, `cmp_${ta}_${tb}${BAR === "eps" ? "_eps" : ""}`);
   mkdirSync(outDir, { recursive: true });
   const pl = [`# ${ta} vs ${tb} (${runDir})`];
   const results = [];
@@ -307,6 +407,15 @@ for (const pr of pairs) {
     if (c?.blobs?.length) pl.push(`    clusters (8-connected, >= 2 px): ${c.blobs.slice(0, 12).map((b) => `${b.n} px [${b.x0},${b.y0}..${b.x1},${b.y1}] max ${b.max}`).join("; ")}${c.blobs.length > 12 ? ` (+${c.blobs.length - 12})` : ""}; every beyond-2 pixel: ${c.listFile}`);
     else if (c?.refused) pl.push(`  canvas: REFUSED ${c.refused}`);
     for (const p of (c?.beyond ?? []).slice(0, 12)) pl.push(`    (${p.x},${p.y}) ${p.lv} lv ${p.isolated ? "isolated" : "clustered"} A ${p.a} B ${p.b}${p.lanes ? ` half.w A ${p.lanes.halfA?.[3]} B ${p.lanes.halfB?.[3]} ink ${p.lanes.ink?.map((v) => v?.toPrecision(6)).join(" vs ")}` : ""}`);
+    const E = r.eps;
+    if (E) {
+      const ec = E.canvas, cl = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(", ");
+      pl.push(`  EPS BAR (flips within ${E.eps} world forgiven; ${E.masks.length} mask rect(s), ${ec.maskedPx} px masked):`);
+      pl.push(`    integer lanes: ${["cj", "half"].map((k) => (E.int[k] ? `${k}.w ${E.int[k].n} mismatches, ${E.int[k].forgiven} within EPS, ${E.int[k].unforgiven.length} not` : `${k} missing`)).join("; ")}  -> ${E.pass1 ? "PASS" : "FAIL"}`);
+      for (const k of ["cj", "half"]) for (const u of (E.int[k]?.unforgiven ?? []).slice(0, 8)) pl.push(`      ${k}.w (${u.x},${u.y}) margin ${u.margin === null ? "no row" : u.margin.toExponential(2)} world, canvas ${u.canvasLv} lv`);
+      pl.push(`    canvas: ${ec.px} px; >2 lv ${ec.lv[3]}, of which ${ec.excusedN} within 1 px of a forgiven flip; counted beyond 2: ${ec.beyondN} (${cl(ec.classes) || "none"}); within 2 levels ${(100 * ec.frac2).toFixed(4)}%; ${ec.beyondN ? (ec.isolatedAll ? "all isolated" : `${ec.clusteredN} with a neighbour beyond`) : ""}  -> ${E.pass2 ? "PASS" : "FAIL"}`);
+      if (ec.blobs.length) pl.push(`    clusters: ${ec.blobs.slice(0, 12).map((b) => `${b.n} px [${b.x0},${b.y0}..${b.x1},${b.y1}] max ${b.max} (${cl(b.cls)})`).join("; ")}${ec.blobs.length > 12 ? ` (+${ec.blobs.length - 12})` : ""}; every counted pixel: ${ec.listFile}`);
+    }
   }
   writeFileSync(join(outDir, "summary.txt"), pl.join("\n") + "\n");
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(results, null, 1));

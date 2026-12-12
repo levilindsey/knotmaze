@@ -34,12 +34,45 @@ const SAMPLE = +(process.env.SAMPLE ?? 3000);
 const LV = 1 / 255;
 const VOID = +(process.env.VOID ?? 0.01);
 
-// The evaluator: the build's eval.ts, bundled once per source tree.
-const bundle = join(srcDir, "..", `gfeval-${srcDir.split(/[\\/]/).pop()}.mjs`);
+// The evaluator: the build's eval.ts, bundled once per source tree, with the LOOK FORM's stroke profile (s5b). eval.ts
+// mirrors form B, whose band ramps over W +- aa; the drawn program is the look form (gf_look.ts lookForm, K1389 s1),
+// which rewrites band, band2 and the vertex cap's fV to today's stroke profile, 1 - ss(W - max(3 aa, 0.02 h), W, D).
+// Pass A runs that form, so half.x holds the look's band: unpatched, eval misses every border's inner edge by up to a
+// pixel (s5b: 20-50% of sampled inked pixels "void"). The same rewrite is applied here to eval.ts's band, its vertex
+// cap and fillBur's two inlined bands (gf_glsl.ts fillBur calls band(), which the look rewrites); cutJoin and the fold
+// cut inline form B's ramp in the GLSL too and stay. Each site must match once, and gf_look.ts must still carry the
+// profile, or the reference refuses to run (a changed band would otherwise void silently again). LOOKBAND=0: form B.
+const LOOKBAND = process.env.LOOKBAND !== "0";
+const bundle = join(srcDir, "..", `gfeval-${srcDir.split(/[\\/]/).pop()}${LOOKBAND ? "-look" : ""}.mjs`);
 if (!existsSync(bundle)) {
   const req = createRequire(join(srcDir, "package.json"));
   const { rolldown } = await import(pathToFileURL(req.resolve("rolldown")).href);
-  const b = await rolldown({ input: join(srcDir, "src/render/gpu_field/eval.ts"), platform: "node", logLevel: "silent" });
+  const evalTs = join(srcDir, "src/render/gpu_field/eval.ts");
+  const plugins = [];
+  if (LOOKBAND) {
+    const look = readFileSync(join(srcDir, "src/render/gpu_field/gf_look.ts"), "utf8");
+    for (const must of ["ss(uW - max(3.0 * uAA, 0.02 * uH), uW, D)", "ss(vW - max(3.0 * va, 0.02 * vh), vW, dV)"]) {
+      if (!look.includes(must)) { console.error(`ref.mjs: gf_look.ts no longer carries "${must}": update the look band mirror (LOOKBAND=0 runs form B)`); process.exit(3); }
+    }
+    const R = "W - Math.max(3 * aa, 0.02 * h), W, ";
+    const SITES = [
+      ["const band = (D: number): number => 1 - ss(W - aa, W + aa, D);", `const band = (D: number): number => 1 - ss(${R}D);`],
+      ["const fV = 1 - ss(W - aa, W + aa, dV);", `const fV = 1 - ss(${R}dV);`],
+      ["const bq = 1 - ss(W - aa, W + aa, ", `const bq = 1 - ss(${R.replace("0.02 * h", "0.02 * T.h")}`],
+      ["const bX = 1 - ss(W - aa, W + aa, ", `const bX = 1 - ss(${R.replace("0.02 * h", "0.02 * T.h")}`],
+    ];
+    plugins.push({ name: "gf-look-band", load(id) {
+      if (resolve(id) !== resolve(evalTs)) return null;
+      let code = readFileSync(evalTs, "utf8");
+      for (const [a, b] of SITES) {
+        const n = code.split(a).length - 1;
+        if (n !== 1) throw new Error(`ref.mjs look band: "${a}" found ${n} times in eval.ts (want 1)`);
+        code = code.replace(a, b);
+      }
+      return { code, moduleType: "ts" };
+    } });
+  }
+  const b = await rolldown({ input: evalTs, platform: "node", logLevel: "silent", plugins });
   await b.write({ file: bundle, format: "esm" });
   await b.close?.();
 }
