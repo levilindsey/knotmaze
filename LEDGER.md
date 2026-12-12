@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1822.
+Next free ID: K1823.
 
 ## Urgent
 
@@ -339,6 +339,10 @@ Next free ID: K1822.
   APIs): thread and junction decisions exact, the picture within 2 levels of 255 at 99.99% of pixels, every
   pixel beyond shown to Levi as crops before the default switch (docs/design/K1805_webgpu_port.md 4.4; working
   assumption until he says otherwise)
+- **K1822** · Capitals: the entry's turn at the top of B D H I K O P R W (stage 3 drew a sharp cusp; stage 4 a
+  small smooth hairpin within 0.5 pen of it, tighter than the thread's own half width, 2.3-5.5/pen): keep the
+  small hairpin, a wider turn or small loop (at least 1 pen wide), or the cusp? Picture:
+  .claude/probes/K863/caps/out/s4/cusp_1-3.png in worktree k931-s3 (sent 2026-12-12)
 
 ## In progress
 
@@ -694,11 +698,11 @@ Next free ID: K1822.
   - brief: `docs/design/K1817_brief.md`
 - **K1818** · Capitals: entries and joins curvature-continuous (Levi 2026-12-11: 'My main concern is to make
   it be continuous curvature'; stage 3's lead-ins accepted). K931 s4, prototype only
-  - owner: claude agent K931 s4, coordinated by claude session 09c7a672
-  - branch: k931-s4 off k931-s3, worktree .claude/worktrees/k931-s3; last commit: (brief commit)
-  - evidence: .claude/probes/K863/caps/ on the branch
-  - next: exits first (Levi 2026-12-11: 'Orange exits from capital to next letter: sometimes this is not a continuous curvature. The background gray always looks good though. Can you match the gray better?'): identify the gray, measure orange against it, make exits G2 and closer to it; then entries; before/after sheets
-  - brief: `docs/design/K931_s4_brief.md`
+  - owner: claude agent K931 s5, coordinated by claude session 09c7a672
+  - branch: k931-s5 off k931-s4 (adf32dc87), worktree .claude/worktrees/k931-s3; last commit: adf32dc87 (s4: exits into n on the gray, entry cusps rounded)
+  - evidence: .claude/probes/K863/caps/ on the branch; sheets untracked under out/s4/
+  - next: s5: exits into a (Jade wiggles, Kate kinks) and the other exits still off the gray; then show Levi
+  - brief: docs/design/K931_s5_brief.md (s4 Handoff in K931_s4_brief.md on the branch)
 
 ## Next, in order
 
