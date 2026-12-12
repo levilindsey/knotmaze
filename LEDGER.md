@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1836.
+Next free ID: K1838.
 
 ## Urgent
 
@@ -676,11 +676,11 @@ Next free ID: K1836.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (a sonnet agent runs s6's landing checks since 2026-12-12 04:05)
-  - branch: k1805-s6, worktree .claude/worktrees/k1805-s6 (s2, s5, s5b on master; k1805-s4 47f91fcf8 unmerged, superseded by s6's sc pre-pass); last commit: 5742f8b69 (s6: build-time WGSL table 0 misses, sc pre-pass on the WebGPU route, rest pipelines during the reveal, gf canvas under Pixi; npm test + build green on 23a03b7ce; not landed)
-  - evidence: .claude/probes/K1805/s6/ on the branch (hold6.ps1, wgcold6.mjs, coldsum6.mjs); kit runs under .claude/probes/K1805/kit/s6-before-70b397160, s6-after-23a03b7ce; builds in TEMP\k1805s6-b
-  - next: landing checks on a quiet machine: hold C at n 5 (keyed change vs keyed master, load recorded), the daily's no-key picture (0 px), the no-key cold load n 5 not later than master; then merge --squash. After: the daily's slow pass pipeline (8.3 s, ready 0.9 s after the reveal), second visit +0.73 s (pipeline creation), no-flash check at takeover, gf_same.ps1 single -Pairs bug, then s7 backdrop + ripple
-  - brief: docs/design/K1805_s6_brief.md on the branch (Handoff); plan docs/design/K1805_webgpu_port.md
+  - owner: nobody since 2026-12-12 05:00 (s6 landed; next stage not started, week at 93%+)
+  - branch: mainline (k1805-s6 squashed; worktree .claude/worktrees/k1805-s6 kept; k1805-s4 47f91fcf8 superseded); last commit: this commit (s6: build-time WGSL table, sc pre-pass, rest pipelines during the reveal, gf canvas under Pixi)
+  - evidence: .claude/probes/K1805/s6/ (hold6.ps1, wgcold6.mjs, coldsum6.mjs), docs/design/K1805_s6_brief.md Handoffs 1-3
+  - next: s7: backdrop + ripple under the key (plan section 7), then rerun scripts/gf_same with BAR=eps; s8 start/fallback/loss with the adapter/device timeout (K1833); s9 phone on Levi's go
+  - brief: docs/design/K1805_webgpu_port.md (write docs/design/K1805_s7_brief.md first)
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -1148,6 +1148,11 @@ Every other item below waits on the trigger it names.
   the other tab 15 s (2 of 2). Untested: a tab opened after a FIRST-visit close, gfb=wgpu, another WebGL site,
   Levi's real Chrome, what the GPU process does during the stall (trace). Probe and logs:
   .claude/probes/K1832/ (close_probe.mjs, warm_4..8.log)
+- **K1836** · K1805: on the daily under gfb=wgpu one pass pipeline takes about 8.3 s to create and is ready
+  0.8 s after the reveal ends (5 of 5; on A_4 it ends 0.5 s before): find which program and whether the rest
+  form waits on it. And the WebGPU second visit is 0.7-0.8 s behind WebGL (2.24 vs 1.39 s), inferred from
+  pipeline creation: a pipeline cache across loads, or fewer/smaller first programs (.claude/probes/K1805/s6/,
+  Handoffs in docs/design/K1805_s6_brief.md)
 
 ## Residuals (known, not fixed)
 
@@ -2749,6 +2754,11 @@ Every other item below waits on the trigger it names.
   about 10 of 25 min) and record the marker rects for the eps bar's masks; the colour half of bar 3 is not
   wired (ref.mjs); unexplained: A_4 drag (1425,793) beyond 2 levels (f64 .506456, GL .506359, WebGPU .520715)
   and L rest (957,1362), a near-parallel vertex pair 1.3e-2 from its threshold
+- **K1837** · K1805 after s6: no check yet that nothing flashes when gf's WebGPU canvas takes over from the
+  loader under the key; scripts/gf_same/gf_same.ps1 splits a single -Pairs value into characters (fix:
+  $pairList = @($Pairs -split ',' | Where-Object { $_ })); the kit's master daily WebGPU capture once failed
+  with 'Failed to create WebGPU Context Provider' (GPU process crash count 3); the kit's canvas check cannot
+  pass under the key until s7 draws the backdrop
 
 ## Approved, to schedule (2026-10-11)
 

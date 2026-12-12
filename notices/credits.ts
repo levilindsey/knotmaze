@@ -61,9 +61,14 @@ export const NEEDS_COPYRIGHT_LINE: readonly string[] = [
 // own build.license skips them too. Anything ELSE virtual with rendered
 // code fails the build, so a plugin that starts bundling third-party code
 // under a virtual id cannot slip through.
+// K1805 s6: "virtual:gf-wgsl" (src/render/gpu_field/wgsl/vite_plugin.ts) is
+// this repo's own: a map from a gf program's GLSL key to the URL of the
+// WGSL the build translated it to (gf's own shaders; naga's code is not in
+// it), imported only under the gfb=wgpu key.
 export const TOOLING_VIRTUAL_PREFIXES: readonly string[] = [
   "vite/",
   "rolldown/",
+  "virtual:gf-wgsl",
 ];
 
 // ---------------------------------------------------------------------------

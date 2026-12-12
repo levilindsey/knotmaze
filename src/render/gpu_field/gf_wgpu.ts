@@ -1,13 +1,18 @@
 // K1805 s2: gf's passes through WebGPU, behind the link key `gfb=wgpu` (gf_status.ts gfBackend); off by default, and
 // without the key nothing here runs. The pass (gf_pass.ts) keeps building and uploading its tables as before and
-// mirrors each upload here (GfPass.wgUp); its full programs' GLSL (the same text the WebGL path links) is ported to
-// GLSL 450 and translated to WGSL by naga in workers (gf_wgpu_worker.ts), then made pipelines with
-// createRenderPipelineAsync. The composite draws into a canvas of its own, stacked over Pixi's (the body's first
-// child: every positioned element, the loader and the chrome, stays over it; Pixi's canvas, unpositioned, under it).
+// mirrors each upload here (GfPass.wgUp); its full programs' GLSL (the same text the WebGL path links) finds its
+// WGSL in the build's table (K1805 s6: wgsl/table.ts, imported only here, on first use) and, on a miss, is ported
+// and translated by naga in workers (gf_wgpu_worker.ts, wgsl/translate.ts); then each is made a pipeline with
+// createRenderPipelineAsync. The composite draws into a canvas of its own UNDER Pixi's (K1805 s6, the plan's layout
+// (b): position fixed, z-index -1, so it paints over the page's own background and under everything else, Pixi's
+// canvas, the loader and the chrome), so the markers and Pixi's other layers draw over the threads as on WebGL.
+// Pixi's canvas is see-through (backgroundAlpha 0) but for its CSS background, the page ink: that moves to gf's
+// canvas while it shows and back when it hides (takeBg / giveBg); gf_app.ts stops drawing the backdrop, the one Pixi
+// layer below the knot, meanwhile (s7 moves it into gf's canvas).
 // Any failure before or after the first frame calls `onFail` once (gf_app.ts: a console warning, then WebGL).
 import { COMP_FS, packComp, type GfLookComp, type GfWgHook, type GfWgStep } from "./gf_pass";
 import { LOOK_COMP_FS } from "./gf_look";
-import { wgLaneKind, wgLanes, type WgLayout } from "./gf_wgpu_port";
+import { wgKey, wgLaneKind, wgLanes, type WgEntry, type WgLayout } from "./wgsl/translate";
 
 const VS = "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {\n"
   + "  return vec4<f32>(select(-1.0, 3.0, i == 1u), select(-1.0, 3.0, i == 2u), 0.0, 1.0);\n}\n";
@@ -33,7 +38,10 @@ export interface GfWgStats {
   adapterAt: number;
   deviceAt: number;
   adapter: Record<string, unknown> | null;
-  jobs: { kind: string; at: number; translateMs: number; translatedAt: number; readyAt: number }[];
+  /** per pipeline: `from` the build's table or a worker (a miss); translateMs is the worker's naga time (-1: table) */
+  jobs: { kind: string; at: number; from: "table" | "worker"; translateMs: number; translatedAt: number; readyAt: number }[];
+  /** the table misses: kind and key prefix */
+  misses: string[];
   firstDrawAt: number;
   firstCompAt: number;
   draws: number;
@@ -42,7 +50,7 @@ export interface GfWgStats {
 }
 
 export class GfWg implements GfWgHook {
-  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, fail: null };
+  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, fail: null };
   /** told once, on the first failure (nothing here draws after it) */
   onFail: ((why: string) => void) | null = null;
   /** told when a pipeline becomes ready (gf_app: a frame) */
@@ -56,6 +64,7 @@ export class GfWg implements GfWgHook {
   private workers: { w: Worker; n: number }[] = [];
   private txId = 0;
   private txWait = new Map<number, (m: TxMsg) => void>();
+  private table: Promise<typeof import("./wgsl/table") | null> | null = null;
   private texs = new Map<string, GPUTexture>();
   private pendTex = new Map<string, { fmt: GPUTextureFormat; w: number; h: number; data: Float32Array }>();
   private uboBuf: GPUBuffer | null = null;
@@ -67,6 +76,10 @@ export class GfWg implements GfWgHook {
   private canvas: HTMLCanvasElement | null = null;
   private cx: GPUCanvasContext | null = null;
   private fmt: GPUTextureFormat = "bgra8unorm";
+  // K1805 s6: Pixi's canvas and the CSS background taken from it (the page ink), and the one gf's canvas wears
+  private host: HTMLCanvasElement | null = null;
+  private hostBg = "";
+  private ownBg = "";
   private readonly compSrc = packComp(COMP_FS);
   private readonly lcompSrc = packComp(LOOK_COMP_FS);
 
@@ -118,6 +131,7 @@ export class GfWg implements GfWgHook {
     this.stats.fail = why;
     for (const { w } of this.workers) w.terminate();
     this.workers = [];
+    this.giveBg();
     this.canvas?.remove();
     this.canvas = null;
     const f = this.onFail;
@@ -151,6 +165,25 @@ export class GfWg implements GfWgHook {
     return new Promise((res) => { this.txWait.set(id, res); rec.w.postMessage({ id, src }); });
   }
 
+  /** The build's table entry for this GLSL text, or null (no entry, or the table or entry failed to load). */
+  private lookup(src: string): Promise<WgEntry | null> {
+    this.table ??= import("./wgsl/table").catch(() => null);
+    return this.table.then((m) => (m ? m.gfWgsl(src) : null));
+  }
+
+  /** The WGSL and layout of this GLSL text: the table's, else a worker's translation (logged: a miss costs naga). */
+  private async wgslOf(src: string, kind: string, job: WgJob): Promise<{ wgsl: string; layout: WgLayout; from: "table" | "worker" }> {
+    const e = await this.lookup(src);
+    if (e) return { wgsl: e.wgsl, layout: e.layout, from: "table" };
+    const key = (await wgKey(src).catch(() => "?")).slice(0, 16);
+    this.stats.misses.push(`${kind}:${key}`);
+    console.warn(`K1805 gf wgpu: no table entry for a ${kind} program (${key}): translating it in a worker`);
+    const r = await this.translate(src);
+    if (r.error || !r.wgsl || !r.layout) throw new Error(`translate (${kind}): ${r.error ?? "no output"}`);
+    job.tMs = r.ms ?? -1;
+    return { wgsl: r.wgsl, layout: r.layout, from: "worker" };
+  }
+
   want(src: string, kind = "pass"): void {
     if (this.dead || this.jobs.has(src)) return;
     const job: WgJob = { kind, at: performance.now(), tMs: -1, tAt: -1, readyAt: -1, prog: null };
@@ -158,15 +191,14 @@ export class GfWg implements GfWgHook {
     this.inflight++;
     const comp = kind !== "pass";
     void (async () => {
-      const r = await this.translate(src);
-      if (r.error || !r.wgsl || !r.layout) throw new Error(`translate (${kind}): ${r.error ?? "no output"}`);
-      job.tMs = r.ms ?? -1; job.tAt = performance.now();
+      const r = await this.wgslOf(src, kind, job);
+      job.tAt = performance.now();
       const dev = await this.devP;
       if (this.dead) return;
       const L = r.layout;
       const entries: GPUBindGroupLayoutEntry[] = [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }];
       if (L.ubo) entries.push({ binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } });
-      for (const t of L.tex) entries.push({ binding: t.binding, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: t.u ? "uint" : "unfilterable-float" } });
+      for (const t of L.tex) entries.push({ binding: t.binding, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: t.sample } });
       entries.push({ binding: L.smpBinding, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "non-filtering" } });
       const bgl = dev.createBindGroupLayout({ entries });
       const module = dev.createShaderModule({ code: r.wgsl });
@@ -186,7 +218,7 @@ export class GfWg implements GfWgHook {
       const ab = new ArrayBuffer(L.size);
       job.prog = { layout: L, pipe, bgl, loose: dev.createBuffer({ size: L.size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), ab, f: new Float32Array(ab), i: new Int32Array(ab), u: new Uint32Array(ab) };
       job.readyAt = performance.now();
-      this.stats.jobs.push({ kind, at: job.at, translateMs: job.tMs, translatedAt: job.tAt, readyAt: job.readyAt });
+      this.stats.jobs.push({ kind, at: job.at, from: r.from, translateMs: job.tMs, translatedAt: job.tAt, readyAt: job.readyAt });
     })().then(() => { this.inflight--; this.onReady?.(); }, (e) => { this.inflight--; this.fail(e instanceof Error ? e.message : String(e)); });
   }
 
@@ -304,8 +336,8 @@ export class GfWg implements GfWgHook {
     if (!this.canvas) {
       const c = document.createElement("canvas");
       c.setAttribute("aria-hidden", "true");
-      c.style.cssText = "position:fixed;pointer-events:none;display:block;margin:0;padding:0;border:0;";
-      document.body.prepend(c);
+      c.style.cssText = "position:fixed;z-index:-1;pointer-events:none;display:block;margin:0;padding:0;border:0;";
+      if (host.parentNode) host.before(c); else document.body.prepend(c);
       const cx = c.getContext("webgpu");
       if (!cx) { this.fail("no webgpu canvas context"); return false; }
       this.fmt = (navigator as Navigator & { gpu: GPU }).gpu.getPreferredCanvasFormat();
@@ -318,6 +350,7 @@ export class GfWg implements GfWgHook {
     const r = host.getBoundingClientRect();
     const st = c.style;
     if (st.visibility) st.visibility = "";
+    this.takeBg(host);
     const px = (n: number): string => `${n}px`;
     if (st.left !== px(r.left)) st.left = px(r.left);
     if (st.top !== px(r.top)) st.top = px(r.top);
@@ -340,6 +373,22 @@ export class GfWg implements GfWgHook {
     return true;
   }
 
-  /** Shows or hides the overlay (gf_app's detach hides it). */
-  show(on: boolean): void { if (this.canvas) this.canvas.style.visibility = on ? "" : "hidden"; }
+  /** Shows or hides gf's canvas (gf_app's detach hides it; the next composite shows it). */
+  show(on: boolean): void {
+    if (this.canvas) this.canvas.style.visibility = on ? "" : "hidden";
+    if (!on) this.giveBg();
+  }
+
+  /** K1805 s6: Pixi's canvas over gf's must be see-through, so its CSS background (app/scene.ts syncBackground sets
+   *  it when the ink changes) moves to gf's canvas; a new ink set meanwhile moves on the next composite. */
+  private takeBg(host: HTMLCanvasElement): void {
+    this.host = host;
+    const b = host.style.background;
+    if (b) { this.hostBg = b; host.style.background = ""; }
+    if (this.canvas && this.ownBg !== this.hostBg) { this.canvas.style.background = this.hostBg; this.ownBg = this.hostBg; }
+  }
+  /** K1805 s6: gf's canvas hides or goes: Pixi's canvas wears the page ink again (unless a new one was set on it). */
+  private giveBg(): void {
+    if (this.host && this.hostBg && !this.host.style.background) this.host.style.background = this.hostBg;
+  }
 }

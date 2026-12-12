@@ -16,7 +16,7 @@ import { GF_VS } from "../../../src/render/gpu_field/gf_glsl";
 import { GfComposite, GfPass } from "../../../src/render/gpu_field/gf_pass";
 import { gfDefaultSources, gfPassSources } from "../../../src/render/gpu_field/wgsl/sources";
 import { gfWgslRows, type GfWgslRow } from "../../../src/render/gpu_field/wgsl/table_build";
-import { wgCheck, wgKey, wgPort, wgResolve, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
+import { wgCheck, wgKey, wgPort, wgResolve, wgShortCircuit, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
 
 // The GF_* switches are read at module load (tables.ts); pin a clean environment as gf_home_glsl.test.ts does.
 const savedGfEnv = vi.hoisted(() => {
@@ -191,5 +191,64 @@ describe("K1805 s3: the gf WGSL table", () => {
   it("rejects what naga rejects (the check is not a no-op)", () => {
     expect(() => wgCheck(naga, "@fragment fn main() -> @location(0) vec4f { return vec3f(1.0); }")).toThrow();
     expect(() => wgTranslate(naga, "#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main() { o = undefinedThing; }\n")).toThrow();
+  });
+
+  // K1805 s6: s4's eager34.mjs count. A WGSL `let _eN = f(...)` of one of the module's own functions whose value is
+  // first used right of a && or || (within 40 lines): a call the GLSL makes only when the left side holds, made
+  // every time (naga's GLSL frontend hoists it).
+  const eagerCalls = (wgsl: string): string[] => {
+    const w = wgsl.split(/\r?\n/);
+    const fns = new Set<string>();
+    for (const l of w) { const m = l.match(/^fn (\w+)\(/); if (m) fns.add(m[1]); }
+    const out: string[] = [];
+    w.forEach((l, i) => {
+      const m = l.match(/let (_e\d+) = (\w+)\(/);
+      if (!m || !fns.has(m[2])) return;
+      const re = new RegExp(`\\b${m[1]}\\b`);
+      for (let k = i + 1; k < Math.min(w.length, i + 41); k++) {
+        if (!re.test(w[k])) continue;
+        const op = w[k].search(/&&|\|\|/);
+        if (op >= 0 && w[k].search(re) > op) out.push(`${m[2]} at ${i + 1}`);
+        break;
+      }
+    });
+    return out;
+  };
+
+  it("keeps every call right of && / || lazy through naga (K1805 s6: s4's sc, in wgPort, so WebGPU only)", () => {
+    let before = 0, rewritten = 0;
+    const per: string[] = [];
+    for (const r of rows) {
+      const sc = wgShortCircuit(wgResolve(r.src));
+      expect(sc.left, r.name).toEqual([]);
+      expect(eagerCalls(r.entry.wgsl), r.name).toEqual([]);
+      // the same program without the rewrite: what naga hoists when nothing is nested
+      const { glsl450 } = wgPort(r.src, r.entry.stage, false);
+      const mod = naga.parseGlsl(glsl450, { stage: r.entry.stage });
+      const info = naga.validate(mod);
+      const n = eagerCalls(naga.writeWgsl(mod, info)).length;
+      info.free(); mod.free();
+      before += n; rewritten += sc.rewritten;
+      if (n || sc.rewritten) per.push(`${r.name} ${sc.rewritten}/${n}`);
+    }
+    // s4 counted 30, 30 and 32 eager calls in passes A, B and C: the count before is not trivially 0
+    expect(before).toBeGreaterThan(0);
+    console.log(`[K1805 s6] sc: ${rewritten} ifs rewritten, eager calls ${before} -> 0 (program ifs/eager before): ${per.join(", ")}`);
+  });
+
+  it("rewrites the three lazy forms and leaves what it cannot prove alone (K1805 s6)", () => {
+    const fn = "float f(float x) { return x; }\nbool g(int i) { return i > 0; }\n#define M(i) g(i)\n";
+    const sc = (body: string) => wgShortCircuit(fn + body);
+    expect(sc("void main() { if (a > 0.0 && f(b) > 1.0 && c) x = 1.0; }").text)
+      .toContain("if (a > 0.0) { if (f(b) > 1.0 && c) x = 1.0; }");
+    expect(sc("void main() { for (;;) { if (!(a && g(i))) continue; } }").text).toContain("{ if (!(a)) continue; if (!(g(i))) continue; }");
+    expect(sc("void main() { for (;;) { if (a || M(i)) break; } }").text).toContain("{ if (a) break; if (M(i)) break; }");
+    // an else after the body, a ?: at the top: left, and listed
+    const left = sc("void main() { if (a && g(i)) x = 1.0; else x = 2.0; if (a && g(i) ? p : q) x = 3.0; }");
+    expect(left.rewritten).toBe(0);
+    expect(left.left.length).toBe(2);
+    // a call in the first operand only runs either way: nothing to do, nothing listed
+    const first = sc("void main() { if (g(i) && a) x = 1.0; }");
+    expect([first.rewritten, first.left.length]).toEqual([0, 0]);
   });
 });

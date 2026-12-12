@@ -126,9 +126,152 @@ export function wgResolve(src: string): string {
 
 const SAMPLE: Record<string, WgSample> = { "": "unfilterable-float", u: "uint", i: "sint" };
 
-/** The GLSL 450 text naga takes and the layout its WGSL binds (see the header). */
-export function wgPort(src0: string, stage: WgStage = "fragment"): { glsl450: string; layout: WgLayout } {
+// ---- K1805 s6: the lazy-call rewrite (s4's `sc`: rw34.mjs, .claude/probes/K1805/s4/ on branch k1805-s4) ----
+// naga's GLSL frontend does not short-circuit a call: `if (a && f(x)) S` becomes `let _e = f(x);` ahead of the if,
+// so f runs whether or not a holds, where GLSL (and ANGLE's HLSL) call f only when a holds. s4 measured pass A at
+// 1.65x WebGL's time as translated and 1.19x with this rewrite (same pixels). It nests every call right of a
+// top-level && or || (to one of the text's own functions, or through a macro whose text makes one) in an if of its
+// own, so no translator can hoist it:
+//   if (A && f && g) S          ->  if (A) { if (f) { if (g) S } }               (no else after S)
+//   if (!(A && f && g)) J;      ->  { if (!(A)) J; if (!(f)) J; if (!(g)) J; }   (J = continue/break/return ...;)
+//   if (A || f || g) J;         ->  { if (A) J; if (f) J; if (g) J; }
+// Calls in the first operand stay (they run either way); cheap operands after a call ride in that call's group.
+// The program is the same (gf's callees are pure: no discard, no out parameters at these sites). WebGPU only:
+// wgPort applies it, and the WebGL path links its text unchanged. `left` lists each if that still has such a call
+// and that no form above fits (the table test pins it at none, and the WGSL's hoisted calls at none).
+
+const FN_DECL = /^[ \t]*(?:(?:highp|mediump|lowp)\s+)?(?:float|int|uint|bool|[biu]?vec[234]|mat[234]|void)\s+(\w+)\s*\(/gm;
+
+/** A regex finding a call to one of the text's own functions, or a use of a macro whose text calls one. */
+function userCallRe(src: string): RegExp {
+  const fns = new Set<string>();
+  for (const m of src.matchAll(FN_DECL)) if (m[1] !== "main") fns.add(m[1]);
+  const fnMacros = new Set<string>(), bareMacros = new Set<string>();
+  const defs = [...src.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)(\(?)(.*)$/gm)];
+  const make = (): RegExp => {
+    const alt: string[] = [];
+    const called = [...fns, ...fnMacros];
+    if (called.length) alt.push(`\\b(?:${called.join("|")})\\s*\\(`);
+    if (bareMacros.size) alt.push(`\\b(?:${[...bareMacros].join("|")})\\b`);
+    return new RegExp(alt.length ? alt.join("|") : "(?!)");
+  };
+  let re = make();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [, name, paren, body] of defs) {
+      if (fns.has(name) || fnMacros.has(name) || bareMacros.has(name) || !re.test(body)) continue;
+      (paren ? fnMacros : bareMacros).add(name);
+      grew = true;
+    }
+    if (grew) re = make();
+  }
+  return re;
+}
+
+function closeAt(s: string, i: number, open: string, close: string): number {
+  let d = 0;
+  for (let k = i; k < s.length; k++) { if (s[k] === open) d++; else if (s[k] === close && --d === 0) return k; }
+  return -1;
+}
+/** c's operands at the top level of op (outside parentheses and brackets). */
+function splitTop(c: string, op: string): string[] {
+  const parts: string[] = [];
+  let d = 0, last = 0;
+  for (let k = 0; k < c.length; k++) {
+    const ch = c[k];
+    if (ch === "(" || ch === "[") d++;
+    else if (ch === ")" || ch === "]") d--;
+    else if (d === 0 && c.startsWith(op, k)) { parts.push(c.slice(last, k).trim()); last = k + op.length; k += op.length - 1; }
+  }
+  parts.push(c.slice(last).trim());
+  return parts;
+}
+const unwrap = (c: string): string => {
+  let t = c.trim();
+  while (t[0] === "(" && closeAt(t, 0, "(", ")") === t.length - 1) t = t.slice(1, -1).trim();
+  return t;
+};
+const lineOf = (s: string, i: number): number => s.slice(0, i).split("\n").length;
+
+/** One pass over every if, last to first (a rewrite never moves an if before it). */
+function scPass(s: string, re: RegExp): { text: string; n: number; left: string[] } {
+  let n = 0;
+  const left: string[] = [];
+  const groups = (parts: string[]): string[][] => {
+    const g = [[parts[0]]];
+    for (let i = 1; i < parts.length; i++) { if (re.test(parts[i])) g.push([parts[i]]); else g[g.length - 1].push(parts[i]); }
+    return g.map((a) => a.map((x) => (a.length > 1 && /&&|\|\||\?/.test(x) ? `(${x})` : x)));
+  };
+  const needs = (parts: string[]): boolean => parts.length > 1 && parts.slice(1).some((x) => re.test(x));
+  const pos = [...s.matchAll(/(?<!\w)if\s*\(/g)].map((m) => m.index).sort((a, b) => b - a);
+  for (const p of pos) {
+    const pre = s.slice(s.lastIndexOf("\n", p) + 1, p);
+    if (pre.includes("//") || /^\s*#/.test(pre)) continue;
+    const c0 = s.indexOf("(", p), c1 = closeAt(s, c0, "(", ")");
+    const cond = unwrap(s.slice(c0 + 1, c1));
+    const and = splitTop(cond, "&&"), or = splitTop(cond, "||");
+    const neg = cond.startsWith("!(") && closeAt(cond, 1, "(", ")") === cond.length - 1;
+    const inner = neg ? unwrap(cond.slice(2, -1)) : "";
+    const negAnd = neg ? splitTop(inner, "&&") : [];
+    if (!(needs(and) || needs(or) || (neg && needs(negAnd)))) continue;
+    if (splitTop(cond, "?").length > 1) { left.push(`${lineOf(s, p)}: ?: at the top: ${cond.slice(0, 100)}`); continue; }
+    // the statement the condition guards, and whether an else follows it
+    let b0 = c1 + 1;
+    while (/\s/.test(s[b0])) b0++;
+    let b1: number;
+    if (s[b0] === "{") b1 = closeAt(s, b0, "{", "}") + 1;
+    else if (/^(if|for|while|do)\b/.test(s.slice(b0, b0 + 6))) { left.push(`${lineOf(s, p)}: the body is a statement: ${cond.slice(0, 100)}`); continue; }
+    else {
+      let d = 0, k = b0;
+      for (; k < s.length; k++) { if (s[k] === "(") d++; else if (s[k] === ")") d--; else if (s[k] === ";" && d === 0) break; }
+      b1 = k + 1;
+    }
+    const body = s.slice(b0, b1);
+    let a = b1;
+    for (;;) {
+      while (a < s.length && /\s/.test(s[a])) a++;
+      if (!s.startsWith("//", a)) break;
+      const nl = s.indexOf("\n", a);
+      a = nl < 0 ? s.length : nl;
+    }
+    const hasElse = /^else\b/.test(s.slice(a, a + 5));
+    const jump = /^(continue|break|return\b[^;]*);$/.test(body.trim());
+    let rep: string;
+    if (neg && and.length === 1 && or.length === 1 && splitTop(inner, "||").length === 1 && needs(negAnd) && jump && !hasElse) {
+      rep = "{ " + groups(negAnd).map((g) => `if (!(${g.join(" && ")})) ${body.trim()}`).join(" ") + " }";
+    } else if (or.length === 1 && needs(and) && !hasElse) {
+      const g = groups(and);
+      rep = g.reduceRight((acc, grp, i) => (i === g.length - 1 ? `if (${grp.join(" && ")}) ${body}` : `if (${grp.join(" && ")}) { ${acc} }`), "");
+    } else if (and.length === 1 && needs(or) && jump && !hasElse) {
+      rep = "{ " + groups(or).map((g) => `if (${g.join(" || ")}) ${body.trim()}`).join(" ") + " }";
+    } else {
+      left.push(`${lineOf(s, p)}: ${hasElse ? "an else follows" : "no form fits"}: ${cond.slice(0, 100)}`);
+      continue;
+    }
+    s = s.slice(0, p) + rep + s.slice(b1);
+    n++;
+  }
+  return { text: s, n, left };
+}
+
+/** The text with its lazy calls kept lazy through naga (see above): the text, the ifs rewritten, the ifs left. */
+export function wgShortCircuit(src: string): { text: string; rewritten: number; left: string[] } {
+  const re = userCallRe(src);
+  let s = src, rewritten = 0, left: string[] = [];
+  // again until nothing changes: an operand in parentheses becomes a condition of its own only after its if is nested
+  for (let k = 0; k < 8; k++) {
+    const r = scPass(s, re);
+    s = r.text; rewritten += r.n; left = r.left;
+    if (!r.n) break;
+  }
+  return { text: s, rewritten, left };
+}
+
+/** The GLSL 450 text naga takes and the layout its WGSL binds (see the header; `lazy` false skips wgShortCircuit:
+ *  tests and A/Bs only). */
+export function wgPort(src0: string, stage: WgStage = "fragment", lazy = true): { glsl450: string; layout: WgLayout } {
   let src = wgResolve(src0.replace(/\r\n/g, "\n"));
+  if (lazy) src = wgShortCircuit(src).text;
   const loose: Omit<WgLoose, "offset">[] = [];
   const tex: { name: string; u: boolean; sample: WgSample }[] = [];
   src = src.replace(/^precision\s+\w+\s+[ui]?sampler2D\s*;\s*$/gm, "");

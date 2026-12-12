@@ -530,6 +530,21 @@ export class GfPass {
     this.wgLast.set(slot, { fmt, rows, data });
     this.wgHook?.tex(slot, fmt, GF_TW, rows, data);
   }
+  /** K1805 s6: asks the WebGPU backend for the routed set's full programs and, during the reveal, the full programs
+   *  of the set the reveal ends on (the rest form), as priority() orders WebGL's compiles: the switch at the reveal's
+   *  end then finds them built. Pipelines build side by side, so "second" waits for the first: until gf has drawn,
+   *  the rest form is asked for once the routed set's are built (the first picture waits on nothing more).
+   *  Returns the routed set's full programs. */
+  private wgWant(wg: GfWgHook): GfProg[] {
+    const full = GfPass.fullsOf(this.activeProgs());
+    for (const g of full) wg.want(g.src);
+    if (this.rv && (this.drawn || full.every((g) => wg.has(g.src)))) {
+      if (this.lk && this.lplan && !this.lprogs[0]) this.lprogs[0] = this.lplan(false);
+      const rest = this.lk && this.lplan ? this.lprogs[0] : this.progs;
+      if (rest) for (const g of GfPass.fullsOf(rest)) wg.want(g.src);
+    }
+    return full;
+  }
   /** K1805 s2: the full programs' sources of the (look, reveal) route's set (the WebGPU backend's first pipelines). */
   wgSources(look = !!this.lk, reveal = !!this.rv): string[] {
     return GfPass.fullsOf(this.activeProgs(look, reveal)).map((g) => g.src);
@@ -819,8 +834,7 @@ export class GfPass {
     if (!this.asyncCompile) return true;
     const wg = this.wgHook;
     if (wg) { // K1805 s2: the routed set's pipelines (asked for here, once each)
-      const full = GfPass.fullsOf(this.activeProgs());
-      for (const g of full) wg.want(g.src);
+      const full = this.wgWant(wg);
       return full.every((g) => wg.has(g.src));
     }
     // K1456 S22: or the quick tier, until a full set has drawn
@@ -1499,7 +1513,7 @@ export class GfPass {
     const lk = this.lk;
     let rv = this.rv;
     let rvSlot = "rv";
-    for (const g of GfPass.fullsOf(this.activeProgs())) wg.want(g.src);
+    this.wgWant(wg);
     let from: GfProg[] | null = null;
     for (const set of this.drawSets()) if (GfPass.fullsOf(set).every((g) => wg.has(g.src))) { from = set; break; }
     if (!from) return false;

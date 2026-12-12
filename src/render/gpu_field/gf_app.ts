@@ -955,15 +955,33 @@ export function createGfApp(
       },
     });
     root.addChildAt(rc, Math.min(2, root.children.length));
+    if (wg) backdrop(true);
     // K1456: the loader goes once the first composites present (see hidePending). K1745: today's ribbons
     // stay hidden (no un-hide until then: the loader covers the switch).
     hidePending = true;
     compositesAtSwitch = stats.composites;
   };
+  // K1805 s6: under `gfb=wgpu` gf's canvas lies under Pixi's (gf_wgpu.ts), so the one Pixi layer below the knot,
+  // the backdrop (background.ts, the stage's "background" child), would cover it: it is not drawn while gf draws
+  // (s7 draws it in gf's canvas). frame() hides it again should the shader warm-up's wave 1 turn it on meanwhile;
+  // detach() gives back what it was.
+  let bgLayer: Container | null | undefined;
+  let bgHidden = false;
+  let bgWas = false;
+  const backdrop = (hide: boolean): void => {
+    if (bgLayer === undefined) bgLayer = ctx.app.stage.children.find((c) => c.label === "background") ?? null;
+    const b = bgLayer;
+    if (!b) return;
+    if (hide) {
+      if (!bgHidden) { bgHidden = true; bgWas = b.renderable; } else if (b.renderable) bgWas = true;
+      b.renderable = false;
+    } else if (bgHidden) { bgHidden = false; b.renderable = bgWas; }
+  };
   // K1745: today's ribbons stay hidden and the renderer stays lean after a detach (a rebuild, a dispose, a
   // retry): nothing but gf ever draws the threads.
   const detach = (): void => {
     wg?.show(false); // K1805 s2: its overlay too (the next composite shows it)
+    backdrop(false);
     switched = false;
     hidePending = false;
     presentedAt = -1;
@@ -1553,6 +1571,7 @@ export function createGfApp(
       if (!pass && gfLossGuard().off) return fallback(LOSS_WHY);
       if (!pass) pass = makePass(g);
       startWorker();
+      if (wg && switched) backdrop(true); // K1805 s6
       if (r !== lastR) {
         lastR = r;
         builtCount = -1;
