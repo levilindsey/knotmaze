@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1800.
+Next free ID: K1801.
 
 ## Urgent
 
@@ -514,11 +514,11 @@ Next free ID: K1800.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent K1456 S30, coordinated by claude session 09c7a672
-  - branch: k1456-s30 off k1456-s29 (50c37ee4c), worktree .claude/worktrees/k1456-s29; last commit: 50c37ee4c (S29 Handoff; the change is cbc9e72d6)
-  - evidence: .claude/probes/K1456/s29/ on the branch
-  - next: S30: hold the whole explore turn-on until the explore set is ready, find the 22.8 s link delay, re-measure
-  - brief: `docs/design/K1456_s30_brief.md`
+  - owner: claude agent K1456 S31, coordinated by claude session 09c7a672
+  - branch: k1456-s31 off k1456-s30 (1f33b732e), worktree .claude/worktrees/k1456-s29; last commit: 1f33b732e (S30 Handoff; the change is 950e78d9a)
+  - evidence: .claude/probes/K1456/s29/ and s30/ on the branch
+  - next: S31: the maze stays on screen during the explore hold; the explore set compiles right after the first picture
+  - brief: `docs/design/K1456_s31_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
@@ -2653,6 +2653,10 @@ Every other item below waits on the trigger it names.
 - **K1794** · K1456 S28: two fresh-launch cold loads took 19.18 s (A_4) and 21.14 s (daily) on a quiet
   machine, unexplained (17 and 20 CPU-seconds against 14-15). Three FXC compiles land on one CCD and cost
   1.3x; only Chrome or ANGLE can place the threads
+- **K1800** · The kept Chrome profile k1482s27live-profile-20548 is no longer in %TEMP% (seen missing
+  2026-12-11 11:30; no Chrome uses it; what removed it is not found: the K1456 s30 kit deletes only
+  k1456s30-prof-* names). K1482 s37-s41 capture scripts seed from it and need a new seed profile if they run
+  again
 
 ## Approved, to schedule (2026-10-11)
 
