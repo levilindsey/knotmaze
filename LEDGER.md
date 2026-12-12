@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1818.
+Next free ID: K1819.
 
 ## Urgent
 
@@ -321,11 +321,6 @@ Next free ID: K1818.
   spent (12.8 s open browser, 14.6 s fresh launch). Asked: A split the three programs into more, smaller ones
   compiling in parallel (rec, first), B a plainer first picture that does not delay the full look, C drop
   costly look parts (gap search 5 of B's 8.5 s); B and C need a picture first. Page: decisions_1211 artifact
-- **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Main look
-  question: joined after a lowercase letter, B P R H K reach the stem top by a long diagonal and M N U V X Y
-  by an arch that redraws roughly the lead-in the trim cut; keep that, arrive lower on the stem, or lift
-  there? Stage 2's stored joins stay until he picks (docs/design/K931_procedural_joins.md; sheets
-  .claude/probes/K863/caps/out/s3/ in worktree k931-s3)
 - **K1801** · K1456 S29-S31 (branch k1456-s31, b2cbd44bb): land or hold? Cold first picture about 0.7 s sooner
   (10 of 10 pairs; A_4 12.47 vs 13.25 s), 0 px, tests green. Cost, cold loads only: a rule turned on from the
   panel in the first 16-17 s after the first picture (thread reveal, burn, fragile, cut, hidden) takes effect
@@ -700,6 +695,13 @@ Next free ID: K1818.
   - evidence: .claude/probes/K1817/ on the branch
   - next: measure a drag's locality, design the island rule, prototype, look comparison
   - brief: `docs/design/K1817_brief.md`
+- **K1818** · Capitals: entries and joins curvature-continuous (Levi 2026-12-11: 'My main concern is to make
+  it be continuous curvature'; stage 3's lead-ins accepted). K931 s4, prototype only
+  - owner: claude agent K931 s4, coordinated by claude session 09c7a672
+  - branch: k931-s4 off k931-s3, worktree .claude/worktrees/k931-s3; last commit: (brief commit)
+  - evidence: .claude/probes/K863/caps/ on the branch
+  - next: measure tangent and curvature jumps per join, make the join rule G2, before/after sheets with curvature combs
+  - brief: `docs/design/K931_s4_brief.md`
 
 ## Next, in order
 
@@ -3164,6 +3166,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Dropped: Levi 2026-12-11: 'all the lead-ins seem fine now ... My main concern is to make it be continuous curvature'. The entries stay; the work is the new In progress item (2026-12-11).
 - **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag - simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807) (spikes offered). Dropped: Levi answered 2026-12-11: WebGPU port K1814, small shaders K1815, substep in WASM K1816, islands K1817; the pair list stays K1807 (2026-12-11).
 - **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the renderer to WebGPU? Dropped: Levi 2026-12-11: 'Port the renderer to WebGPU ... Sgtm'. The work is the new In progress item (2026-12-11).
 - **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged? Dropped: Levi 2026-12-11: 'Yes'. The work is K1812 (2026-12-11).
