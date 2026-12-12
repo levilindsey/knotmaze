@@ -1,0 +1,40 @@
+# K1773: A_4 drag table (call through scripts/perf_lock.ps1). Copied from K1771's t71.ps1. One serve_multi.mjs port,
+# one kept profile for every build ($env:TEMP\k1773-prof), interleaved rounds (odd tags in order, even reversed),
+# each k73.mjs (k71 + snapshots/s; PHASES load,settle,rest,drag).
+#   builds live in -Root (default $env:TEMP\k1773-prev) under the directory -Map names per tag, e.g. -Map m=m0,f=f1
+#   & .\t73.ps1 -Out <dir> -Map m=m0,f=f1 [-Port 5950] [-FirstRound 1] [-Rounds 3] [-Warm] [-Extra '&phw=0'] [-Prof] [-Name r]
+param([Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string[]]$Map, [int]$Port = 5950, [int]$FirstRound = 1, [int]$Rounds = 1, [switch]$Warm,
+  [string]$Extra = "", [switch]$Prof, [string]$Name = "r", [int]$WarmCapS = 45, [string]$Root = (Join-Path $env:TEMP "k1773-prev"), [string]$DragS = "10")
+$here = $PSScriptRoot
+$root = $Root
+$B = [ordered]@{}
+foreach ($kv in @($Map | ForEach-Object { $_ -split "," } | Where-Object { $_ })) { $p = $kv -split "=", 2; $B[$p[0]] = $p[1] }
+$Tags = @($B.Keys)
+$base = "4.FGH1HtvQeDjm6e4BII&am=instant&snd=none"
+$q = { param($t) $base + $Extra }
+$profDir = Join-Path $env:TEMP "k1773-prof"
+New-Item -ItemType Directory -Force $Out | Out-Null
+if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { "port $Port busy: refused"; exit 2 }
+$maps = $Tags | ForEach-Object { "$_=$($B[$_])" }
+$srv = Start-Process node -ArgumentList (@((Join-Path $here "..\K1456\s1\serve_multi.mjs"), "$Port", $root) + $maps) -PassThru -WindowStyle Hidden
+try {
+  Start-Sleep 2
+  foreach ($t in $Tags) { $h = (Invoke-WebRequest -UseBasicParsing "http://localhost:$Port/$t/" -TimeoutSec 10).Content; if ($h -notmatch "<html") { "build $t not served"; exit 3 } }
+  $env:SETTLE_S = "40"; $env:REST_S = "10"; $env:DRAG_S = $DragS; $env:LOADCAP_S = "120"; $env:PROFILE = $profDir
+  $env:PROF = if ($Prof) { "1" } else { "0" }
+  if ($Warm) { foreach ($t in $Tags) { "$(Get-Date -Format HH:mm:ss) $t warm-up"; "  " + (node (Join-Path $here "..\K1456\s6\cold1.mjs") "http://localhost:$Port/$t/?$(& $q $t)" $profDir (Join-Path $Out "warm-$t.json") $WarmCapS) } }
+  for ($r = $FirstRound; $r -lt $FirstRound + $Rounds; $r++) {
+    $o = if ($r % 2) { $Tags } else { $Tags[($Tags.Count - 1)..0] }
+    foreach ($t in $o) {
+      $env:PHASES = "load,settle,rest,drag"
+      $f = Join-Path $Out "$t-$Name$r.json"; $log = "$f.log"
+      "$(Get-Date -Format HH:mm:ss) $t $Name$r"
+      $pr = Start-Process -FilePath node -ArgumentList @((Join-Path $here "k73.mjs"), "http://localhost:$Port/$t", (& $q $t), $f) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+      if (-not $pr.WaitForExit(4 * 60000)) { "  KILLED"; Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue }
+      Get-Content $log -Tail 2 | ForEach-Object { "  " + $_.Substring(0, [Math]::Min(200, $_.Length)) }
+    }
+  }
+} finally {
+  Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
+}
+$global:LASTEXITCODE = 0

@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1807.
+Next free ID: K1808.
 
 ## Urgent
 
@@ -342,6 +342,10 @@ Next free ID: K1807.
   programs to WGSL with WebGL kept as fallback (two renderers); pass A drew 1.65x slower (5.04 vs 3.06 ms);
   floats not bit-exact (integer channel identical, 1 px over 1/510); 12-17% of visitors (other sites' numbers)
   stay on WebGL; phone unmeasured. Supersedes K1802's open question
+- **K1807** · K1773 levers that change physics results (goldens move; not built; estimates from the profile in
+  docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
+  or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
+  measured (K1773 s2)
 
 ## In progress
 

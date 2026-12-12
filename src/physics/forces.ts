@@ -716,40 +716,32 @@ export function applySegmentCollision(
           const v0 = d2x * ry - d2y * rx; // (p1 - p2) . (-d2y, d2x)
           const v1 = v0 + (d2x * d1y - d2y * d1x); // (p1 + d1 - p2) . (-d2y, d2x)
           if (v0 * v0 > lim2 && v1 * v1 > lim2 && (v0 > 0) === (v1 > 0)) continue;
-          const f = d2x * rx + d2y * ry;
-          const c = d1x * rx + d1y * ry;
-          const b = d1x * d2x + d1y * d2y;
-          const denom = a * e - b * b;
-          let s = denom > 1e-12 ? (b * f - c * e) / denom : 0;
-          s = Math.max(0, Math.min(1, s));
-          let t = e > 1e-12 ? (b * s + f) / e : 0;
-          t = Math.max(0, Math.min(1, t));
-          if (t === 0 || t === 1) {
-            s = Math.max(
-              0,
-              Math.min(1, a > 1e-12 ? (b * t - c) / a : 0)
-            );
-          }
 
           // Proper segment-segment intersection test, shared by the
           // emergent collector and the registered-crossing exemption.
+          // K1773: its two divisions run only where its answer is read (a
+          // collector pass; a floor that would otherwise engage at a
+          // collectible angle). Everything from here to the floor push is
+          // pure, so the order of these computations moves no bit.
           const denom2 = d1x * d2y - d1y * d2x;
           let properU = -1;
           let properV = -1;
-          if (Math.abs(denom2) > 1e-12) {
-            const u = (-rx * d2y + ry * d2x) / denom2;
-            const v = (-rx * d1y + ry * d1x) / denom2;
-            if (u > 0 && u < 1 && v > 0 && v < 1) {
-              properU = u;
-              properV = v;
-            }
-          }
+          let properDone = false;
 
           const lenProd = Math.sqrt(a * e);
           // Proper intersection: a real visual crossing. Register it as
           // emergent unless it belongs to a registered crossing (within
           // 0.8 of any registered contact - those already render).
           if (collector && collector.n * 4 < collector.data.length) {
+            properDone = true;
+            if (Math.abs(denom2) > 1e-12) {
+              const u = (-rx * d2y + ry * d2x) / denom2;
+              const v = (-rx * d1y + ry * d1x) / denom2;
+              if (u > 0 && u < 1 && v > 0 && v < 1) {
+                properU = u;
+                properV = v;
+              }
+            }
             // Transversal crossings only: |sin| of the crossing angle
             // >= 0.25. Taut knots hold dozens of GRAZING micro-overlaps
             // (near-parallel threads pressed together by the collision
@@ -856,6 +848,47 @@ export function applySegmentCollision(
           //    corrects at RIDE_SOFT_STIFFNESS, so a packed weave that
           //    cannot yield the full margin holds a sub-stick-threshold
           //    standoff instead of ringing forever.
+          const sinAngle =
+            lenProd > 1e-12 ? Math.abs(denom2) / lenProd : 1;
+          // The floor's angle ramp: zero from sin 0.8 up (and NaN: no floor).
+          const par = Math.max(0, Math.min(1, (0.8 - sinAngle) / 0.25));
+          // K1773: without a floor the 3D stage is the pair's only effect, and two pure rejects guard it: the 2D
+          // distance (d2dPair >= minDist, which needs the 2D solve below) and the 3D line-line gap (no division).
+          // Where the floor cannot act, the cheaper one goes first; `llDone` says it ran and kept the pair, so
+          // the 3D stage does not repeat it (nothing writes between the two places on this path).
+          let llDone = false;
+          if (!(par > 0)) {
+            const za = zPos[i];
+            const zb = zPos[j];
+            const ez1 = zPos[i2] - za;
+            const ez2 = zPos[j2] - zb;
+            const wz0 = za - zb;
+            const aa3 = d1x * d1x + d1y * d1y + ez1 * ez1;
+            const ee3 = d2x * d2x + d2y * d2y + ez2 * ez2;
+            const kx = d1y * ez2 - ez1 * d2y;
+            const ky = ez1 * d2x - d1x * ez2;
+            const kz = d1x * d2y - d1y * d2x;
+            const kk = kx * kx + ky * ky + kz * kz;
+            if (kk > 1e-6 * aa3 * ee3) {
+              const wk = rx * kx + ry * ky + wz0 * kz;
+              if (wk * wk > gapMaxSq * kk) continue;
+            }
+            llDone = true;
+          }
+          const f = d2x * rx + d2y * ry;
+          const c = d1x * rx + d1y * ry;
+          const b = d1x * d2x + d1y * d2y;
+          const denom = a * e - b * b;
+          let s = denom > 1e-12 ? (b * f - c * e) / denom : 0;
+          s = Math.max(0, Math.min(1, s));
+          let t = e > 1e-12 ? (b * s + f) / e : 0;
+          t = Math.max(0, Math.min(1, t));
+          if (t === 0 || t === 1) {
+            s = Math.max(
+              0,
+              Math.min(1, a > 1e-12 ? (b * t - c) / a : 0)
+            );
+          }
           const q1x = p1x + d1x * s;
           const q1y = p1y + d1y * s;
           const q2x = p2x + d2x * t;
@@ -863,14 +896,17 @@ export function applySegmentCollision(
           const d2dPair = Math.sqrt(
             (q1x - q2x) * (q1x - q2x) + (q1y - q2y) * (q1y - q2y)
           );
-          const sinAngle =
-            lenProd > 1e-12 ? Math.abs(denom2) / lenProd : 1;
-          const rendersAsCrossing = properU >= 0 && sinAngle > 0.25;
-          if (!rendersAsCrossing) {
-            const par = Math.max(0, Math.min(1, (0.8 - sinAngle) / 0.25));
-            // The floor's distance is d2dPair itself: px, py below are q1x - q2x, q1y - q2y.
-            const d2d = d2dPair;
-            if (par > 0 && d2d < minDist * par && d2d > 1e-9) {
+          // The floor's distance is d2dPair itself: px, py below are q1x - q2x, q1y - q2y.
+          const d2d = d2dPair;
+          if (par > 0 && d2d < minDist * par && d2d > 1e-9) {
+            if (!properDone && Math.abs(denom2) > 1e-12) {
+              const u = (-rx * d2y + ry * d2x) / denom2;
+              const v = (-rx * d1y + ry * d1x) / denom2;
+              if (u > 0 && u < 1 && v > 0 && v < 1) properU = u;
+            }
+            // A pair that properly intersects at a collectible angle renders as a crossing: no floor.
+            const rendersAsCrossing = properU >= 0 && sinAngle > 0.25;
+            if (!rendersAsCrossing) {
               let px = q1x - q2x;
               let py = q1y - q2y;
               let cover = 0;
@@ -1020,13 +1056,16 @@ export function applySegmentCollision(
           // so a pair whose lines stay gapMax apart ends far below with no push: skip the solve. Exact: the
           // differences are exact in doubles, and the test's rounding (about 1e-15 of |w|) sits far inside
           // gapMax's 1e-6 margin. Lines within 1e-3 of parallel (sin^2 < 1e-6) take the solve.
-          const cx3 = e1y * e2z - e1z * e2y;
-          const cy3 = e1z * e2x - e1x * e2z;
-          const cz3 = e1x * e2y - e1y * e2x;
-          const cc3 = cx3 * cx3 + cy3 * cy3 + cz3 * cz3;
-          if (cc3 > 1e-6 * a3 * e3) {
-            const wc3 = wx * cx3 + wy * cy3 + wz * cz3;
-            if (wc3 * wc3 > gapMaxSq * cc3) continue;
+          // K1773: a pair without a floor ran this test before its 2D solve (`llDone`).
+          if (!llDone) {
+            const cx3 = e1y * e2z - e1z * e2y;
+            const cy3 = e1z * e2x - e1x * e2z;
+            const cz3 = e1x * e2y - e1y * e2x;
+            const cc3 = cx3 * cx3 + cy3 * cy3 + cz3 * cz3;
+            if (cc3 > 1e-6 * a3 * e3) {
+              const wc3 = wx * cx3 + wy * cy3 + wz * cz3;
+              if (wc3 * wc3 > gapMaxSq * cc3) continue;
+            }
           }
           const f3 = e2x * wx + e2y * wy + e2z * wz;
           const c3 = e1x * wx + e1y * wy + e1z * wz;
