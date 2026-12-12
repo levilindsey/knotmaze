@@ -674,11 +674,11 @@ Next free ID: K1818.
   - brief: `docs/design/K1808_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude agent K1805 s1, coordinated by claude session 09c7a672
-  - branch: k1805 off origin/master, worktree .claude/worktrees/k1805; last commit: (brief commit)
-  - evidence: docs/design/K1805_webgpu_port.md on the branch; spike kit on k1456-s33 .claude/probes/K1456/s33/
-  - next: s1: the port plan (design doc), then brief its first stage
-  - brief: `docs/design/K1805_s1_brief.md`
+  - owner: claude agents K1805 s1 (plan) and s2 (first picture behind gfb=wgpu), coordinated by claude session 09c7a672
+  - branch: k1805 (plan, worktree .claude/worktrees/k1805) and k1805-s2 (worktree .claude/worktrees/k1805-s2), both off origin/master; last commit: (brief commit)
+  - evidence: docs/design/K1805_webgpu_port.md on k1805; spike kit on k1456-s33 .claude/probes/K1456/s33/
+  - next: s1: the plan (sections 1-3 and 7 first); s2: a whole first picture through WebGPU in the app, cold load measured; then brief the plan's stages in parallel
+  - brief: docs/design/K1805_s1_brief.md, docs/design/K1805_s2_brief.md
 - **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has
   little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813)
   - owner: claude agent K1815, coordinated by claude session 09c7a672
