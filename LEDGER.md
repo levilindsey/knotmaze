@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1808.
+Next free ID: K1810.
 
 ## Urgent
 
@@ -346,6 +346,10 @@ Next free ID: K1808.
   docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
   or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
   measured (K1773 s2)
+- **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged?
+  Observed in A_4's drag: a substep 14.0 -> 12.1-12.8 ms with gf paused (Chrome's own busy threads share cores
+  with the physics worker). It changes how often the picture refreshes in a drag; needs a picture or clip
+  before the pick (Handoff on branch k1773-s2, docs/design/K1773_s2_brief.md)
 
 ## In progress
 
@@ -2646,11 +2650,11 @@ Every other item below waits on the trigger it names.
   hidden, not attributed). Evidence: docs/design/K1764_s1_brief.md Handoff, .claude/probes/K1764/.
 - **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to
   0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1).
-  - owner: claude agent K1773 s2, coordinated by claude session 09c7a672
-  - branch: k1773-s2 off origin/master, worktree .claude/worktrees/k1773; last commit: ac8a452db (s1 landed)
-  - evidence: `.claude/probes/K1773/`
-  - next: s2: the browser-vs-Node substep gap; WASM collision exactness and speed
-  - brief: `docs/design/K1773_s2_brief.md`
+  - owner: claude agent K1773 s3, coordinated by claude session 09c7a672
+  - branch: k1773-s3 off k1773-s2 (b746725d9), worktree .claude/worktrees/k1773; last commit: b746725d9 (s2: WASM port exact, substep 0.80 of master's in the app)
+  - evidence: .claude/probes/K1773/s2kit/ on the branch
+  - next: s3: production WASM collision (build, both hosts, agreement test, measure)
+  - brief: `docs/design/K1773_s3_brief.md`
 - **K1775** · On a warm profile gf's compile worker is still warming programs 51 s after load (14 warmed),
   alongside play (K1771, lost71 tools): check it costs the drag nothing, or pace it.
 - **K1776** · Cold loads in the real page run 1.3 to 3.2 s slower than the same three links in a bare page,
@@ -2687,6 +2691,9 @@ Every other item below waits on the trigger it names.
 - **K1806** · K1803's boot waits (50 ms for the gf module, 80 ms for the worker's issued message, main.ts)
   were tuned on localhost: on a slow network or the phone a late one costs up to 0.13 s of boot for nothing;
   not measured there
+- **K1809** · A_4's in-app drag substep measured 12.1 ms in K1773 s1 and 14.0-14.4 ms in s2 on the same
+  desktop and code (inferred: thread placement; untested). And one WASM probe run printed no sleep time though
+  the knot was asleep (s2kit out app2/w-r2; not investigated)
 
 ## Approved, to schedule (2026-10-11)
 
