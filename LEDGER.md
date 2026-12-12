@@ -691,11 +691,11 @@ Next free ID: K1828.
   - brief: `docs/design/K1817_s2_brief.md`
 - **K1818** · Capitals: entries and joins curvature-continuous (Levi 2026-12-11: 'My main concern is to make
   it be continuous curvature'; stage 3's lead-ins accepted). K931 s4, prototype only
-  - owner: claude agent K931 s5, coordinated by claude session 09c7a672
-  - branch: k931-s5 off k931-s4 (adf32dc87), worktree .claude/worktrees/k931-s3; last commit: adf32dc87 (s4: exits into n on the gray, entry cusps rounded)
-  - evidence: .claude/probes/K863/caps/ on the branch; sheets untracked under out/s4/
-  - next: s5: exits into a (Jade wiggles, Kate kinks) and the other exits still off the gray; then show Levi
-  - brief: docs/design/K931_s5_brief.md (s4 Handoff in K931_s4_brief.md on the branch)
+  - owner: claude agent K931 s6, coordinated by claude session 09c7a672
+  - branch: k931-s6 off k931-s5 (80316d6c0), worktree .claude/worktrees/k931-s3; last commit: 80316d6c0 (s5: exits follow the font's connector; 0 of 128 wiggle; exits into a within the gray)
+  - evidence: .claude/probes/K863/caps/ on the branch; sheets untracked under out/s5/
+  - next: s6: the stored records (J/Y/Z exit end, the e after C/E, the a's entry, l after J/Y/Z, the 13 blocked joins); then show Levi
+  - brief: docs/design/K931_s6_brief.md (s5 Handoff in K931_s5_brief.md on the branch)
 
 ## Next, in order
 
