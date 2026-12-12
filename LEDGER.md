@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1825.
+Next free ID: K1826.
 
 ## Urgent
 
@@ -677,11 +677,11 @@ Next free ID: K1825.
   - brief: docs/design/K1805_webgpu_port.md section 7; K1805_s2..s5_brief.md
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
   2026-12-11: 'sgtm'; offered in K1813)
-  - owner: claude agent K1816, coordinated by claude session 09c7a672
-  - branch: k1816 off origin/master, worktree .claude/worktrees/k1816; last commit: (brief commit)
-  - evidence: .claude/probes/K1816/ on the branch
-  - next: re-profile, port applyRepulsion then the next functions, each byte-equal
-  - brief: `docs/design/K1816_brief.md`
+  - owner: claude agent K1816 (resumed for the landing checks), coordinated by claude session 09c7a672
+  - branch: k1816, worktree .claude/worktrees/k1816; last commit: 9db52b569 (applyRepulsion in WASM, byte-equal; A_4 11.5 -> 10.9 ms/substep, sim/wall .69 -> .73; L -9%)
+  - evidence: .claude/probes/K1816/ on the branch (final16.ps1 is the landing hold)
+  - next: landing checks running (npm test, build, cold first picture, 0 px at rest, phw=0 drag); merge --squash if all pass
+  - brief: docs/design/K1816_brief.md (Handoff on the branch)
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: claude agent K1817 s2, coordinated by claude session 09c7a672
@@ -3169,6 +3169,9 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 - **K1824** · gf's full per-pixel pass costs 14.4 ms per frame in A_4's drag (about 80% GPU busy) and the
   snapshot channel builds 16/s at 72 ms until shown (K1808 s1 table, branch k1808): the drag's picture lag is
   gf's build latency, a separate lever from sim/wall
+- **K1825** · After K1816 the WASM collision is 71% of the worker in A_4's drag: only a cheaper narrow phase
+  (fewer pairs; K108 rules out SIMD) or K1817's islands moves sim/wall much further. Unexplained: keeping
+  inputs in WASM memory across a substep was byte-equal but slower in the app (6172147cb on k1816)
 
 ## Done
 
