@@ -2650,13 +2650,6 @@ Every other item below waits on the trigger it names.
   compiles that mode's programs at that moment and blocks for seconds (not measured); an INVALID_OPERATION is
   pending before the first draws of four programs on the Pixel only (0 errors on desktop with the extension
   hidden, not attributed). Evidence: docs/design/K1764_s1_brief.md Handoff, .claude/probes/K1764/.
-- **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to
-  0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1).
-  - owner: claude agent K1773 s3, coordinated by claude session 09c7a672
-  - branch: k1773-s3 off k1773-s2 (b746725d9), worktree .claude/worktrees/k1773; last commit: b746725d9 (s2: WASM port exact, substep 0.80 of master's in the app)
-  - evidence: .claude/probes/K1773/s2kit/ on the branch
-  - next: s3: production WASM collision (build, both hosts, agreement test, measure)
-  - brief: `docs/design/K1773_s3_brief.md`
 - **K1775** · On a warm profile gf's compile worker is still warming programs 51 s after load (14 warmed),
   alongside play (K1771, lost71 tools): check it costs the drag nothing, or pace it.
 - **K1776** · Cold loads in the real page run 1.3 to 3.2 s slower than the same three links in a bare page,
@@ -3146,6 +3139,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to 0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1). Done in 21e149a57 (2026-12-11).
 - **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about 0.5 s cold, exact (S32). Done in 88c35e160 (2026-12-11).
 - **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)? Dropped: superseded by K1795: Levi 2026-12-11 wants 6 s, not 12 (2026-12-11).
 - **K1792** · K1784 quick first picture: on a quiet machine it shows at 4.8 s but the full look comes 4-9 s later (A_4 23.7 vs 14.9 s; each full compile 60-70% slower beside it; the 20 fps cap does not recover it; S27 Handoff). Dropped: decided, Levi 2026-12-11: 'Off is fine'; gfx=quick stays off by default (2026-12-11).
