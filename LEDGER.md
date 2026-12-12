@@ -677,11 +677,11 @@ Next free ID: K1828.
   - brief: docs/design/K1805_webgpu_port.md section 7; K1805_s2..s5_brief.md
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
   2026-12-11: 'sgtm'; offered in K1813)
-  - owner: claude agent K1816 (resumed for the landing checks), coordinated by claude session 09c7a672
-  - branch: k1816, worktree .claude/worktrees/k1816; last commit: 9db52b569 (applyRepulsion in WASM, byte-equal; A_4 11.5 -> 10.9 ms/substep, sim/wall .69 -> .73; L -9%)
-  - evidence: .claude/probes/K1816/ on the branch (final16.ps1 is the landing hold)
-  - next: landing checks running (npm test, build, cold first picture, 0 px at rest, phw=0 drag); merge --squash if all pass
-  - brief: docs/design/K1816_brief.md (Handoff on the branch)
+  - owner: claude agent K1816 (resumed 02:05 for the cold rerun), coordinated by claude session 09c7a672
+  - branch: k1816, worktree .claude/worktrees/k1816; last commit: 24f856fa8 (repulsion in WASM, byte-equal; rest 0 px; phw=0 drag ok; build green)
+  - evidence: .claude/probes/K1816/ (final16.ps1, run16.ps1; outputs untracked in out/final/)
+  - next: not land-ready: cold first picture was about 4 s later than master in 3 of 3 rounds under load (cause unknown, noise not shown), and npm test had one timeout under load. One hold: rebuild both builds, 4+ cold rounds with the load timeline per phase, full npm test; land only if the port is not later
+  - brief: docs/design/K1816_brief.md (Handoff, Landing checks, on the branch)
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: claude agent K1817 s2, coordinated by claude session 09c7a672
