@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1813.
+Next free ID: K1814.
 
 ## Urgent
 
@@ -346,6 +346,11 @@ Next free ID: K1813.
   docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
   or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
   measured (K1773 s2)
+- **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU
+  port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the
+  fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag -
+  simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807)
+  (spikes offered). Levi picks which spikes to run
 
 ## In progress
 
