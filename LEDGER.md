@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1820.
+Next free ID: K1822.
 
 ## Urgent
 
@@ -335,6 +335,10 @@ Next free ID: K1820.
   docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
   or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
   measured (K1773 s2)
+- **K1820** · WebGPU port: the sameness bar replacing 0 px (floats cannot match bit for bit across the two
+  APIs): thread and junction decisions exact, the picture within 2 levels of 255 at 99.99% of pixels, every
+  pixel beyond shown to Levi as crops before the default switch (docs/design/K1805_webgpu_port.md 4.4; working
+  assumption until he says otherwise)
 
 ## In progress
 
@@ -669,11 +673,11 @@ Next free ID: K1820.
   - brief: `docs/design/K1808_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude agents K1805 s1 (plan) and s2 (first picture behind gfb=wgpu), coordinated by claude session 09c7a672
-  - branch: k1805 (plan, worktree .claude/worktrees/k1805) and k1805-s2 (worktree .claude/worktrees/k1805-s2), both off origin/master; last commit: (brief commit)
-  - evidence: docs/design/K1805_webgpu_port.md on k1805; spike kit on k1456-s33 .claude/probes/K1456/s33/
-  - next: s1: the plan (sections 1-3 and 7 first); s2: a whole first picture through WebGPU in the app, cold load measured; then brief the plan's stages in parallel
-  - brief: docs/design/K1805_s1_brief.md, docs/design/K1805_s2_brief.md
+  - owner: claude agents K1805 s2, s3, s4, s5, coordinated by claude session 09c7a672
+  - branch: k1805-s2, k1805-s3, k1805-s4, k1805-s5 (worktrees .claude/worktrees/<same>), off origin/master; plan branch k1805 merged; last commit: (this commit: the plan)
+  - evidence: docs/design/K1805_webgpu_port.md; .claude/probes/K1805/ on the branches
+  - next: Wave A: s2 first picture behind gfb=wgpu (merges first), s3 translator + table, s4 the 1.65x draw, s5 sameness kit; then Wave B (s6 rest of gf, s7 backdrop, s8 start/fallback), s9 phone on Levi's go
+  - brief: docs/design/K1805_webgpu_port.md section 7; K1805_s2..s5_brief.md
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
   2026-12-11: 'sgtm'; offered in K1813)
   - owner: claude agent K1816, coordinated by claude session 09c7a672
@@ -2714,6 +2718,8 @@ Every other item below waits on the trigger it names.
   agreement is run on V8 only (Firefox, Safari unchecked; the K108 op scan is the guard). Also: a probe
   profile's first cold load is 1 px off warm loads at rest on A_4, so 0 px checks should warm the profile
   (.claude/rules/physics-wasm.md)
+- **K1821** · WebGPU port: detecting an adapter that would compile with FXC (36.8 s load) is inferred, not
+  tested (plan 3.2; stage s8 confirms)
 
 ## Approved, to schedule (2026-10-11)
 
