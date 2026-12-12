@@ -676,11 +676,11 @@ Next free ID: K1836.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude agent K1805 s6 (and s5b on the sameness kit), coordinated by claude session 09c7a672
-  - branch: k1805-s6, worktree .claude/worktrees/k1805-s6 (s5b: k1805-s5b in .claude/worktrees/k1805-s5; s4 findings on k1805-s4, 47f91fcf8, not merged); last commit: s2 landed in this commit: first picture under gfb=wgpu, A_4 cold 6.35 s vs 17.6 s WebGL (same hold), second visit 0.84 s slower
-  - evidence: .claude/probes/K1805/s2/, scripts/gf_same/, k1805-s4:.claude/probes/K1805/s4/
-  - next: s6: adopt the build-time table, the lazy-call rewrite (pass A 1.65x -> 1.19x of WebGL), rest programs during the reveal, canvas under Pixi; then s7 backdrop+ripple, s8 start/fallback/loss, s9 phone on Levi's go
-  - brief: docs/design/K1805_s6_brief.md (plan: docs/design/K1805_webgpu_port.md)
+  - owner: claude session 09c7a672-a414-402a-97da-b3176839a2e5 (a sonnet agent runs s6's landing checks since 2026-12-12 04:05)
+  - branch: k1805-s6, worktree .claude/worktrees/k1805-s6 (s2, s5, s5b on master; k1805-s4 47f91fcf8 unmerged, superseded by s6's sc pre-pass); last commit: 5742f8b69 (s6: build-time WGSL table 0 misses, sc pre-pass on the WebGPU route, rest pipelines during the reveal, gf canvas under Pixi; npm test + build green on 23a03b7ce; not landed)
+  - evidence: .claude/probes/K1805/s6/ on the branch (hold6.ps1, wgcold6.mjs, coldsum6.mjs); kit runs under .claude/probes/K1805/kit/s6-before-70b397160, s6-after-23a03b7ce; builds in TEMP\k1805s6-b
+  - next: landing checks on a quiet machine: hold C at n 5 (keyed change vs keyed master, load recorded), the daily's no-key picture (0 px), the no-key cold load n 5 not later than master; then merge --squash. After: the daily's slow pass pipeline (8.3 s, ready 0.9 s after the reveal), second visit +0.73 s (pipeline creation), no-flash check at takeover, gf_same.ps1 single -Pairs bug, then s7 backdrop + ripple
+  - brief: docs/design/K1805_s6_brief.md on the branch (Handoff); plan docs/design/K1805_webgpu_port.md
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
