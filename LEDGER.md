@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1816.
+Next free ID: K1818.
 
 ## Urgent
 
@@ -340,11 +340,6 @@ Next free ID: K1816.
   docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
   or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
   measured (K1773 s2)
-- **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU
-  port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the
-  fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag -
-  simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807)
-  (spikes offered). Levi picks which spikes to run
 
 ## In progress
 
@@ -691,6 +686,20 @@ Next free ID: K1816.
   - evidence: .claude/probes/K1815/ on the branch
   - next: what the three searches compute, best-case compile with stubs, a table prototype for layers
   - brief: `docs/design/K1815_brief.md`
+- **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
+  2026-12-11: 'sgtm'; offered in K1813)
+  - owner: claude agent K1816, coordinated by claude session 09c7a672
+  - branch: k1816 off origin/master, worktree .claude/worktrees/k1816; last commit: (brief commit)
+  - evidence: .claude/probes/K1816/ on the branch
+  - next: re-profile, port applyRepulsion then the next functions, each byte-equal
+  - brief: `docs/design/K1816_brief.md`
+- **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
+  nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
+  - owner: claude agent K1817, coordinated by claude session 09c7a672
+  - branch: k1817 off origin/master, worktree .claude/worktrees/k1817; last commit: (brief commit)
+  - evidence: .claude/probes/K1817/ on the branch
+  - next: measure a drag's locality, design the island rule, prototype, look comparison
+  - brief: `docs/design/K1817_brief.md`
 
 ## Next, in order
 
@@ -3155,6 +3164,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag - simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807) (spikes offered). Dropped: Levi answered 2026-12-11: WebGPU port K1814, small shaders K1815, substep in WASM K1816, islands K1817; the pair list stays K1807 (2026-12-11).
 - **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the renderer to WebGPU? Dropped: Levi 2026-12-11: 'Port the renderer to WebGPU ... Sgtm'. The work is the new In progress item (2026-12-11).
 - **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged? Dropped: Levi 2026-12-11: 'Yes'. The work is K1812 (2026-12-11).
 - **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to 0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1). Done in 21e149a57 (2026-12-11).
