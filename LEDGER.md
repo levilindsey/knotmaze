@@ -677,11 +677,11 @@ Next free ID: K1830.
   - brief: docs/design/K1805_s6_brief.md (plan: docs/design/K1805_webgpu_port.md)
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
-  - owner: claude agent K1817 s2, coordinated by claude session 09c7a672
-  - branch: k1817-s2 off k1817 (5e7d15e81), worktree .claude/worktrees/k1817; last commit: 5e7d15e81 (s1: isl=1 prototype; A_4 normal drag 10.41 -> 3.44 ms/substep in Node, hard drag 1.1x and never re-sleeps)
-  - evidence: .claude/probes/K1817/ on the branch
-  - next: s2: fix the re-sleep flicker, wake sources, chaos control, browser table, app pictures for Levi; nothing lands before he sees them
-  - brief: `docs/design/K1817_s2_brief.md`
+  - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
+  - branch: k1817-s2, worktree .claude/worktrees/k1817; last commit: 97262d101 (isl off by default; fixed obstacles + baseline tracking end the wake/sleep flicker)
+  - evidence: .claude/probes/K1817/ (tools tracked; out/br2, out/br3 untracked)
+  - next: not land-ready. First: why the browser drag barely moves the knot under isl=1 (3k px change against master's 70k between drag shots): export the island wake/sleep counters to the page and read them in a k17 drag; the 3x browser speedup may be a smaller motion. Then standing riders (A hard +0.52 s, D_1 hard +5.56 s to sleep; must never sleep on a merge), then the WASM island walk. Settled shape differs 0.665 world in the drag region (control 0.07)
+  - brief: docs/design/K1817_s2_brief.md (Handoff, on the branch)
 - **K1818** · Capitals: entries and joins curvature-continuous (Levi 2026-12-11: 'My main concern is to make
   it be continuous curvature'; stage 3's lead-ins accepted). K931 s4, prototype only
   - owner: claude agent K931 s6, coordinated by claude session 09c7a672
