@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1810.
+Next free ID: K1812.
 
 ## Urgent
 
@@ -1109,6 +1109,8 @@ Every other item below waits on the trigger it names.
   (docs/design/K931_procedural_joins.md, Handoff in K931_s3_brief.md)
 - **K1798** · K931 computed joins: precompute the joins per letter pair for the app (the Python prototype
   takes 5-20 s per entry); needed before K1249 wires capitals in (.claude/probes/K863/caps/procjoin.py)
+- **K1810** · K1773 phone check: on the Pixel 11 confirm __knotCollision reads wasm/wasm and time A_4's drag,
+  master against the WASM collision (the s3 kit .claude/probes/K1773/s3kit/ has no phone mode yet)
 
 ## Residuals (known, not fixed)
 
@@ -2694,6 +2696,11 @@ Every other item below waits on the trigger it names.
 - **K1809** · A_4's in-app drag substep measured 12.1 ms in K1773 s1 and 14.0-14.4 ms in s2 on the same
   desktop and code (inferred: thread placement; untested). And one WASM probe run printed no sleep time though
   the knot was asleep (s2kit out app2/w-r2; not investigated)
+- **K1811** · WASM collision fallbacks barely exercised (K1773 s3): no test makes the module trap mid-call
+  (state after a trap unchecked), the worker's failed fetch was never blocked (only in-thread), and JS/WASM
+  agreement is run on V8 only (Firefox, Safari unchecked; the K108 op scan is the guard). Also: a probe
+  profile's first cold load is 1 px off warm loads at rest on A_4, so 0 px checks should warm the profile
+  (.claude/rules/physics-wasm.md)
 
 ## Approved, to schedule (2026-10-11)
 

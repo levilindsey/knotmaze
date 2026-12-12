@@ -78,6 +78,8 @@ rules file or its `paths:` change. Not auto-loaded.
   paths: `src/physics/particle_system.ts`, `src/physics/forces.ts`, `test/physics/open_chain.test.ts`, `test/physics/junction.test.ts`, `test/physics/maze_fabric.test.ts`
 - `physics-collision.md`: the P3 saga's invariants, mechanisms, lessons and negative results; the open loud attractor (K13)
   paths: `src/physics/particle_system.ts`, `src/physics/forces.ts`, `test/physics/particle_system.test.ts`, `test/quiescence.regression.test.ts`
+- `physics-wasm.md`: THE WASM COLLISION (K1773): the AssemblyScript port of applySegmentCollision, same bytes as the JS; build, loading, fallback, the two test projects, the measured gain
+  paths: `wasm/**`, `src/physics/collision_wasm.ts`, `src/physics/forces.ts`, `test/physics/collision_wasm.test.ts`, `test/collision_setup.ts`
 - `probes.md`: probing: a bare URL is the daily, same-state A/Bs, the scratchpad, gotchas, hooks, recipes, the general diagnosis rules
   paths: `.claude/probes/**/*.mjs`, `.claude/probes/**/*.ps1`, `.claude/probes/**/*.ts`, `.claude/probes/**/*.js`, `.claude/probes/**/*.cjs`, `.claude/probes/**/*.mts`, `.claude/probes/**/*.cts`, `.claude/probes/**/*.html`, `.claude/probes/**/*.sh`, `.claude/probes/**/*.bat`, `.claude/probes/**/*.cmd`, `scripts/*.mjs`, `scripts/*.ps1`, `scripts/*.ts`, `src/app/probe_hooks.ts`
 - `probes-census.md`: the per-pixel gaps census, the census and scanner rules from P3

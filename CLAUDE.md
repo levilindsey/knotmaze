@@ -54,6 +54,8 @@ src/
     mirror_system.ts      # K7: main's non-stepping copy, fed by snapshots
     snapshot.ts           # K7: the transferred snapshot's layout
     probe_dump.ts         # K7: probe dumps + hashes of the stepping state
+    collision_wasm.ts     # K1773: the collision call: wasm/collision.ts's build once ready, else forces.ts (same bytes)
+    collision.wasm        # K1773: that build, committed (`npm run build:wasm`; a test fails when it is stale)
   game/
     fabric_controller.ts  # P4: branch-point-only solve state + metrics
     maze_stats.ts         # K19: stat definitions, SolveClock, move grid
@@ -132,6 +134,9 @@ notices/                  # K122 build-time Node code (own tsconfig), not app co
   credits.ts              # Tracked credits, license fallbacks, license policy
   notices.ts, page.ts     # Collect + check the bundled packages; render the page
   vite_plugin.ts          # Emits credits.html, fails the build on an unlicensed package
+wasm/                     # K1773 the AssemblyScript port of applySegmentCollision; lore: .claude/rules/physics-wasm.md
+  collision.ts            # The port: a collision change in forces.ts lands here too, then `npm run build:wasm`
+  build.mjs, build.d.mts  # The asc flags; writes src/physics/collision.wasm (or builds in memory for the stale test)
 test/
   core/
     lattice_grower.test.ts, maze_plan.test.ts, maze_apply.test.ts,
@@ -149,7 +154,8 @@ test/
     settle_budget.test.ts (K147), tug.test.ts (K279),
     physics_host.test.ts (K7: both hosts in lockstep, bit for bit),
     worker_host.test.ts (fake Worker: ready, fallbacks, the gate),
-    snapshot.test.ts, host_seam.test.ts (main + src/app write only via the host)
+    snapshot.test.ts, host_seam.test.ts (main + src/app write only via the host),
+    collision_wasm.test.ts (K1773: WASM = JS bit for bit; the binary is fresh)
   audio/
     pitch_space.test.ts, snore_sfx.test.ts (K325)
   game/
@@ -192,6 +198,7 @@ test/
     notices.test.ts (K122: collector, license policy, page, the real build)
   quiescence.regression.test.ts  # Guards the friction dissipation channel
   sweep.manual.test.ts           # Skip-gated; run via SWEEP=1
+  collision_setup.ts             # K1773: every test runs the WASM; vitest's "js" project reruns the pins on the JS
 ```
 
 ## Running Locally
@@ -200,6 +207,7 @@ test/
 npm run dev      # Vite dev server
 npm run build    # Production build
 npm test         # Type-check (tsc, as the build does), then Vitest
+npm run build:wasm  # Rebuild src/physics/collision.wasm after editing wasm/collision.ts (K1773)
 ```
 
 Phone and build A/Bs: `pwsh scripts/phone.ps1 [-Wireless] [-Ports 5173,5174] [-Url <link>]` tunnels the phone (USB, or over Tailscale after one `-Wireless` run while plugged in, until it reboots) to local servers and Chrome DevTools (probes in `.claude/probes/`, e.g. `phone_probe.mjs`); `pwsh scripts/preview.ps1 -Port <p> [-Ref <commit>]` builds any commit into its own directory and serves it.

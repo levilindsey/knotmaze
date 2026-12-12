@@ -17,6 +17,7 @@ import type { TangleGraph } from "../core/types";
 import type { SceneParams } from "../core/scene_graph";
 import { dumpOf } from "./probe_dump";
 import type { PhysicsDump } from "./probe_dump";
+import { loadCollisionWasm } from "./collision_wasm";
 
 // THE PHYSICS HOST (K7 stage 1, docs/design/K7_worker.md). Every main-thread
 // WRITE to the physics goes through a PhysicsHost: the build, input (grab,
@@ -640,6 +641,11 @@ function substepsOf(ps: ParticleSystem): number {
 export class InThreadHost implements PhysicsHost {
   readonly kind = "in-thread" as const;
   private readonly core = new PhysicsCore();
+
+  // K1773: fetch and compile the WASM collision while the scene builds; the steps run the JS until it is ready.
+  constructor() {
+    void loadCollisionWasm();
+  }
 
   get gen(): number {
     return this.core.gen;

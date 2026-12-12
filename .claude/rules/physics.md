@@ -44,7 +44,9 @@ and would perturb the hard-won equilibria, for a payoff only on the
 dispatch overhead eats it) and WASM threads (same SAB+coloring cost plus
 a language rewrite) are both ruled out at this scale; single-threaded
 WASM for just the collision narrow-phase is a separate non-threading
-raw-speed lever (2–4× on that ~7ms) if ever wanted.
+raw-speed lever (2–4× on that ~7ms) if ever wanted. K1773 (2026-12-11)
+built it, bit-exact, about 1.2x on the whole step in the app's drag
+(`physics-wasm.md`).
 
 ## Where the rest of the physics lore lives
 
@@ -56,3 +58,4 @@ files it is about; `docs/lore_index.md` lists every rules file and its paths.
 - `physics-kinks.md`: kink eyes (KINK EYES, K41)
 - `physics-fabric.md`: fabric and open-chain mechanisms (P4)
 - `physics-collision.md`: the P3 saga (contacts, collision, invariants, lessons) and the loud attractor (K13)
+- `physics-wasm.md`: the WASM collision (K1773): the second implementation, its exactness, loading, tests

@@ -1,5 +1,10 @@
 import { ChannelScheduler, PhysicsWorkerCore } from "./physics_worker_core";
 import type { MainToWorker, WorkerToMain } from "./physics_worker_core";
+import { loadCollisionWasm } from "./collision_wasm";
+
+// K1773: the WASM collision's fetch and compile start first and run beside the name build; the substeps run the
+// JS until it is ready.
+void loadCollisionWasm();
 
 // THE PHYSICS WORKER (K7 stage 3, docs/design/K7_worker.md): the module
 // worker WorkerHost (worker_host.ts) starts behind `phw`. Everything it does

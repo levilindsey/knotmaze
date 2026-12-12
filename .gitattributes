@@ -7,3 +7,7 @@
 # keeps both sides instead of conflicting (claude-config
 # rules/ledger.md, "Merge conflicts").
 LEDGER.md merge=union
+
+# K1773: the committed collision module; a test compares it byte for byte
+# with what wasm/collision.ts builds, so no line-ending conversion ever.
+*.wasm binary

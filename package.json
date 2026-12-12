@@ -10,10 +10,12 @@
     "preview": "vite preview",
     "typecheck": "tsc && tsc -p notices && tsc -p tsconfig.tests.json",
     "probe:types": "node scripts/probe_types.mjs",
+    "build:wasm": "node wasm/build.mjs",
     "test": "npm run typecheck && vitest run"
   },
   "devDependencies": {
     "@tweakpane/core": "^2.0.5",
+    "assemblyscript": "0.27.31",
     "happy-dom": "21.0.4",
     "puppeteer-core": "^25.3.0",
     "typescript": "~6.0.2",
