@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1805.
+Next free ID: K1806.
 
 ## Urgent
 
@@ -336,6 +336,12 @@ Next free ID: K1805.
   alone), floor about 9 s. Routes that could: WebGPU (DXC compiled the same HLSL offline in 0.24-0.42 s; spike
   S33 running), or cutting first-picture code Levi names. Routes A/B/C on the decisions page are superseded by
   this
+- **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the
+  renderer to WebGPU? Observed on the desktop: the three first-picture programs compile to a first frame in
+  4.0 s cold as WGSL (WebGL about 11 s), so about 5-5.5 s cold looks reachable. Costs: gf's and pixi's
+  programs to WGSL with WebGL kept as fallback (two renderers); pass A drew 1.65x slower (5.04 vs 3.06 ms);
+  floats not bit-exact (integer channel identical, 1 px over 1/510); 12-17% of visitors (other sites' numbers)
+  stay on WebGL; phone unmeasured. Supersedes K1802's open question
 
 ## In progress
 
@@ -524,10 +530,10 @@ Next free ID: K1805.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent K1456 S33, coordinated by claude session 09c7a672
-  - branch: k1456-s33 off k1456-s32 (470bcef10), worktree .claude/worktrees/k1456-s29; last commit: 470bcef10 (S32 Handoff, no src change)
-  - evidence: .claude/probes/K1456/s29..s32/ on the branch
-  - next: S33: WebGPU spike (program A in WGSL, cold compile time, same picture?). The route itself is Levi's call (K1795)
+  - owner: nobody since 2026-12-11 15:00: S33 done, the WebGPU port is Levi's call (K1805)
+  - branch: k1456-s33 off k1456-s32 (holds S29-S33), worktree .claude/worktrees/k1456-s29; last commit: 92e3e7d5e (S33 Handoff, no src change)
+  - evidence: .claude/probes/K1456/s29..s33/ on the branch
+  - next: Levi: port to WebGPU or not (K1805); land S29-S31 or not (K1801)
   - brief: `docs/design/K1456_s33_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
