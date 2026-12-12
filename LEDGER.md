@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1835.
+Next free ID: K1836.
 
 ## Urgent
 
@@ -1142,6 +1142,12 @@ Every other item below waits on the trigger it names.
   in flight? the compile worker?)
 - **K1833** · K1805 s8 must include: a timeout and WebGL fallback on requestAdapter/requestDevice (gf_wgpu.ts
   start(); one load hung 900 s when the GPU process died mid-request)
+- **K1835** · K1832 follow-up, live build 6ceb68c (2026-12-12, script-driven headed Chrome, fresh profiles):
+  after closing a knotmaze tab the page in the other tab keeps drawing, but Chrome's own UI and the next tab
+  open block 60-90 s (4 of 5 second-visit runs; GPU process exit_code=2 in 3); closing 3 s into a load gaps
+  the other tab 15 s (2 of 2). Untested: a tab opened after a FIRST-visit close, gfb=wgpu, another WebGL site,
+  Levi's real Chrome, what the GPU process does during the stall (trace). Probe and logs:
+  .claude/probes/K1832/ (close_probe.mjs, warm_4..8.log)
 
 ## Residuals (known, not fixed)
 
