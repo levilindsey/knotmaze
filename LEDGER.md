@@ -675,13 +675,6 @@ Next free ID: K1830.
   - evidence: .claude/probes/K1805/s2/, scripts/gf_same/, k1805-s4:.claude/probes/K1805/s4/
   - next: s6: adopt the build-time table, the lazy-call rewrite (pass A 1.65x -> 1.19x of WebGL), rest programs during the reveal, canvas under Pixi; then s7 backdrop+ripple, s8 start/fallback/loss, s9 phone on Levi's go
   - brief: docs/design/K1805_s6_brief.md (plan: docs/design/K1805_webgpu_port.md)
-- **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi
-  2026-12-11: 'sgtm'; offered in K1813)
-  - owner: claude agent K1816 (resumed 02:05 for the cold rerun), coordinated by claude session 09c7a672
-  - branch: k1816, worktree .claude/worktrees/k1816; last commit: 24f856fa8 (repulsion in WASM, byte-equal; rest 0 px; phw=0 drag ok; build green)
-  - evidence: .claude/probes/K1816/ (final16.ps1, run16.ps1; outputs untracked in out/final/)
-  - next: not land-ready: cold first picture was about 4 s later than master in 3 of 3 rounds under load (cause unknown, noise not shown), and npm test had one timeout under load. One hold: rebuild both builds, 4+ cold rounds with the load timeline per phase, full npm test; land only if the port is not later
-  - brief: docs/design/K1816_brief.md (Handoff, Landing checks, on the branch)
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: claude agent K1817 s2, coordinated by claude session 09c7a672
@@ -3196,6 +3189,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi 2026-12-11: 'sgtm'; offered in K1813). Done in f87e98d34 (2026-12-12).
 - **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the drag's sim/wall (A_4 0.70). Dropped: measured, not land-ready (branch k1808, 2494f728e, Handoff in docs/design/K1808_brief.md there): no yield raised A_4's drag sim/wall in every run without lag; with all gf builds paused sim/wall only reaches .75-.76 vs .70, so the ceiling is 5-9%; the shortfall is the physics' own substep cost (K1816, K1817) (2026-12-12).
 - **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813). Dropped: spike failed its gate: with all three searches stubbed to lookups the first set still compiles in 4.4-4.6 s (per-segment records 6.4 s; measured under load, today's set 13.8 s), program B's non-search code is the floor (4.7 s alone); realistic first picture 6-6.6 s inferred, no better than WebGPU and it changes the picture. Handoff on branch k1815 (9858af2cb) (2026-12-11).
 - **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Dropped: Levi 2026-12-11: 'all the lead-ins seem fine now ... My main concern is to make it be continuous curvature'. The entries stay; the work is the new In progress item (2026-12-11).
