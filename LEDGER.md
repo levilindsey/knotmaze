@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1823.
+Next free ID: K1825.
 
 ## Urgent
 
@@ -668,13 +668,6 @@ Next free ID: K1823.
   - evidence: docs/design/K931_procedural_joins.md, .claude/probes/K863/caps/{procjoin.py,sheets_s3.py,doc_pics.py}
   - next: Levi's answer on the lead-in question, then a rule stage on the listed faults
   - brief: `docs/design/K931_s3_brief.md`
-- **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the
-  drag's sim/wall (A_4 0.70)
-  - owner: claude agent K1808, coordinated by claude session 09c7a672
-  - branch: k1808 off origin/master, worktree .claude/worktrees/k1808; last commit: (brief commit)
-  - evidence: .claude/probes/K1808/ on the branch
-  - next: what gf does in a drag, build the yield, measure, drag frames compared
-  - brief: `docs/design/K1808_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
   - owner: claude agents K1805 s2, s3, s4, s5, coordinated by claude session 09c7a672
@@ -2724,6 +2717,9 @@ Every other item below waits on the trigger it names.
   (.claude/rules/physics-wasm.md)
 - **K1821** · WebGPU port: detecting an adapter that would compile with FXC (36.8 s load) is inferred, not
   tested (plan 3.2; stage s8 confirms)
+- **K1823** · Drag-frame A/Bs past the first drag step compare nothing: pointer moves reach the physics worker
+  at timing-dependent substeps, so two loads of one build diverge. A same-state drag A/B needs the moves
+  replayed into the worker at fixed sim times (K1808 Handoff, branch k1808)
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3170,9 +3166,13 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   with point records from GfEval, A's burial records, B's gap records; first re-time on a quiet machine and
   find whether B's remaining code (keys, lkRoute, lkCornerMix, lkBall, lkWalk; 4.7 s alone) can move to tables
   (K1815 Handoff, branch k1815, kit .claude/probes/K1815/kit/)
+- **K1824** · gf's full per-pixel pass costs 14.4 ms per frame in A_4's drag (about 80% GPU busy) and the
+  snapshot channel builds 16/s at 72 ms until shown (K1808 s1 table, branch k1808): the drag's picture lag is
+  gf's build latency, a separate lever from sim/wall
 
 ## Done
 
+- **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the drag's sim/wall (A_4 0.70). Dropped: measured, not land-ready (branch k1808, 2494f728e, Handoff in docs/design/K1808_brief.md there): no yield raised A_4's drag sim/wall in every run without lag; with all gf builds paused sim/wall only reaches .75-.76 vs .70, so the ceiling is 5-9%; the shortfall is the physics' own substep cost (K1816, K1817) (2026-12-12).
 - **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813). Dropped: spike failed its gate: with all three searches stubbed to lookups the first set still compiles in 4.4-4.6 s (per-segment records 6.4 s; measured under load, today's set 13.8 s), program B's non-search code is the floor (4.7 s alone); realistic first picture 6-6.6 s inferred, no better than WebGPU and it changes the picture. Handoff on branch k1815 (9858af2cb) (2026-12-11).
 - **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Dropped: Levi 2026-12-11: 'all the lead-ins seem fine now ... My main concern is to make it be continuous curvature'. The entries stay; the work is the new In progress item (2026-12-11).
 - **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag - simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807) (spikes offered). Dropped: Levi answered 2026-12-11: WebGPU port K1814, small shaders K1815, substep in WASM K1816, islands K1817; the pair list stays K1807 (2026-12-11).
