@@ -641,11 +641,11 @@ Next free ID: K1796.
 - **K931** · Cursive capitals, once the lowercase settles: traced from the same font, entering from
   above or below, or from a direction kept within rules (Levi, 2026-10-27).
   `K863_trace.md` ## Levi's calls, "Capitals, later".
-  - owner: nobody since 2026-12-11 05:01: s2 landed, waiting on Levi's review
-  - branch: mainline (k931-s2 worktree kept); last commit: `110f8c2c7`
-  - evidence: .claude/probes/K863/caps/ (tools, cursive_capitals.svg; sheets in the worktree's out/), docs/design/cursive_audit.md
-  - next: Levi reviews https://claude.ai/artifact/815CjAWitsJhBA8RA8PHHz; then wire into src after K1249 (OFL credit for Playwrite US Trad in notices/credits.ts)
-  - brief: `docs/design/K931_s2_brief.md`
+  - owner: claude agent (s3: procedural entries and exits, design + prototype) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 08:45, 2 h cap
+  - branch: k931-s3 (.claude/worktrees/k931-s3); k931-s2 landed; last commit: `110f8c2c7`
+  - evidence: .claude/probes/K863/caps/ (trace, sheets, audit tools; cursive_capitals.svg)
+  - next: s3 reports the design doc and prototype sheets; view them, then a review page for Levi. Levi 2026-12-11: 13 capitals carry unneeded lead-in ink; joins should be computed from the start's curvature and the letter's ink, not stored
+  - brief: `docs/design/K931_s3_brief.md`
 
 ## Next, in order
 
