@@ -691,11 +691,11 @@ Next free ID: K1823.
   - brief: `docs/design/K1816_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
-  - owner: claude agent K1817, coordinated by claude session 09c7a672
-  - branch: k1817 off origin/master, worktree .claude/worktrees/k1817; last commit: (brief commit)
+  - owner: claude agent K1817 s2, coordinated by claude session 09c7a672
+  - branch: k1817-s2 off k1817 (5e7d15e81), worktree .claude/worktrees/k1817; last commit: 5e7d15e81 (s1: isl=1 prototype; A_4 normal drag 10.41 -> 3.44 ms/substep in Node, hard drag 1.1x and never re-sleeps)
   - evidence: .claude/probes/K1817/ on the branch
-  - next: measure a drag's locality, design the island rule, prototype, look comparison
-  - brief: `docs/design/K1817_brief.md`
+  - next: s2: fix the re-sleep flicker, wake sources, chaos control, browser table, app pictures for Levi; nothing lands before he sees them
+  - brief: `docs/design/K1817_s2_brief.md`
 - **K1818** · Capitals: entries and joins curvature-continuous (Levi 2026-12-11: 'My main concern is to make
   it be continuous curvature'; stage 3's lead-ins accepted). K931 s4, prototype only
   - owner: claude agent K931 s5, coordinated by claude session 09c7a672
