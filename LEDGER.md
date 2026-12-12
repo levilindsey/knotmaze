@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1815.
+Next free ID: K1816.
 
 ## Urgent
 
@@ -684,6 +684,13 @@ Next free ID: K1815.
   - evidence: docs/design/K1805_webgpu_port.md on the branch; spike kit on k1456-s33 .claude/probes/K1456/s33/
   - next: s1: the port plan (design doc), then brief its first stage
   - brief: `docs/design/K1805_s1_brief.md`
+- **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has
+  little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813)
+  - owner: claude agent K1815, coordinated by claude session 09c7a672
+  - branch: k1815 off origin/master, worktree .claude/worktrees/k1815; last commit: (brief commit)
+  - evidence: .claude/probes/K1815/ on the branch
+  - next: what the three searches compute, best-case compile with stubs, a table prototype for layers
+  - brief: `docs/design/K1815_brief.md`
 
 ## Next, in order
 
