@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1812.
+Next free ID: K1813.
 
 ## Urgent
 
@@ -346,10 +346,6 @@ Next free ID: K1812.
   docs/design/K1773_brief.md): 3 collision passes instead of 4 (about 1.2x sim/wall in A_4's drag, now 0.66),
   or a pair list reused across the passes (about 1.3x). Pick one, or park them. The exact WASM route is being
   measured (K1773 s2)
-- **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged?
-  Observed in A_4's drag: a substep 14.0 -> 12.1-12.8 ms with gf paused (Chrome's own busy threads share cores
-  with the physics worker). It changes how often the picture refreshes in a drag; needs a picture or clip
-  before the pick (Handoff on branch k1773-s2, docs/design/K1773_s2_brief.md)
 
 ## In progress
 
@@ -675,6 +671,13 @@ Next free ID: K1812.
   - evidence: docs/design/K931_procedural_joins.md, .claude/probes/K863/caps/{procjoin.py,sheets_s3.py,doc_pics.py}
   - next: Levi's answer on the lead-in question, then a rule stage on the listed faults
   - brief: `docs/design/K931_s3_brief.md`
+- **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the
+  drag's sim/wall (A_4 0.70)
+  - owner: claude agent K1808, coordinated by claude session 09c7a672
+  - branch: k1808 off origin/master, worktree .claude/worktrees/k1808; last commit: (brief commit)
+  - evidence: .claude/probes/K1808/ on the branch
+  - next: what gf does in a drag, build the yield, measure, drag frames compared
+  - brief: `docs/design/K1808_brief.md`
 
 ## Next, in order
 
@@ -3139,6 +3142,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged? Dropped: Levi 2026-12-11: 'Yes'. The work is K1812 (2026-12-11).
 - **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to 0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1). Done in 21e149a57 (2026-12-11).
 - **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about 0.5 s cold, exact (S32). Done in 88c35e160 (2026-12-11).
 - **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)? Dropped: superseded by K1795: Levi 2026-12-11 wants 6 s, not 12 (2026-12-11).
