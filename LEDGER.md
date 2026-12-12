@@ -690,11 +690,11 @@ Next free ID: K1835.
   - brief: docs/design/K1817_s2_brief.md (Handoff, on the branch)
 - **K1818** · Capitals: entries and joins curvature-continuous (Levi 2026-12-11: 'My main concern is to make
   it be continuous curvature'; stage 3's lead-ins accepted). K931 s4, prototype only
-  - owner: claude agent K931 s6, coordinated by claude session 09c7a672
-  - branch: k931-s6 off k931-s5 (80316d6c0), worktree .claude/worktrees/k931-s3; last commit: 80316d6c0 (s5: exits follow the font's connector; 0 of 128 wiggle; exits into a within the gray)
-  - evidence: .claude/probes/K863/caps/ on the branch; sheets untracked under out/s5/
-  - next: s6: the stored records (J/Y/Z exit end, the e after C/E, the a's entry, l after J/Y/Z, the 13 blocked joins); then show Levi
-  - brief: docs/design/K931_s6_brief.md (s5 Handoff in K931_s5_brief.md on the branch)
+  - owner: nobody since 2026-12-12 03:10 (s6 done; with Levi)
+  - branch: k931-s6, worktree .claude/worktrees/k931-s3; last commit: 86056ae2f (s6: 140 of 141 capital exits within 0.1 pen of the font's ink, at most one curvature sign change; prototype only, no src/)
+  - evidence: .claude/probes/K863/caps/ on the branch (records_s6.py, s6lib.py, sheets_s6.py, measure_s6.py); sheets untracked under out/s6/a0.90/ and out/s6/lowa/
+  - next: Levi looks at the s6 sheets (sent 2026-12-12). Left: a short tight bend where the exit leaves J/Y/Z, a short hook into the e after C/E, a small step where J/Y/Z's exit meets l (Yln 0.104 pen out), za in pizza off the gray (needs the z record); whether the moved a entry (a0.90) goes into the stored record is his call (moves za, fa, oa slightly)
+  - brief: docs/design/K931_s6_brief.md on the branch (Handoff)
 
 ## Next, in order
 
