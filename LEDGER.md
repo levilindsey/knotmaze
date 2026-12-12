@@ -3120,16 +3120,10 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
   Levi, with a picture (docs/design/K1456_s25_brief.md Handoff)
 - **K1799** · Computed joins for the lowercase letters too, replacing their stored entries and exits
   (docs/design/K931_procedural_joins.md section 6)
-- **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about
-  0.5 s cold, exact (S32)
-  - owner: claude agent K1803, coordinated by claude session 09c7a672
-  - branch: k1803 off origin/master, worktree .claude/worktrees/k1803; last commit: 490f343aa (brief)
-  - evidence: .claude/probes/K1803/ on the branch
-  - next: timeline before the first compile call, move the start earlier, cold table
-  - brief: `docs/design/K1803_brief.md`
 
 ## Done
 
+- **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about 0.5 s cold, exact (S32). Done in 88c35e160 (2026-12-11).
 - **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)? Dropped: superseded by K1795: Levi 2026-12-11 wants 6 s, not 12 (2026-12-11).
 - **K1792** · K1784 quick first picture: on a quiet machine it shows at 4.8 s but the full look comes 4-9 s later (A_4 23.7 vs 14.9 s; each full compile 60-70% slower beside it; the 20 fps cap does not recover it; S27 Handoff). Dropped: decided, Levi 2026-12-11: 'Off is fine'; gfx=quick stays off by default (2026-12-11).
 - **K1778** · Quick first picture: Levi 2026-12-11 keeps it, but its border notches are 'awful' and the full look must still get faster; S23 fixes the notches then ships it on, S24 goes after the full look's seconds. Done in none (2026-12-11).
