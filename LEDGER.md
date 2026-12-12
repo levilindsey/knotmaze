@@ -514,11 +514,11 @@ Next free ID: K1800.
   phase (955de39d: the worker gets its sources 0.8 s after the load, not 8-13 s) did not bring the first
   composite sooner (early 77-93 s, master 74-132 s); a second worker for the gating program was slower. What
   bounds the wait is that one program's own FXC compile, 56-123 s under load (Handoff K1456 s3)
-  - owner: claude agent (S29: program set without the explore code) under claude session 01SUPGULDxvE5gKXozfaFaFG, started 2026-12-11 08:10, 2 h cap
-  - branch: k1456-s29 (.claude/worktrees/k1456-s29); k1456-s24 kept unlanded (7d4f57a04); last commit: `1274b0e3e`
-  - evidence: .claude/probes/K1456/s25/ to s28/ (compile harness, pixel and drag kits, cold-load kits; cold28.mjs PRE=6000 = open browser)
-  - next: S29 reports. State: full look 12.8 s in an open browser, 14.6 s right after a Chrome launch; A and B joint bounds
-  - brief: `docs/design/K1456_s29_brief.md`
+  - owner: claude agent K1456 S30, coordinated by claude session 09c7a672
+  - branch: k1456-s30 off k1456-s29 (50c37ee4c), worktree .claude/worktrees/k1456-s29; last commit: 50c37ee4c (S29 Handoff; the change is cbc9e72d6)
+  - evidence: .claude/probes/K1456/s29/ on the branch
+  - next: S30: hold the whole explore turn-on until the explore set is ready, find the 22.8 s link delay, re-measure
+  - brief: `docs/design/K1456_s30_brief.md`
 - **K1525** · rp=gf fill look where a thread dives under a junction, against today's on link A (`&tlk=fill`):
   at fl 0 a dark block, gap lines that loop on around the thread and small triangles where today's draws one
   thin line; at fl 0.5 and 1.2 straight hard edges across the ramp (.claude/probes/K1495/out/sheet_dives.png,
