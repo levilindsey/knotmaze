@@ -12,11 +12,11 @@
 // quick tier is listed though it is opt-in (`gfx=quick`). The composites (plain and look, packed) and the one vertex
 // shader complete the set.
 // K1805 s7: the WebGPU canvas's backdrop (its vertex shader, every background effect program, the blit) and the two
-// composites bent by the pluck ripple (gf_backdrop.ts).
+// composites bent by the pluck ripple (gf_backdrop.ts). K1805 s9a: the under-weave layer's sprite (UNDER_FRAG).
 //
 // Build and test code only (it constructs a GfPass on a fake context); nothing at run time imports it.
 import { effectFragment } from "../../background_shaders";
-import { BG_VS, BLIT_WG, bgProgramIds, rippleComp } from "../gf_backdrop";
+import { BG_VS, BLIT_WG, UNDER_FRAG, bgProgramIds, fringeWg, rippleComp } from "../gf_backdrop";
 import { GF_VS } from "../gf_glsl";
 import { LOOK_COMP_FS } from "../gf_look";
 import { COMP_FS, GfPass, packComp } from "../gf_pass";
@@ -89,11 +89,12 @@ export function gfDefaultSources(): GfSource[] {
     for (const s of gfPassSources({ halves, maxBlock: 0 })) add(s);
   }
   add({ name: "comp", stage: "fragment", src: packComp(COMP_FS) });
-  add({ name: "lookComp", stage: "fragment", src: packComp(LOOK_COMP_FS) });
+  add({ name: "lookComp", stage: "fragment", src: fringeWg(packComp(LOOK_COMP_FS)) });
   add({ name: "rippleComp", stage: "fragment", src: rippleComp(packComp(COMP_FS)) });
-  add({ name: "rippleLookComp", stage: "fragment", src: rippleComp(packComp(LOOK_COMP_FS)) });
+  add({ name: "rippleLookComp", stage: "fragment", src: rippleComp(fringeWg(packComp(LOOK_COMP_FS))) });
   add({ name: "bgVs", stage: "vertex", src: BG_VS });
   add({ name: "bgBlit", stage: "fragment", src: BLIT_WG });
+  add({ name: "under", stage: "fragment", src: UNDER_FRAG });
   for (const id of bgProgramIds()) add({ name: `bg-${id}`, stage: "fragment", src: effectFragment(id) });
   return out;
 }

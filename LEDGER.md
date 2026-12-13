@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1843.
+Next free ID: K1844.
 
 ## Urgent
 
@@ -679,11 +679,11 @@ Next free ID: K1843.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s9a, launched 2026-12-12 14:50
-  - branch: k1805-s9a (.claude/worktrees/k1805-s9a); s7, s8 on mainline; last commit: `be1da72d9`
-  - evidence: docs/design/K1805_s7_brief.md Handoffs 1-2, K1805_s8_brief.md Handoff; .claude/probes/K1805/s7, s8
-  - next: merge s9a by squash when it reports (K1838, K1839); then send Levi the sameness crops (K1830)
-  - brief: `docs/design/K1805_s9a_brief.md`
+  - owner: nobody since 2026-12-12 16:10 (s9a merged; weekly budget 98%)
+  - branch: mainline (worktrees k1805-s7, s8, s9a kept); last commit: `be1da72d9`
+  - evidence: .claude/probes/K1805/s9a/; docs/design/K1805_s9a_brief.md Handoff
+  - next: show Levi WebGPU vs WebGL crops (K1830); s9b field-pass bytes and ripple strokes; s9 phone needs rgba8unorm and Levi's go; s10 drag cost; s11 default (Levi)
+  - brief: docs/design/K1805_webgpu_port.md section 7; docs/design/K1805_s9a_brief.md Handoff
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -1154,10 +1154,11 @@ Every other item below waits on the trigger it names.
   form waits on it. And the WebGPU second visit is 0.7-0.8 s behind WebGL (2.24 vs 1.39 s), inferred from
   pipeline creation: a pipeline cache across loads, or fewer/smaller first programs (.claude/probes/K1805/s6/,
   Handoffs in docs/design/K1805_s6_brief.md)
-- **K1838** · K1805 s9a: draw the under-weave layer (fabric.underContainer: head glow, reveal halo) in gf's
-  WebGPU canvas between the backdrop and the knot; under gfb=wgpu it now draws over the threads (start
-  clusters 100-1050 px, fog fills 7269 px; hidden-layer test: fog 2 px, L 348). Steps in
-  docs/design/K1805_s7_brief.md Handoff 2
+- **K1843** · K1805 s9b: gfb=wgpu vs WebGL after s9a: L, daily, fog meet 4.4's bar; A_4 (529 px) and D_1 (871
+  px) stay 3-5 levels off on thread edges from a 1-level field-pass difference (trace one A_4 edge pixel's
+  field terms GLSL vs WGSL); wave ripple edge strokes (756 px before the tie fix, reshoot); under-weave layer
+  drawn unbent under a live ripple; integer lanes cj.w / half.w differ; one 232-level pixel at an A_4 V tip
+  not reproduced. docs/design/K1805_s9a_brief.md Handoff
 
 ## Residuals (known, not fixed)
 
@@ -2764,10 +2765,6 @@ Every other item below waits on the trigger it names.
   $pairList = @($Pairs -split ',' | Where-Object { $_ })); the kit's master daily WebGPU capture once failed
   with 'Failed to create WebGPU Context Provider' (GPU process crash count 3); the kit's canvas check cannot
   pass under the key until s7 draws the backdrop
-- **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4
-  534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's
-  precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not
-  diagnosed); docs/design/K1805_s7_brief.md Handoffs
 - **K1840** · K1805 after s8 (docs/design/K1805_s8_brief.md Handoff): Android's rgba8unorm canvas format
   refuses WebGPU until gf's composites accept it (blocks s9 on the Pixel); pipeline/shader fallbacks cost 3-4
   s; the failed-device drop relies on a global holding the last device; a device recovered after a loss
@@ -3233,6 +3230,8 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4 534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not diagnosed); docs/design/K1805_s7_brief.md Handoffs. Done in the K1805 s9a commit (edge-colour tie fixed; the rest moved to the new K1805 residual) (2026-12-12).
+- **K1838** · K1805 s9a: draw the under-weave layer (fabric.underContainer: head glow, reveal halo) in gf's WebGPU canvas between the backdrop and the knot; under gfb=wgpu it now draws over the threads (start clusters 100-1050 px, fog fills 7269 px; hidden-layer test: fog 2 px, L 348). Done in the K1805 s9a commit (2026-12-12).
 - **K1833** · K1805 s8 must include: a timeout and WebGL fallback on requestAdapter/requestDevice (gf_wgpu.ts start(); one load hung 900 s when the GPU process died mid-request). Done in this commit (K1805 s7+s8) (2026-12-12).
 - **K1827** · K1805 sameness, first run (scripts/gf_same/gf_same.ps1 -Ref <commit>; s2 at 92a629cc6): WebGPU vs WebGL is 99.94-99.98% within 2 levels on A_4, D_1, L, daily, rest and drag; the big clusters are the markers under s2's overlay canvas (fix the stacking, re-run); the rest are single-byte flips at float thresholds (ink differing 1e-5..1e-4) that the composite turns into 3-4 levels, so 4.4's bars 1-2 as written cannot hold: K1820's bar becomes 'flips only where the float input is within epsilon of its threshold, and no pixel beyond 2 levels outside those' unless Levi says otherwise. Dropped: superseded by the s5b run: its findings are in K1820 and the items filed with this commit (2026-12-12).
 - **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi 2026-12-11: 'sgtm'; offered in K1813). Done in f87e98d34 (2026-12-12).

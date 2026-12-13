@@ -13,6 +13,11 @@
 // glint applied to the knot's composite on gf's canvas, and to Pixi's own layers by its filter, is the glint of their
 // composite; the ring stays on Pixi's canvas, over both. So the composite here is evaluated at the four texels round
 // the bent position, each rounded to 8 bits as the filter's texture holds it, mixed bilinearly, then glinted.
+//
+// THE UNDER-WEAVE LAYER (K1805 s9a, K1838). fabric.underContainer (the head glow, the reveal halos) lies between the
+// backdrop and the knot, so gf's canvas draws its sprites there (UNDER_FRAG, one draw per sprite as Pixi's batcher
+// blends each in turn), and gf_app.ts hides the Pixi layer meanwhile. Under a live ripple they draw unbent (Pixi's
+// filter bent them with the knot): left over.
 import { BACKGROUNDS } from "../background_model";
 import { BLIT_FRAG, effectProgram } from "../background_shaders";
 import { RIPPLE_DECL, RIPPLE_SUM } from "../ripple_glsl";
@@ -38,6 +43,76 @@ export const BLIT_WG = swap(swap(swap(swap(BLIT_FRAG,
   " * vColor", ""),
   "ign(gl_FragCoord.xy)", "ign(vec2(gl_FragCoord.x, uBlitH - gl_FragCoord.y))"),
   "uniform sampler2D uBgTex;\n", "uniform sampler2D uBgTex;\nuniform float uBlitH;\n");
+
+/** K1805 s9a (K1839): the look composite (packComp(LOOK_COMP_FS)) for a WebGPU canvas. Its fringe search takes an
+ *  unlabelled pixel's label from the first labelled tap at the least distance, scanning the 5x5 window's rows in
+ *  texture order: bottom-up on screen in GL, top-down in WebGPU, so equidistant labels went to different threads
+ *  (A_4's 41, L's 348 and the daily's 408 canvas pixels beyond 2 levels, up to 50). WebGPU scans the rows the other
+ *  way, GL's screen order. */
+export function fringeWg(s: string): string {
+  return swap(s, "for (int dy = -2; dy <= 2; dy++)", "for (int dy = 2; dy >= -2; dy--)");
+}
+
+/** K1805 s9a (K1838): one sprite of the under-weave layer (fabric.underContainer: the head glow, the reveal halos)
+ *  drawn into gf's canvas as Pixi's batcher draws it: the texture at the sprite's uv, times the tint and the alpha
+ *  Pixi's vertex colour holds (premultiplied), blended "over". uv is an affine map of the pixel's centre (device px,
+ *  rows top-down, as Pixi's screen target and WebGPU's framebuffer both run); outside the quad it adds nothing, as a
+ *  pixel Pixi does not cover. The texture is sampled first, in uniform control flow (WGSL's rule). */
+export const UNDER_FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D uUnderTex;
+uniform vec3 uSu;
+uniform vec3 uSv;
+uniform vec4 uSc;
+out vec4 o;
+void main() {
+  vec3 p = vec3(gl_FragCoord.xy, 1.0);
+  vec2 uv = vec2(dot(uSu, p), dot(uSv, p));
+  vec4 s = texture(uUnderTex, uv);
+  float inside = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+  o = s * uSc * inside;
+}
+`;
+
+/** One under-weave sprite's draw: UNDER_FRAG's uniforms and its device-px box (the scissor), x0 y0 x1 y1. */
+export interface UnderQuad {
+  su: [number, number, number];
+  sv: [number, number, number];
+  sc: [number, number, number, number];
+  box: [number, number, number, number];
+}
+
+/** A sprite's draw from what Pixi's batcher reads (pure): its global transform `m` in Pixi's screen units, the
+ *  canvas's device px per screen unit (sx, sy), its local quad (visualBounds), the texture's uvs (x0 y0 top left,
+ *  x2 y2 bottom right), its group alpha (Pixi floors it to 8 bits: groupColorAlpha) and its tint (0xRRGGBB).
+ *  null: a degenerate transform or quad. */
+export function underQuad(
+  m: { a: number; b: number; c: number; d: number; tx: number; ty: number }, sx: number, sy: number,
+  q: { minX: number; minY: number; maxX: number; maxY: number }, uv: { x0: number; y0: number; x2: number; y2: number },
+  alpha: number, tint: number,
+): UnderQuad | null {
+  const A = m.a * sx, C = m.c * sx, TX = m.tx * sx;
+  const B = m.b * sy, D = m.d * sy, TY = m.ty * sy;
+  const det = A * D - B * C;
+  const qw = q.maxX - q.minX, qh = q.maxY - q.minY;
+  if (!(Math.abs(det) > 0) || !(qw > 0) || !(qh > 0)) return null;
+  // local = inverse(device): lx = (D (X - TX) - C (Y - TY)) / det, ly = (-B (X - TX) + A (Y - TY)) / det
+  const ku = (uv.x2 - uv.x0) / qw, kv = (uv.y2 - uv.y0) / qh;
+  const lx: [number, number, number] = [D / det, -C / det, (C * TY - D * TX) / det];
+  const ly: [number, number, number] = [-B / det, A / det, (B * TX - A * TY) / det];
+  const su: [number, number, number] = [ku * lx[0], ku * lx[1], ku * (lx[2] - q.minX) + uv.x0];
+  const sv: [number, number, number] = [kv * ly[0], kv * ly[1], kv * (ly[2] - q.minY) + uv.y0];
+  const a8 = Math.floor(Math.min(1, Math.max(0, alpha)) * 255) / 255;
+  const sc: [number, number, number, number] = [((tint >> 16) & 255) / 255 * a8, ((tint >> 8) & 255) / 255 * a8, (tint & 255) / 255 * a8, a8];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of [[q.minX, q.minY], [q.maxX, q.minY], [q.maxX, q.maxY], [q.minX, q.maxY]]) {
+    const X = A * x + C * y + TX, Y = B * x + D * y + TY;
+    x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y);
+  }
+  return { su, sv, sc, box: [x0, y0, x1, y1] };
+}
 
 /** Every effect program id a layer can draw with (background.ts allBackgroundProgramIds, without pixi). */
 export function bgProgramIds(): string[] {

@@ -22,7 +22,7 @@
 // Probe access: globalThis.__knotGf (stats: build, pack, upload ms on main;
 // the GPU pass's timer-query ms and the empty query's; pixels shaded; and
 // counts(), the probe variant's candidates per pixel at the current frame).
-import { RenderContainer, type Container, type WebGLRenderer } from "pixi.js";
+import { Matrix, RenderContainer, Sprite, type Container, type WebGLRenderer } from "pixi.js";
 import { buildFieldScene, type SceneExportInput } from "../field/scene_export";
 import { gatherLeanSkeleton, gatherSceneInput, gatherSceneInputLean, type SceneExportCtx } from "../field/scene_export_hook";
 import { splineBend, type SplineSamples } from "../../geometry/spline_generator";
@@ -44,7 +44,8 @@ import { GF_LOSS_LIMIT, GPU_LOST_EVENT, GPU_RESTORED_EVENT, GfLossGuard, session
 import { gfWgFellBack, gfWgPictured, wgDropDevice } from "./gf_backend";
 import { statRing } from "../../util/stat_ring";
 import { gfBackend, gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfGpuBusy, setGfStatus } from "./gf_status";
-import { GfWg } from "./gf_wgpu";
+import { GfWg, type GfUnderSprite } from "./gf_wgpu";
+import { underQuad } from "./gf_backdrop";
 import { backgroundMirror } from "../background";
 import { rippleUniformValues } from "../pluck_ripple";
 
@@ -625,7 +626,7 @@ export function createGfApp(
     comp = new GfComposite(g, { packed: true });
     // K1805 s2: under `gfb=wgpu` the pass draws through WebGPU (the prestart's backend, adopted, or one made now)
     wg = wgAttach(pass);
-    if (wg) { wg.onFail = wgFailed; wg.onReady = requestFrame; }
+    if (wg) { wg.onFail = wgFailed; wg.onReady = requestFrame; wg.under = underSprites; }
     return pass;
   };
   /** K1805 s2: the WebGPU backend failed: WebGL from here (the GL programs compile now; gf's screen waits for them). */
@@ -653,6 +654,7 @@ export function createGfApp(
         if (wg) {
           wg.onFail = wgFailed;
           wg.onReady = requestFrame;
+          wg.under = underSprites;
           requestFrame();
           return;
         }
@@ -996,7 +998,7 @@ export function createGfApp(
       },
     });
     root.addChildAt(rc, Math.min(2, root.children.length));
-    if (wg) backdrop(true);
+    if (wg) { backdrop(true); underHide(true); }
     // K1456: the loader goes once the first composites present (see hidePending). K1745: today's ribbons
     // stay hidden (no un-hide until then: the loader covers the switch).
     hidePending = true;
@@ -1006,8 +1008,9 @@ export function createGfApp(
   // drawn over it instead. Two are: the backdrop (background.ts, the stage's "background" child), which would cover
   // it, is not drawn while gf draws (s7 draws it in gf's canvas); frame() hides it again should the shader warm-up's
   // wave 1 turn it on meanwhile, and detach() gives back what it was. The under-weave layer (fabric.underContainer,
-  // app/scene.ts: the head glow, the reveal halo) still draws on Pixi's canvas, so OVER the knot (K1805 s7b; drawing
-  // it in gf's canvas is left, the s7 brief's Handoff 2).
+  // app/scene.ts: the head glow, the reveal halo) is the other: K1805 s9a (K1838) draws its sprites in gf's canvas
+  // between the backdrop and the knot (GfWg.under, underSprites below) and hides it on Pixi's the same way
+  // (underHide; a new scene's layer is hidden by the next frame()).
   let bgLayer: Container | null | undefined;
   let bgHidden = false;
   let bgWas = false;
@@ -1020,11 +1023,63 @@ export function createGfApp(
       b.renderable = false;
     } else if (bgHidden) { bgHidden = false; b.renderable = bgWas; }
   };
+  /** K1805 s9a: the current scene's under-weave layer (null: knot mode, or no scene) */
+  const fabricUnder = (): Container | null =>
+    (ctx.scene as unknown as { fabric?: { underContainer?: Container } | null }).fabric?.underContainer ?? null;
+  let ulLayer: Container | null = null;
+  let ulWas = false;
+  /** K1805 s9a: hide the current scene's under-weave layer on Pixi's canvas (gf draws it), or give back what it was;
+   *  a layer of an earlier scene gets its own back. */
+  const underHide = (hide: boolean): void => {
+    const u = hide ? fabricUnder() : null;
+    if (ulLayer && ulLayer !== u) {
+      if (!ulLayer.destroyed) ulLayer.renderable = ulWas;
+      ulLayer = null;
+    }
+    if (!u) return;
+    if (ulLayer !== u) { ulLayer = u; ulWas = u.renderable; } else if (u.renderable) ulWas = true;
+    u.renderable = false;
+  };
+  const ulM = new Matrix();
+  /** K1805 s9a: the under-weave sprites gf draws (GfWg.under), in Pixi's order: each visible, renderable Sprite of
+   *  the layer, by its global transform, quad, uvs, alpha and tint as Pixi's batcher reads them, the layer and every
+   *  ancestor up to the stage visible and renderable (the layer's own renderable: what it was before underHide).
+   *  all=false: only the layer gf hides now (never one Pixi draws too); all=true: the current one either way. */
+  const underSprites = (all: boolean): GfUnderSprite[] => {
+    const out: GfUnderSprite[] = [];
+    const u = fabricUnder();
+    if (!u || u.destroyed || (!all && ulLayer !== u)) return out;
+    if (!u.visible || !(ulLayer === u ? ulWas : u.renderable)) return out;
+    for (let p = u.parent; p; p = p.parent) {
+      if (!p.visible || !p.renderable) return out;
+      if (!p.parent && p !== ctx.app.stage) return out; // not on the stage
+    }
+    const sx = ctx.app.canvas.width / ctx.app.screen.width;
+    const sy = ctx.app.canvas.height / ctx.app.screen.height;
+    const walk = (c: Container): void => {
+      for (const ch of c.children) {
+        if (!ch.visible || !ch.renderable) continue;
+        if (ch instanceof Sprite) {
+          const t = ch.texture;
+          const src = t.source;
+          const img = src.resource as GfUnderSprite["img"] | undefined;
+          if (img && src.pixelWidth > 0 && src.pixelHeight > 0) {
+            const q = underQuad(ch.getGlobalTransform(ulM, false), sx, sy, ch.visualBounds, t.uvs, ch.getGlobalAlpha(false), ch.getGlobalTint(false));
+            if (q && q.sc[3] > 0) out.push({ ...q, key: src, img, w: src.pixelWidth, h: src.pixelHeight, premul: src.alphaMode !== "no-premultiply-alpha" });
+          }
+        }
+        if (ch.children.length) walk(ch);
+      }
+    };
+    walk(u);
+    return out;
+  };
   // K1745: today's ribbons stay hidden and the renderer stays lean after a detach (a rebuild, a dispose, a
   // retry): nothing but gf ever draws the threads.
   const detach = (): void => {
     wg?.show(false); // K1805 s2: its overlay too (the next composite shows it)
     backdrop(false);
+    underHide(false); // K1805 s9a
     switched = false;
     hidePending = false;
     presentedAt = -1;
@@ -1614,7 +1669,7 @@ export function createGfApp(
       if (!pass && gfLossGuard().off) return fallback(LOSS_WHY);
       if (!pass) pass = makePass(g);
       startWorker();
-      if (wg) { if (switched) backdrop(true); wg.wantBackdrop(); } // K1805 s6; s7: its pipelines build from the start
+      if (wg) { if (switched) { backdrop(true); underHide(true); } wg.wantBackdrop(); } // K1805 s6; s7: its pipelines build from the start; s9a: the under-weave layer
       if (r !== lastR) {
         lastR = r;
         builtCount = -1;

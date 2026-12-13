@@ -13,11 +13,13 @@
 // K1805 s7: gf's canvas draws the backdrop too (`bg`, background.ts backgroundMirror: the same effect program and
 // uniforms, rendered into an effect texture of Pixi's size each time Pixi renders its own, then the blit), and the
 // composite is bent by the live pluck ripples (`ripples`, pluck_ripple.ts rippleUniformValues; gf_backdrop.ts).
+// K1805 s9a (K1838): and the under-weave layer between the two (`under`, gf_app.ts: fabric.underContainer's sprites,
+// one draw each by UNDER_FRAG), while gf_app hides the Pixi layer.
 import { COMP_FS, packComp, type GfLookComp, type GfWgHook, type GfWgStep } from "./gf_pass";
 import { LOOK_COMP_FS } from "./gf_look";
 import { openWgDevice } from "./gf_backend";
 import { wgKey, wgLaneKind, wgLanes, type WgEntry, type WgLayout } from "./wgsl/translate";
-import { BG_VS, BLIT_WG, rippleComp } from "./gf_backdrop";
+import { BG_VS, BLIT_WG, UNDER_FRAG, fringeWg, rippleComp, type UnderQuad } from "./gf_backdrop";
 import { effectFragment } from "../background_shaders";
 import type { BgMirror } from "../background";
 import type { RippleValues } from "../pluck_ripple";
@@ -58,7 +60,20 @@ export interface GfWgStats {
   bgPasses: number;
   bgComps: number;
   rippleComps: number;
+  /** K1805 s9a: under-weave sprites drawn */
+  underDraws: number;
   fail: string | null;
+}
+
+/** K1805 s9a: an under-weave sprite: its draw (gf_backdrop.ts underQuad, device px) and its texture's image, keyed by
+ *  Pixi's texture source (uploaded once; the layer's textures are page-lifetime). premul: Pixi premultiplies it on
+ *  upload. */
+export interface GfUnderSprite extends UnderQuad {
+  key: object;
+  img: HTMLCanvasElement | HTMLImageElement | ImageBitmap | OffscreenCanvas;
+  w: number;
+  h: number;
+  premul: boolean;
 }
 
 /** K1805 s7: the composites' blend, premultiplied "over" (GL's composite blends so over the cleared canvas) */
@@ -68,11 +83,14 @@ const OVER: GPUBlendState = {
 };
 
 export class GfWg implements GfWgHook {
-  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, fail: null };
+  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, underDraws: 0, fail: null };
   /** K1805 s7: the page's backdrop as Pixi draws it (gf_app: background.ts backgroundMirror); null: none */
   bg: (() => BgMirror | null) | null = null;
   /** K1805 s7: the live ripples' uniforms, as Pixi's filter draws them (gf_app: pluck_ripple.ts rippleUniformValues) */
   ripples: (() => Readonly<RippleValues> | null) | null = null;
+  /** K1805 s9a: the under-weave layer's sprites to draw between the backdrop and the knot (gf_app: the visible
+   *  sprites of fabric.underContainer while gf hides it; `all`: whether or not it is hidden yet, for compReady) */
+  under: ((all: boolean) => GfUnderSprite[]) | null = null;
   /** told once, on the first failure (nothing here draws after it) */
   onFail: ((why: string) => void) | null = null;
   /** told when a pipeline becomes ready (gf_app: a frame) */
@@ -103,7 +121,7 @@ export class GfWg implements GfWgHook {
   private hostBg = "";
   private ownBg = "";
   private readonly compSrc = packComp(COMP_FS);
-  private readonly lcompSrc = packComp(LOOK_COMP_FS);
+  private readonly lcompSrc = fringeWg(packComp(LOOK_COMP_FS));
   // K1805 s7: the composites bent by the ripple (asked for at the first composite), the backdrop's vertex module
   // (the table's BG_VS), its filtering sampler, the effect texture and what it last held (Pixi's render count,
   // program and size), and the effect programs' texts by program id
@@ -114,6 +132,10 @@ export class GfWg implements GfWgHook {
   private bgTex: GPUTexture | null = null;
   private bgKey = "";
   private bgSrcs = new Map<string, string>();
+  // K1805 s9a: the under-weave sprites' textures (by Pixi's texture source) and one uniform buffer and bind group per
+  // sprite slot (each draw of a pass needs its own: a buffer written twice before the submit holds the last write)
+  private uTex = new WeakMap<object, GPUTexture>();
+  private uSlots: { prog: WgProg; tex: GPUTexture | null; bg: GPUBindGroup | null }[] = [];
 
   constructor() {
     (globalThis as { __knotGfWg?: GfWgStats }).__knotGfWg = this.stats;
@@ -125,6 +147,7 @@ export class GfWg implements GfWgHook {
     }, (e) => this.fail(e instanceof Error ? e.message : String(e)));
     this.want(this.compSrc, "comp");
     this.want(this.lcompSrc, "lcomp");
+    this.want(UNDER_FRAG, "under"); // K1805 s9a: from the table, beside the composites
   }
 
   private async start(): Promise<GPUDevice> {
@@ -213,10 +236,11 @@ export class GfWg implements GfWgHook {
     this.jobs.set(src, job);
     this.inflight++;
     // K1805 s7: "bg" (an effect, into the effect texture) and "blit" draw with the table's BG_VS (its top-down vUV);
-    // the composites ("comp", "lcomp", their ripple forms "rcomp", "rlcomp") blend over the blit
-    const bgPass = kind === "bg" || kind === "blit";
+    // the composites ("comp", "lcomp", their ripple forms "rcomp", "rlcomp") blend over the blit; K1805 s9a: so do
+    // the under-weave sprites ("under"), with BG_VS's triangle
+    const bgPass = kind === "bg" || kind === "blit" || kind === "under";
     const format: GPUTextureFormat = kind === "pass" ? "rgba32uint" : kind === "bg" ? "rgba8unorm" : this.fmt;
-    const blend = kind === "pass" || bgPass ? undefined : OVER;
+    const blend = kind === "pass" || kind === "bg" || kind === "blit" ? undefined : OVER;
     void (async () => {
       const r = await this.wgslOf(src, kind, job);
       job.tAt = performance.now();
@@ -265,6 +289,8 @@ export class GfWg implements GfWgHook {
    *  takeover never shows a frame without the backdrop. They come from the table and build beside the pass's. */
   compReady(look: boolean): boolean {
     if (!this.has(look ? this.lcompSrc : this.compSrc)) return false;
+    // K1805 s9a: with sprites in the under-weave layer, their pipeline too (gf hides Pixi's layer from the takeover)
+    if (!this.has(UNDER_FRAG) && (this.under?.(true).length ?? 0) > 0) return false;
     const fx = this.wantBackdrop();
     return fx === null || (this.has(BLIT_WG) && this.has(fx));
   }
@@ -439,12 +465,24 @@ export class GfWg implements GfWgHook {
     const bg = this.bind(p, { uC: "out" }, { out: this.tg.out });
     const enc = dev.createCommandEncoder();
     const blit = this.backdrop(enc, c.height);
+    const under = this.underDraws(c.width, c.height);
     const rp = enc.beginRenderPass({ colorAttachments: [{ view: this.cx!.getCurrentTexture().createView(), loadOp: "clear", clearValue: { r: 0, g: 0, b: 0, a: 0 }, storeOp: "store" }] });
     if (blit) {
       rp.setPipeline(blit.pipe);
       rp.setBindGroup(0, blit.bg);
       rp.draw(3);
       this.stats.bgComps++;
+    }
+    if (under.length) {
+      // K1805 s9a: the under-weave sprites, in Pixi's order, each blended over what is below it
+      rp.setPipeline(this.jobs.get(UNDER_FRAG)!.prog!.pipe);
+      for (const u of under) {
+        rp.setBindGroup(0, u.bg);
+        rp.setScissorRect(u.x, u.y, u.w, u.h);
+        rp.draw(3);
+      }
+      rp.setScissorRect(0, 0, c.width, c.height);
+      this.stats.underDraws += under.length;
     }
     rp.setPipeline(p.pipe);
     rp.setBindGroup(0, bg);
@@ -498,6 +536,40 @@ export class GfWg implements GfWgHook {
     this.writeLoose(blit, { uBlitH: canvasH });
     dev.queue.writeBuffer(blit.loose, 0, blit.ab);
     return { pipe: blit.pipe, bg: this.bind(blit, { uBgTex: "bg" }, { bg: this.bgTex }) };
+  }
+
+  /** K1805 s9a: this composite's under-weave draws (none while its pipeline builds: compReady holds the takeover
+   *  for it): each sprite's uniforms into its slot's buffer, its texture uploaded on first sight, its box clamped to
+   *  the canvas as the scissor (an empty box draws nothing). */
+  private underDraws(cw: number, ch: number): { bg: GPUBindGroup; x: number; y: number; w: number; h: number }[] {
+    const prog = this.jobs.get(UNDER_FRAG)?.prog;
+    const list = prog ? this.under?.(false) ?? [] : [];
+    const out: { bg: GPUBindGroup; x: number; y: number; w: number; h: number }[] = [];
+    if (!prog || !list.length) return out;
+    const dev = this.dev!;
+    for (const s of list) {
+      const x = Math.max(0, Math.floor(s.box[0])), y = Math.max(0, Math.floor(s.box[1]));
+      const x1 = Math.min(cw, Math.ceil(s.box[2])), y1 = Math.min(ch, Math.ceil(s.box[3]));
+      if (x1 <= x || y1 <= y || s.w <= 0 || s.h <= 0) continue;
+      let tex = this.uTex.get(s.key);
+      if (!tex) {
+        tex = dev.createTexture({ size: [s.w, s.h], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+        dev.queue.copyExternalImageToTexture({ source: s.img }, { texture: tex, premultipliedAlpha: s.premul }, [s.w, s.h]);
+        this.uTex.set(s.key, tex);
+      }
+      const k = out.length;
+      let slot = this.uSlots[k];
+      if (!slot || slot.prog.layout !== prog.layout) {
+        const ab = new ArrayBuffer(prog.layout.size);
+        slot = { prog: { ...prog, loose: dev.createBuffer({ size: prog.layout.size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), ab, f: new Float32Array(ab), i: new Int32Array(ab), u: new Uint32Array(ab) }, tex: null, bg: null };
+        this.uSlots[k] = slot;
+      }
+      this.writeLoose(slot.prog, { uSu: s.su, uSv: s.sv, uSc: s.sc });
+      dev.queue.writeBuffer(slot.prog.loose, 0, slot.prog.ab);
+      if (slot.tex !== tex || !slot.bg) { slot.bg = this.bind(slot.prog, { uUnderTex: "u" }, { u: tex }); slot.tex = tex; }
+      out.push({ bg: slot.bg, x, y, w: x1 - x, h: y1 - y });
+    }
+    return out;
   }
 
   /** Shows or hides gf's canvas (gf_app's detach hides it; the next composite shows it). */

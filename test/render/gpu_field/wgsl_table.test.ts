@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { gfWgsl } from "../../../src/render/gpu_field/wgsl/vite_plugin";
 import { allBackgroundProgramIds } from "../../../src/render/background";
 import { effectFragment } from "../../../src/render/background_shaders";
-import { BG_VS, BLIT_WG, bgProgramIds, rippleComp } from "../../../src/render/gpu_field/gf_backdrop";
+import { BG_VS, BLIT_WG, UNDER_FRAG, bgProgramIds, fringeWg, rippleComp, underQuad } from "../../../src/render/gpu_field/gf_backdrop";
 import { GF_VS } from "../../../src/render/gpu_field/gf_glsl";
 import { LOOK_COMP_FS } from "../../../src/render/gpu_field/gf_look";
 import { COMP_FS, GfComposite, GfPass, packComp } from "../../../src/render/gpu_field/gf_pass";
@@ -55,7 +55,9 @@ function compiled(maxBlock: number, quick: boolean, halves: boolean): string[] {
     p.flushPrograms();
     new GfComposite(gl, { packed: true });
   } finally { [GfPass.halves, GfPass.ubo] = saved; }
-  return srcs;
+  // K1805 s9a (K1839): WebGPU draws the look composite with its fringe rows in GL's screen order (fringeWg)
+  const look = packComp(LOOK_COMP_FS);
+  return srcs.map((s) => (s === look ? fringeWg(s) : s));
 }
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -81,10 +83,10 @@ describe("K1805 s3: the gf WGSL table", () => {
     // block, so their text is the same on both); the two look sets' whole programs (halves off: every GPU but
     // ANGLE's Direct3D; one text on both routes); the two packed composites. A new program form moves the count:
     // re-count it. K1805 s7: plus the two composites bent by the ripple, the backdrop's vertex shader (the second
-    // vertex entry), its blit and every background effect program.
+    // vertex entry), its blit and every background effect program. K1805 s9a: plus the under-weave layer's sprite.
     expect(rows.filter((r) => r.entry.stage === "vertex").length).toBe(2);
     expect(bgProgramIds().length).toBe(15);
-    expect(rows.length).toBe(26 + 4 + 15);
+    expect(rows.length).toBe(26 + 4 + 15 + 1);
     expect(rows.filter((r) => /\.full$/.test(r.name) && /^look/.test(r.name)).length).toBe(2);
     for (const r of rows) expect(r.entry.wgsl).toMatch(r.entry.stage === "vertex" ? /@vertex\s+fn main/ : /@fragment\s+fn main/);
     console.log(`[K1805 s3] ${rows.length} sources, ${Math.round(ms)} ms to translate and check; WGSL ${rows.reduce((a, r) => a + r.entry.wgsl.length, 0)} chars`);
@@ -145,13 +147,28 @@ describe("K1805 s3: the gf WGSL table", () => {
   it("holds the backdrop and the ripple's composites (K1805 s7), the blit's texture filtered", () => {
     const keys = new Set(rows.map((r) => r.key));
     expect(bgProgramIds()).toEqual(allBackgroundProgramIds());
-    for (const s of [BG_VS, BLIT_WG, rippleComp(packComp(COMP_FS)), rippleComp(packComp(LOOK_COMP_FS)), ...bgProgramIds().map((id) => effectFragment(id))]) {
+    for (const s of [BG_VS, BLIT_WG, UNDER_FRAG, rippleComp(packComp(COMP_FS)), rippleComp(fringeWg(packComp(LOOK_COMP_FS))), ...bgProgramIds().map((id) => effectFragment(id))]) {
       expect(keys.has(sha(s))).toBe(true);
     }
+    // K1805 s9a (K1839): WebGPU's look composites scan the fringe window's rows in GL's screen order (bottom-up);
+    // GL keeps its own text
+    const look = packComp(LOOK_COMP_FS);
+    expect(look).toContain("for (int dy = -2; dy <= 2; dy++)");
+    for (const s of [fringeWg(look), rippleComp(fringeWg(look))]) {
+      expect(keys.has(sha(s))).toBe(true);
+      expect(s).toContain("for (int dy = 2; dy >= -2; dy--)");
+      expect(s.replace("for (int dy = 2; dy >= -2; dy--)", "for (int dy = -2; dy <= 2; dy++)")).toBe(s === fringeWg(look) ? look : rippleComp(look));
+    }
+    expect(keys.has(sha(look))).toBe(false);
     const blit = rows.find((r) => r.src === BLIT_WG)!.entry.layout;
     expect(blit.filter).toBe(true);
     expect(blit.tex).toEqual([{ name: "uBgTex", u: false, sample: "float", binding: 2 }]);
-    expect(rows.filter((r) => r.entry.layout.filter).length).toBe(1);
+    // K1805 s9a: the under-weave sprite samples its texture filtered too, by three loose vectors
+    const under = rows.find((r) => r.src === UNDER_FRAG)!.entry.layout;
+    expect(under.filter).toBe(true);
+    expect(under.tex).toEqual([{ name: "uUnderTex", u: false, sample: "float", binding: 2 }]);
+    expect(under.loose.map((u) => u.name).sort()).toEqual(["uSc", "uSu", "uSv"]);
+    expect(rows.filter((r) => r.entry.layout.filter).length).toBe(2);
     // the vertex shader feeds vUV at location 0, which every backdrop fragment reads there
     expect(rows.find((r) => r.src === BG_VS)!.entry.wgsl).toMatch(/@location\(0\) vUV/);
     // the ripple's uniforms, as the filter declares them
@@ -161,6 +178,27 @@ describe("K1805 s3: the gf WGSL table", () => {
     // an integer texture cannot be sampled
     expect(() => wgPort("#version 300 es\nprecision highp float;\nuniform highp usampler2D uT;\nout vec4 o;\nvoid main() { o = vec4(texture(uT, vec2(0.5))); }\n"))
       .toThrow(/integer texture/);
+  });
+
+  it("maps an under-weave sprite's device pixels to its uvs, its colour as Pixi's batcher holds it (K1805 s9a)", () => {
+    const at = (q: NonNullable<ReturnType<typeof underQuad>>, x: number, y: number): number[] =>
+      [q.su[0] * x + q.su[1] * y + q.su[2], q.sv[0] * x + q.sv[1] * y + q.sv[2]];
+    const quad = { minX: -64, minY: -64, maxX: 64, maxY: 64 };
+    const uv = { x0: 0, y0: 0, x2: 1, y2: 1 };
+    // scale 2 at (10, 20) in screen units, 1.5 device px per unit: device = 3 local + (15, 30)
+    const q = underQuad({ a: 2, b: 0, c: 0, d: 2, tx: 10, ty: 20 }, 1.5, 1.5, quad, uv, 0.3, 0xffffff)!;
+    at(q, 15, 30).forEach((v) => expect(v).toBeCloseTo(0.5, 12));
+    at(q, -177, -162).forEach((v) => expect(v).toBeCloseTo(0, 12));
+    at(q, 207, 222).forEach((v) => expect(v).toBeCloseTo(1, 12));
+    expect(q.box).toEqual([-177, -162, 207, 222]);
+    // Pixi floors the group alpha to 8 bits (0.3 -> 76/255) and premultiplies the tint by it
+    q.sc.forEach((v) => expect(v).toBeCloseTo(76 / 255, 12));
+    expect(underQuad({ a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 }, 1, 1, quad, uv, 1, 0xff8000)!.sc).toEqual([1, 128 / 255, 0, 1]);
+    // a quarter turn: local (64, -64), the texture's top right, lands at device (64, 64)
+    const r = underQuad({ a: 0, b: 1, c: -1, d: 0, tx: 0, ty: 0 }, 1, 1, quad, uv, 1, 0xffffff)!;
+    expect(at(r, 64, 64)[0]).toBeCloseTo(1, 12);
+    expect(at(r, 64, 64)[1]).toBeCloseTo(0, 12);
+    expect(underQuad({ a: 0, b: 0, c: 0, d: 1, tx: 0, ty: 0 }, 1, 1, quad, uv, 1, 0xffffff)).toBeNull();
   });
 
   it("ports the vertex shader's gl_VertexID and leaves the fragment programs' gl_FragCoord unflipped", () => {
