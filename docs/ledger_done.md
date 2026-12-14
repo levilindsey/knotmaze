@@ -4723,3 +4723,59 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1687 (Done 2026-12-03)
 
 - **K1687** · the jag's border rounds the corner (A_5 (1197,469)); far corner kept only at notches, 2 places change on ten mazes. Done in 8b7fb1eaf (2026-12-03).
+
+## K1696 (Done 2026-12-06)
+
+- **K1696** · the owed pictures captured on master 00d487145 (branch k1696-pics, tools and notes only, not merged): ring, specks and spike present; K1641's edge and K1586's two eye loops not visible; cards 2 and 3 on the decision page ask Levi. Done in 0b48b7015 (2026-12-06).
+
+## K1694 (Done 2026-12-06)
+
+- **K1694** · the hook at A_3 (1042,1527): Levi 2026-12-06 'both left and right pairs look good' (shadow default and gsh=background); nothing to change. Done in 735584142 (2026-12-06).
+
+## K1641 (Done 2026-12-06)
+
+- **K1641** · softened stroke edge at A_4 (1075,1437) no longer visible on master (K1696 picture); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
+
+## K1626 (Done 2026-12-06)
+
+- **K1626** · A_6 J12 as master draws it: Levi 2026-12-06: close (K1696 picture). Done in 4b707b217 (2026-12-06).
+
+## K1586 (Done 2026-12-06)
+
+- **K1586** · eye loop with a border gap: the recount (K1646) no longer finds Levi's place and the two loops it listed with a short missing border (A_4 x190, A_3 x14) draw complete on master (K1696 pictures); Levi 2026-12-06: close. Done in 4b707b217 (2026-12-06).
+
+## K1201 (Done 2026-12-06)
+
+- **K1201** · Dropped as out of date: no step at a ridge near a joint in either renderer (largest gradient 0.035 today, 0.018 gf, level with the arms; docs/design/diag_1206_pulses.md). Done in 22946b836 (branch diag-pulses) (2026-12-06).
+
+## K1684 (Done 2026-12-06)
+
+- **K1684** · Pixel sitting 2026-12-06: 4 table workers against 0 on a 20 s drag differ inside the reps' spread both ways (sim/wall 0.245-0.259, installs 5.6-5.9/s), at a throttled clock: keep 4 (.claude/probes/K1684/notes.md). Done in 711b21a4a (branch k1684-phone) (2026-12-06).
+
+## K1689 (Done 2026-12-06)
+
+- **K1689** · Pixel at rest under rp=gf: 59.4-59.6 fps, 23-24 gf passes/s; GPU ms/s cannot be measured there (no GPU timer extension), pulses' sleep not checked. Done in 711b21a4a (branch k1684-phone) (2026-12-06).
+
+## K1468 (Done 2026-12-06)
+
+- **K1468** · No GPU hang, kill or context loss in four cold loads on 2026-12-06 nor four on 11-20. Done in 45d4f0025 (branch diag-coldload) (2026-12-06).
+
+## K1698 (Done 2026-12-06)
+
+- **K1698** · Weld anneal landed (Muse run 31A): drags never sleeping 9 to 3 of 81 and 2 to 0 of 36, torn pairs 22 to 13, ?2gozcj asleep from load at 20.9 sim-s, no load seed newly awake, no golden re-frozen. Done in 37759ca8b (2026-12-06).
+
+## K1704 (Done 2026-12-06)
+
+- **K1704** · Collision cost, exact means (Muse run 31B): bit-identical, about 1 % faster on A (bar 0.8 missed: at a fixed resolve order exact means cannot cut the candidate count); profile: applySegmentCollision 74.7 %, applyRepulsion 11.8 %. Done in fa03b96d5 (2026-12-06).
+
+## K1706 (Done 2026-12-06)
+
+- **K1706** · high contrast wears the black cut (Levi: 'use the black cut in high contrast'); the grey patch moved to its own item. Done in c0a9787b1 (2026-12-06).
+
+## K1701 (Done 2026-12-06)
+
+- **K1701** · cool Pixel, both orders, A_4: rp=gf does not lower the core clock or sim/wall (gf 0.85-0.89, today 0.82; 22 fps against 8.5); last sitting's 0.25 was a hot phone (inferred: 38-44 C then, 29-37 C now); .claude/probes/K1701/notes.md. Done in 0acf41b46 (2026-12-06).
+
+## K1713 (Done 2026-12-06)
+
+- **K1713** · gf border look: the grey patch under the start marker (the choice pulse past the junction cut) is gone. Done in ddbfaf35f (2026-12-06).
