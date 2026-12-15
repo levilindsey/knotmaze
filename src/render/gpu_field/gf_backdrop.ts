@@ -16,8 +16,15 @@
 //
 // THE UNDER-WEAVE LAYER (K1805 s9a, K1838). fabric.underContainer (the head glow, the reveal halos) lies between the
 // backdrop and the knot, so gf's canvas draws its sprites there (UNDER_FRAG, one draw per sprite as Pixi's batcher
-// blends each in turn), and gf_app.ts hides the Pixi layer meanwhile. Under a live ripple they draw unbent (Pixi's
-// filter bent them with the knot): left over.
+// blends each in turn), and gf_app.ts hides the Pixi layer meanwhile.
+//
+// ONE RIPPLE IMAGE (K1805 s9c, K1844). Bending two images apart and laying one over the other is not the bend of
+// their composite where both change inside one bilinear footprint: the pluck overlay's edges over the knot drew two
+// lines along the plucked thread (248 px on the wave ripple). So under a live ripple gf's canvas composes what Pixi's
+// filter holds below the over layer, in its order, into one 8-bit texture first: the under-weave sprites, the knot's
+// plain composite, then the pluck overlay (Pixi renders it into an MSAA render texture as into the filter's, and
+// gf_app.ts copies it into WebGPU, POV_FRAG laying it on), and BEND_FRAG then bends and glints that texture over the
+// backdrop. rippleComp stays as the fallback while those two pipelines build.
 import { BACKGROUNDS } from "../background_model";
 import { BLIT_FRAG, effectProgram } from "../background_shaders";
 import { RIPPLE_DECL, RIPPLE_SUM } from "../ripple_glsl";
@@ -158,3 +165,42 @@ ${RIPPLE_SUM}
 }
 `;
 }
+
+/** K1805 s9c (K1844): the pluck overlay's image (copied from Pixi's canvas, premultiplied, rows top-down as gf's
+ *  target's) laid on texel for texel, blended "over" the knot's composite. */
+export const POV_FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D uP;
+out vec4 o;
+void main() {
+  o = texelFetch(uP, ivec2(gl_FragCoord.xy), 0);
+}
+`;
+
+/** K1805 s9c (K1844): one 8-bit image of what Pixi's filter holds below the over layer (the under-weave sprites, the
+ *  knot, the pluck overlay) bent and glinted by the live ripples as the filter samples its texture: bilinearly at the
+ *  bent position (rippleComp's main, its four texels fetched instead of evaluated). */
+export const BEND_FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D uI;
+${RIPPLE_DECL}
+uniform float uDpr;
+out vec4 o;
+void main() {
+  vec2 px = gl_FragCoord.xy / uDpr;
+${RIPPLE_SUM}
+  ivec2 tsz = textureSize(uI, 0);
+  vec2 s = clamp(gl_FragCoord.xy + off * uDpr, vec2(0.5), vec2(tsz) - 0.5);
+  vec2 f = s - 0.5;
+  ivec2 i0 = ivec2(floor(f));
+  vec2 w = f - floor(f);
+  ivec2 i1 = min(i0 + 1, tsz - 1);
+  vec4 c = mix(mix(texelFetch(uI, i0, 0), texelFetch(uI, ivec2(i1.x, i0.y), 0), w.x), mix(texelFetch(uI, ivec2(i0.x, i1.y), 0), texelFetch(uI, i1, 0), w.x), w.y);
+  c.rgb = mix(c.rgb, vec3(c.a), glint);
+  o = c;
+}
+`;

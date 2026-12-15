@@ -13,10 +13,11 @@
 // shader complete the set.
 // K1805 s7: the WebGPU canvas's backdrop (its vertex shader, every background effect program, the blit) and the two
 // composites bent by the pluck ripple (gf_backdrop.ts). K1805 s9a: the under-weave layer's sprite (UNDER_FRAG).
+// K1805 s9c: the ripple's one image (POV_FRAG lays the pluck overlay on, BEND_FRAG bends the whole).
 //
 // Build and test code only (it constructs a GfPass on a fake context); nothing at run time imports it.
 import { effectFragment } from "../../background_shaders";
-import { BG_VS, BLIT_WG, UNDER_FRAG, bgProgramIds, fringeWg, rippleComp } from "../gf_backdrop";
+import { BEND_FRAG, BG_VS, BLIT_WG, POV_FRAG, UNDER_FRAG, bgProgramIds, fringeWg, rippleComp } from "../gf_backdrop";
 import { GF_VS } from "../gf_glsl";
 import { LOOK_COMP_FS } from "../gf_look";
 import { COMP_FS, GfPass, packComp } from "../gf_pass";
@@ -95,6 +96,8 @@ export function gfDefaultSources(): GfSource[] {
   add({ name: "bgVs", stage: "vertex", src: BG_VS });
   add({ name: "bgBlit", stage: "fragment", src: BLIT_WG });
   add({ name: "under", stage: "fragment", src: UNDER_FRAG });
+  add({ name: "pov", stage: "fragment", src: POV_FRAG });
+  add({ name: "bend", stage: "fragment", src: BEND_FRAG });
   for (const id of bgProgramIds()) add({ name: `bg-${id}`, stage: "fragment", src: effectFragment(id) });
   return out;
 }

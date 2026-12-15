@@ -19,7 +19,7 @@ import { COMP_FS, packComp, type GfLookComp, type GfWgHook, type GfWgStep } from
 import { LOOK_COMP_FS } from "./gf_look";
 import { openWgDevice } from "./gf_backend";
 import { wgKey, wgLaneKind, wgLanes, type WgEntry, type WgLayout } from "./wgsl/translate";
-import { BG_VS, BLIT_WG, UNDER_FRAG, fringeWg, rippleComp, type UnderQuad } from "./gf_backdrop";
+import { BEND_FRAG, BG_VS, BLIT_WG, POV_FRAG, UNDER_FRAG, fringeWg, rippleComp, type UnderQuad } from "./gf_backdrop";
 import { effectFragment } from "../background_shaders";
 import type { BgMirror } from "../background";
 import type { RippleValues } from "../pluck_ripple";
@@ -62,6 +62,11 @@ export interface GfWgStats {
   rippleComps: number;
   /** K1805 s9a: under-weave sprites drawn */
   underDraws: number;
+  /** K1805 s9c: ripple composites drawn as one image (bentImages), and those with the pluck overlay laid on (povDraws);
+   *  the overlay's copies from Pixi's canvas (povCopies) */
+  bentImages: number;
+  povDraws: number;
+  povCopies: number;
   fail: string | null;
 }
 
@@ -83,7 +88,7 @@ const OVER: GPUBlendState = {
 };
 
 export class GfWg implements GfWgHook {
-  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, underDraws: 0, fail: null };
+  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, underDraws: 0, bentImages: 0, povDraws: 0, povCopies: 0, fail: null };
   /** K1805 s7: the page's backdrop as Pixi draws it (gf_app: background.ts backgroundMirror); null: none */
   bg: (() => BgMirror | null) | null = null;
   /** K1805 s7: the live ripples' uniforms, as Pixi's filter draws them (gf_app: pluck_ripple.ts rippleUniformValues) */
@@ -136,6 +141,11 @@ export class GfWg implements GfWgHook {
   // sprite slot (each draw of a pass needs its own: a buffer written twice before the submit holds the last write)
   private uTex = new WeakMap<object, GPUTexture>();
   private uSlots: { prog: WgProg; tex: GPUTexture | null; bg: GPUBindGroup | null }[] = [];
+  // K1805 s9c (K1844): the ripple's one image (iTex, the canvas's size and format) and the pluck overlay's copy (pTex),
+  // and whether pTex holds this frame's overlay (set by overlay(), spent by the next composite)
+  private iTex: GPUTexture | null = null;
+  private pTex: GPUTexture | null = null;
+  private povFresh = false;
 
   constructor() {
     (globalThis as { __knotGfWg?: GfWgStats }).__knotGfWg = this.stats;
@@ -237,8 +247,9 @@ export class GfWg implements GfWgHook {
     this.inflight++;
     // K1805 s7: "bg" (an effect, into the effect texture) and "blit" draw with the table's BG_VS (its top-down vUV);
     // the composites ("comp", "lcomp", their ripple forms "rcomp", "rlcomp") blend over the blit; K1805 s9a: so do
-    // the under-weave sprites ("under"), with BG_VS's triangle
-    const bgPass = kind === "bg" || kind === "blit" || kind === "under";
+    // the under-weave sprites ("under"), with BG_VS's triangle; K1805 s9c: and the ripple's one image's lay-on of the
+    // pluck overlay ("pov") and its bend ("bend")
+    const bgPass = kind === "bg" || kind === "blit" || kind === "under" || kind === "pov" || kind === "bend";
     const format: GPUTextureFormat = kind === "pass" ? "rgba32uint" : kind === "bg" ? "rgba8unorm" : this.fmt;
     const blend = kind === "pass" || kind === "bg" || kind === "blit" ? undefined : OVER;
     void (async () => {
@@ -420,8 +431,11 @@ export class GfWg implements GfWgHook {
     const plain = this.jobs.get(look ? this.lcompSrc : this.compSrc)?.prog;
     if (!plain) return false;
     const rv = this.ripples?.() ?? null;
+    // K1805 s9c (K1844): a live ripple bends one image (bendOne below) once its two pipelines are built; until then
+    // the knot's own bent composite (rippleComp), the other layers unbent
+    const one = !!rv && rv.uCount > 0 && this.oneBuilt();
     let p = plain;
-    if (rv && rv.uCount > 0) {
+    if (rv && rv.uCount > 0 && !one) {
       const rsrc = look ? this.rlcompSrc : this.rcompSrc;
       this.want(rsrc, look ? "rlcomp" : "rcomp");
       p = this.jobs.get(rsrc)?.prog ?? plain;
@@ -453,11 +467,12 @@ export class GfWg implements GfWgHook {
     if (st.height !== px(r.height)) st.height = px(r.height);
     const v: Record<string, number | ArrayLike<number>> = { uFill: fill, uInk: ink, uFlip: 0 };
     if (look) { v.uLook = look.mode; v.uBd = look.bd; v.uRvFx = look.fx ? 1 : 0; v.uGapM = look.gm ?? 0; }
+    // Pixi's filter reads px = its output frame + vTextureCoord x its input size: CSS px from the canvas's
+    // top left, as gl_FragCoord / (device px per CSS px) here (rows top-down on both)
+    const dpr = r.width > 0 ? c.width / r.width : 1;
     if (p !== plain && rv) {
-      // Pixi's filter reads px = its output frame + vTextureCoord x its input size: CSS px from the canvas's
-      // top left, as gl_FragCoord / (device px per CSS px) here (rows top-down on both)
       v.uRip = rv.uRip; v.uAmp = rv.uAmp; v.uCount = rv.uCount;
-      v.uDpr = r.width > 0 ? c.width / r.width : 1;
+      v.uDpr = dpr;
       this.stats.rippleComps++;
     }
     this.writeLoose(p, v);
@@ -466,6 +481,8 @@ export class GfWg implements GfWgHook {
     const enc = dev.createCommandEncoder();
     const blit = this.backdrop(enc, c.height);
     const under = this.underDraws(c.width, c.height);
+    const bend = one && rv ? this.bendOne(enc, under, p, bg, rv, dpr) : null;
+    this.povFresh = false;
     const rp = enc.beginRenderPass({ colorAttachments: [{ view: this.cx!.getCurrentTexture().createView(), loadOp: "clear", clearValue: { r: 0, g: 0, b: 0, a: 0 }, storeOp: "store" }] });
     if (blit) {
       rp.setPipeline(blit.pipe);
@@ -473,29 +490,99 @@ export class GfWg implements GfWgHook {
       rp.draw(3);
       this.stats.bgComps++;
     }
-    if (under.length) {
-      // K1805 s9a: the under-weave sprites, in Pixi's order, each blended over what is below it
-      rp.setPipeline(this.jobs.get(UNDER_FRAG)!.prog!.pipe);
-      for (const u of under) {
-        rp.setBindGroup(0, u.bg);
-        rp.setScissorRect(u.x, u.y, u.w, u.h);
-        rp.draw(3);
-      }
-      rp.setScissorRect(0, 0, c.width, c.height);
-      this.stats.underDraws += under.length;
+    if (bend) {
+      rp.setPipeline(bend.pipe);
+      rp.setBindGroup(0, bend.bg);
+      rp.draw(3);
+    } else {
+      this.drawUnder(rp, under, c.width, c.height);
+      rp.setPipeline(p.pipe);
+      rp.setBindGroup(0, bg);
+      rp.draw(3);
     }
-    rp.setPipeline(p.pipe);
-    rp.setBindGroup(0, bg);
-    rp.draw(3);
     rp.end();
     dev.queue.submit([enc.finish()]);
     this.stats.comps++;
     if (this.stats.firstCompAt < 0) this.stats.firstCompAt = performance.now();
-    // K1805 s7b: this look's ripple composite builds once the first picture is up, as Pixi's filter warms at load
-    // (pluck_ripple.ts warm). Asked for at the first ripple, a cold build (four composite evaluations) outlasted the
-    // wave's frames, and the first plucks drew unbent
-    this.want(look ? this.rlcompSrc : this.rcompSrc, look ? "rlcomp" : "rcomp");
+    // K1805 s7b: the ripple's pipelines build once the first picture is up, as Pixi's filter warms at load
+    // (pluck_ripple.ts warm). Asked for at the first ripple, a cold build (s7b's composite: four composite
+    // evaluations) outlasted the wave's frames, and the first plucks drew unbent. K1805 s9c: the one image's two
+    // (small, from the table); the knot's own bent composite only if a ripple comes before they are built
+    this.want(POV_FRAG, "pov");
+    this.want(BEND_FRAG, "bend");
     return true;
+  }
+
+  /** K1805 s9a: the under-weave sprites, in Pixi's order, each blended over what is below it. */
+  private drawUnder(rp: GPURenderPassEncoder, under: { bg: GPUBindGroup; x: number; y: number; w: number; h: number }[], cw: number, ch: number): void {
+    if (!under.length) return;
+    rp.setPipeline(this.jobs.get(UNDER_FRAG)!.prog!.pipe);
+    for (const u of under) {
+      rp.setBindGroup(0, u.bg);
+      rp.setScissorRect(u.x, u.y, u.w, u.h);
+      rp.draw(3);
+    }
+    rp.setScissorRect(0, 0, cw, ch);
+    this.stats.underDraws += under.length;
+  }
+
+  /** K1805 s9c (K1844): the ripple's two pipelines are built. */
+  private oneBuilt(): boolean { return this.has(POV_FRAG) && this.has(BEND_FRAG); }
+
+  /** K1805 s9c (K1844): a live ripple's composites draw as one image now (gf_app's frame then hands this frame's
+   *  pluck overlay to overlay() and hides Pixi's layer). */
+  oneReady(): boolean { return !this.dead && !!this.dev && !!this.tg && !!this.canvas && this.oneBuilt(); }
+
+  /** K1805 s9c (K1844): this frame's pluck overlay, drawn alone on Pixi's canvas (gf_app's frame, before Pixi's own
+   *  render clears it), copied as it stands into the overlay texture the next composite lays on. false: not taken
+   *  (not ready, or not the canvas's size: gf_app leaves Pixi's layer drawing). */
+  overlay(src: HTMLCanvasElement): boolean {
+    if (!this.oneReady() || !this.canvas) return false;
+    const w = src.width, h = src.height;
+    if (w <= 0 || h <= 0 || w !== this.canvas.width || h !== this.canvas.height) return false;
+    const dev = this.dev!;
+    if (!this.pTex || this.pTex.width !== w || this.pTex.height !== h) {
+      this.pTex?.destroy();
+      this.pTex = dev.createTexture({ size: [w, h], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+    }
+    // Pixi's canvas is premultiplied, as the texture holds it: copied unconverted
+    dev.queue.copyExternalImageToTexture({ source: src }, { texture: this.pTex, premultipliedAlpha: true }, [w, h]);
+    this.povFresh = true;
+    this.stats.povCopies++;
+    return true;
+  }
+
+  /** K1805 s9c (K1844): the ripple's one image, as Pixi's filter holds its texture below the over layer: cleared, the
+   *  under-weave sprites, the knot's plain composite, the pluck overlay when this frame's was copied, each "over" in
+   *  8 bits; returns the bend's draw (over the backdrop, into the canvas) with the live ripples' uniforms. */
+  private bendOne(enc: GPUCommandEncoder, under: { bg: GPUBindGroup; x: number; y: number; w: number; h: number }[], knot: WgProg, knotBg: GPUBindGroup,
+    rv: Readonly<RippleValues>, dpr: number): { pipe: GPURenderPipeline; bg: GPUBindGroup } {
+    const dev = this.dev!;
+    const c = this.canvas!;
+    const w = c.width, h = c.height;
+    if (!this.iTex || this.iTex.width !== w || this.iTex.height !== h) {
+      this.iTex?.destroy();
+      this.iTex = dev.createTexture({ size: [w, h], format: this.fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+    }
+    const ra = enc.beginRenderPass({ colorAttachments: [{ view: this.iTex.createView(), loadOp: "clear", clearValue: { r: 0, g: 0, b: 0, a: 0 }, storeOp: "store" }] });
+    this.drawUnder(ra, under, w, h);
+    ra.setPipeline(knot.pipe);
+    ra.setBindGroup(0, knotBg);
+    ra.draw(3);
+    if (this.povFresh && this.pTex && this.pTex.width === w && this.pTex.height === h) {
+      const pv = this.jobs.get(POV_FRAG)!.prog!;
+      ra.setPipeline(pv.pipe);
+      ra.setBindGroup(0, this.bind(pv, { uP: "p" }, { p: this.pTex }));
+      ra.draw(3);
+      this.stats.povDraws++;
+    }
+    ra.end();
+    const bp = this.jobs.get(BEND_FRAG)!.prog!;
+    this.writeLoose(bp, { uRip: rv.uRip, uAmp: rv.uAmp, uCount: rv.uCount, uDpr: dpr });
+    dev.queue.writeBuffer(bp.loose, 0, bp.ab);
+    this.stats.rippleComps++;
+    this.stats.bentImages++;
+    return { pipe: bp.pipe, bg: this.bind(bp, { uI: "i" }, { i: this.iTex }) };
   }
 
   /** K1805 s7: the backdrop's blit for this composite, or null (no active layer, no pass of Pixi's yet, or its

@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { gfWgsl } from "../../../src/render/gpu_field/wgsl/vite_plugin";
 import { allBackgroundProgramIds } from "../../../src/render/background";
 import { effectFragment } from "../../../src/render/background_shaders";
-import { BG_VS, BLIT_WG, UNDER_FRAG, bgProgramIds, fringeWg, rippleComp, underQuad } from "../../../src/render/gpu_field/gf_backdrop";
+import { BEND_FRAG, BG_VS, BLIT_WG, POV_FRAG, UNDER_FRAG, bgProgramIds, fringeWg, rippleComp, underQuad } from "../../../src/render/gpu_field/gf_backdrop";
 import { GF_VS } from "../../../src/render/gpu_field/gf_glsl";
 import { LOOK_COMP_FS } from "../../../src/render/gpu_field/gf_look";
 import { COMP_FS, GfComposite, GfPass, packComp } from "../../../src/render/gpu_field/gf_pass";
@@ -84,9 +84,10 @@ describe("K1805 s3: the gf WGSL table", () => {
     // ANGLE's Direct3D; one text on both routes); the two packed composites. A new program form moves the count:
     // re-count it. K1805 s7: plus the two composites bent by the ripple, the backdrop's vertex shader (the second
     // vertex entry), its blit and every background effect program. K1805 s9a: plus the under-weave layer's sprite.
+    // K1805 s9c: plus the ripple's one image (the overlay's lay-on and the bend).
     expect(rows.filter((r) => r.entry.stage === "vertex").length).toBe(2);
     expect(bgProgramIds().length).toBe(15);
-    expect(rows.length).toBe(26 + 4 + 15 + 1);
+    expect(rows.length).toBe(26 + 4 + 15 + 1 + 2);
     expect(rows.filter((r) => /\.full$/.test(r.name) && /^look/.test(r.name)).length).toBe(2);
     for (const r of rows) expect(r.entry.wgsl).toMatch(r.entry.stage === "vertex" ? /@vertex\s+fn main/ : /@fragment\s+fn main/);
     console.log(`[K1805 s3] ${rows.length} sources, ${Math.round(ms)} ms to translate and check; WGSL ${rows.reduce((a, r) => a + r.entry.wgsl.length, 0)} chars`);
@@ -175,6 +176,15 @@ describe("K1805 s3: the gf WGSL table", () => {
     const rip = rows.find((r) => r.src === rippleComp(packComp(COMP_FS)))!.entry.layout.loose;
     expect(rip.filter((u) => /^(uRip|uAmp|uCount|uDpr)$/.test(u.name)).map((u) => `${u.name}${u.n}`).sort())
       .toEqual(["uAmp8", "uCount0", "uDpr0", "uRip8"]);
+    // K1805 s9c (K1844): the one image's bend reads the same uniforms, its texture fetched (unfiltered), and the
+    // overlay's lay-on fetches its image; the bend is rippleComp's main with gfComp8 as a fetch
+    const bend = rows.find((r) => r.src === BEND_FRAG)!.entry.layout;
+    expect(bend.loose.map((u) => `${u.name}${u.n}`).sort()).toEqual(["uAmp8", "uCount0", "uDpr0", "uRip8"]);
+    expect(bend.tex).toEqual([{ name: "uI", u: false, sample: "unfilterable-float", binding: 2 }]);
+    expect(rows.find((r) => r.src === POV_FRAG)!.entry.layout.tex).toEqual([{ name: "uP", u: false, sample: "unfilterable-float", binding: 2 }]);
+    const rmain = (s: string): string => s.slice(s.indexOf("void main() {"));
+    expect(rmain(BEND_FRAG).replace(/texelFetch\(uI, ([^)]+\)?), 0\)/g, "gfComp8($1)").replace("textureSize(uI, 0)", "textureSize(uC, 0)"))
+      .toBe(rmain(rippleComp(packComp(COMP_FS))));
     // an integer texture cannot be sampled
     expect(() => wgPort("#version 300 es\nprecision highp float;\nuniform highp usampler2D uT;\nout vec4 o;\nvoid main() { o = vec4(texture(uT, vec2(0.5))); }\n"))
       .toThrow(/integer texture/);

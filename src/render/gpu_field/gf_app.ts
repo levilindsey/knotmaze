@@ -458,6 +458,8 @@ export function createGfApp(
   let rimKeyV = -1;
   const stats = {
     rebuilds: 0, passes: 0, composites: 0, fallback: "",
+    /** K1805 s9c: frames whose pluck overlay gf took into its one ripple image (plovFrame) */
+    povFrames: 0,
     exportMs: [] as number[], tablesMs: [] as number[], keysMs: [] as number[], packMs: [] as number[], uploadMs: [] as number[],
     // K1650 s3: rings (the last GF_STAT_RING; length still counts every pass), as showMs and showAt below.
     px: statRing(GF_STAT_RING), cpuPassMs: statRing(GF_STAT_RING),
@@ -1074,12 +1076,55 @@ export function createGfApp(
     walk(u);
     return out;
   };
+  // K1805 s9c (K1844): ONE RIPPLE IMAGE. WebGL's ripple filter bends one texture holding the under-weave layer, the
+  // knot and the pluck overlay (pluck_ripple.ts). Under `gfb=wgpu` the overlay stayed on Pixi's canvas, bent by that
+  // filter apart from the knot gf bends, and the two bent images differed along the plucked thread. While a ripple
+  // lives and gf's one-image pipelines are built, each frame draws the overlay alone onto Pixi's canvas (cleared to
+  // transparent, at its place in the world, unbent; app.render() clears and redraws the canvas after), hands that
+  // picture to gf (GfWg.overlay), which lays it on the knot before the bend, and hides the layer on Pixi's own render.
+  // plLayer/plWas: the layer gf hides now and its own renderable (given back when the ripple ends or gf detaches).
+  let plLayer: Container | null = null;
+  let plWas = true;
+  const plM = new Matrix();
+  const plGive = (): void => {
+    if (plLayer && !plLayer.destroyed) plLayer.renderable = plWas;
+    plLayer = null;
+  };
+  const plovFrame = (): void => {
+    const l = ctx.scene.renderer?.pluckHost.plucks.layer ?? null;
+    if (plLayer && plLayer !== l) plGive();
+    const was = l && plLayer === l ? plWas : !!l?.renderable;
+    let take = !off && switched && !!wg && !!l && !l.destroyed && l.visible && was && (rippleUniformValues()?.uCount ?? 0) > 0 && wg.oneReady();
+    for (let p = l?.parent ?? null; take && p; p = p.parent) {
+      if (!p.visible) take = false;
+      else if (!p.parent && p !== ctx.app.stage) take = false; // not on the stage
+    }
+    if (!take || !l || !wg) { plGive(); return; }
+    const renderer = ctx.app.renderer;
+    const group = l.isRenderGroup;
+    l.renderable = true;
+    try {
+      // the layer as Pixi's filter holds it: its global transform, the canvas's MSAA, no filter (gf bends it)
+      renderer.render({ container: l, transform: l.getGlobalTransform(plM, false), clear: true, clearColor: [0, 0, 0, 0] });
+    } finally {
+      if (!group) l.disableRenderGroup();
+    }
+    if (wg.overlay(ctx.app.canvas as HTMLCanvasElement)) {
+      if (plLayer !== l) { plLayer = l; plWas = was; }
+      l.renderable = false;
+      stats.povFrames++;
+    } else {
+      plGive();
+      l.renderable = was;
+    }
+  };
   // K1745: today's ribbons stay hidden and the renderer stays lean after a detach (a rebuild, a dispose, a
   // retry): nothing but gf ever draws the threads.
   const detach = (): void => {
     wg?.show(false); // K1805 s2: its overlay too (the next composite shows it)
     backdrop(false);
     underHide(false); // K1805 s9a
+    plGive(); // K1805 s9c
     switched = false;
     hidePending = false;
     presentedAt = -1;
@@ -1653,7 +1698,12 @@ export function createGfApp(
     return false;
   };
 
+  // K1805 s9c: the pluck overlay's frame for gf's one ripple image runs after every frame (plovFrame)
   const frame = (): void => {
+    frameCore();
+    plovFrame();
+  };
+  const frameCore = (): void => {
     if (off) return;
     applyCap(opts().cap ?? 0);
     const r = ctx.scene.renderer;

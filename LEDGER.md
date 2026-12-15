@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1846.
+Next free ID: K1847.
 
 ## Urgent
 
@@ -679,11 +679,11 @@ Next free ID: K1846.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s9c, launched 2026-12-14 14:35
-  - branch: k1805-s9c (.claude/worktrees/k1805-s9c); s7-s9b on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s9b/; docs/design/K1805_s9b_brief.md Handoff
-  - next: merge s9c by squash when it reports (K1844); then the Android canvas format (K1840), the phone (Levi's go), s10 drag cost, s11 default (Levi)
-  - brief: `docs/design/K1805_s9c_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s9d, launched 2026-12-15 01:50
+  - branch: k1805-s9d (.claude/worktrees/k1805-s9d); s7-s9c on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s9c/; docs/design/K1805_s9c_brief.md Handoff
+  - next: merge s9d by squash when it reports (K1840); then the phone (Levi's go, card 6), s10 drag cost, s11 default (Levi)
+  - brief: `docs/design/K1805_s9d_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -1154,12 +1154,6 @@ Every other item below waits on the trigger it names.
   form waits on it. And the WebGPU second visit is 0.7-0.8 s behind WebGL (2.24 vs 1.39 s), inferred from
   pipeline creation: a pipeline cache across loads, or fewer/smaller first programs (.claude/probes/K1805/s6/,
   Handoffs in docs/design/K1805_s6_brief.md)
-- **K1844** · K1805 s9c: under gfb=wgpu the wave ripple still differs from WebGL on 248 px (two lines along
-  the plucked thread): the pluck overlay is bent by Pixi's filter on Pixi's canvas and the knot separately in
-  gf's composite. Draw the pluck overlay into gf's WebGPU composite before the bend (one image, as WebGL).
-  Also: test the under-weave layer under a live ripple (probe hide must work in both builds: gf_app
-  underHide/ulWas); reshoot the glint ripple (517 px, max 5, before s9b). docs/design/K1805_s9b_brief.md
-  Handoff
 
 ## Residuals (known, not fixed)
 
@@ -2776,6 +2770,10 @@ Every other item below waits on the trigger it names.
   long kits split their holds
 - **K1845** · K1805: gfb=wgpu integer lane cj.w differs from WebGL on 11 / 7 / 2 px (A_4, D_1, daily) with no
   effect on output bytes or the canvas; not pursued (s9b Handoff)
+- **K1846** · WebGL (default renderer): a 2x2 px paper pinhole at A_4's V tip (1408,593) shows in 5 of 9 loads
+  and in no WebGPU load; older than K1805 s9c, cause not traced (.claude/probes/K1805/s9c/spk9c.mjs). Also
+  from s9c: the daily's no-key cold load read +0.63 s vs master in one n-5 run (A_4 -0.39 s; no new code runs
+  without the key), not rerun
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3233,6 +3231,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1844** · K1805 s9c: under gfb=wgpu the wave ripple still differs from WebGL on 248 px (two lines along the plucked thread): the pluck overlay is bent by Pixi's filter on Pixi's canvas and the knot separately in gf's composite. Done in the K1805 s9c commit (2026-12-15).
 - **K1843** · K1805 s9b: gfb=wgpu vs WebGL after s9a: L, daily, fog meet 4.4's bar; A_4 (529 px) and D_1 (871 px) stay 3-5 levels off on thread edges from a 1-level field-pass difference (trace one A_4 edge pixel's field terms GLSL vs WGSL); wave ripple edge strokes (756 px before the tie fix, reshoot); under-weave layer drawn unbent under a live ripple; integer lanes cj.w / half.w differ; one 232-level pixel at an A_4 V tip not reproduced. docs/design/K1805_s9a_brief.md Handoff. Done in the K1805 s9b commit (field pass fixed; the ripple moved to the new item) (2026-12-14).
 - **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4 534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not diagnosed); docs/design/K1805_s7_brief.md Handoffs. Done in the K1805 s9a commit (edge-colour tie fixed; the rest moved to the new K1805 residual) (2026-12-12).
 - **K1838** · K1805 s9a: draw the under-weave layer (fabric.underContainer: head glow, reveal halo) in gf's WebGPU canvas between the backdrop and the knot; under gfb=wgpu it now draws over the threads (start clusters 100-1050 px, fog fills 7269 px; hidden-layer test: fog 2 px, L 348). Done in the K1805 s9a commit (2026-12-12).
