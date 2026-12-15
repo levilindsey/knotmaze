@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1849.
+Next free ID: K1851.
 
 ## Urgent
 
@@ -352,6 +352,10 @@ Next free ID: K1849.
 - **K1841** · WebGPU, after a second device loss: the 'Graphics paused' cover stays up through WebGL's whole
   cold compile (24-28 s). Keep the cover (now), or lift it early onto a plainer picture that then jumps to the
   full look? Needs a picture before asking (K1805 s8)
+- **K1849** · K1805 s11: go or no-go on WebGPU as the desktop default (gfb=auto). s11a's numbers
+  (docs/design/K1805_s11a_brief.md Handoff): cold 5.65 s vs WebGL 13.6 s (5/5); returning load 2.03 vs 1.45 s
+  (s11b fixes); kit within plan 4.4 on every scene measured; fallbacks all draw WebGL, +0 to +5.4 s once per
+  browser; absent/blocklisted WebGPU within noise of WebGL
 
 ## In progress
 
@@ -679,11 +683,11 @@ Next free ID: K1849.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s11a, launched 2026-12-15 05:15
-  - branch: k1805-s11a (.claude/worktrees/k1805-s11a); s7-s10 on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s10/; docs/design/K1805_s10_brief.md Handoff; the phone's link and console reads in the s9d Handoff
-  - next: merge s11a's tools and report when it finishes; put its numbers on the decisions page for Levi's go on the default; the phone (Levi's go, card 6)
-  - brief: `docs/design/K1805_s11a_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s11b, launched 2026-12-15 07:10
+  - branch: k1805-s11b (.claude/worktrees/k1805-s11b); s7-s11a on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s11a/; docs/design/K1805_s11a_brief.md Handoff; the phone's link and console reads in the s9d Handoff
+  - next: merge s11b by squash when it reports; Levi's go on the default (decisions page); the phone (Levi's go, card 6)
+  - brief: `docs/design/K1805_s11b_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -2780,6 +2784,11 @@ Every other item below waits on the trigger it names.
   per composite (0.2 ms; cache only with a pixel check), no tier/depth/stencil routing in the WebGPU passes
   (GPU 12.2 vs 11.6 ms a frame on A_4). Cleanup: .claude/probes/K1805/kit/src-e9e447400 is a detached worktree
   whose node_modules is a junction into the s10 worktree (unlink the junction before removing either)
+- **K1850** · K1805 after s11a (docs/design/K1805_s11a_brief.md Handoff): under gfb=auto a blocklisted first
+  load fetches 1.39 MB of gfw-* tables it never uses; fallbacks cost +1.3 to +3.2 s (ctx/pipe/wgsl) and
+  +4.5/+5.4 s (hang/devhang, the 5 s watchdog), once per browser; what the page draws after K1550's reload on
+  a mid-load WebGL context loss is not captured. Probe lore to file in .claude/rules: Chrome 158 keeps WebGPU
+  under --disable-features=WebGPU (use WebGPUService for no adapter); about:blank has no navigator.gpu
 
 ## Approved, to schedule (2026-10-11)
 
