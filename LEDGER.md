@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1847.
+Next free ID: K1848.
 
 ## Urgent
 
@@ -679,11 +679,11 @@ Next free ID: K1847.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s9d, launched 2026-12-15 01:50
-  - branch: k1805-s9d (.claude/worktrees/k1805-s9d); s7-s9c on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s9c/; docs/design/K1805_s9c_brief.md Handoff
-  - next: merge s9d by squash when it reports (K1840); then the phone (Levi's go, card 6), s10 drag cost, s11 default (Levi)
-  - brief: `docs/design/K1805_s9d_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s10, launched 2026-12-15 03:25
+  - branch: k1805-s10 (.claude/worktrees/k1805-s10); s7-s9d on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s9d/; docs/design/K1805_s9d_brief.md Handoff (the phone's link and console reads)
+  - next: merge s10 by squash when it reports; the phone (Levi's go, card 6; link and reads in the s9d Handoff); s11 default (Levi, on s10's and s11's numbers)
+  - brief: `docs/design/K1805_s10_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -2760,11 +2760,6 @@ Every other item below waits on the trigger it names.
   $pairList = @($Pairs -split ',' | Where-Object { $_ })); the kit's master daily WebGPU capture once failed
   with 'Failed to create WebGPU Context Provider' (GPU process crash count 3); the kit's canvas check cannot
   pass under the key until s7 draws the backdrop
-- **K1840** · K1805 after s8 (docs/design/K1805_s8_brief.md Handoff): Android's rgba8unorm canvas format
-  refuses WebGPU until gf's composites accept it (blocks s9 on the Pixel); pipeline/shader fallbacks cost 3-4
-  s; the failed-device drop relies on a global holding the last device; a device recovered after a loss
-  rebuilds without the reveal variant; the remembered outcome is written under gfb=wgpu but read only under
-  gfb=auto; one unexplained 29.6 s no-key daily load (did not repeat); gf_same.ps1 -Pairs fixed in s7 (K1837)
 - **K1842** · scripts/perf_lock.ps1 removes a lock older than 30 min even while its owner still runs
   (2026-12-12: s8's waiter took s7's 41-min hold, two loads overlapped); check the owner's process, or have
   long kits split their holds
@@ -2774,6 +2769,11 @@ Every other item below waits on the trigger it names.
   and in no WebGPU load; older than K1805 s9c, cause not traced (.claude/probes/K1805/s9c/spk9c.mjs). Also
   from s9c: the daily's no-key cold load read +0.63 s vs master in one n-5 run (A_4 -0.39 s; no new code runs
   without the key), not rerun
+- **K1847** · K1805 after s9d (docs/design/K1805_s9d_brief.md Handoff): pipeline/shader fallbacks to WebGL
+  cost 3-4 s; a WebGL context loss under gfb=wgpu is unmeasured (probe inconclusive on both builds); the
+  reveal variant on a pass built new mid-reveal is unmeasured; the 5 s adapter/device timeouts and 15 s slow
+  threshold are desktop-derived, check on the Pixel; the one 29.6 s no-key daily load has not recurred in 36
+  cold loads
 
 ## Approved, to schedule (2026-10-11)
 
@@ -3231,6 +3231,7 @@ audit inbox; the first-tap sound offer is done, 82b6b6b).
 
 ## Done
 
+- **K1840** · K1805 after s8 (docs/design/K1805_s8_brief.md Handoff): Android's rgba8unorm canvas format refuses WebGPU until gf's composites accept it (blocks s9 on the Pixel); pipeline/shader fallbacks cost 3-4 s; the failed-device drop relies on a global holding the last device; a device recovered after a loss rebuilds without the reveal variant; the remembered outcome is written under gfb=wgpu but read only under gfb=auto; one unexplained 29.6 s no-key daily load (did not repeat); gf_same.ps1 -Pairs fixed in s7 (K1837). Done in the K1805 s9d commit (format and s8's three leftovers; the rest moved to the new residual) (2026-12-15).
 - **K1844** · K1805 s9c: under gfb=wgpu the wave ripple still differs from WebGL on 248 px (two lines along the plucked thread): the pluck overlay is bent by Pixi's filter on Pixi's canvas and the knot separately in gf's composite. Done in the K1805 s9c commit (2026-12-15).
 - **K1843** · K1805 s9b: gfb=wgpu vs WebGL after s9a: L, daily, fog meet 4.4's bar; A_4 (529 px) and D_1 (871 px) stay 3-5 levels off on thread edges from a 1-level field-pass difference (trace one A_4 edge pixel's field terms GLSL vs WGSL); wave ripple edge strokes (756 px before the tie fix, reshoot); under-weave layer drawn unbent under a live ripple; integer lanes cj.w / half.w differ; one 232-level pixel at an A_4 V tip not reproduced. docs/design/K1805_s9a_brief.md Handoff. Done in the K1805 s9b commit (field pass fixed; the ripple moved to the new item) (2026-12-14).
 - **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4 534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not diagnosed); docs/design/K1805_s7_brief.md Handoffs. Done in the K1805 s9a commit (edge-colour tie fixed; the rest moved to the new K1805 residual) (2026-12-12).

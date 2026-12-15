@@ -10,7 +10,9 @@
 // The remembered outcome (a localStorage record: build, browser, adapter, reason) is written when WebGPU had to fall
 // back, ended on WebGL after a lost device, or drew its first picture later than WebGL's cold time. `gfb=auto` (the
 // default s11 will make) reads it and goes straight to WebGL; it is retried on another build, another browser major
-// version, or after RETRY_MS. `gfb=wgpu` ignores it (and still writes it); `gfb=gl` and no key never read it.
+// version, or after RETRY_MS. K1805 s9d: it is written only by a load that reads it (auto: the key, or the default
+// once s11 makes it auto), so a `gfb=wgpu` load, which ignores it, never writes it either: a forced run (`gfw=`, a
+// probe, the phone stage) cannot send the next week's auto loads to WebGL. `gfb=gl` and no key never read it.
 //
 // The reason is on globalThis.__knotGfBackendWhy (probes) and the status line's tail (gf_status.ts: the panel and
 // the stamp, never the player's screen). `gfw=<fault>` forces a WebGPU failure for checking each path (debug, no
@@ -83,6 +85,11 @@ export interface AdapterFacts {
   format: string; // navigator.gpu.getPreferredCanvasFormat()
 }
 
+/** K1805 s9d: the canvas formats gf's composites draw into: the spec's two preferred formats (Windows and macOS
+ *  prefer bgra8unorm, Android rgba8unorm). Every target in the canvas's format (the composites, the ripple's one
+ *  image) follows it; the backdrop's effect texture, the under-weave and pluck overlay textures stay rgba8unorm. */
+export const WG_CANVAS_FORMATS: readonly string[] = ["bgra8unorm", "rgba8unorm"];
+
 /** 3.2 steps 2-3: null when gf can run on the adapter, else why not. FXC is inferred (JavaScript cannot ask which
  *  compiler Dawn uses): on Windows Dawn exposes shader-f16 and subgroups on D3D12 only where it compiles with DXC.
  *  Confirmed in s8 (.claude/probes/K1805/s8/dxc8.mjs, the desktop's RDNA 2): Chrome with
@@ -95,8 +102,8 @@ export function checkAdapter(a: AdapterFacts | null, needUbo: number): string | 
     return "FXC: the adapter has neither shader-f16 nor subgroups";
   }
   if (a.maxUbo < needUbo) return `maxUniformBufferBindingSize ${a.maxUbo} < ${needUbo}`;
-  // gf_wgpu.ts's composites are made for bgra8unorm (Android's preferred format is rgba8unorm)
-  if (a.format !== "bgra8unorm") return `canvas format ${a.format}: the composites were made for bgra8unorm`;
+  // K1805 s9d: either preferred format (Android's is rgba8unorm); anything else is named
+  if (!WG_CANVAS_FORMATS.includes(a.format)) return `canvas format ${a.format}: gf composites into ${WG_CANVAS_FORMATS.join(" or ")}`;
   return null;
 }
 
@@ -126,11 +133,13 @@ export function parseGfbKey(search: string): GfbKey {
 }
 
 /** `gfw=<fault>`: noad (requestAdapter answers null, as Chrome does when it cannot make its WebGPU context provider),
- *  soft (a fallback adapter), fxc (no shader-f16, no subgroups), limit (a 16 KiB uniform limit), fmt (rgba8unorm),
- *  hang / devhang (requestAdapter / requestDevice never answer), ctx (no canvas context), wgsl (a shader with an error),
- *  pipe (every pipeline rejected once its compile has ended: 3.3's late case). */
-export type WgFault = "noad" | "soft" | "fxc" | "limit" | "fmt" | "hang" | "devhang" | "ctx" | "wgsl" | "pipe";
-const WG_FAULTS: readonly WgFault[] = ["noad", "soft", "fxc", "limit", "fmt", "hang", "devhang", "ctx", "wgsl", "pipe"];
+ *  soft (a fallback adapter), fxc (no shader-f16, no subgroups), limit (a 16 KiB uniform limit), fmt (a canvas format
+ *  gf does not composite into, rgba16float), hang / devhang (requestAdapter / requestDevice never answer), ctx (no
+ *  canvas context), wgsl (a shader with an error), pipe (every pipeline rejected once its compile has ended: 3.3's late
+ *  case). K1805 s9d: rgba is no failure: the canvas format forced to rgba8unorm (Android's), to check on the desktop
+ *  that gf draws the same picture into it. */
+export type WgFault = "noad" | "soft" | "fxc" | "limit" | "fmt" | "hang" | "devhang" | "ctx" | "wgsl" | "pipe" | "rgba";
+const WG_FAULTS: readonly WgFault[] = ["noad", "soft", "fxc", "limit", "fmt", "hang", "devhang", "ctx", "wgsl", "pipe", "rgba"];
 
 export function parseWgFault(search: string): WgFault | null {
   const v = new URLSearchParams(search).get("gfw");
@@ -194,9 +203,16 @@ type G = {
   __knotGfWgFault?: WgFault | null;
   __knotGfWgDevice?: unknown;
   __knotGfWgRecord?: WgRecord | null;
+  __knotGfWgRemembered?: WgRecord | null;
 };
 const g = globalThis as G;
-let boot = { build: "", browser: "", adapter: "", key: null as GfbKey, everHidden: false, slowChecked: false };
+let boot = { build: "", browser: "", adapter: "", key: null as GfbKey, remembers: false, everHidden: false, slowChecked: false };
+
+/** K1805 s9d: whether a load with this key reads the record, and so writes it (the default auto, or the key auto):
+ *  the one rule both use. */
+export function readsRecord(key: GfbKey, dflt: "gl" | "auto"): boolean {
+  return key === "auto" || (key === null && dflt === "auto");
+}
 
 /** main.ts, once, before app.init and gfPrestart: decides, and sets the backend gf_status.ts gfBackend reads. */
 export function gfStartBackend(search: string, build: string): StartChoice {
@@ -204,13 +220,15 @@ export function gfStartBackend(search: string, build: string): StartChoice {
   const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { gpu?: unknown }) : null;
   const browser = browserOf(nav?.userAgent ?? "");
   const store = localRecordStore();
-  const record = key === "auto" || (key === null && BUILD_DEFAULT === "auto") ? readRecord(store) : null;
+  const remembers = readsRecord(key, BUILD_DEFAULT);
+  const record = remembers ? readRecord(store) : null;
   const c = decideStart({ key, dflt: BUILD_DEFAULT, hasGpu: !!nav?.gpu, record, build, browser, now: Date.now() });
-  boot = { build, browser, adapter: "", key, everHidden: false, slowChecked: false };
+  boot = { build, browser, adapter: "", key, remembers, everHidden: false, slowChecked: false };
   g.__knotGfBackend = c.backend;
   g.__knotGfBackendWhy = c.why;
   g.__knotGfWgFault = parseWgFault(search);
   g.__knotGfWgRecord = record;
+  g.__knotGfWgRemembered = null;
   // the status line's tail: only when a key or the default asked for WebGPU (no key today: the line is unchanged)
   g.__knotGfBackendNote = key === null && BUILD_DEFAULT === "gl" ? "" : noteOf(c.backend, c.why);
   if (typeof document !== "undefined") {
@@ -251,9 +269,13 @@ export function gfWgPictured(now: number): void {
   }
 }
 
+/** The record, written only by a load that reads it (K1805 s9d); `__knotGfWgRemembered` (probes) is what this load
+ *  wrote, null when it wrote nothing. */
 function remember(reason: string): void {
+  if (!boot.remembers) return;
   const r: WgRecord = { v: 1, build: boot.build, browser: boot.browser, adapter: boot.adapter, reason: reason.slice(0, 160), at: Date.now() };
   writeRecord(localRecordStore(), r);
+  g.__knotGfWgRemembered = r;
 }
 
 /** The facts of a real adapter (the `gfw=` faults bend them). */
@@ -266,13 +288,15 @@ function factsOf(a: GPUAdapter, fault: WgFault | null): { facts: AdapterFacts; i
     features: fault === "fxc" ? [] : [...a.features].sort(),
     maxUbo: fault === "limit" ? 16384 : a.limits.maxUniformBufferBindingSize,
     windows: /Windows/.test(navigator.userAgent),
-    format: fault === "fmt" ? "rgba8unorm" : gpu.getPreferredCanvasFormat(),
+    format: fault === "fmt" ? "rgba16float" : fault === "rgba" ? "rgba8unorm" : gpu.getPreferredCanvasFormat(),
   };
   return { facts, info };
 }
 
 export interface WgOpened {
   dev: GPUDevice;
+  /** K1805 s9d: the canvas format the composites draw into (checkAdapter passed it; a context was configured on it) */
+  format: GPUTextureFormat;
 }
 
 /** gf_wgpu.ts start(): the adapter (checked), the device and a canvas context that can be configured on it, each
@@ -316,8 +340,8 @@ export async function openWgDevice(needUbo: number, adapter?: (d: Record<string,
       make(d).then(() => { throw new Error("forced pipeline error (gfw=pipe)"); });
   }
   trackPipelines(dev);
-  g.__knotGfWgDevice = dev; // probes: device.destroy(), a failing pipeline
-  return { dev };
+  g.__knotGfWgDevice = dev; // probes only (device.destroy(), a failing pipeline): the app drops a device by its owner
+  return { dev, format: facts!.format as GPUTextureFormat };
 }
 
 /** The pipelines each device still compiles (createRenderPipelineAsync's promises, until they settle). */
@@ -337,15 +361,17 @@ export function trackPipelines(dev: GPUDevice): void {
 
 /** The longest a failed device waits for its pipelines before it is destroyed anyway. */
 export const DROP_WAIT_MS = 60000;
+const dropping = new WeakSet<GPUDevice>();
 
-/** gf_app.ts, when its backend failed: the last device openWgDevice made goes (GfWg's failure leaves a device that
- *  is not lost alive). Destroyed once the pipelines it still compiles have settled: a destroy() while Dawn compiles
- *  holds the GPU process's main thread until they end (measured in s8: gfw=pipe's WebGL picture came 4 s later),
- *  the WebGPU form of K1738's compile-worker stall. */
-export function wgDropDevice(): void {
-  const d = g.__knotGfWgDevice as GPUDevice | null | undefined;
-  g.__knotGfWgDevice = null;
-  if (!d) return;
+/** gf_wgpu.ts, when a GfWg fails or is disposed (or its device opens after that): its own device goes. K1805 s9d: the
+ *  owner passes it (s8 read a global holding the last device opened, which a second GfWg replaces). Destroyed once
+ *  the pipelines it still compiles have settled: a destroy() while Dawn compiles holds the GPU process's main thread
+ *  until they end (measured in s8: gfw=pipe's WebGL picture came 4 s later), the WebGPU form of K1738's
+ *  compile-worker stall. */
+export function dropDevice(d: GPUDevice | null | undefined): void {
+  if (!d || dropping.has(d)) return; // a failure, then the dispose: one drop
+  dropping.add(d);
+  if (g.__knotGfWgDevice === d) g.__knotGfWgDevice = null;
   const end = (): void => {
     try {
       d.destroy();

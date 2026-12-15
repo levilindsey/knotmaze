@@ -41,7 +41,7 @@ import type { QuickOpts } from "./gf_quick";
 import { pulseClip, pulseReach, pulseSampleBox, type PulseRegionSource, type PxRect } from "./gf_pulse_region";
 import { FLOW_AMP, FLOW_FREQ, FLOW_TIME_SCALE, flowPerm, flowPermPacked } from "./gf_flow";
 import { GF_LOSS_LIMIT, GPU_LOST_EVENT, GPU_RESTORED_EVENT, GfLossGuard, sessionLossStore } from "../../app/context_loss";
-import { gfWgFellBack, gfWgPictured, wgDropDevice } from "./gf_backend";
+import { gfWgFellBack, gfWgPictured } from "./gf_backend";
 import { statRing } from "../../util/stat_ring";
 import { gfBackend, gfFault, gfFaultHits, gfGpuName, gfQuick, gfTakesReveal, markGfPresented, setGfGpuBusy, setGfStatus } from "./gf_status";
 import { GfWg, type GfUnderSprite } from "./gf_wgpu";
@@ -260,10 +260,9 @@ const passKey = (g: WebGL2RenderingContext): string =>
   JSON.stringify([opts(), gfHome(), gfKRetry() ?? false, gfQuick(), gfFault(), gpuName(g), gfBackend()]);
 
 /** K1805 s2: the WebGPU backend failed (or is absent): logged, and WebGL from now on, this page. K1805 s8: the
- *  device goes and the outcome is remembered (gf_backend.ts gfWgFellBack). */
+ *  outcome is remembered (gf_backend.ts gfWgFellBack). K1805 s9d: the failed GfWg drops its own device. */
 const wgDemote = (why: string): void => {
   console.warn(`K1805 gf wgpu: falling back to WebGL: ${why}`);
-  wgDropDevice();
   gfWgFellBack(why);
 };
 // K1805 s8 (the plan's 3.3): gf has drawn a picture through WebGPU this page (after(): its first composites
@@ -274,8 +273,10 @@ let wgDrew = false;
 let wgLosses = 0;
 let wgLossOpen = false;
 /** K1805 s2: under `gfb=wgpu`, a WebGPU backend for `pass`, its first pipelines (the route's full programs and the
- *  composites) asked for now; null without the key, or with no WebGPU at all (logged; WebGL). */
-const wgAttach = (pass: GfPass, route?: [boolean, boolean]): GfWg | null => {
+ *  composites) asked for now; null without the key, or with no WebGPU at all (logged; WebGL). K1805 s9d: every
+ *  caller names the (look, reveal) route (firstRoute): a pass made on a frame, after a WebGL restore or for a device
+ *  recovered after a loss has no route of its own yet, and its first pipelines were the plain set's. */
+const wgAttach = (pass: GfPass, route: [boolean, boolean]): GfWg | null => {
   if (gfBackend() !== "wgpu") return null;
   if (pass.wg instanceof GfWg) return pass.wg;
   if (!(navigator as Navigator & { gpu?: unknown }).gpu) { wgDemote("WebGPU is absent (no navigator.gpu)"); return null; }
@@ -283,7 +284,7 @@ const wgAttach = (pass: GfPass, route?: [boolean, boolean]): GfWg | null => {
   w.bg = backgroundMirror; // K1805 s7: the backdrop and the ripple it draws as Pixi does
   w.ripples = rippleUniformValues;
   pass.wg = w;
-  for (const s of route ? pass.wgSources(route[0], route[1]) : pass.wgSources()) w.want(s);
+  for (const s of pass.wgSources(route[0], route[1])) w.want(s);
   return w;
 };
 
@@ -612,8 +613,10 @@ export function createGfApp(
     return presentedAt >= 0 && now - presentedAt > IDLE_COMPILE_MS && now - lastInputAt > IDLE_COMPILE_MS
       && pointersDown.size === 0 && !rvDrawn && (ctx.scene.ps?.grabbedParticle ?? -1) < 0;
   };
-  /** adopt: gfPrestart's pass for this context (K1803; startEarly's takePre checked it is the one this would make). */
-  const makePass = (g: WebGL2RenderingContext, adopt?: GfPass): GfPass => {
+  /** adopt: gfPrestart's pass for this context (K1803; startEarly's takePre checked it is the one this would make).
+   *  instant: no reveal on the first frame (the appear sequence, or a frame with no reveal running), for the WebGPU
+   *  backend's first pipelines (K1805 s9d). */
+  const makePass = (g: WebGL2RenderingContext, instant: boolean, adopt?: GfPass): GfPass => {
     // K1468: every program writes one packed RGBA32UI output (gf_pass.ts packForm): the look's three targets
     // made its first draw compile a second shader on the GPU process's main thread (cold: watchdog kill)
     if (adopt) { passStatics(g); pass = adopt; } else pass = newAppPass(g);
@@ -627,7 +630,7 @@ export function createGfApp(
     target = new GfTarget(g, 1, false, true);
     comp = new GfComposite(g, { packed: true });
     // K1805 s2: under `gfb=wgpu` the pass draws through WebGPU (the prestart's backend, adopted, or one made now)
-    wg = wgAttach(pass);
+    wg = wgAttach(pass, firstRoute(pass, instant));
     if (wg) { wg.onFail = wgFailed; wg.onReady = requestFrame; wg.under = underSprites; }
     return pass;
   };
@@ -646,13 +649,13 @@ export function createGfApp(
       if (switched) detach();
       const g = (ctx.app.renderer as unknown as { gl?: WebGL2RenderingContext }).gl;
       if (g?.isContextLost()) {
-        // the GPU process went: the WebGL restore makes gf's app, and its device, again (frame_loop)
-        wgDropDevice();
+        // the GPU process went: the WebGL restore makes gf's app, and its device, again (frame_loop); the failed
+        // GfWg has dropped its own (K1805 s9d)
         return;
       }
       if (wgLosses === 1 && pass) {
-        wgDropDevice();
-        wg = wgAttach(pass);
+        // K1805 s9d: the new device's first pipelines are the route the frames take now (the reveal's, while it runs)
+        wg = wgAttach(pass, firstRoute(pass, !gfRevealing(ctx.scene.renderer)));
         if (wg) {
           wg.onFail = wgFailed;
           wg.onReady = requestFrame;
@@ -1717,7 +1720,7 @@ export function createGfApp(
       const g = gl();
       if (!g) return fallback("no WebGL2 context");
       if (!pass && gfLossGuard().off) return fallback(LOSS_WHY);
-      if (!pass) pass = makePass(g);
+      if (!pass) pass = makePass(g, !gfRevealing(r));
       startWorker();
       if (wg) { if (switched) { backdrop(true); underHide(true); } wg.wantBackdrop(); } // K1805 s6; s7: its pipelines build from the start; s9a: the under-weave layer
       if (r !== lastR) {
@@ -2183,7 +2186,7 @@ export function createGfApp(
     const early = takePre(g, instant);
     let p: GfPass;
     try {
-      p = makePass(g, early?.pass);
+      p = makePass(g, instant, early?.pass);
     } catch {
       dropPass(); // the first frame makes it again and meets the same error there (its catch falls back)
       return;

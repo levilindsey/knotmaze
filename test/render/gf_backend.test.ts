@@ -1,5 +1,6 @@
 // K1805 s8: gf's backend decision (src/render/gpu_field/gf_backend.ts): the start table, the adapter's checks, the
-// timeouts (K1833), the link keys and the remembered outcome.
+// timeouts (K1833), the link keys and the remembered outcome. K1805 s9d: either canvas format, who writes the
+// record, and the owner's device drop.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ADAPTER_TIMEOUT_MS,
@@ -7,16 +8,18 @@ import {
   DROP_WAIT_MS,
   RECORD_KEY,
   RETRY_MS,
+  WG_CANVAS_FORMATS,
   browserOf,
   checkAdapter,
   decideStart,
+  dropDevice,
   noteOf,
   parseGfbKey,
   parseWgFault,
   readRecord,
+  readsRecord,
   recordHolds,
   trackPipelines,
-  wgDropDevice,
   withTimeout,
   writeRecord,
   type AdapterFacts,
@@ -73,6 +76,21 @@ describe("decideStart: which backend gf's prestart makes", () => {
   });
 });
 
+describe("readsRecord (K1805 s9d): the loads that read the record, the only ones that write it", () => {
+  it("auto, by its key or by the default", () => {
+    expect(readsRecord("auto", "gl")).toBe(true);
+    expect(readsRecord("auto", "auto")).toBe(true);
+    expect(readsRecord(null, "auto")).toBe(true);
+  });
+  it("not gfb=wgpu (it ignores the record), gfb=gl or no key under the gl default", () => {
+    for (const dflt of ["gl", "auto"] as const) {
+      expect(readsRecord("wgpu", dflt)).toBe(false);
+      expect(readsRecord("gl", dflt)).toBe(false);
+    }
+    expect(readsRecord(null, "gl")).toBe(false);
+  });
+});
+
 describe("recordHolds", () => {
   it("holds for the same build and browser until RETRY_MS", () => {
     expect(recordHolds(null, "abc1234", "Chrome/158", NOW)).toBe(false);
@@ -98,7 +116,13 @@ describe("checkAdapter: 3.2's adapter checks", () => {
     expect(checkAdapter({ ...ok, fallback: true }, 65536)).toMatch(/fallback/);
     expect(checkAdapter({ ...ok, features: [] }, 65536)).toMatch(/^FXC/);
     expect(checkAdapter({ ...ok, maxUbo: 16384 }, 65536)).toBe("maxUniformBufferBindingSize 16384 < 65536");
-    expect(checkAdapter({ ...ok, format: "rgba8unorm" }, 65536)).toMatch(/rgba8unorm/);
+    expect(checkAdapter({ ...ok, format: "rgba16float" }, 65536)).toBe("canvas format rgba16float: gf composites into bgra8unorm or rgba8unorm");
+  });
+  it("takes Android's rgba8unorm canvas as the desktop's bgra8unorm (K1805 s9d)", () => {
+    expect(WG_CANVAS_FORMATS).toEqual(["bgra8unorm", "rgba8unorm"]);
+    expect(checkAdapter({ ...ok, format: "rgba8unorm" }, 65536)).toBeNull();
+    // a phone: no Windows, no DXC features, the core default limit
+    expect(checkAdapter({ fallback: false, features: [], maxUbo: 65536, windows: false, format: "rgba8unorm" }, 65536)).toBeNull();
   });
   it("reads either DXC feature as DXC on Windows, and does not ask off Windows", () => {
     expect(checkAdapter({ ...ok, features: ["subgroups"] }, 65536)).toBeNull();
@@ -145,8 +169,8 @@ describe("the link keys", () => {
     expect(parseGfbKey("?gfb=webgpu")).toBeNull();
     expect(parseGfbKey("")).toBeNull();
   });
-  it("gfw (the forced WebGPU failures)", () => {
-    for (const f of ["noad", "soft", "fxc", "limit", "fmt", "hang", "devhang", "ctx", "wgsl", "pipe"]) {
+  it("gfw (the forced WebGPU failures, and s9d's rgba8unorm canvas)", () => {
+    for (const f of ["noad", "soft", "fxc", "limit", "fmt", "hang", "devhang", "ctx", "wgsl", "pipe", "rgba"]) {
       expect(parseWgFault(`?1&gfb=wgpu&gfw=${f}`)).toBe(f);
     }
     expect(parseWgFault("?1&gfw=compile")).toBeNull();
@@ -192,10 +216,11 @@ describe("the record", () => {
   });
 });
 
-describe("wgDropDevice: a failed device goes once its pipelines settle", () => {
+describe("dropDevice: a failed device goes once its pipelines settle", () => {
+  type G = { __knotGfWgDevice?: unknown };
   afterEach(() => {
     vi.useRealTimers();
-    (globalThis as { __knotGfWgDevice?: unknown }).__knotGfWgDevice = undefined;
+    (globalThis as G).__knotGfWgDevice = undefined;
   });
   const fake = () => {
     let settle: () => void = () => {};
@@ -209,18 +234,38 @@ describe("wgDropDevice: a failed device goes once its pipelines settle", () => {
   it("destroys at once when nothing compiles", () => {
     const f = fake();
     trackPipelines(f.dev as unknown as GPUDevice);
-    (globalThis as { __knotGfWgDevice?: unknown }).__knotGfWgDevice = f.dev;
-    wgDropDevice();
+    (globalThis as G).__knotGfWgDevice = f.dev;
+    dropDevice(f.dev as unknown as GPUDevice);
     expect(f.dev.destroy).toHaveBeenCalledTimes(1);
-    expect((globalThis as { __knotGfWgDevice?: unknown }).__knotGfWgDevice).toBeNull();
+    expect((globalThis as G).__knotGfWgDevice).toBeNull();
+  });
+
+  it("drops the device its owner names, not the last one opened (K1805 s9d)", () => {
+    const old = fake();
+    const now = fake();
+    trackPipelines(old.dev as unknown as GPUDevice);
+    trackPipelines(now.dev as unknown as GPUDevice);
+    (globalThis as G).__knotGfWgDevice = now.dev; // the probes' global holds the newer device
+    dropDevice(old.dev as unknown as GPUDevice);
+    expect(old.dev.destroy).toHaveBeenCalledTimes(1);
+    expect(now.dev.destroy).not.toHaveBeenCalled();
+    expect((globalThis as G).__knotGfWgDevice).toBe(now.dev);
+  });
+
+  it("drops a device once, however often it is named (a failure, then the dispose)", () => {
+    const f = fake();
+    trackPipelines(f.dev as unknown as GPUDevice);
+    dropDevice(f.dev as unknown as GPUDevice);
+    dropDevice(f.dev as unknown as GPUDevice);
+    expect(f.dev.destroy).toHaveBeenCalledTimes(1);
+    expect(() => dropDevice(null)).not.toThrow();
   });
 
   it("waits for a pipeline in flight, then destroys once", async () => {
     const f = fake();
     trackPipelines(f.dev as unknown as GPUDevice);
     void (f.dev as unknown as GPUDevice).createRenderPipelineAsync({} as GPURenderPipelineDescriptor);
-    (globalThis as { __knotGfWgDevice?: unknown }).__knotGfWgDevice = f.dev;
-    wgDropDevice();
+    dropDevice(f.dev as unknown as GPUDevice);
     await Promise.resolve();
     expect(f.dev.destroy).not.toHaveBeenCalled();
     f.settle();
@@ -233,8 +278,7 @@ describe("wgDropDevice: a failed device goes once its pipelines settle", () => {
     const f = fake();
     trackPipelines(f.dev as unknown as GPUDevice);
     void (f.dev as unknown as GPUDevice).createRenderPipelineAsync({} as GPURenderPipelineDescriptor);
-    (globalThis as { __knotGfWgDevice?: unknown }).__knotGfWgDevice = f.dev;
-    wgDropDevice();
+    dropDevice(f.dev as unknown as GPUDevice);
     await vi.advanceTimersByTimeAsync(DROP_WAIT_MS - 1);
     expect(f.dev.destroy).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);

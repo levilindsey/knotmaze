@@ -17,7 +17,7 @@
 // one draw each by UNDER_FRAG), while gf_app hides the Pixi layer.
 import { COMP_FS, packComp, type GfLookComp, type GfWgHook, type GfWgStep } from "./gf_pass";
 import { LOOK_COMP_FS } from "./gf_look";
-import { openWgDevice } from "./gf_backend";
+import { dropDevice, openWgDevice } from "./gf_backend";
 import { wgKey, wgLaneKind, wgLanes, type WgEntry, type WgLayout } from "./wgsl/translate";
 import { BEND_FRAG, BG_VS, BLIT_WG, POV_FRAG, UNDER_FRAG, fringeWg, rippleComp, type UnderQuad } from "./gf_backdrop";
 import { effectFragment } from "../background_shaders";
@@ -48,6 +48,8 @@ export interface GfWgStats {
   adapterAt: number;
   deviceAt: number;
   adapter: Record<string, unknown> | null;
+  /** K1805 s9d: the canvas format the composites draw into ("" until the device is open) */
+  format: string;
   /** per pipeline: `from` the build's table or a worker (a miss); translateMs is the worker's naga time (-1: table) */
   jobs: { kind: string; at: number; from: "table" | "worker"; translateMs: number; translatedAt: number; readyAt: number }[];
   /** the table misses: kind and key prefix */
@@ -88,7 +90,7 @@ const OVER: GPUBlendState = {
 };
 
 export class GfWg implements GfWgHook {
-  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, underDraws: 0, bentImages: 0, povDraws: 0, povCopies: 0, fail: null };
+  readonly stats: GfWgStats = { startAt: performance.now(), adapterAt: -1, deviceAt: -1, adapter: null, format: "", jobs: [], misses: [], firstDrawAt: -1, firstCompAt: -1, draws: 0, comps: 0, bgPasses: 0, bgComps: 0, rippleComps: 0, underDraws: 0, bentImages: 0, povDraws: 0, povCopies: 0, fail: null };
   /** K1805 s7: the page's backdrop as Pixi draws it (gf_app: background.ts backgroundMirror); null: none */
   bg: (() => BgMirror | null) | null = null;
   /** K1805 s7: the live ripples' uniforms, as Pixi's filter draws them (gf_app: pluck_ripple.ts rippleUniformValues) */
@@ -163,12 +165,18 @@ export class GfWg implements GfWgHook {
   private async start(): Promise<GPUDevice> {
     // K1805 s8: the adapter's checks (fallback, FXC, the limit, the canvas format), each request under its timeout
     // (K1833) and the canvas context: gf_backend.ts openWgDevice. Its throw is this backend's failure (onFail).
-    const { dev } = await openWgDevice(UBO_BYTES, (a) => {
+    const { dev, format } = await openWgDevice(UBO_BYTES, (a) => {
       this.stats.adapterAt = performance.now();
       this.stats.adapter = a;
       console.info("K1805 gf wgpu: adapter", JSON.stringify(a));
     });
+    // K1805 s9d: disposed (or failed) while the device opened: it goes now, by its owner
+    if (this.dead) { dropDevice(dev); throw new Error("disposed while the device opened"); }
     this.stats.deviceAt = performance.now();
+    // K1805 s9d: the canvas's format (bgra8unorm, or Android's rgba8unorm), set before any pipeline is made: want()
+    // reads it once the device is here
+    this.fmt = format;
+    this.stats.format = format;
     dev.lost.then((l) => this.fail(`device lost (${l.reason}: ${l.message})`));
     dev.addEventListener("uncapturederror", (e) => this.fail(`uncaptured error: ${(e as GPUUncapturedErrorEvent).error.message}`));
     this.vsMod = dev.createShaderModule({ code: VS });
@@ -187,6 +195,9 @@ export class GfWg implements GfWgHook {
     this.stats.fail = why;
     for (const { w } of this.workers) w.terminate();
     this.workers = [];
+    // K1805 s9d: this backend's own device goes (once its pipelines settle: gf_backend.ts dropDevice); s8 had gf_app
+    // drop the last device opened through a global
+    dropDevice(this.dev);
     this.giveBg();
     this.canvas?.remove();
     this.canvas = null;
@@ -197,12 +208,12 @@ export class GfWg implements GfWgHook {
 
   get failed(): boolean { return this.dead; }
 
-  /** Ends the backend for good (no onFail call). */
+  /** Ends the backend for good (no onFail call); its device goes as a failed one does (K1805 s9d: once its pipelines
+   *  settle, where s2 destroyed it at once). */
   dispose(): void {
     if (this.dead) return;
     this.onFail = null;
     this.fail("disposed");
-    try { this.dev?.destroy(); } catch { /* gone */ }
   }
 
   // ---- translation (workers) and pipelines ----
@@ -250,13 +261,15 @@ export class GfWg implements GfWgHook {
     // the under-weave sprites ("under"), with BG_VS's triangle; K1805 s9c: and the ripple's one image's lay-on of the
     // pluck overlay ("pov") and its bend ("bend")
     const bgPass = kind === "bg" || kind === "blit" || kind === "under" || kind === "pov" || kind === "bend";
-    const format: GPUTextureFormat = kind === "pass" ? "rgba32uint" : kind === "bg" ? "rgba8unorm" : this.fmt;
     const blend = kind === "pass" || kind === "bg" || kind === "blit" ? undefined : OVER;
     void (async () => {
       const r = await this.wgslOf(src, kind, job);
       job.tAt = performance.now();
       const dev = await this.devP;
       if (this.dead) return;
+      // K1805 s9d: the canvas's format is known once the device is (start() sets it): the composites, asked for in the
+      // constructor, waited for it here
+      const format: GPUTextureFormat = kind === "pass" ? "rgba32uint" : kind === "bg" ? "rgba8unorm" : this.fmt;
       const L = r.layout;
       const entries: GPUBindGroupLayoutEntry[] = [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }];
       if (L.ubo) entries.push({ binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } });
@@ -449,8 +462,8 @@ export class GfWg implements GfWgHook {
       if (host.parentNode) host.before(c); else document.body.prepend(c);
       const cx = c.getContext("webgpu");
       if (!cx) { this.fail("no webgpu canvas context"); return false; }
-      this.fmt = (navigator as Navigator & { gpu: GPU }).gpu.getPreferredCanvasFormat();
-      if (this.fmt !== "bgra8unorm") { this.fail(`canvas format ${this.fmt}: the composites were made for bgra8unorm`); return false; }
+      // K1805 s9d: the format start() took from openWgDevice (the preferred one, or gfw=rgba's), which every pipeline
+      // drawing into the canvas was made for
       cx.configure({ device: dev, format: this.fmt, alphaMode: "premultiplied" });
       this.canvas = c; this.cx = cx;
     }
