@@ -679,11 +679,11 @@ Next free ID: K1844.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: nobody since 2026-12-12 16:10 (s9a merged; weekly budget 98%)
-  - branch: mainline (worktrees k1805-s7, s8, s9a kept); last commit: `be1da72d9`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s9b, launched 2026-12-14 12:25
+  - branch: k1805-s9b (.claude/worktrees/k1805-s9b); s7-s9a on mainline; last commit: `ff0011350`
   - evidence: .claude/probes/K1805/s9a/; docs/design/K1805_s9a_brief.md Handoff
-  - next: show Levi WebGPU vs WebGL crops (K1830); s9b field-pass bytes and ripple strokes; s9 phone needs rgba8unorm and Levi's go; s10 drag cost; s11 default (Levi)
-  - brief: docs/design/K1805_webgpu_port.md section 7; docs/design/K1805_s9a_brief.md Handoff
+  - next: merge s9b by squash when it reports (K1843); then send Levi the sameness crops (K1830)
+  - brief: `docs/design/K1805_s9b_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
