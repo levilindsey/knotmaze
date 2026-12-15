@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1848.
+Next free ID: K1849.
 
 ## Urgent
 
@@ -679,11 +679,11 @@ Next free ID: K1848.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s10, launched 2026-12-15 03:25
-  - branch: k1805-s10 (.claude/worktrees/k1805-s10); s7-s9d on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s9d/; docs/design/K1805_s9d_brief.md Handoff (the phone's link and console reads)
-  - next: merge s10 by squash when it reports; the phone (Levi's go, card 6; link and reads in the s9d Handoff); s11 default (Levi, on s10's and s11's numbers)
-  - brief: `docs/design/K1805_s10_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s11a, launched 2026-12-15 05:15
+  - branch: k1805-s11a (.claude/worktrees/k1805-s11a); s7-s10 on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s10/; docs/design/K1805_s10_brief.md Handoff; the phone's link and console reads in the s9d Handoff
+  - next: merge s11a's tools and report when it finishes; put its numbers on the decisions page for Levi's go on the default; the phone (Levi's go, card 6)
+  - brief: `docs/design/K1805_s11a_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -2774,6 +2774,12 @@ Every other item below waits on the trigger it names.
   reveal variant on a pass built new mid-reveal is unmeasured; the 5 s adapter/device timeouts and 15 s slow
   threshold are desktop-derived, check on the Pixel; the one 29.6 s no-key daily load has not recurred in 36
   cold loads
+- **K1848** · K1805 after s10 (docs/design/K1805_s10_brief.md Handoff): WebGPU's drag costs +0.36 ms (A_4) /
+  +0.59 ms (daily) main-thread time a frame over WebGL at the same 18 ms frame: writeTexture re-sends every
+  table's full width (0.5 ms; upload changed rows only, skip unchanged small tables), getBoundingClientRect
+  per composite (0.2 ms; cache only with a pixel check), no tier/depth/stencil routing in the WebGPU passes
+  (GPU 12.2 vs 11.6 ms a frame on A_4). Cleanup: .claude/probes/K1805/kit/src-e9e447400 is a detached worktree
+  whose node_modules is a junction into the s10 worktree (unlink the junction before removing either)
 
 ## Approved, to schedule (2026-10-11)
 

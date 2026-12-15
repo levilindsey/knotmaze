@@ -113,6 +113,9 @@ export class GfWg implements GfWgHook {
   private txWait = new Map<number, (m: TxMsg) => void>();
   private table: Promise<typeof import("./wgsl/table") | null> | null = null;
   private texs = new Map<string, GPUTexture>();
+  /** K1805 s10: each program's last bind group and what it bound; each texture's view */
+  private bgs = new WeakMap<WgProg, { res: GPUTexture[]; ubo: GPUBuffer | null; bg: GPUBindGroup }>();
+  private views = new WeakMap<GPUTexture, GPUTextureView>();
   private pendTex = new Map<string, { fmt: GPUTextureFormat; w: number; h: number; data: Float32Array }>();
   private uboBuf: GPUBuffer | null = null;
   private pendUbo: { data: Float32Array; bytes: number; size: number } | null = null;
@@ -378,21 +381,33 @@ export class GfWg implements GfWgHook {
     }
   }
 
+  /** K1805 s10: a program's bind group, made again only when one of its textures is another (a table or target that
+   *  grew); each texture's view is made once. */
   private bind(p: WgProg, tex: Record<string, string>, extra: Record<string, GPUTexture>): GPUBindGroup {
     const dev = this.dev!;
     const L = p.layout;
-    const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer: p.loose } }];
-    if (L.ubo) {
-      if (!this.uboBuf) this.uboBuf = dev.createBuffer({ size: UBO_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      entries.push({ binding: 1, resource: { buffer: this.uboBuf } });
-    }
+    if (L.ubo && !this.uboBuf) this.uboBuf = dev.createBuffer({ size: UBO_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const res: GPUTexture[] = [];
     for (const t of L.tex) {
       const slot = tex[t.name];
-      const g = (slot !== undefined ? extra[slot] ?? this.texs.get(slot) : undefined) ?? (t.u ? this.dummyU! : this.dummyF!);
-      entries.push({ binding: t.binding, resource: g.createView() });
+      res.push((slot !== undefined ? extra[slot] ?? this.texs.get(slot) : undefined) ?? (t.u ? this.dummyU! : this.dummyF!));
     }
+    const ubo = L.ubo ? this.uboBuf : null;
+    const hit = this.bgs.get(p);
+    if (hit && hit.ubo === ubo && hit.res.length === res.length && hit.res.every((g, i) => g === res[i])) return hit.bg;
+    const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer: p.loose } }];
+    if (ubo) entries.push({ binding: 1, resource: { buffer: ubo } });
+    L.tex.forEach((t, i) => entries.push({ binding: t.binding, resource: this.viewOf(res[i]) }));
     entries.push({ binding: L.smpBinding, resource: L.filter ? this.smpLin! : this.smp! });
-    return dev.createBindGroup({ layout: p.bgl, entries });
+    const bg = dev.createBindGroup({ layout: p.bgl, entries });
+    this.bgs.set(p, { res, ubo, bg });
+    return bg;
+  }
+  /** K1805 s10: a texture's whole view, made once. */
+  private viewOf(g: GPUTexture): GPUTextureView {
+    let v = this.views.get(g);
+    if (!v) { v = g.createView(); this.views.set(g, v); }
+    return v;
   }
 
   private targets(w: number, h: number): { cj: GPUTexture; half: GPUTexture; out: GPUTexture } {
@@ -420,7 +435,7 @@ export class GfWg implements GfWgHook {
       dev.queue.writeBuffer(p.loose, 0, p.ab);
       const bg = this.bind(p, s.tex, { cj: tg.cj, half: tg.half });
       const [r, g, b, a] = s.clear;
-      const rp = enc.beginRenderPass({ colorAttachments: [{ view: tg[s.out].createView(), loadOp: "clear", clearValue: { r, g, b, a }, storeOp: "store" }] });
+      const rp = enc.beginRenderPass({ colorAttachments: [{ view: this.viewOf(tg[s.out]), loadOp: "clear", clearValue: { r, g, b, a }, storeOp: "store" }] });
       if (sw > 0 && sh > 0) {
         rp.setPipeline(p.pipe);
         rp.setBindGroup(0, bg);

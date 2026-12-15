@@ -359,6 +359,8 @@ export class GfPass {
   /** K1805 s2: the WebGPU backend (`gfb=wgpu`), null = WebGL; and each table's last upload, replayed when one is set. */
   private wgHook: GfWgHook | null = null;
   private wgLast = new Map<string, { fmt: "rgba32float" | "r32float"; rows: number; data: Float32Array }>();
+  /** K1805 s10: the tables whose GL copy was skipped while the WebGPU backend drew (glReplay uploads them). */
+  private glStale = new Set<string>();
   private ext: TimerExt | null;
   private pending: { q: WebGLQuery; e: WebGLQuery }[] = [];
   /** GPU pass times and the empty query's, ms, as they arrive (K1650 s3: the last GF_STAT_RING of each). */
@@ -521,7 +523,7 @@ export class GfPass {
   set wg(h: GfWgHook | null) {
     this.wgHook = h;
     this.lastSig = null;
-    if (!h) return;
+    if (!h) { this.glReplay(); return; }
     for (const [slot, t] of this.wgLast) h.tex(slot, t.fmt, GF_TW, t.rows, t.data);
     if (this.uboData && this.uboN > 0) h.ubo(this.uboData.data, 16 * this.uboData.used, 16 * this.uboN);
   }
@@ -529,6 +531,48 @@ export class GfPass {
   private wgUp(slot: string, fmt: "rgba32float" | "r32float", rows: number, data: Float32Array): void {
     this.wgLast.set(slot, { fmt, rows, data });
     this.wgHook?.tex(slot, fmt, GF_TW, rows, data);
+  }
+  /** K1805 s10: under the WebGPU backend a table goes to WebGPU only (no GL program reads it there: draw() hands the
+   *  frame to drawWg first), and its GL copy is marked stale. true: skipped (the caller uploads nothing to GL). */
+  private wgOnly(slot: string, fmt: "rgba32float" | "r32float", rows: number, data: Float32Array): boolean {
+    if (!this.wgHook) return false;
+    this.wgUp(slot, fmt, rows, data);
+    this.glStale.add(slot);
+    return true;
+  }
+  /** K1805 s10: the backend went (a WebGPU failure hands the frame back to WebGL): each table whose GL copy was
+   *  skipped is uploaded from its last upload, into the texture and unit its own upload uses. */
+  private glReplay(): void {
+    if (!this.glStale.size) return;
+    const gl = this.gl;
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    for (const slot of this.glStale) {
+      const t = this.wgLast.get(slot);
+      if (!t) continue;
+      const tex = slot === "tex" ? this.tex : slot === "rv" ? this.rvTex : slot === "ex" ? this.exTex : slot === "lkP" ? this.lkPTex
+        : slot === "pt" ? this.ptTex : slot === "dyn" ? this.dynTex : slot === "fx" ? this.fxTex : slot === "lk" ? this.lkTex
+        : slot === "gw" ? this.gwTex : slot === "rt" ? this.rtTex : null;
+      if (!tex) continue;
+      const r32 = t.fmt === "r32float";
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, r32 ? gl.R32F : gl.RGBA32F, GF_TW, t.rows, 0, r32 ? gl.RED : gl.RGBA, gl.FLOAT, t.data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      if (slot === "tex") this.texRows = t.rows; else if (slot === "rv") this.rvRows = t.rows; else if (slot === "ex") this.exRows = t.rows;
+      else if (slot === "lkP") this.lkPRows = t.rows; else if (slot === "pt") this.ptRows = t.rows; else if (slot === "dyn") this.dynRows = t.rows;
+      else if (slot === "fx") this.fxRows = t.rows; else if (slot === "lk") this.lkRows = t.rows; else if (slot === "gw") this.gwRows = t.rows;
+      else this.rtRows = t.rows;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    this.glStale.clear();
   }
   /** K1805 s6: asks the WebGPU backend for the routed set's full programs and, during the reveal, the full programs
    *  of the set the reveal ends on (the rest form), as priority() orders WebGL's compiles: the switch at the reveal's
@@ -907,25 +951,27 @@ export class GfPass {
     this.ups++;
     if (!this.rprogs) this.rprogs = this.rplan();
     if (!this.rvTex) this.rvTex = gl.createTexture()!;
-    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, this.rvTex);
     const view = R.data.subarray(0, R.rows * GF_TW * 4);
-    if (R.rows !== this.rvRows) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, R.rows, 0, gl.RGBA, gl.FLOAT, view);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      this.rvRows = R.rows;
-    } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, R.rows, gl.RGBA, gl.FLOAT, view);
-    this.wgUp("rv", "rgba32float", R.rows, view);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.activeTexture(gl.TEXTURE0);
+    if (!this.wgOnly("rv", "rgba32float", R.rows, view)) {
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, this.rvTex);
+      if (R.rows !== this.rvRows) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, R.rows, 0, gl.RGBA, gl.FLOAT, view);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        this.rvRows = R.rows;
+      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, R.rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("rv", "rgba32float", R.rows, view);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     this.rv = { oK: R.oK };
   }
 
@@ -967,25 +1013,27 @@ export class GfPass {
     const gl = this.gl;
     this.ups++;
     if (!this.exTex) this.exTex = gl.createTexture()!;
-    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.activeTexture(gl.TEXTURE11);
-    gl.bindTexture(gl.TEXTURE_2D, this.exTex);
     const view = E.data.subarray(0, E.rows * GF_TW * 4);
-    if (E.rows !== this.exRows) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, E.rows, 0, gl.RGBA, gl.FLOAT, view);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      this.exRows = E.rows;
-    } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, E.rows, gl.RGBA, gl.FLOAT, view);
-    this.wgUp("ex", "rgba32float", E.rows, view);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.activeTexture(gl.TEXTURE0);
+    if (!this.wgOnly("ex", "rgba32float", E.rows, view)) {
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE11);
+      gl.bindTexture(gl.TEXTURE_2D, this.exTex);
+      if (E.rows !== this.exRows) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, E.rows, 0, gl.RGBA, gl.FLOAT, view);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        this.exRows = E.rows;
+      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, E.rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("ex", "rgba32float", E.rows, view);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     this.ex = { oK: E.oK, on, look, breath, tw };
   }
 
@@ -1009,25 +1057,27 @@ export class GfPass {
     if (pVer !== this.lkPVer) {
       const t0 = performance.now();
       const rows = Math.max(1, Math.ceil(Math.max(1, L.nPos) / GF_TW));
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE7);
-      gl.bindTexture(gl.TEXTURE_2D, this.lkPTex);
       const view = P.subarray(0, rows * GF_TW);
-      if (rows !== this.lkPRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, GF_TW, rows, 0, gl.RED, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.lkPRows = rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RED, gl.FLOAT, view);
-      this.wgUp("lkP", "r32float", rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("lkP", "r32float", rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE7);
+        gl.bindTexture(gl.TEXTURE_2D, this.lkPTex);
+        if (rows !== this.lkPRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, GF_TW, rows, 0, gl.RED, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.lkPRows = rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RED, gl.FLOAT, view);
+        this.wgUp("lkP", "r32float", rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.lkPVer = pVer;
       this.lkPMs = performance.now() - t0;
     }
@@ -1035,25 +1085,27 @@ export class GfPass {
     if (!this.ptTex) this.ptTex = gl.createTexture()!;
     if (Pt && ptVer !== this.ptVer) {
       const rows = Math.max(1, Math.ceil(Math.max(1, L.nPos) / GF_TW));
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE8);
-      gl.bindTexture(gl.TEXTURE_2D, this.ptTex);
       const view = Pt.subarray(0, rows * GF_TW);
-      if (rows !== this.ptRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, GF_TW, rows, 0, gl.RED, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.ptRows = rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RED, gl.FLOAT, view);
-      this.wgUp("pt", "r32float", rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("pt", "r32float", rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE8);
+        gl.bindTexture(gl.TEXTURE_2D, this.ptTex);
+        if (rows !== this.ptRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, GF_TW, rows, 0, gl.RED, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.ptRows = rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RED, gl.FLOAT, view);
+        this.wgUp("pt", "r32float", rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.ptVer = ptVer;
     }
     // K1414 part 2 (24C): the pulse/telegraph geometry rides unit 9 in the positions' layout (4 texels a sample, K1447)
@@ -1061,75 +1113,81 @@ export class GfPass {
     this.teleAtU = teleAtU;
     if (Dyn && dynVer !== this.dynVer) {
       const rows = Math.max(1, Math.ceil((Math.max(1, L.nPos) * 4) / GF_TW));
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE9);
-      gl.bindTexture(gl.TEXTURE_2D, this.dynTex);
       const view = Dyn.subarray(0, rows * GF_TW * 4);
-      // K1472: RGBA, as the shader's DT() reads it (9b48e44f made this R32F with the FX table below)
-      if (rows !== this.dynRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.dynRows = rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
-      this.wgUp("dyn", "rgba32float", rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("dyn", "rgba32float", rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE9);
+        gl.bindTexture(gl.TEXTURE_2D, this.dynTex);
+        // K1472: RGBA, as the shader's DT() reads it (9b48e44f made this R32F with the FX table below)
+        if (rows !== this.dynRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.dynRows = rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+        this.wgUp("dyn", "rgba32float", rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.dynVer = dynVer;
     }
     // K1395 (24D): the baked reveal FX rides unit 10 in the positions' layout (2 texels a sample)
     if (!this.fxTex) this.fxTex = gl.createTexture()!;
     if (Fx && fxVer !== this.fxVer) {
       const rows = Math.max(1, Math.ceil((Math.max(1, L.nPos) * 2) / GF_TW));
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE10);
-      gl.bindTexture(gl.TEXTURE_2D, this.fxTex);
       const view = Fx.subarray(0, rows * GF_TW * 4);
-      // K1472: RGBA, as the shader's FT() reads it (lkFx's .y is the reveal alpha that scales ink and
-      // coverage). 9b48e44f made this R32F, so .y read 0 and the reveal drew no thread ink at all.
-      if (rows !== this.fxRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.fxRows = rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
-      this.wgUp("fx", "rgba32float", rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("fx", "rgba32float", rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE10);
+        gl.bindTexture(gl.TEXTURE_2D, this.fxTex);
+        // K1472: RGBA, as the shader's FT() reads it (lkFx's .y is the reveal alpha that scales ink and
+        // coverage). 9b48e44f made this R32F, so .y read 0 and the reveal drew no thread ink at all.
+        if (rows !== this.fxRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.fxRows = rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+        this.wgUp("fx", "rgba32float", rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.fxVer = fxVer;
     }
     if (L.version !== this.lkVer || L.rows !== this.lkRows) {
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE6);
-      gl.bindTexture(gl.TEXTURE_2D, this.lkTex);
       const view = L.data.subarray(0, L.rows * GF_TW * 4);
-      if (L.rows !== this.lkRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, L.rows, 0, gl.RGBA, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.lkRows = L.rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, L.rows, gl.RGBA, gl.FLOAT, view);
-      this.wgUp("lk", "rgba32float", L.rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("lk", "rgba32float", L.rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, this.lkTex);
+        if (L.rows !== this.lkRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, L.rows, 0, gl.RGBA, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.lkRows = L.rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, L.rows, gl.RGBA, gl.FLOAT, view);
+        this.wgUp("lk", "rgba32float", L.rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      } else this.lkRows = L.rows; // the test above reads it (glReplay sets it again)
       this.lkVer = L.version;
     }
     // K1423: the baked gap window rides unit 12 in the positions' layout (gf_look.ts GfGapTable)
@@ -1137,49 +1195,53 @@ export class GfPass {
     this.gwLive = !!Gw;
     if (Gw && gwVer !== this.gwVer) {
       const rows = Math.max(1, Math.ceil(Math.max(1, L.nPos, this.gwTexels) / GF_TW));
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE12);
-      gl.bindTexture(gl.TEXTURE_2D, this.gwTex);
       const view = Gw.subarray(0, rows * GF_TW * 4); // K1458: RGBA (winM, over chain, over arc, scan)
-      if (rows !== this.gwRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.gwRows = rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
-      this.wgUp("gw", "rgba32float", rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("gw", "rgba32float", rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE12);
+        gl.bindTexture(gl.TEXTURE_2D, this.gwTex);
+        if (rows !== this.gwRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.gwRows = rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+        this.wgUp("gw", "rgba32float", rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.gwVer = gwVer;
     }
     // K1414: the route bands ride unit 13 (gf_look.ts GfRouteTable)
     if (!this.rtTex) this.rtTex = gl.createTexture()!;
     if (Rt && rtVer !== this.rtVer) {
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.activeTexture(gl.TEXTURE13);
-      gl.bindTexture(gl.TEXTURE_2D, this.rtTex);
       const view = Rt.data.subarray(0, Rt.rows * GF_TW * 4);
-      if (Rt.rows !== this.rtRows) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, Rt.rows, 0, gl.RGBA, gl.FLOAT, view);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        this.rtRows = Rt.rows;
-      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, Rt.rows, gl.RGBA, gl.FLOAT, view);
-      this.wgUp("rt", "rgba32float", Rt.rows, view);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0);
+      if (!this.wgOnly("rt", "rgba32float", Rt.rows, view)) {
+        gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.activeTexture(gl.TEXTURE13);
+        gl.bindTexture(gl.TEXTURE_2D, this.rtTex);
+        if (Rt.rows !== this.rtRows) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, Rt.rows, 0, gl.RGBA, gl.FLOAT, view);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          this.rtRows = Rt.rows;
+        } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, Rt.rows, gl.RGBA, gl.FLOAT, view);
+        this.wgUp("rt", "rgba32float", Rt.rows, view);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       this.rtVer = rtVer;
     }
     this.rim = rim;
@@ -1197,23 +1259,25 @@ export class GfPass {
     let kc = false; for (let i = 0; i < Th.cellKN.length && !kc; i++) kc = Th.cellKN[i] > 0;
     this.cellCorners = kc;
     const { data, rows } = this.packed;
-    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
-    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex);
     const view = data.subarray(0, rows * GF_TW * 4);
-    if (rows !== this.texRows) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      this.texRows = rows;
-    } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
-    this.wgUp("tex", "rgba32float", rows, view);
+    if (!this.wgOnly("tex", "rgba32float", rows, view)) {
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      if (rows !== this.texRows) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, GF_TW, rows, 0, gl.RGBA, gl.FLOAT, view);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        this.texRows = rows;
+      } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GF_TW, rows, gl.RGBA, gl.FLOAT, view);
+      this.wgUp("tex", "rgba32float", rows, view);
+    }
     if (this.uboN > 0) this.uploadUbo();
     this.packMs = t1 - t0;
     this.uploadMs = performance.now() - t1;
