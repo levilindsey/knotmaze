@@ -1503,8 +1503,9 @@ export class GfPass {
   /**
    * K1805 s2: draw()'s frame through the WebGPU backend: the first set (drawSets' order) whose full programs all have
    * pipelines, each full program over every pixel of the rect (no tier route, no region draw), with the uniform
-   * values draw() sets (the same conditions) and its tables by slot. WebGPU's fragment y runs top-down, so the map and
-   * the scissor are flipped here and every target stays in that row order (the composite reads at its own pixel).
+   * values draw() sets (the same conditions) and its tables by slot. WebGPU's fragment y runs top-down, so the scissor
+   * is flipped here and every target stays in that row order (the composite reads at its own pixel). The world map is
+   * WebGL's own: the port evaluates it on WebGL's row, gfFcH - y, as WebGL's fused multiply-add (K1805 s9b, wgFmaMap).
    */
   private drawWg(target: GfTarget, map: GfMap, rect: [number, number, number, number]): boolean {
     const wg = this.wgHook!;
@@ -1519,7 +1520,6 @@ export class GfPass {
     if (!from) return false;
     if (!rv && (from === this.rprogs || from === this.lprogs[1])) { this.revealAllTex(T); rvSlot = "rvAll"; rv = { oK: 0 }; }
     const H = target.h;
-    const wmap: GfMap = [map[0], map[1], -map[2], map[2] * H + map[3]];
     const o = P.o;
     const steps: GfWgStep[] = GfPass.fullsOf(from).map((g) => {
       const v: Record<string, number | ArrayLike<number>> = {};
@@ -1557,7 +1557,8 @@ export class GfPass {
       if (this.home) v.uHomeZ = (Math.max(0, this.homeFade) * T.amp) / T.win;
       v.uGrid = [T.gx0, T.gy0, T.G, 0];
       v.uGDim = [T.gW, T.gH];
-      v.uMap = wmap;
+      v.uMap = map;
+      v.gfFcH = H; // translate.ts WG_FC_H (a literal here, so the no-key path imports nothing of the port)
       const FL = this.flow;
       v.uFlow = [FL[0], FL[1], FL[2], 0];
       if (FL[0] > 0) v.uFlowPerm = this.flowPerm;

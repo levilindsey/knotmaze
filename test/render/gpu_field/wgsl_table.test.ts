@@ -20,7 +20,7 @@ import { LOOK_COMP_FS } from "../../../src/render/gpu_field/gf_look";
 import { COMP_FS, GfComposite, GfPass, packComp } from "../../../src/render/gpu_field/gf_pass";
 import { gfDefaultSources, gfPassSources } from "../../../src/render/gpu_field/wgsl/sources";
 import { gfWgslRows, type GfWgslRow } from "../../../src/render/gpu_field/wgsl/table_build";
-import { wgCheck, wgKey, wgPort, wgResolve, wgShortCircuit, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
+import { WG_FC_H, WG_FMA_GLSL, wgCheck, wgFmaMap, wgKey, wgPort, wgResolve, wgShortCircuit, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
 
 // The GF_* switches are read at module load (tables.ts); pin a clean environment as gf_home_glsl.test.ts does.
 const savedGfEnv = vi.hoisted(() => {
@@ -211,6 +211,74 @@ describe("K1805 s3: the gf WGSL table", () => {
     expect(live).toBeGreaterThan(1);
     expect(wgPort(fs.src).glsl450.split("gl_FragCoord").length).toBe(live);
     expect(wgPort(fs.src).glsl450).not.toMatch(/\bu?Flip|1\.0\s*-\s*gl_FragCoord/);
+  });
+
+  it("K1805 s9b: writes the field pass's world map as WebGL's fused multiply-add on WebGL's row", () => {
+    const from = "uMap.x * gl_FragCoord.x + uMap.y, uMap.z * gl_FragCoord.y + uMap.w";
+    let n = 0;
+    for (const r of rows) {
+      const uses = wgResolve(r.src).split(from).length - 1;
+      const L = r.entry.layout;
+      if (!uses) { expect(L.loose.some((u) => u.name === WG_FC_H)).toBe(false); continue; }
+      n++;
+      expect(r.src).toContain(from); // WebGL's text is the source as it was
+      const p = wgPort(r.src).glsl450;
+      expect(p).not.toContain(from);
+      expect(p).toContain(`gfFmaE(uMap.x, gl_FragCoord.x, uMap.y), gfFmaE(uMap.z, ${WG_FC_H} - gl_FragCoord.y, uMap.w)`);
+      expect(p).toContain(WG_FMA_GLSL.trim());
+      // the height is the block's last member, so every other member keeps the offset it had
+      expect(L.loose[L.loose.length - 1]).toMatchObject({ type: "float", name: WG_FC_H, n: 0 });
+      expect(r.entry.wgsl).toMatch(/fn gfFmaE\w*\(/);
+    }
+    expect(n).toBeGreaterThan(10);
+    expect(() => wgFmaMap("float x = uMap.x * gl_FragCoord.x;")).toThrow(/another form/);
+    // the drawing side sets that member and passes WebGL's map unflipped
+    const passSrc = readFileSync(fileURLToPath(new URL("../../../src/render/gpu_field/gf_pass.ts", import.meta.url)), "utf8");
+    expect(passSrc).toMatch(new RegExp(`v\\.${WG_FC_H} = H;`));
+    expect(passSrc).toMatch(/v\.uMap = map;/);
+  });
+
+  it("K1805 s9b: gfFmaE is a correctly rounded f32 fma over the world map's operands", () => {
+    const f = Math.fround;
+    const emu = (a: number, b: number, c: number): number => {
+      const p = f(a * b);
+      const ca = f(4097 * a), ah = f(ca - f(ca - a)), al = f(a - ah);
+      const cb = f(4097 * b), bh = f(cb - f(cb - b)), bl = f(b - bh);
+      const e = f(f(f(f(f(ah * bh) - p) + f(ah * bl)) + f(al * bh)) + f(al * bl));
+      const s = f(p + c), bb = f(s - p);
+      const t = f(f(p - f(s - bb)) + f(c - bb));
+      return f(s + f(t + e));
+    };
+    // the exact a*b + c rounded once to f32: a*b of two f32 is exact in f64, the f64 sum's error by two-sum, and a sum
+    // that lands on an f32 midpoint goes the way its error says
+    const buf = new Float32Array(1), bits = new Uint32Array(buf.buffer);
+    const step = (x: number, up: boolean): number => {
+      buf[0] = x;
+      if (x === 0) { bits[0] = up ? 1 : 0x80000001; return buf[0]; }
+      bits[0] += (x > 0) === up ? 1 : -1;
+      return buf[0];
+    };
+    const ref = (a: number, b: number, c: number): number => {
+      const p = a * b, s = p + c, bb = s - p, t = (p - (s - bb)) + (c - bb);
+      const r = f(s);
+      if (t === 0 || r === s) return r; // exact in f64, or an f32 the error cannot move off
+      const o = step(r, s > r);
+      if ((r + o) / 2 !== s) return r;
+      return t > 0 ? Math.max(r, o) : Math.min(r, o);
+    };
+    let seed = 1805;
+    const rnd = (): number => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
+    let bad = 0, n = 0;
+    for (let i = 0; i < 200000; i++) {
+      // a: world units per device pixel (both signs); b: a pixel centre on a canvas up to 4096 px; c: an origin
+      const a = f((rnd() < 0.5 ? -1 : 1) * 2 ** (-12 + 10 * rnd()));
+      const b = Math.floor(rnd() * 4096) + 0.5;
+      const c = f((rnd() - 0.5) * 2 ** (1 + 8 * rnd()));
+      n++;
+      if (emu(a, b, c) !== ref(a, b, c)) bad++;
+    }
+    expect(n).toBe(200000);
+    expect(bad).toBe(0);
   });
 
   it("builds each entry as a hashed asset, and table.ts fetches it by its GLSL text's key (and nothing else)", async () => {

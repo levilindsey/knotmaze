@@ -15,8 +15,10 @@
 //        - an `out` with no location gets location 0 (the composites' `out vec4 o;`);
 //        - `gl_VertexID` -> `int(gl_VertexIndex)` (the vertex shader);
 //        - `#version 300 es` -> `#version 450`, precision statements and qualifiers dropped (all of gf is highp).
-//      No Y flip: WebGPU's framebuffer rows run top-down where GL's run bottom-up, and the WebGPU draw keeps the GL
-//      memory order by flipping its scissor and the composite's uFlip (s2), so gl_FragCoord is left as it is.
+//        - K1805 s9b: the field pass's world map as an exact fused multiply-add on WebGL's row (wgFmaMap, below),
+//          with one more Loose member, `gfFcH` (the target's height), after the others.
+//      No other Y flip: WebGPU's framebuffer rows run top-down where GL's run bottom-up, and the WebGPU draw keeps the
+//      GL memory order by flipping its scissor and the composite's uFlip (s2), so gl_FragCoord is left as it is.
 //   2. wgTranslate: naga (parse, validate, write WGSL), then wgCheck: the WGSL text parsed and validated again, so
 //      what a table holds is WGSL naga's own frontend accepts, not only what its writer produced.
 // Pure: no DOM, no WebGPU, and naga is passed in (Node's build and tests load naga-wasm's node entry, a browser
@@ -274,11 +276,41 @@ export function wgShortCircuit(src: string): { text: string; rewritten: number; 
   return { text: s, rewritten, left };
 }
 
+// K1805 s9b: the world position as WebGL computes it. ANGLE's D3D11 translation compiles the field pass's
+// `uMap.x * gl_FragCoord.x + uMap.y` to a mad, which the desktop's GPU fuses (one rounding); Dawn compiles WGSL with
+// IEEE strictness, so the same text there, and a WGSL fma() too, rounds twice, and the world position differed in its
+// last bit on 54% (x) and 91% (y) of A_4's pixels, the first term of the field pass that differed (s9b's trace). The
+// port writes both lanes as an exact fused multiply-add from plain f32 operations (gfFmaE: Dekker's product and a
+// compensated sum, so no compiler fusion is needed), with WebGL's own map and WebGL's row (gfFcH - y: H - y is exact
+// in f32 for a pixel centre), which gave bit-equal x and y on all 2.2 Mpx of A_4's rect.
+/** The Loose member holding the target's height for the world map's row (gf_pass.ts drawWg sets it). */
+export const WG_FC_H = "gfFcH";
+const WG_MAP_FROM = "uMap.x * gl_FragCoord.x + uMap.y, uMap.z * gl_FragCoord.y + uMap.w";
+const WG_MAP_TO = `gfFmaE(uMap.x, gl_FragCoord.x, uMap.y), gfFmaE(uMap.z, ${WG_FC_H} - gl_FragCoord.y, uMap.w)`;
+/** fma(a, b, c) from f32 + - * only: a*b = p + e exactly (Veltkamp split by 4097 = 2^12 + 1), p + c = s + t exactly
+ *  (two-sum), then s + (t + e). */
+export const WG_FMA_GLSL = "float gfFmaE(float a, float b, float c) { float p = a * b; float ca = 4097.0 * a; " +
+  "float ah = ca - (ca - a); float al = a - ah; float cb = 4097.0 * b; float bh = cb - (cb - b); float bl = b - bh; " +
+  "float e = (((ah * bh - p) + ah * bl) + al * bh) + al * bl; float s = p + c; float bb = s - p; " +
+  "float t = (p - (s - bb)) + (c - bb); return s + (t + e); }\n";
+
+/** The field pass's world map rewritten as gfFmaE (above); n = how many maps were rewritten. A text that uses the map
+ *  in any other form throws, so a change to it cannot drop the rewrite unnoticed. */
+export function wgFmaMap(src: string): { text: string; n: number } {
+  const parts = src.split(WG_MAP_FROM);
+  const n = parts.length - 1;
+  const text = parts.join(WG_MAP_TO);
+  if (/\buMap\s*\.\s*[xyzw]\s*\*\s*gl_FragCoord/.test(text)) throw new Error("wgFmaMap: uMap used in another form");
+  return { text, n };
+}
+
 /** The GLSL 450 text naga takes and the layout its WGSL binds (see the header; `lazy` false skips wgShortCircuit:
  *  tests and A/Bs only). */
 export function wgPort(src0: string, stage: WgStage = "fragment", lazy = true): { glsl450: string; layout: WgLayout } {
   let src = wgResolve(src0.replace(/\r\n/g, "\n"));
   if (lazy) src = wgShortCircuit(src).text;
+  const fma = wgFmaMap(src);
+  src = fma.text;
   const loose: Omit<WgLoose, "offset">[] = [];
   const tex: { name: string; u: boolean; sample: WgSample }[] = [];
   src = src.replace(/^precision\s+\w+\s+[ui]?sampler2D\s*;\s*$/gm, "");
@@ -312,6 +344,7 @@ export function wgPort(src0: string, stage: WgStage = "fragment", lazy = true): 
     uboSize = Math.ceil(uboSize / 16) * 16;
   }
   src = src.replace(/layout\(std140\)\s*uniform\s+GfU/, "layout(std140, set = 0, binding = 1) uniform GfU");
+  if (fma.n) loose.push({ type: "float", name: WG_FC_H, n: 0 }); // last, so every other member keeps its offset
   let o = 0;
   const lay: WgLoose[] = loose.map((u) => {
     const [s, a] = SZ[u.type];
@@ -327,7 +360,7 @@ export function wgPort(src0: string, stage: WgStage = "fragment", lazy = true): 
     const members = loose.length ? loose.map((u) => `  ${u.type} ${u.name}${u.n ? `[${u.n}]` : ""};`).join("\n") : "  float gfLoosePad;";
     size = Math.max(16, Math.ceil(o / 16) * 16);
     const decl = `layout(std140, set = 0, binding = 0) uniform Loose {\n${members}\n};\n` +
-      `layout(set = 0, binding = ${2 + tex.length}) uniform sampler gSmp;\n`;
+      `layout(set = 0, binding = ${2 + tex.length}) uniform sampler gSmp;\n` + (fma.n ? WG_FMA_GLSL : "");
     // the block goes before the first declaration that could use a uniform, or before main
     let at = src.search(/^uniform|^layout\(set|^layout\(std140|^\/\*U\*\//m);
     if (at < 0) at = src.search(/^void\s+main\s*\(/m);

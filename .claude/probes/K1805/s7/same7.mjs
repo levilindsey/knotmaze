@@ -89,6 +89,14 @@ try {
         });
         say(`${name}_${tag}: under-weave layer hidden (${hid} children)`);
       }
+      // s9b: PLOV=0 hides the pluck overlay's layer (PluckOverlay.layer, over the knot on Pixi's canvas) in both builds
+      if (process.env.PLOV === "0") {
+        const pl = await page.evaluate(() => {
+          const l = window.__knotRenderer().pluckHost?.plucks?.layer; if (!l) return null; l.renderable = false;
+          return { children: l.children.length, active: window.__knotRenderer().pluckHost.plucks.activeCount };
+        });
+        say(`${name}_${tag}: pluck overlay hidden ${JSON.stringify(pl)}`);
+      }
       await page.evaluate(() => { window.__knotRenderer().update(); });
       await sleep(400);
       if (process.env.HIDE !== "0") await page.evaluate(() => { for (const el of document.body.querySelectorAll("*")) if (el.tagName !== "CANVAS" && !el.querySelector("canvas")) el.style.visibility = "hidden"; });
