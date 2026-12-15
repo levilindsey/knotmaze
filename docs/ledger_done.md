@@ -4779,3 +4779,27 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1713 (Done 2026-12-06)
 
 - **K1713** · gf border look: the grey patch under the start marker (the choice pulse past the junction cut) is gone. Done in ddbfaf35f (2026-12-06).
+
+## K1715 (Done 2026-12-07)
+
+- **K1715** · diagnosed: capture noise, the fit camera stops 2e-4 px short after a slow cold settle (docs/design/K1715_diag_brief.md Handoff on k1715-diag); fix and capture rule are K1718. Done in 35a1a2654 (2026-12-07).
+
+## K1718 (Done 2026-12-07)
+
+- **K1718** · fit camera rests exactly on its target (cold vs warm A_4 0 px); capture tools gate on __knotView(); not checked: follow-camera mode, phone. Done in ff4ba7874 (2026-12-07).
+
+## K1717 (Done 2026-12-07)
+
+- **K1717** · KINK EYES 0.91 at tw .64 in the rules is stale (written a253ca112, 2026-10-12; designs and physics moved since), today's worst eye 0.495 on 3zz2a1: same measurement. Rules figure still to correct when physics.md is next edited. Done in 38478f1c0 (2026-12-07).
+
+## K1646 (Done 2026-12-07)
+
+- **K1646** · spike at a fold corner ends in a clean point (Levi: pointed). Done in 93a24245f (2026-12-07).
+
+## K1139 (Done 2026-12-07)
+
+- **K1139** · flip gap fixed; Levi keeps the small near-junction dip (2026-12-07). Done in 3fe63da09 (2026-12-07).
+
+## K1725 (Done 2026-12-07)
+
+- **K1725** · rp=gf says which renderer draws and why (panel + stamp line); Levi 2026-12-07: the Claude app on the phone shows the new renderer on and whole borders, so the broken look there was the cold compile (K1456). Done in a054cce7b (2026-12-07).
