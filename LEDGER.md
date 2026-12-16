@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1852.
+Next free ID: K1853.
 
 ## Urgent
 
@@ -683,11 +683,11 @@ Next free ID: K1852.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s11c, launched 2026-12-15 09:05
-  - branch: k1805-s11c (.claude/worktrees/k1805-s11c); s7-s11b on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s11a/, s11b/; docs/design/K1805_s11b_brief.md Handoff; the phone's link and console reads in the s9d Handoff
-  - next: merge s11c by squash when it reports; then Levi's go on the default (K1849, decisions page card 5); the phone (Levi's go, card 6)
-  - brief: `docs/design/K1805_s11c_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s11d, launched 2026-12-15 10:45
+  - branch: k1805-s11d (.claude/worktrees/k1805-s11d); s7-s11c on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s11a/, s11b/, s11c/ (exp11c bench); docs/design/K1805_s11c_brief.md Handoff; the phone's link and console reads in the s9d Handoff
+  - next: merge s11d by squash when it reports; then Levi's go on the default (K1849, decisions page card 5); the phone (Levi's go, card 6)
+  - brief: `docs/design/K1805_s11d_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -2794,6 +2794,14 @@ Every other item below waits on the trigger it names.
   came at 0.42-0.80 s against s11a's 0.75-1.18 s, untraced; the no-key daily's returning load read +0.06 s (4
   of 5 later, n 5), needs a longer paired run; the agent ran npm test and the build while its pixel-check
   batches (fog, wave ripple) held the perf lock, no timings reported from them
+- **K1852** · K1805 after s11c (docs/design/K1805_s11c_brief.md Handoff): WebGPU's returning load is
+  +0.43-0.48 s behind WebGL: each pass pipeline costs 0.9-1.4 s, 14 ms with the GPU sandbox off (inferred: the
+  AMD driver's DXIL compile, whose DxcCache the sandboxed GPU process cannot write); other GPU vendors
+  unmeasured; FXC instead of DXC costs 40-59 s per pipeline cold. After a cold WebGL page closes, Chrome's GPU
+  process stays busy 20-86 s and holds the next navigation (64-68 s seen; K1468/K1738). lossrv9d.mjs destroys
+  the device 2 ms after the first draw and races the first-picture mark (fell back or recovered by build slot,
+  p 0.07). Four 'PixiJS Error: Could not retrieve shader source' in one mid-reveal WebGL loss record, not
+  rerun. Probe lore: pinning clocks then resizing leaves WebGL's backdrop empty (same11c.mjs REPIN=1)
 
 ## Approved, to schedule (2026-10-11)
 

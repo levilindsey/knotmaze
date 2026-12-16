@@ -333,12 +333,15 @@ export function gfWgFellBack(reason: string): void {
   remember(reason);
 }
 
-/** gf_app.ts, at WebGPU's first picture (performance.now()): a slow one is remembered (3.2 step 4). */
-export function gfWgPictured(now: number): void {
+/** gf_app.ts, at WebGPU's first picture, with WebGPU's own time to it (ms from its GfWg's start): a slow one is
+ *  remembered (3.2 step 4). K1805 s11c: never the time since navigation. A page whose navigation the GPU process held
+ *  (a closed tab's cold WebGL compiles still running: 20-86 s on the desktop) started WebGPU 65 s in and drew 4.7 s
+ *  later, and the record blamed WebGPU for 69.8 s and sent the next 7 days of loads to WebGL. */
+export function gfWgPictured(ms: number): void {
   if (boot.slowChecked) return;
   boot.slowChecked = true;
-  if (now > SLOW_MS && !boot.everHidden && !(typeof document !== "undefined" && document.hidden)) {
-    remember(`slow first picture (${(now / 1000).toFixed(1)} s)`);
+  if (ms > SLOW_MS && !boot.everHidden && !(typeof document !== "undefined" && document.hidden)) {
+    remember(`slow first picture (${(ms / 1000).toFixed(1)} s)`);
   }
 }
 

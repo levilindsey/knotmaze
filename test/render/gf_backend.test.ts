@@ -8,6 +8,7 @@ import {
   DROP_WAIT_MS,
   RECORD_KEY,
   RETRY_MS,
+  SLOW_MS,
   WG_CANVAS_FORMATS,
   browserOf,
   checkAdapter,
@@ -15,6 +16,7 @@ import {
   dropDevice,
   gfStartBackend,
   gfWgEarly,
+  gfWgPictured,
   noteOf,
   parseGfbKey,
   parseWgFault,
@@ -366,6 +368,20 @@ describe("K1805 s11b: the early start (the loader's boot asks for WebGPU's adapt
     await Promise.resolve();
     expect(g2.dev.destroy).toHaveBeenCalledTimes(1);
     expect(ge.__knotGfWgEarly).toBeNull();
+  });
+  it("K1805 s11c: a slow first picture is WebGPU's own time (gf_app passes it from its GfWg's start), once a load", () => {
+    const gr = globalThis as { __knotGfWgRemembered?: WgRecord | null };
+    fake();
+    gfStartBackend("?1&gfb=auto", "abc1234");
+    gfWgPictured(4700); // s11c rev_au: WebGPU started 65.0 s into a held navigation and drew 4.7 s later
+    expect(gr.__knotGfWgRemembered).toBeNull();
+    gfWgPictured(SLOW_MS + 1); // checked once a load
+    expect(gr.__knotGfWgRemembered).toBeNull();
+    gfStartBackend("?1&gfb=auto", "abc1234");
+    gfWgPictured(SLOW_MS + 1);
+    expect(gr.__knotGfWgRemembered?.reason).toBe("slow first picture (15.0 s)");
+    expect(JSON.parse(localStorage.getItem(RECORD_KEY) ?? "{}").reason).toBe("slow first picture (15.0 s)");
+    delete gr.__knotGfWgRemembered;
   });
 });
 

@@ -2031,7 +2031,7 @@ export function createGfApp(
       // K1805 s8: WebGPU's first picture (a slow one is remembered); a loss episode ends with gf drawing again
       if (wg) {
         wgDrew = true;
-        gfWgPictured(presentedAt);
+        gfWgPictured(presentedAt - wg.stats.startAt); // K1805 s11c: WebGPU's own time, not the navigation's
       }
       if (wgLossOpen) {
         wgLossOpen = false;
