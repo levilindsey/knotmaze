@@ -290,7 +290,8 @@ const wgAttach = (pass: GfPass, route: [boolean, boolean]): GfWg | null => {
 
 /** K1803: make gf's pass and start its compile worker now (main.ts, right after app.init). `instant`: the
  *  appearance sequence is "instant" (no reveal route). Never throws. Returns, when a worker was started, a promise
- *  that settles on the worker's first word (its first links issued, or a failure), else null. */
+ *  that settles on the worker's first word (its first links issued, or a failure); K1805 s11b: under WebGPU, one
+ *  that settles a task after its first pipelines are issued (GfWg.issued); else null. */
 export function gfPrestart(renderer: unknown, instant: boolean): Promise<void> | null {
   try {
     if (pre || appMade || opts().early === false) return null;
@@ -304,7 +305,11 @@ export function gfPrestart(renderer: unknown, instant: boolean): Promise<void> |
     if (wg) wg.onFail = (why) => { wgDemote(why); if (pass.wg === wg) pass.wg = null; };
     const p: GfPre = { g, key: passKey(g), pass, khr: hasKhr(g), route, job: null, w: null, at: -1, heard: [], erred: false };
     pre = p;
-    if (wg || !p.khr) return null;
+    // K1805 s11b: under WebGPU, a promise that settles once the first pipelines are issued (or the backend failed),
+    // then a task later, so Chromium has sent them to the GPU process before main's boot runs (s11b tr1: issued
+    // only after the boot's long task, at 0.53 s)
+    if (wg) return wg.issued().then(() => new Promise<void>((r) => setTimeout(r, 0)));
+    if (!p.khr) return null;
     const job = compileJob(pass, p.route);
     if (!job) return null;
     const w = spawnCompileWorker();

@@ -13,6 +13,8 @@ import {
   checkAdapter,
   decideStart,
   dropDevice,
+  gfStartBackend,
+  gfWgEarly,
   noteOf,
   parseGfbKey,
   parseWgFault,
@@ -286,6 +288,84 @@ describe("dropDevice: a failed device goes once its pipelines settle", () => {
     f.settle();
     await vi.advanceTimersByTimeAsync(0);
     expect(f.dev.destroy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("K1805 s11b: the early start (the loader's boot asks for WebGPU's adapter and device)", () => {
+  const ge = globalThis as { __knotGfWgEarly?: unknown };
+  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0.0.0 Safari/537.36";
+  const fake = (o: { records?: string | null; features?: string[] } = {}) => {
+    const dev = { destroy: vi.fn() };
+    const ad = {
+      info: {}, features: new Set(o.features ?? ["shader-f16"]), limits: { maxUniformBufferBindingSize: 65536 },
+      requestDevice: vi.fn(async () => dev),
+    };
+    const gpu = { requestAdapter: vi.fn(async () => ad), getPreferredCanvasFormat: () => "bgra8unorm" };
+    vi.stubGlobal("navigator", { userAgent: UA, gpu });
+    const items = new Map<string, string>();
+    if (o.records) items.set(RECORD_KEY, o.records);
+    vi.stubGlobal("localStorage", { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => items.set(k, v) });
+    return { gpu, ad, dev };
+  };
+  afterEach(() => { vi.unstubAllGlobals(); delete ge.__knotGfWgEarly; });
+
+  it("asks nothing without a key (the build's default is gl), under gfb=gl, or with a gfw= fault", () => {
+    for (const q of ["", "?4.FGH1HtvQeDjm6e4BII", "?daily=1", "?1&tlk=border&gfb=gl", "?1&gfb=wgpu&gfw=soft", "?1&gfb=auto&gfw=hang"]) {
+      const f = fake();
+      gfWgEarly(q);
+      expect(f.gpu.requestAdapter).not.toHaveBeenCalled();
+      expect(ge.__knotGfWgEarly).toBeUndefined();
+      vi.unstubAllGlobals();
+    }
+  });
+  it("asks for the adapter, then the device at gf's uniform need, under gfb=wgpu and gfb=auto with no record", async () => {
+    for (const q of ["?1&gfb=wgpu", "?1&gfb=auto"]) {
+      const f = fake();
+      gfWgEarly(q);
+      gfWgEarly(q); // once
+      expect(f.gpu.requestAdapter).toHaveBeenCalledTimes(1);
+      await (ge.__knotGfWgEarly as { device: Promise<unknown> }).device;
+      expect(f.ad.requestDevice).toHaveBeenCalledTimes(1);
+      expect(f.ad.requestDevice).toHaveBeenCalledWith({ requiredLimits: { maxUniformBufferBindingSize: 65536 } });
+      delete ge.__knotGfWgEarly;
+      vi.unstubAllGlobals();
+    }
+  });
+  it("auto: nothing while a record for this browser is young enough to send the load to WebGL", () => {
+    const r = JSON.stringify(rec({ browser: "Chrome/158", at: Date.now() - 1000 }));
+    const f = fake({ records: r });
+    gfWgEarly("?1&gfb=auto");
+    expect(f.gpu.requestAdapter).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    const old = JSON.stringify(rec({ browser: "Chrome/158", at: Date.now() - RETRY_MS - 1 }));
+    const g2 = fake({ records: old });
+    gfWgEarly("?1&gfb=auto");
+    expect(g2.gpu.requestAdapter).toHaveBeenCalledTimes(1);
+  });
+  it("asks for no device on an adapter checkAdapter refuses", async () => {
+    const f = fake({ features: [] }); // Windows, neither shader-f16 nor subgroups: FXC
+    gfWgEarly("?1&gfb=wgpu");
+    expect(await (ge.__knotGfWgEarly as { device: Promise<unknown> }).device).toBeNull();
+    expect(f.ad.requestDevice).not.toHaveBeenCalled();
+  });
+  it("gfStartBackend: a load that draws with WebGL destroys the early device; a WebGPU load without one asks", async () => {
+    const r = JSON.stringify(rec({ browser: "Chrome/158", build: "zzz9999", at: Date.now() - 1000 }));
+    const f = fake({ records: r });
+    gfWgEarly("?1&gfb=auto"); // the boot cannot know the build: the record holds for this browser, so it waits
+    expect(f.gpu.requestAdapter).not.toHaveBeenCalled();
+    expect(gfStartBackend("?1&gfb=auto", "abc1234").backend).toBe("wgpu"); // another build: WebGPU, asked now
+    expect(f.gpu.requestAdapter).toHaveBeenCalledTimes(1);
+    delete ge.__knotGfWgEarly;
+    vi.unstubAllGlobals();
+    const g2 = fake();
+    gfWgEarly("?1&gfb=auto");
+    const early = ge.__knotGfWgEarly as { device: Promise<unknown> };
+    // (decideStart sends this load to WebGL only through a record; here a gfb=gl start after the boot asked)
+    expect(gfStartBackend("?1&gfb=gl", "abc1234").backend).toBe("gl");
+    await early.device;
+    await Promise.resolve();
+    expect(g2.dev.destroy).toHaveBeenCalledTimes(1);
+    expect(ge.__knotGfWgEarly).toBeNull();
   });
 });
 

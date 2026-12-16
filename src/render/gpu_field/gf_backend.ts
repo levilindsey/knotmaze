@@ -204,6 +204,7 @@ type G = {
   __knotGfWgDevice?: unknown;
   __knotGfWgRecord?: WgRecord | null;
   __knotGfWgRemembered?: WgRecord | null;
+  __knotGfWgEarly?: unknown; // K1805 s11b: gfWgEarly's requests (GE)
 };
 const g = globalThis as G;
 let boot = { build: "", browser: "", adapter: "", key: null as GfbKey, remembers: false, everHidden: false, slowChecked: false };
@@ -235,7 +236,79 @@ export function gfStartBackend(search: string, build: string): StartChoice {
     boot.everHidden = document.hidden;
     document.addEventListener("visibilitychange", () => { if (document.hidden) boot.everHidden = true; });
   }
+  // K1805 s11b: WebGPU's adapter and device now, if the loader's boot did not ask (gfWgEarly); a load that draws with
+  // WebGL drops what the boot asked for
+  if (c.backend === "wgpu") { if (g.__knotGfWgFault === null) startWgEarly(WG_EARLY_UBO); } else dropWgEarly();
   return c;
+}
+
+// ---- K1805 s11b: the early start ----
+
+/** What the early start asked for: the adapter, and the device on it (null when the adapter fails checkAdapter or
+ *  the request fails: openWgDevice then asks as before). */
+interface WgEarly {
+  need: number;
+  adapter: Promise<GPUAdapter | null>;
+  device: Promise<GPUDevice | null>;
+}
+type GE = { __knotGfWgEarly?: WgEarly | null };
+/** gf_wgpu.ts's UBO_BYTES: the uniform limit the early device asks for (openWgDevice adopts it only at that need) */
+export const WG_EARLY_UBO = 65536;
+
+/** K1805 s11b: the loader's boot (src/loader/loader_boot.ts, ~13 ms into the load), with the query it loaded with.
+ *  Asks for WebGPU's adapter and device at once when this load will draw with WebGPU: `gfb=wgpu`, or `gfb=auto` (or
+ *  an auto default) with no record for this browser young enough to send it to WebGL (the boot cannot know the
+ *  build: such a load waits for gfStartBackend, which asks then if it decides WebGPU). Never with a `gfw=` fault (its
+ *  path is openWgDevice's own) or without navigator.gpu. Traced (s11b tr1): asked at main's prestart, the adapter
+ *  came only after the boot's long task (0.49 s), the device at 0.51 s and the pass pipelines were issued at 0.53 s;
+ *  each takes the driver 0.9-1.4 s whenever it starts. No key (BUILD_DEFAULT gl): nothing is asked. */
+export function gfWgEarly(search: string): void {
+  try {
+    if ((globalThis as GE).__knotGfWgEarly !== undefined) return;
+    if (parseWgFault(search) !== null) return;
+    const key = parseGfbKey(search);
+    const want = key ?? (BUILD_DEFAULT === "auto" ? "auto" : "gl");
+    if (want === "gl") return;
+    if (want === "auto") {
+      const r = readRecord(localRecordStore());
+      const now = Date.now();
+      if (r && r.browser === browserOf(navigator.userAgent) && now - r.at >= 0 && now - r.at < RETRY_MS) return;
+    }
+    startWgEarly(WG_EARLY_UBO);
+  } catch {
+    // gfStartBackend asks again
+  }
+}
+
+function startWgEarly(need: number): void {
+  const ge = globalThis as GE;
+  if (ge.__knotGfWgEarly !== undefined) return;
+  const gpu = typeof navigator !== "undefined" ? (navigator as Navigator & { gpu?: GPU }).gpu : undefined;
+  if (!gpu) return;
+  const adapter = gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
+  const device = adapter.then((ad) => {
+    if (!ad || checkAdapter(factsOf(ad, null).facts, need) !== null) return null;
+    return ad.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: need } }).catch(() => null);
+  }).catch(() => null);
+  ge.__knotGfWgEarly = { need, adapter, device };
+}
+
+/** openWgDevice: the early start's requests, once (null when there were none, or at another need). */
+function takeWgEarly(need: number): WgEarly | null {
+  const ge = globalThis as GE;
+  const e = ge.__knotGfWgEarly ?? null;
+  if (!e || e.need !== need) return null;
+  ge.__knotGfWgEarly = null;
+  return e;
+}
+
+/** A load that draws with WebGL: the early device, if one opens, goes. */
+function dropWgEarly(): void {
+  const ge = globalThis as GE;
+  const e = ge.__knotGfWgEarly;
+  if (!e) return;
+  ge.__knotGfWgEarly = null;
+  void e.device.then((d) => { try { d?.destroy(); } catch { /* gone */ } });
 }
 
 /** The status line's note: "WebGPU", or "WebGL (<why>)" with only the reason's first line, at most 120 characters (a
@@ -306,7 +379,9 @@ export async function openWgDevice(needUbo: number, adapter?: (d: Record<string,
   const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;
   if (!gpu) throw new Error("WebGPU is absent (no navigator.gpu)");
   const never = <T>(): Promise<T> => new Promise<T>(() => {});
-  const ad0 = await withTimeout(fault === "hang" ? never<GPUAdapter | null>() : gpu.requestAdapter({ powerPreference: "high-performance" }), ADAPTER_TIMEOUT_MS, "requestAdapter");
+  // K1805 s11b: the loader's boot (or gfStartBackend) may have asked already (gfWgEarly); a fault asks here
+  const early = fault === null ? takeWgEarly(needUbo) : null;
+  const ad0 = await withTimeout(fault === "hang" ? never<GPUAdapter | null>() : early ? early.adapter : gpu.requestAdapter({ powerPreference: "high-performance" }), ADAPTER_TIMEOUT_MS, "requestAdapter");
   const ad = fault === "noad" ? null : ad0;
   let facts: AdapterFacts | null = null;
   if (ad) {
@@ -318,7 +393,8 @@ export async function openWgDevice(needUbo: number, adapter?: (d: Record<string,
   }
   const no = checkAdapter(facts, needUbo);
   if (no) throw new Error(no);
-  const req = fault === "devhang" ? never<GPUDevice>() : ad!.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: needUbo } });
+  const ask = (): Promise<GPUDevice> => ad!.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: needUbo } });
+  const req = fault === "devhang" ? never<GPUDevice>() : early ? early.device.then((d) => d ?? ask()) : ask();
   const dev = await withTimeout(req, DEVICE_TIMEOUT_MS, "requestDevice", (d) => d.destroy());
   try {
     // the context, made and configured on a small canvas of its own now, not at the first composite seconds later

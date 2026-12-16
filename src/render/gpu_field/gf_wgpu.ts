@@ -39,7 +39,8 @@ interface WgProg {
   i: Int32Array;
   u: Uint32Array;
 }
-interface WgJob { kind: string; at: number; tMs: number; tAt: number; readyAt: number; prog: WgProg | null }
+/** `issued` (K1805 s11b): settles once the job's createRenderPipelineAsync has been called, or the job has ended */
+interface WgJob { kind: string; at: number; tMs: number; tAt: number; readyAt: number; prog: WgProg | null; issued: Promise<void>; issue: () => void }
 type TxMsg = { id: number; wgsl?: string; layout?: WgLayout; ms?: number; error?: string };
 
 /** The probes' view (globalThis.__knotGfWg): the timeline (performance.now() ms) and the adapter. */
@@ -256,7 +257,9 @@ export class GfWg implements GfWgHook {
 
   want(src: string, kind = "pass"): void {
     if (this.dead || this.jobs.has(src)) return;
-    const job: WgJob = { kind, at: performance.now(), tMs: -1, tAt: -1, readyAt: -1, prog: null };
+    let issue = (): void => {};
+    const issued = new Promise<void>((r) => { issue = r; });
+    const job: WgJob = { kind, at: performance.now(), tMs: -1, tAt: -1, readyAt: -1, prog: null, issued, issue };
     this.jobs.set(src, job);
     this.inflight++;
     // K1805 s7: "bg" (an effect, into the effect texture) and "blit" draw with the table's BG_VS (its top-down vUV);
@@ -284,12 +287,14 @@ export class GfWg implements GfWgHook {
       if (this.dead) return;
       let pipe: GPURenderPipeline;
       try {
-        pipe = await dev.createRenderPipelineAsync({
+        const asked = dev.createRenderPipelineAsync({
           layout: dev.createPipelineLayout({ bindGroupLayouts: [bgl] }),
           vertex: { module: vmod, entryPoint: bgPass ? "main" : "vs" },
           fragment: { module, entryPoint: "main", targets: [blend ? { format, blend } : { format }] },
           primitive: { topology: "triangle-list" },
         });
+        job.issue();
+        pipe = await asked;
       } catch (e) {
         const info = await module.getCompilationInfo().catch(() => null);
         const m = info?.messages.find((x) => x.type === "error");
@@ -299,7 +304,14 @@ export class GfWg implements GfWgHook {
       job.prog = { layout: L, pipe, bgl, loose: dev.createBuffer({ size: L.size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), ab, f: new Float32Array(ab), i: new Int32Array(ab), u: new Uint32Array(ab) };
       job.readyAt = performance.now();
       this.stats.jobs.push({ kind, at: job.at, from: r.from, translateMs: job.tMs, translatedAt: job.tAt, readyAt: job.readyAt });
-    })().then(() => { this.inflight--; this.onReady?.(); }, (e) => { this.inflight--; this.fail(e instanceof Error ? e.message : String(e)); });
+    })().then(() => { job.issue(); this.inflight--; this.onReady?.(); }, (e) => { job.issue(); this.inflight--; this.fail(e instanceof Error ? e.message : String(e)); });
+  }
+
+  /** K1805 s11b: settles once every pipeline asked for so far has been issued to the device (or its job ended, or
+   *  this backend failed). gf_app.ts gfPrestart: main waits for it before the boot's long task, so the pipelines
+   *  reach the GPU process (Chromium sends WebGPU's commands at the end of a microtask checkpoint) before it. */
+  issued(): Promise<void> {
+    return Promise.all([...this.jobs.values()].map((j) => j.issued)).then(() => undefined);
   }
 
   /** K1805 s7: the backdrop's vertex module, the table's translation of BG_VS (never a worker's: it is always built). */

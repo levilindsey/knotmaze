@@ -282,9 +282,12 @@ async function main(): Promise<void> {
   // the longest main waits after app.init for gf's module, then for its compile worker's first links (below)
   const GF_EARLY_WAIT_MS = 50;
   const GF_ISSUE_WAIT_MS = 80;
+  // K1805 s11b: under WebGPU, for its first pipelines to be issued (the device, then the table's WGSL): they take the
+  // driver 0.9-1.4 s from then, and the first picture waits for them, not for the boot
+  const GF_WG_ISSUE_WAIT_MS = 250;
   gfBootGlobals(window.location.search);
   // K1805 s8: gf's backend (`gfb=`, the build's default, the remembered outcome), once, before the prestart
-  gfStartBackend(window.location.search, BUILD_SHA);
+  const gfStart = gfStartBackend(window.location.search, BUILD_SHA);
   let gfEarly = null as GfAppModule | null; // set by the import's callback (no narrowing to null)
   const gfEarlyLoad: Promise<GfAppModule | null> | null = gfFault() !== null ? null
     : import("./render/gpu_field/gf_app").then((m) => (gfEarly = m), () => null);
@@ -319,7 +322,7 @@ async function main(): Promise<void> {
       // started at 0.50 s, linking from 0.61 s, as before): wait until it has issued the first links, at most
       // GF_ISSUE_WAIT_MS, before the boot's long task.
       const issued = prestart(gfEarly);
-      if (issued) await Promise.race([issued, wait(GF_ISSUE_WAIT_MS)]);
+      if (issued) await Promise.race([issued, wait(gfStart.backend === "wgpu" ? GF_WG_ISSUE_WAIT_MS : GF_ISSUE_WAIT_MS)]);
     } else void gfEarlyLoad.then((m) => { if (m) prestart(m); });
   }
 

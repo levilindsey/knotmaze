@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- K1805 s11b (exp11b.html): how long the WebGPU pass pipelines take to build, outside the app. exp11b.mjs serves it
+     beside copies of a build's pass table entries (a.json, b.json, c.json, ...) and reads window.__r.
+     ?m=par: all at once (as gf_wgpu.ts asks them); seq: one after another; f=<names> which entries (default a,b,c);
+     busy=<ms>: hold the main thread that long right after asking (as the app's startup does). -->
+<meta charset="utf-8"><title>exp11b</title><body><pre id="o">running</pre><script type="module">
+const q = new URLSearchParams(location.search);
+const m = q.get("m") ?? "par";
+const files = (q.get("f") ?? "a,b,c").split(",");
+const busy = +(q.get("busy") ?? 0);
+const r = { m, files, t: {}, pipes: [] };
+const T = (k) => (r.t[k] = +performance.now().toFixed(1));
+try {
+  T("start");
+  const entsP = Promise.all(files.map((f) => fetch(f + ".json").then((x) => x.json())));
+  const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); T("adapter");
+  r.info = ad.info ? { vendor: ad.info.vendor, arch: ad.info.architecture, desc: ad.info.description } : null;
+  const dev = await ad.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: 65536 } }); T("device");
+  const ents = await entsP; T("fetched");
+  const VS = "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {\n"
+    + "  return vec4<f32>(select(-1.0, 3.0, i == 1u), select(-1.0, 3.0, i == 2u), 0.0, 1.0);\n}\n";
+  const vs = dev.createShaderModule({ code: VS });
+  const one = (e, i) => {
+    const L = e.layout;
+    const entries = [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }];
+    if (L.ubo) entries.push({ binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } });
+    for (const t of L.tex) entries.push({ binding: t.binding, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: t.sample } });
+    entries.push({ binding: L.smpBinding, visibility: GPUShaderStage.FRAGMENT, sampler: { type: L.filter ? "filtering" : "non-filtering" } });
+    const bgl = dev.createBindGroupLayout({ entries });
+    const t0 = performance.now();
+    const module = dev.createShaderModule({ code: e.wgsl });
+    const p = dev.createRenderPipelineAsync({
+      layout: dev.createPipelineLayout({ bindGroupLayouts: [bgl] }),
+      vertex: { module: vs, entryPoint: "vs" },
+      fragment: { module, entryPoint: "main", targets: [{ format: "rgba32uint" }] },
+      primitive: { topology: "triangle-list" },
+    });
+    return p.then(() => { const t1 = performance.now(); r.pipes[i] = { f: files[i], at: +t0.toFixed(1), ms: +(t1 - t0).toFixed(1), ready: +t1.toFixed(1) }; });
+  };
+  if (m === "seq") { for (let i = 0; i < ents.length; i++) await one(ents[i], i); }
+  else {
+    const ps = ents.map(one);
+    if (busy > 0) { const e = performance.now() + busy; while (performance.now() < e) { } T("busyEnd"); }
+    await Promise.all(ps);
+  }
+  T("done");
+} catch (e) { r.error = String(e); }
+window.__r = r;
+document.getElementById("o").textContent = JSON.stringify(r, null, 1);
+</script>

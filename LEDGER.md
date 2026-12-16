@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1851.
+Next free ID: K1852.
 
 ## Urgent
 
@@ -683,11 +683,11 @@ Next free ID: K1851.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s11b, launched 2026-12-15 07:10
-  - branch: k1805-s11b (.claude/worktrees/k1805-s11b); s7-s11a on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s11a/; docs/design/K1805_s11a_brief.md Handoff; the phone's link and console reads in the s9d Handoff
-  - next: merge s11b by squash when it reports; Levi's go on the default (decisions page); the phone (Levi's go, card 6)
-  - brief: `docs/design/K1805_s11b_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s11c, launched 2026-12-15 09:05
+  - branch: k1805-s11c (.claude/worktrees/k1805-s11c); s7-s11b on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s11a/, s11b/; docs/design/K1805_s11b_brief.md Handoff; the phone's link and console reads in the s9d Handoff
+  - next: merge s11c by squash when it reports; then Levi's go on the default (K1849, decisions page card 5); the phone (Levi's go, card 6)
+  - brief: `docs/design/K1805_s11c_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -2789,6 +2789,11 @@ Every other item below waits on the trigger it names.
   +4.5/+5.4 s (hang/devhang, the 5 s watchdog), once per browser; what the page draws after K1550's reload on
   a mid-load WebGL context loss is not captured. Probe lore to file in .claude/rules: Chrome 158 keeps WebGPU
   under --disable-features=WebGPU (use WebGPUService for no adapter); about:blank has no navigator.gpu
+- **K1851** · K1805 after s11b (docs/design/K1805_s11b_brief.md Handoff): kit fixes owed (same11.mjs counts
+  the adapter's console line as an error; fb11's loads.txt row breaks on a reason with newlines); fallbacks
+  came at 0.42-0.80 s against s11a's 0.75-1.18 s, untraced; the no-key daily's returning load read +0.06 s (4
+  of 5 later, n 5), needs a longer paired run; the agent ran npm test and the build while its pixel-check
+  batches (fog, wave ripple) held the perf lock, no timings reported from them
 
 ## Approved, to schedule (2026-10-11)
 

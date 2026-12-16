@@ -20,12 +20,17 @@ import {
   type LoaderWireCfg,
 } from "../ui/loader_config";
 import type { BootLoader } from "./boot_loader";
+import { gfWgEarly } from "../render/gpu_field/gf_backend";
 
 declare const window: Window & {
   __KNOT_LOADER_WORKER__?: string;
   __knotBootLoader?: BootLoader | null;
   __knotLoaderT0?: number;
 };
+
+// K1805 s11b: a load that will draw gf with WebGPU (a `gfb=` key; nothing without one) asks for its adapter and device
+// now, while the app bundle downloads (gf_backend.ts gfWgEarly)
+gfWgEarly(location.search);
 
 const el = document.getElementById("knot-loading");
 if (el) {
