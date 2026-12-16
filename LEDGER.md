@@ -683,11 +683,11 @@ Next free ID: K1853.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s11d, launched 2026-12-15 10:45
-  - branch: k1805-s11d (.claude/worktrees/k1805-s11d); s7-s11c on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s11a/, s11b/, s11c/ (exp11c bench); docs/design/K1805_s11c_brief.md Handoff; the phone's link and console reads in the s9d Handoff
-  - next: merge s11d by squash when it reports; then Levi's go on the default (K1849, decisions page card 5); the phone (Levi's go, card 6)
-  - brief: `docs/design/K1805_s11d_brief.md`
+  - owner: claude session 09c7a672 (coordinator); agent k1805-s11e on s11d's branch, launched 2026-12-15 12:35
+  - branch: k1805-s11d (.claude/worktrees/k1805-s11d), last commit a5e3236ac, not merged; s7-s11c on mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s11a/ to s11d/; the s11d Handoff in docs/design/K1805_s11d_brief.md on the branch
+  - next: s11e's drag, pose, fault and loss checks decide the squash of k1805-s11d; then Levi's go on the default (K1849, decisions page card 5); the phone (card 6)
+  - brief: `docs/design/K1805_s11e_brief.md`
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
