@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- K1805 s11d (exp11d.html, from s11c exp11c.html): each listed entry's pass pipeline built alone, reps times, each time
+     on a new adapter + device (so Dawn's per-device pipeline cache never answers). In a fresh profile the first build
+     of an entry is cold (DXC + driver); the later ones hit Dawn's blob cache and time the driver's DXIL -> ISA alone.
+     ?f=<names>&reps=<n>. exp11d.ps1 serves it beside <name>.json files (var11d.mjs). Reads window.__r. -->
+<meta charset="utf-8"><title>exp11d</title><body><pre id="o">running</pre><script type="module">
+const q = new URLSearchParams(location.search);
+const files = (q.get("f") ?? "a").split(",");
+const reps = +(q.get("reps") ?? 3);
+const r = { files, reps, pipes: [] };
+try {
+  const ents = await Promise.all(files.map((f) => fetch(f + ".json").then((x) => x.json())));
+  const VS = "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {\n"
+    + "  return vec4<f32>(select(-1.0, 3.0, i == 1u), select(-1.0, 3.0, i == 2u), 0.0, 1.0);\n}\n";
+  for (let i = 0; i < ents.length; i++) {
+    const e = ents[i], L = e.layout, ms = [];
+    for (let k = 0; k < reps; k++) {
+      const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+      const dev = await ad.requestDevice({ requiredLimits: { maxUniformBufferBindingSize: 65536 } });
+      const entries = [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }];
+      if (L.ubo) entries.push({ binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } });
+      for (const t of L.tex) entries.push({ binding: t.binding, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: t.sample } });
+      entries.push({ binding: L.smpBinding, visibility: GPUShaderStage.FRAGMENT, sampler: { type: L.filter ? "filtering" : "non-filtering" } });
+      const bgl = dev.createBindGroupLayout({ entries });
+      const vs = dev.createShaderModule({ code: VS });
+      dev.pushErrorScope("validation");
+      const t0 = performance.now();
+      const module = dev.createShaderModule({ code: e.wgsl });
+      let err = null;
+      try {
+        await dev.createRenderPipelineAsync({
+          layout: dev.createPipelineLayout({ bindGroupLayouts: [bgl] }),
+          vertex: { module: vs, entryPoint: "vs" },
+          fragment: { module, entryPoint: "main", targets: [{ format: "rgba32uint" }] },
+          primitive: { topology: "triangle-list" },
+        });
+      } catch (x) { err = String(x).slice(0, 300); }
+      const t1 = performance.now();
+      const ve = await dev.popErrorScope();
+      if (ve) err = (err ?? "") + " | " + ve.message.slice(0, 300);
+      ms.push(+(t1 - t0).toFixed(1));
+      if (err) r.pipes.push({ f: files[i], k, err });
+      dev.destroy();
+    }
+    r.pipes.push({ f: files[i], ms });
+  }
+} catch (e) { r.error = String(e); }
+window.__r = r;
+document.getElementById("o").textContent = JSON.stringify(r, null, 1);
+</script>

@@ -19,8 +19,9 @@
 //          with one more Loose member, `gfFcH` (the target's height), after the others.
 //      No other Y flip: WebGPU's framebuffer rows run top-down where GL's run bottom-up, and the WebGPU draw keeps the
 //      GL memory order by flipping its scissor and the composite's uFlip (s2), so gl_FragCoord is left as it is.
-//   2. wgTranslate: naga (parse, validate, write WGSL), then wgCheck: the WGSL text parsed and validated again, so
-//      what a table holds is WGSL naga's own frontend accepts, not only what its writer produced.
+//   2. wgTranslate: naga (parse, validate, write WGSL), K1805 s11d's wgRollLoops on its output (loop bounds made
+//      opaque, same values: the driver's compile on every visit), then wgCheck: the WGSL text parsed and validated
+//      again, so what a table holds is WGSL naga's own frontend accepts, not only what its writer produced.
 // Pure: no DOM, no WebGPU, and naga is passed in (Node's build and tests load naga-wasm's node entry, a browser
 // worker its wasm on demand), so importing this module downloads nothing.
 import type { Module, ModuleInfo } from "naga-wasm";
@@ -397,14 +398,50 @@ export interface WgNaga {
   writeWgsl(module: Module, info: ModuleInfo): string;
 }
 
-/** A program's WGSL and layout: wgPort, then naga's GLSL frontend, validator and WGSL writer (entry point `main`). */
-export function wgTranslate(naga: WgNaga, src: string, stage: WgStage = "fragment"): { wgsl: string; layout: WgLayout } {
+/** K1805 s11d: the opaque zero wgRollLoops adds to a loop's literal bound (a fragment's x is never below -1e30). */
+export const WG_ROLL_ZERO = "select(0i, 1i, gl_FragCoord_1.x < -1e30f)";
+
+/** K1805 s11d: every `loop` of naga's WGSL whose head test compares with an i32 literal (`if !((_e3 < 4i)) {`) gets
+ *  that literal made opaque, the same value (`(4i + WG_ROLL_ZERO)`), so neither DXC nor the driver can unroll the
+ *  loop: on the desktop's AMD driver (DXIL to ISA in CreateGraphicsPipelineState, paid on every visit, the GPU
+ *  sandbox keeping no cache of it) that took pass c's pipeline from 1226 to 837 ms and a's from 680 to 578
+ *  (exp11d v10/v11, docs/design/K1805_s11d_brief.md). The values are the same on every pixel; only the shape the
+ *  compilers see changes. Only in a fragment program that has naga's `gl_FragCoord_1` and takes no derivative and
+ *  no implicit-lod sample: the bound now varies per pixel, and WGSL's uniformity analysis would refuse those under
+ *  it. WebGPU only (WebGL's GLSL never passes here). */
+export function wgRollLoops(wgsl: string): { wgsl: string; n: number } {
+  if (!/^var<private> gl_FragCoord_1: vec4<f32>;$/m.test(wgsl)) return { wgsl, n: 0 };
+  if (/\b(?:textureSample(?:Bias|Compare)?|dpdx\w*|dpdy\w*|fwidth\w*)\s*\(/.test(wgsl)) return { wgsl, n: 0 };
+  const lines = wgsl.split("\n");
+  let n = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*loop \{\s*$/.test(lines[i])) continue;
+    for (let k = i + 1; k < Math.min(i + 6, lines.length); k++) {
+      if (!/^\s*if !?\(/.test(lines[k])) continue;
+      lines[k] = lines[k].replace(/(<=?) (\d+)i\)/g, (_m, op: string, v: string) => (n++, `${op} (${v}i + ${WG_ROLL_ZERO}))`));
+      break;
+    }
+  }
+  return { wgsl: lines.join("\n"), n };
+}
+
+/** K1805 s11d: which programs wgRollLoops runs on: gf's field passes only (their GLSL defines MAXP). Rolled, the
+ *  paper backdrop's two noise loops drew its whole background up to 10 levels off WebGL's (gl against auto on L,
+ *  408,895 px beyond 2, s11d_sc), so the backdrops, composites and the bend keep naga's text. */
+export function wgRolls(src: string): boolean {
+  return /\bMAXP\b/.test(src);
+}
+
+/** A program's WGSL and layout: wgPort, then naga's GLSL frontend, validator and WGSL writer (entry point `main`),
+ *  then (K1805 s11d) wgRollLoops on the programs wgRolls names; `roll` false skips it (tests and A/Bs only). */
+export function wgTranslate(naga: WgNaga, src: string, stage: WgStage = "fragment", roll = wgRolls(src)): { wgsl: string; layout: WgLayout } {
   const { glsl450, layout } = wgPort(src, stage);
   const mod = naga.parseGlsl(glsl450, { stage });
   try {
     const info = naga.validate(mod);
     try {
-      return { wgsl: naga.writeWgsl(mod, info), layout };
+      const wgsl = naga.writeWgsl(mod, info);
+      return { wgsl: roll ? wgRollLoops(wgsl).wgsl : wgsl, layout };
     } finally { info.free(); }
   } finally { mod.free(); }
 }

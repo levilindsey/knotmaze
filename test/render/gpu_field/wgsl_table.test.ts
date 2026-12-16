@@ -20,7 +20,7 @@ import { LOOK_COMP_FS } from "../../../src/render/gpu_field/gf_look";
 import { COMP_FS, GfComposite, GfPass, packComp } from "../../../src/render/gpu_field/gf_pass";
 import { gfDefaultSources, gfPassSources } from "../../../src/render/gpu_field/wgsl/sources";
 import { gfWgslRows, type GfWgslRow } from "../../../src/render/gpu_field/wgsl/table_build";
-import { WG_FC_H, WG_FMA_GLSL, wgCheck, wgFmaMap, wgKey, wgPort, wgResolve, wgShortCircuit, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
+import { WG_FC_H, WG_FMA_GLSL, WG_ROLL_ZERO, wgCheck, wgFmaMap, wgKey, wgPort, wgResolve, wgRollLoops, wgRolls, wgShortCircuit, wgTranslate } from "../../../src/render/gpu_field/wgsl/translate";
 
 // The GF_* switches are read at module load (tables.ts); pin a clean environment as gf_home_glsl.test.ts does.
 const savedGfEnv = vi.hoisted(() => {
@@ -396,5 +396,45 @@ describe("K1805 s3: the gf WGSL table", () => {
     // a call in the first operand only runs either way: nothing to do, nothing listed
     const first = sc("void main() { if (g(i) && a) x = 1.0; }");
     expect([first.rewritten, first.left.length]).toEqual([0, 0]);
+  });
+
+  it("K1805 s11d: rolls the passes' constant-bound loops (an opaque zero on each literal bound), WebGPU only", () => {
+    const per: string[] = [];
+    let total = 0;
+    for (const r of rows) {
+      const plain = wgTranslate(naga, r.src, r.entry.stage, false).wgsl;
+      const rolled = wgRolls(r.src) ? wgRollLoops(plain) : { wgsl: plain, n: 0 };
+      // the table holds exactly the rolled text (field passes) or naga's (backdrops, composites: a rolled paper drew
+      // its background up to 10 levels off WebGL's), which naga parses and validates again
+      expect(r.entry.wgsl, r.name).toBe(rolled.wgsl);
+      if (/^bg|Comp$|^comp$|^bend$/.test(r.name)) expect(rolled.n, r.name).toBe(0);
+      if (rolled.n) wgCheck(naga, rolled.wgsl);
+      // only fragment programs with naga's gl_FragCoord_1 and no derivative or implicit-lod sample
+      if (r.entry.stage === "vertex" || /\b(?:textureSample(?:Bias|Compare)?|dpdx\w*|dpdy\w*|fwidth\w*)\s*\(/.test(plain)) expect(rolled.n, r.name).toBe(0);
+      // every rewritten bound carries the zero, and nothing else in the text moved
+      expect(rolled.wgsl.split(WG_ROLL_ZERO).length - 1, r.name).toBe(rolled.n);
+      const undo = new RegExp(`\\((\\d+i) \\+ ${WG_ROLL_ZERO.replace(/[().]/g, "\\$&")}\\)`, "g");
+      expect(rolled.wgsl.replace(undo, "$1") === plain, r.name).toBe(true);
+      total += rolled.n;
+      if (rolled.n) per.push(`${r.name} ${rolled.n}`);
+    }
+    // the look passes (s11d's exp11d: c 21 bounds, a and b 22) are rolled
+    for (const nm of ["look.C", "look.A", "look.B"]) {
+      const r = rows.find((x) => x.name === nm || x.name === `${nm}.ubo`);
+      expect(r, nm).toBeDefined();
+      expect(r!.entry.wgsl.split(WG_ROLL_ZERO).length - 1, nm).toBeGreaterThanOrEqual(20);
+    }
+    // the form: `if !((_e3 < 4i)) {` -> `if !((_e3 < (4i + zero))) {`, both comparisons; a loop without a literal bound
+    // and a program without gl_FragCoord_1 are left alone
+    const fc = "var<private> gl_FragCoord_1: vec4<f32>;\n";
+    const one = wgRollLoops(`${fc}fn f() {\n    loop {\n        let _e3 = i;\n        if !((_e3 < 4i)) {\n            break;\n        }\n    }\n    loop {\n        if !((_e4 <= 1i)) {\n            break;\n        }\n    }\n    loop {\n        if !((_e5 < n)) {\n            break;\n        }\n    }\n}\n`);
+    expect(one.n).toBe(2);
+    expect(one.wgsl).toContain(`if !((_e3 < (4i + ${WG_ROLL_ZERO}))) {`);
+    expect(one.wgsl).toContain(`if !((_e4 <= (1i + ${WG_ROLL_ZERO}))) {`);
+    expect(one.wgsl).toContain("if !((_e5 < n)) {");
+    expect(wgRollLoops("fn f() {\n    loop {\n        if !((_e3 < 4i)) {\n            break;\n        }\n    }\n}\n").n).toBe(0);
+    expect(wgRollLoops(`${fc}fn f() {\n    let d = fwidth(x);\n    loop {\n        if !((_e3 < 4i)) {\n            break;\n        }\n    }\n}\n`).n).toBe(0);
+    expect(total).toBeGreaterThan(60);
+    console.log(`[K1805 s11d] rolled ${total} loop bounds: ${per.join(", ")}`);
   });
 });

@@ -19,7 +19,7 @@ one line, `- **K<n>** · <what>. Done in <commit> (<date>).` Shortened
 items keep their full text in `docs/ledger_notes.md`, and older Done
 entries move to `docs/ledger_done.md`.
 
-Next free ID: K1853.
+Next free ID: K1854.
 
 ## Urgent
 
@@ -683,11 +683,11 @@ Next free ID: K1853.
   - brief: `docs/design/K931_s3_brief.md`
 - **K1814** · WebGPU port of the gf renderer, WebGL kept as fallback (Levi 2026-12-11: 'Port the renderer to
   WebGPU'; purpose: cold first picture 12.5 s toward 6 s, K1795). Spike: branch k1456-s33
-  - owner: claude session 09c7a672 (coordinator); agent k1805-s11e on s11d's branch, launched 2026-12-15 12:35
-  - branch: k1805-s11d (.claude/worktrees/k1805-s11d), last commit a5e3236ac, not merged; s7-s11c on mainline; last commit: `679c45dd1`
-  - evidence: .claude/probes/K1805/s11a/ to s11d/; the s11d Handoff in docs/design/K1805_s11d_brief.md on the branch
-  - next: s11e's drag, pose, fault and loss checks decide the squash of k1805-s11d; then Levi's go on the default (K1849, decisions page card 5); the phone (card 6)
-  - brief: `docs/design/K1805_s11e_brief.md`
+  - owner: nobody since 2026-12-15 13:30: s7-s11e landed, the default switch waits on Levi (K1849)
+  - branch: mainline; last commit: `679c45dd1`
+  - evidence: .claude/probes/K1805/s11a/ to s11d/; Handoffs in docs/design/K1805_s11c_brief.md and K1805_s11d_brief.md; the phone's link and console reads in the s9d Handoff
+  - next: Levi's go on the default (K1849, decisions page card 5), then stage s11 of the plan (auto as the desktop default); the phone (Levi unlocks it and says yes, card 6); optional: the remaining 0.13 s of the returning load (K1853)
+  - brief: docs/design/K1805_webgpu_port.md section 7 (s11)
 - **K1817** · Spike: simulate only what the drag can reach (sleep islands; changes physics results, lands
   nothing; Levi 2026-12-11: 'sgtm'; offered in K1813)
   - owner: nobody since 2026-12-12 02:37 (s2 done; paused for the weekly budget and because the browser result is in doubt)
@@ -2802,6 +2802,14 @@ Every other item below waits on the trigger it names.
   the device 2 ms after the first draw and races the first-picture mark (fell back or recovered by build slot,
   p 0.07). Four 'PixiJS Error: Could not retrieve shader source' in one mid-reveal WebGL loss record, not
   rerun. Probe lore: pinning clocks then resizing leaves WebGL's backdrop empty (same11c.mjs REPIN=1)
+- **K1853** · K1805 after s11d/s11e (Handoffs in docs/design/K1805_s11d_brief.md): WebGPU's returning load is
+  +0.13-0.15 s behind WebGL after wgRollLoops (was +0.40); next cuts by size: lkGap in pass B (600 ms of 1,100
+  driver-only), a same-picture form for the private array copies (33-48%), cutJoin in C; a fourth pass is the
+  only cheaper-first-frame option not ruled out. Rolled loops cost A_4's field pass #1 +0.13 ms GPU (3.08 to
+  3.21, +4%), frame time unchanged on the desktop, phone unmeasured. Rolling every program moved the paper
+  backdrop up to 10 levels (cause not isolated): only MAXP programs are rolled, and a new one needs a
+  gl-against-auto check. The WebGL-loss probe logs six PixiJS shader console errors before its reload (2 of 2
+  runs). The injected WGSL fault sits at line 358, was 57. dragq control run not done
 
 ## Approved, to schedule (2026-10-11)
 
