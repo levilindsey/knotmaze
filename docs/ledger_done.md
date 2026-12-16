@@ -4803,3 +4803,19 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1725 (Done 2026-12-07)
 
 - **K1725** · rp=gf says which renderer draws and why (panel + stamp line); Levi 2026-12-07: the Claude app on the phone shows the new renderer on and whole borders, so the broken look there was the cold compile (K1456). Done in a054cce7b (2026-12-07).
+
+## K1732 (Done 2026-12-08)
+
+- **K1732** · under rp=gf the loader holds (trefoil, counting line, old-renderer button) until gf's first picture; today's renderer is never shown meanwhile. Done in ec4bc921a (2026-12-08).
+
+## K1733 (Done 2026-12-08)
+
+- **K1733** · gap shadow one width along a crossing (lkGap takes the wider of the two borders' coverage scales in the shadow look; A_4 44 crossings, seed 7 37, L 0). Done in 2fc081af7 (2026-12-08).
+
+## K1738 (Done 2026-12-08)
+
+- **K1738** · gf's compile worker starts at page load: cold first picture 5-7 s sooner on the desktop. Done in 9baf12445 (2026-12-08).
+
+## K1746 (Done 2026-12-08)
+
+- **K1746** · Levi 2026-12-08: failure card 'Sure. But let's really fix this to not happen?'; cursive continues, so label ink is NOT deleted (it is ported to gf); stage a still waits on the phone (K1740). Done in this commit (2026-12-08).
