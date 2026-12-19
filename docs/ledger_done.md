@@ -4819,3 +4819,99 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1746 (Done 2026-12-08)
 
 - **K1746** · Levi 2026-12-08: failure card 'Sure. But let's really fix this to not happen?'; cursive continues, so label ink is NOT deleted (it is ported to gf); stage a still waits on the phone (K1740). Done in this commit (2026-12-08).
+
+## K1749 (Done 2026-12-09)
+
+- **K1749** · loader no longer blinks on a cold load; panel hidden until the maze's first picture (Levi's pick). Done in aedd07542 (2026-12-09).
+
+## K1753 (Done 2026-12-09)
+
+- **K1753** · white page before the loader gone (0.30 s -> 0). Done in 24acf4f4d (2026-12-09).
+
+## K1756 (Done 2026-12-09)
+
+- **K1756** · stage 1's table: on a cold daily load everything but shader compiles is done by 1.25 s (2.6 s at 4x CPU); the first picture waits on today's renderer's wave-1 compile (7.3 of 7.7 s), under rp=gf on gf's own (docs/design/K1756_s1_brief.md Handoff). Load time is the compile lane's (K1456, K1745); only the white-page fix landed. Done in 24acf4f4d (2026-12-09).
+
+## K1297 (Done 2026-12-09)
+
+- **K1297** · Answered by Levi 2026-12-09 on the review sheet: 1 the word-end o's tail should sweep down further along the o's border before sweeping up and away; 2-8 good as they are. One o-tail stage (brief 76b46d629), then the template export (K863). He also asked whether he still needs to hand-edit the SVG at all. Done in 76b46d629 (2026-12-09).
+
+## K1752 (Done 2026-12-09)
+
+- **K1752** · A load that throws before the first picture lifts the panel's hidden state; LOADER_FADE_MS one constant. Done in 20216284d (2026-12-09).
+
+## K1759 (Done 2026-12-09)
+
+- **K1759** · stats.compileRouteAt stamps when the route's programs are linked (the worker's all is unchanged). Done in 20216284d (2026-12-09).
+
+## K1757 (Done 2026-12-09)
+
+- **K1757** · Dropped: not reproduced by S15 (4x throttle delays the worker's start 1.1 s but neither wave 1 nor the first picture). Done in 20216284d (2026-12-09).
+
+## K1740 (Done 2026-12-09)
+
+- **K1740** · Pixel under gf measured: warm first picture 1.5-1.6 s (today 1.25-1.35), mid-drag 20 fps (today 8), one pass 11% faster than two; cold is K1764. Done in 565cb0f61 (2026-12-09).
+
+## K1729 (Done 2026-12-10)
+
+- **K1729** · gfh=1 (the border join fix) is on for every link since the flip; Levi 2026-12-09 'Fine.'; the corners he still sees are K1762. Done in 3fece77c8 (2026-12-10).
+
+## K1730 (Done 2026-12-10)
+
+- **K1730** · the renderer toggle is deleted. Done in 3fece77c8 (2026-12-10).
+
+## K1764 (Done 2026-12-10)
+
+- **K1764** · the Pixel's freeze after the maze shows is gone (17.5 s to 0.3 s); the cold wait before it is shader cost, K1456. Done in ee90b416b (2026-12-10).
+
+## K1771 (Done 2026-12-10)
+
+- **K1771** · Not a regression: the drag probes ran physics in-thread (phw=0); four builds level on the default link; tools fixed. Done in 02307e9da (2026-12-10).
+
+## K1763 (Done 2026-12-10)
+
+- **K1763** · Cursive word-end o tail: Levi picked J3NW_a (parts a quarter down), 2026-12-10; template at .claude/probes/K863/trace/out39/cursive_template.svg. Done in 28edcb22e (2026-12-10).
+
+## K1774 (Done 2026-12-10)
+
+- **K1774** · Drag: the gap table bakes in the workers (main 9.7 -> 5.3 ms/frame, 53-58 ms tasks gone; installs 18.0 -> 16.7/s accepted by the coordinator). Done in 3de278fa4 (2026-12-10).
+
+## K1778 (Done 2026-12-11)
+
+- **K1778** · Quick first picture: Levi 2026-12-11 keeps it, but its border notches are 'awful' and the full look must still get faster; S23 fixes the notches then ships it on, S24 goes after the full look's seconds. Done in none (2026-12-11).
+
+## K1792 (Done 2026-12-11)
+
+- **K1792** · K1784 quick first picture: on a quiet machine it shows at 4.8 s but the full look comes 4-9 s later (A_4 23.7 vs 14.9 s; each full compile 60-70% slower beside it; the 20 fps cap does not recover it; S27 Handoff). Dropped: decided, Levi 2026-12-11: 'Off is fine'; gfx=quick stays off by default (2026-12-11).
+
+## K1793 (Done 2026-12-11)
+
+- **K1793** · K1456 target: does 12 s cold mean a page opened in a browser already running (12.8 s today) or right after launching Chrome (14.6 s; Chrome's own start-up work costs 1.8 s, outside the page's control)? Dropped: superseded by K1795: Levi 2026-12-11 wants 6 s, not 12 (2026-12-11).
+
+## K1803 (Done 2026-12-11)
+
+- **K1803** · K1456: start gf's compiles earlier (sources posted at 0.56 s, FXC starts 0.63 s): up to about 0.5 s cold, exact (S32). Done in 88c35e160 (2026-12-11).
+
+## K1773 (Done 2026-12-11)
+
+- **K1773** · A_4's drag on desktop: the physics worker is about 97% busy (966 ms/s) and sim/wall is 0.5 to 0.6, on every build (K1771, .claude/probes/K1771/ t71.ps1). Done in 21e149a57 (2026-12-11).
+
+## K1808 (Done 2026-12-11)
+
+- **K1808** · K1773 s2 (look call): may gf pause or slow its background slice work while a thread is dragged? Dropped: Levi 2026-12-11: 'Yes'. The work is K1812 (2026-12-11).
+
+## K1805 (Done 2026-12-11)
+
+- **K1805** · K1456 S33 (WebGPU spike, Handoff in docs/design/K1456_s33_brief.md on k1456-s33): port the renderer to WebGPU? Dropped: Levi 2026-12-11: 'Port the renderer to WebGPU ... Sgtm'. The work is the new In progress item (2026-12-11).
+
+## K1813 (Done 2026-12-11)
+
+- **K1813** · Architecture options for perf, offered 2026-12-11 (none measured unless marked): load - WebGPU port (K1805, measured 4.0 s cold compile), or move the per-pixel searches (layers, lkGap, carry) out of the fragment programs into tables computed on workers so FXC has little to compile (spike offered); drag - simulate only the chains near the grab (sleep islands), the whole substep in WASM, the pair list (K1807) (spikes offered). Dropped: Levi answered 2026-12-11: WebGPU port K1814, small shaders K1815, substep in WASM K1816, islands K1817; the pair list stays K1807 (2026-12-11).
+
+## K1796 (Done 2026-12-11)
+
+- **K1796** · Capitals, computed joins (K931 s3): review the pictures (named letters, pairs, words). Dropped: Levi 2026-12-11: 'all the lead-ins seem fine now ... My main concern is to make it be continuous curvature'. The entries stay; the work is the new In progress item (2026-12-11).
+
+## K1815 (Done 2026-12-11)
+
+- **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813). Dropped: spike failed its gate: with all three searches stubbed to lookups the first set still compiles in 4.4-4.6 s (per-segment records 6.4 s; measured under load, today's set 13.8 s), program B's non-search code is the floor (4.7 s alone); realistic first picture 6-6.6 s inferred, no better than WebGPU and it changes the picture. Handoff on branch k1815 (9858af2cb) (2026-12-11).
