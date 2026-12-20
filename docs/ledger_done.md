@@ -4915,3 +4915,27 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1815 (Done 2026-12-11)
 
 - **K1815** · Spike: small shaders - gf's per-pixel searches (layers, lkGap, carry) moved to tables so FXC has little to compile (Levi 2026-12-11: 'Let's try it'; offered in K1813). Dropped: spike failed its gate: with all three searches stubbed to lookups the first set still compiles in 4.4-4.6 s (per-segment records 6.4 s; measured under load, today's set 13.8 s), program B's non-search code is the floor (4.7 s alone); realistic first picture 6-6.6 s inferred, no better than WebGPU and it changes the picture. Handoff on branch k1815 (9858af2cb) (2026-12-11).
+
+## K1812 (Done 2026-12-12)
+
+- **K1812** · gf's background work yields while a thread is dragged (Levi 2026-12-11: 'Yes' to K1808), for the drag's sim/wall (A_4 0.70). Dropped: measured, not land-ready (branch k1808, 2494f728e, Handoff in docs/design/K1808_brief.md there): no yield raised A_4's drag sim/wall in every run without lag; with all gf builds paused sim/wall only reaches .75-.76 vs .70, so the ceiling is 5-9%; the shortfall is the physics' own substep cost (K1816, K1817) (2026-12-12).
+
+## K1816 (Done 2026-12-12)
+
+- **K1816** · The rest of the physics substep in WebAssembly, exact (repulsion, grid, box upkeep; Levi 2026-12-11: 'sgtm'; offered in K1813). Done in f87e98d34 (2026-12-12).
+
+## K1827 (Done 2026-12-12)
+
+- **K1827** · K1805 sameness, first run (scripts/gf_same/gf_same.ps1 -Ref <commit>; s2 at 92a629cc6): WebGPU vs WebGL is 99.94-99.98% within 2 levels on A_4, D_1, L, daily, rest and drag; the big clusters are the markers under s2's overlay canvas (fix the stacking, re-run); the rest are single-byte flips at float thresholds (ink differing 1e-5..1e-4) that the composite turns into 3-4 levels, so 4.4's bars 1-2 as written cannot hold: K1820's bar becomes 'flips only where the float input is within epsilon of its threshold, and no pixel beyond 2 levels outside those' unless Levi says otherwise. Dropped: superseded by the s5b run: its findings are in K1820 and the items filed with this commit (2026-12-12).
+
+## K1833 (Done 2026-12-12)
+
+- **K1833** · K1805 s8 must include: a timeout and WebGL fallback on requestAdapter/requestDevice (gf_wgpu.ts start(); one load hung 900 s when the GPU process died mid-request). Done in this commit (K1805 s7+s8) (2026-12-12).
+
+## K1838 (Done 2026-12-12)
+
+- **K1838** · K1805 s9a: draw the under-weave layer (fabric.underContainer: head glow, reveal halo) in gf's WebGPU canvas between the backdrop and the knot; under gfb=wgpu it now draws over the threads (start clusters 100-1050 px, fog fills 7269 px; hidden-layer test: fog 2 px, L 348). Done in the K1805 s9a commit (2026-12-12).
+
+## K1839 (Done 2026-12-12)
+
+- **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4 534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not diagnosed); docs/design/K1805_s7_brief.md Handoffs. Done in the K1805 s9a commit (edge-colour tie fixed; the rest moved to the new K1805 residual) (2026-12-12).
