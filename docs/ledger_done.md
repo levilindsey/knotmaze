@@ -4939,3 +4939,15 @@ ledger keeps as a one-line entry. New entries go at the bottom.
 ## K1839 (Done 2026-12-12)
 
 - **K1839** · K1805 after s7: gfb=wgpu vs WebGL still below 4.4's bar with the under-weave layer hidden (A_4 534, D_1 871, daily 408 px beyond 2 levels): about 530 paper-grain specks (translated grain shader's precision, not diagnosed) and about 230 px of edge strokes in the wave ripple (sub-pixel offset, not diagnosed); docs/design/K1805_s7_brief.md Handoffs. Done in the K1805 s9a commit (edge-colour tie fixed; the rest moved to the new K1805 residual) (2026-12-12).
+
+## K1843 (Done 2026-12-14)
+
+- **K1843** · K1805 s9b: gfb=wgpu vs WebGL after s9a: L, daily, fog meet 4.4's bar; A_4 (529 px) and D_1 (871 px) stay 3-5 levels off on thread edges from a 1-level field-pass difference (trace one A_4 edge pixel's field terms GLSL vs WGSL); wave ripple edge strokes (756 px before the tie fix, reshoot); under-weave layer drawn unbent under a live ripple; integer lanes cj.w / half.w differ; one 232-level pixel at an A_4 V tip not reproduced. docs/design/K1805_s9a_brief.md Handoff. Done in the K1805 s9b commit (field pass fixed; the ripple moved to the new item) (2026-12-14).
+
+## K1844 (Done 2026-12-15)
+
+- **K1844** · K1805 s9c: under gfb=wgpu the wave ripple still differs from WebGL on 248 px (two lines along the plucked thread): the pluck overlay is bent by Pixi's filter on Pixi's canvas and the knot separately in gf's composite. Done in the K1805 s9c commit (2026-12-15).
+
+## K1840 (Done 2026-12-15)
+
+- **K1840** · K1805 after s8 (docs/design/K1805_s8_brief.md Handoff): Android's rgba8unorm canvas format refuses WebGPU until gf's composites accept it (blocks s9 on the Pixel); pipeline/shader fallbacks cost 3-4 s; the failed-device drop relies on a global holding the last device; a device recovered after a loss rebuilds without the reveal variant; the remembered outcome is written under gfb=wgpu but read only under gfb=auto; one unexplained 29.6 s no-key daily load (did not repeat); gf_same.ps1 -Pairs fixed in s7 (K1837). Done in the K1805 s9d commit (format and s8's three leftovers; the rest moved to the new residual) (2026-12-15).
